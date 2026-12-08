@@ -187,8 +187,6 @@ from .._schemas.brand.get_rights_response import PreviewAssetsItem as GetRightsS
 from .._schemas.brand.get_rights_response import RightsItem as GetRightsSuccessRightsItem
 from .._schemas.brand.revocation_notification import RevocationNotification as RevocationNotification
 from .._schemas.brand.rights_pricing_option import RightsPricingOption as RightsPricingOption
-from .._schemas.brand.rights_scope import RightsScope as RightsScope
-from .._schemas.brand.rights_scope import RightsScopeExclusivity as RightsScopeExclusivity
 from .._schemas.brand.rights_terms import RightsTerms as RightsTerms
 from .._schemas.brand.rights_terms import RightsTermsExclusivity as RightsTermsExclusivity
 from .._schemas.brand.search_brands_request import SearchBrandsRequest as SearchBrandsRequest
@@ -422,8 +420,6 @@ __all__ = [
     'Name',
     'RevocationNotification',
     'RightsPricingOption',
-    'RightsScope',
-    'RightsScopeExclusivity',
     'RightsTerms',
     'RightsTermsExclusivity',
     'SearchBrandsError',

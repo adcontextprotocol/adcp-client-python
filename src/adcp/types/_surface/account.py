@@ -33,8 +33,6 @@ from .._schemas.account.get_account_financials_response import LastTopUp as GetA
 from .._schemas.account.get_account_financials_response import PaymentStatus as GetAccountFinancialsSuccessPaymentStatus
 from .._schemas.account.get_account_financials_response import Spend as GetAccountFinancialsSuccessSpend
 from .._schemas.account.get_account_financials_response import Status as GetAccountFinancialsSuccessInvoicesItemStatus
-from .._schemas.account.get_account_requests_request import GetAccountRequestsRequest as GetAccountRequestsRequest
-from .._schemas.account.get_account_requests_response import GetAccountRequestsResponse as GetAccountRequestsResponse
 from .._schemas.account.list_account_changes_request import ListAccountChangesRequest as ListAccountChangesRequest
 from .._schemas.account.list_account_changes_request import (
     StartingPosition as ListAccountChangesRequestStartingPosition,
@@ -99,8 +97,6 @@ __all__ = [
     'GetAccountFinancialsSuccessInvoicesItemStatus',
     'GetAccountFinancialsSuccessPaymentStatus',
     'GetAccountFinancialsSuccessSpend',
-    'GetAccountRequestsRequest',
-    'GetAccountRequestsResponse',
     'ListAccountChangesRequest',
     'ListAccountChangesRequestStartingPosition',
     'ListAccountChangesResponse',

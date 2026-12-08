@@ -459,34 +459,8 @@ from .._schemas.media_buy.outcome_target import Metric as Metric
 from .._schemas.media_buy.outcome_target import OutcomeTarget as OutcomeTarget
 from .._schemas.media_buy.outcome_target import VendorMetric as VendorMetric
 from .._schemas.media_buy.package_control import PackageControl as PackageControl
-from .._schemas.media_buy.package_request import BidPrice as BidPrice
-from .._schemas.media_buy.package_request import Catalogs as Catalogs
-from .._schemas.media_buy.package_request import CommittedMetrics as CommittedMetrics
-from .._schemas.media_buy.package_request import CreativeAssignments as CreativeAssignments
-from .._schemas.media_buy.package_request import Creatives as Creatives
-from .._schemas.media_buy.package_request import FormatIds as FormatIds
-from .._schemas.media_buy.package_request import Impressions as Impressions
 from .._schemas.media_buy.package_request import Item as PackageRequestCommittedMetricsItem
 from .._schemas.media_buy.package_request import PackageRequest as PackageRequest
-from .._schemas.media_buy.package_request import (
-    PackageRequestAgencyEstimateNumber as PackageRequestAgencyEstimateNumber,
-)
-from .._schemas.media_buy.package_request import (
-    PackageRequestAudienceEvidencePins as PackageRequestAudienceEvidencePins,
-)
-from .._schemas.media_buy.package_request import PackageRequestBudget as PackageRequestBudget
-from .._schemas.media_buy.package_request import PackageRequestDailyBudgetCap as PackageRequestDailyBudgetCap
-from .._schemas.media_buy.package_request import PackageRequestEndTime as PackageRequestEndTime
-from .._schemas.media_buy.package_request import PackageRequestFormatOptionRefs as PackageRequestFormatOptionRefs
-from .._schemas.media_buy.package_request import PackageRequestMinSpendTarget as PackageRequestMinSpendTarget
-from .._schemas.media_buy.package_request import PackageRequestOptimizationGoals as PackageRequestOptimizationGoals
-from .._schemas.media_buy.package_request import (
-    PackageRequestPerformanceStandards as PackageRequestPerformanceStandards,
-)
-from .._schemas.media_buy.package_request import PackageRequestPricingOptionId as PackageRequestPricingOptionId
-from .._schemas.media_buy.package_request import PackageRequestStartTime as PackageRequestStartTime
-from .._schemas.media_buy.package_request import Params as Params
-from .._schemas.media_buy.package_request import Paused as Paused
 from .._schemas.media_buy.package_request import Standard as Standard
 from .._schemas.media_buy.package_request import Vendor as Vendor
 from .._schemas.media_buy.package_update import PackageUpdate as PackageUpdate
@@ -771,7 +745,6 @@ __all__ = [
     'AdvertiserEligibility',
     'AdvertiserVerification',
     'Ask',
-    'BidPrice',
     'Binary',
     'BudgetChangeConstraints',
     'BuildCreativeError',
@@ -814,7 +787,6 @@ __all__ = [
     'BuyProductsWorking',
     'Cancellation',
     'CatalogIds',
-    'Catalogs',
     'Categorical',
     'CategoryDeclaration',
     'Certification',
@@ -829,7 +801,6 @@ __all__ = [
     'CommittedMediaBuyPurchaseBindingsItem',
     'CommittedMediaBuyWarningsItem',
     'CommittedMediaBuyWarningsItemCode',
-    'CommittedMetrics',
     'CommittedProposalExecution',
     'CommittedProposalExecutionOpportunity',
     'CompatibilityPurchaseCoordinatorInput',
@@ -856,9 +827,7 @@ __all__ = [
     'CreateMediaBuySuccess',
     'CreateMediaBuyWorking',
     'CreativeApprovalsItemIndicatorTypesEvaluatedItem',
-    'CreativeAssignments',
     'CreativeRestriction',
-    'Creatives',
     'Criteria',
     'Custom',
     'DeclineProposalsInputRequired',
@@ -887,7 +856,6 @@ __all__ = [
     'Finalize',
     'Finalized',
     'FlightChangeConstraints',
-    'FormatIds',
     'FormatRestriction',
     'Found',
     'FundingRestriction',
@@ -958,7 +926,6 @@ __all__ = [
     'GetReportingStatusRequestReportingStatusView',
     'GetReportingStatusResponse',
     'GoalEvent',
-    'Impressions',
     'InstallmentChanges',
     'LegacyCreate',
     'License',
@@ -1015,24 +982,11 @@ __all__ = [
     'PackageControl',
     'PackageCountConstraints',
     'PackageRequest',
-    'PackageRequestAgencyEstimateNumber',
-    'PackageRequestAudienceEvidencePins',
-    'PackageRequestBudget',
     'PackageRequestCommittedMetricsItem',
-    'PackageRequestDailyBudgetCap',
-    'PackageRequestEndTime',
-    'PackageRequestFormatOptionRefs',
-    'PackageRequestMinSpendTarget',
-    'PackageRequestOptimizationGoals',
-    'PackageRequestPerformanceStandards',
-    'PackageRequestPricingOptionId',
-    'PackageRequestStartTime',
     'PackageUpdate',
     'PackagesItemIndicatorsItemType',
-    'Params',
     'Partial',
     'PartialProposalsItem',
-    'Paused',
     'PeriodsView',
     'PriorAuthorization',
     'ProductChanges',

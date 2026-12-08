@@ -355,6 +355,7 @@ from .._schemas.core.audience_evidence import AudienceEvidence as AudienceEviden
 from .._schemas.core.audience_evidence import Baseline as AudienceEvidenceBaseline
 from .._schemas.core.audience_evidence import EvidenceType as AudienceEvidenceEvidenceType
 from .._schemas.core.audience_evidence import Item as AudienceEvidenceAttestationRefsItem
+from .._schemas.core.audience_evidence import Relationship as AudienceEvidenceRelationship
 from .._schemas.core.audience_evidence import Subject as AudienceEvidenceAttestationRefsItemSubject
 from .._schemas.core.audience_evidence import Unit as AudienceEvidenceUnit
 from .._schemas.core.audience_evidence_pin import AudienceEvidencePin as AudienceEvidencePin
@@ -369,7 +370,6 @@ from .._schemas.core.audience_evidence_selection import (
     Evaluation as AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation,
 )
 from .._schemas.core.audience_evidence_selection import Item as AudienceEvidenceSelectionAttestationEvaluationsItem
-from .._schemas.core.audience_evidence_target import AudienceEvidenceTarget as AudienceEvidenceTarget
 from .._schemas.core.audience_member import AudienceMember as AudienceMember
 from .._schemas.core.audience_member import Item as AudienceMemberUidsItem
 from .._schemas.core.audience_selector import AudienceSelector as AudienceSelector
@@ -675,14 +675,6 @@ from .._schemas.core.daypart_target import EndHourStartHour as EndHourStartHour
 from .._schemas.core.daypart_target import EndTimeStartTime as EndTimeStartTime
 from .._schemas.core.deadline_policy import DeadlinePolicy as DeadlinePolicy
 from .._schemas.core.deadline_policy import Item as DeadlinePolicyMaterialStagesItem
-from .._schemas.core.definition_pin import DataProviderSignal as DataProviderSignal
-from .._schemas.core.definition_pin import DataProviderSignalReference as DefinitionPinDataProviderSignalReference
-from .._schemas.core.definition_pin import DefinitionPin as DefinitionPin
-from .._schemas.core.definition_pin import PublisherCollection as PublisherCollection
-from .._schemas.core.definition_pin import PublisherFormatOption as PublisherFormatOption
-from .._schemas.core.definition_pin import PublisherFormatOptionReference as DefinitionPinPublisherFormatOptionReference
-from .._schemas.core.definition_pin import PublisherPlacement as PublisherPlacement
-from .._schemas.core.definition_pin import PublisherPlacementReference as DefinitionPinPublisherPlacementReference
 from .._schemas.core.delivery_forecast import DeliveryForecast as DeliveryForecast
 from .._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregate as DeliveryMetricAggregate
 from .._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateStandard as DeliveryMetricAggregateStandard
@@ -1237,7 +1229,6 @@ from .._schemas.core.placement_property_delivery_metrics import (
 from .._schemas.core.placement_ref import PlacementReference as PlacementReference
 from .._schemas.core.placement_selection import PlacementSelection as PlacementSelection
 from .._schemas.core.placement_selection import ProductDefaultPlacements as ProductDefaultPlacements
-from .._schemas.core.placement_selection import PublisherPlacementReference as PublisherPlacementReference
 from .._schemas.core.placement_selection import SelectedPlacements as SelectedPlacements
 from .._schemas.core.planned_delivery import Geo as PlannedDeliveryGeo
 from .._schemas.core.planned_delivery import PlannedDelivery as PlannedDelivery
@@ -2382,6 +2373,7 @@ __all__ = [
     'AudienceEvidenceBaseline',
     'AudienceEvidenceEvidenceType',
     'AudienceEvidencePin',
+    'AudienceEvidenceRelationship',
     'AudienceEvidenceRequirements',
     'AudienceEvidenceRequirementsMaximumAge',
     'AudienceEvidenceSelection',
@@ -2389,7 +2381,6 @@ __all__ = [
     'AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation',
     'AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding',
     'AudienceEvidenceSelectionDecisionUse',
-    'AudienceEvidenceTarget',
     'AudienceEvidenceUnit',
     'AudienceExclude',
     'AudienceForecastDimension',
@@ -2685,7 +2676,6 @@ __all__ = [
     'DaastOffset',
     'DaastVersions',
     'DataProvider',
-    'DataProviderSignal',
     'DataProviderSignalSelector',
     'DataProviderSignalSelectorAll',
     'DataProviderSignalSelectorById',
@@ -2703,10 +2693,6 @@ __all__ = [
     'DeadlinePolicyMaterialStagesItem',
     'DecimalReportingControlTotal',
     'DeclineProposalsResponseCompactTaskSubmitted',
-    'DefinitionPin',
-    'DefinitionPinDataProviderSignalReference',
-    'DefinitionPinPublisherFormatOptionReference',
-    'DefinitionPinPublisherPlacementReference',
     'DeliveryForecast',
     'DeliveryMetricAggregate',
     'DeliveryMetricAggregateStandard',
@@ -3407,12 +3393,8 @@ __all__ = [
     'PublisherAdagentsDiscoveredPublisher',
     'PublisherCatalogFormatOptionReference',
     'PublisherCatalogPlacementIdentity',
-    'PublisherCollection',
     'PublisherDesignatedPreviewProvider',
     'PublisherDesignatedPreviewProviderRoutesItem',
-    'PublisherFormatOption',
-    'PublisherPlacement',
-    'PublisherPlacementReference',
     'PublisherPropertySelector',
     'PublisherPropertySelectorAll',
     'PublisherPropertySelectorById',

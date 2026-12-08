@@ -466,7 +466,6 @@ __all__ = [
     "AllowedTargetingMode",
     "AllowedValues",
     "Alternatives",
-    "Always",
     "AnyOf1",
     "AnyOf2",
     "AppItem",
@@ -666,7 +665,6 @@ __all__ = [
     "AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation",
     "AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding",
     "AudienceEvidenceSelectionDecisionUse",
-    "AudienceEvidenceTarget",
     "AudienceEvidenceUnit",
     "AudienceExclude",
     "AudienceForecastDimension",
@@ -778,7 +776,6 @@ __all__ = [
     "BasePropertySource3",
     "Batch",
     "BearerToken",
-    "BidPrice",
     "BiddingPolicy",
     "BiddingPolicyCapability",
     "BiddingPolicyCapabilityMaxBidWithCostPer",
@@ -1267,7 +1264,6 @@ __all__ = [
     "CatalogRequirements",
     "CatalogSelection",
     "CatalogType",
-    "Catalogs",
     "Catchment",
     "CatchmentGeometry",
     "CatchmentRadius",
@@ -1587,7 +1583,6 @@ __all__ = [
     "CreativeAssignmentChangedWebhook",
     "CreativeAssignmentChangedWebhookChangeKind",
     "CreativeAssignmentRotationMode",
-    "CreativeAssignments",
     "CreativeAuditObservation",
     "CreativeAuditObservationCode",
     "CreativeAuditObservationDetails",
@@ -1717,7 +1712,6 @@ __all__ = [
     "DaastVersions",
     "DailyBreakdownItem",
     "DataProvider",
-    "DataProviderSignal",
     "DataProviderSignalSelector",
     "DataProviderSignalSelector1",
     "DataProviderSignalSelector2",
@@ -1758,11 +1752,6 @@ __all__ = [
     "DeclineProposalsSubmitted",
     "DeclineProposalsWorking",
     "Declined",
-    "DefinitionPin",
-    "DefinitionPinDataProviderSignalReference",
-    "DefinitionPinPublisherFormatOptionReference",
-    "DefinitionPinPublisherPlacementReference",
-    "DefinitionPinReferenceKind",
     "Delegation",
     "DelegationAuthority",
     "DelegationType",
@@ -2047,11 +2036,8 @@ __all__ = [
     "FormatId",
     "FormatIdGlob",
     "FormatIdParameter",
-    "FormatIds",
     "FormatKindParams",
-    "FormatOption",
     "FormatOptionId",
-    "FormatOptionKind",
     "FormatOptionRef",
     "FormatOptionReference",
     "FormatOptionReference1",
@@ -2131,8 +2117,6 @@ __all__ = [
     "GetAccountFinancialsSuccessPaymentStatus",
     "GetAccountFinancialsSuccessResponse",
     "GetAccountFinancialsSuccessSpend",
-    "GetAccountRequestsRequest",
-    "GetAccountRequestsResponse",
     "GetAdCPCapabilitiesRequest",
     "GetAdCPCapabilitiesRequestProtocolsItem",
     "GetAdCPCapabilitiesResponse",
@@ -2575,9 +2559,10 @@ __all__ = [
     "ImpairmentReasonCode",
     "ImpairmentResourceType",
     "ImpairmentTransition",
+    "Implementation",
+    "ImplementationComponent",
     "ImpressionBasisBreakdownEntry",
     "ImpressionEstimationBasis",
-    "Impressions",
     "InViewTimer",
     "Indicator",
     "IndicatorBearingResourceState",
@@ -2669,7 +2654,6 @@ __all__ = [
     "ItemMarkdown",
     "ItemNumeric",
     "ItemPlacement",
-    "ItemPlacementSelection",
     "ItemPlatformDistribution",
     "ItemScalar",
     "ItemTime",
@@ -2715,6 +2699,7 @@ __all__ = [
     "Language",
     "LanguageTag",
     "LaterProposalReason",
+    "LaterProposals",
     "LaterProposalsState",
     "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
@@ -2913,6 +2898,16 @@ __all__ = [
     "MacroBearingURL",
     "MacroBearingUrl",
     "MacroDeclaration",
+    "MacroDeclaration1",
+    "MacroDeclaration10",
+    "MacroDeclaration2",
+    "MacroDeclaration3",
+    "MacroDeclaration4",
+    "MacroDeclaration5",
+    "MacroDeclaration6",
+    "MacroDeclaration7",
+    "MacroDeclaration8",
+    "MacroDeclaration9",
     "MacroDeclarationLocation",
     "MacroDeclarationLocationField",
     "MacroDeclarationUnavailableBehavior",
@@ -3092,6 +3087,7 @@ __all__ = [
     "OfferingGeoTargets",
     "OfferingGeoTargetsMetrosItem",
     "Opaque",
+    "OpenOpportunities",
     "OpenProfiles",
     "Operation",
     "OperationalFailure",
@@ -3146,18 +3142,7 @@ __all__ = [
     "PackageFormatSnapshotImage",
     "PackageFormatSnapshotPlacementRefsItem",
     "PackageRequest",
-    "PackageRequestAgencyEstimateNumber",
-    "PackageRequestAudienceEvidencePins",
-    "PackageRequestBudget",
     "PackageRequestCommittedMetricsItem",
-    "PackageRequestDailyBudgetCap",
-    "PackageRequestEndTime",
-    "PackageRequestFormatOptionRefs",
-    "PackageRequestMinSpendTarget",
-    "PackageRequestOptimizationGoals",
-    "PackageRequestPerformanceStandards",
-    "PackageRequestPricingOptionId",
-    "PackageRequestStartTime",
     "PackageSignalTargeting",
     "PackageSignalTargetingBinary",
     "PackageSignalTargetingCategorical",
@@ -3180,11 +3165,9 @@ __all__ = [
     "ParameterMapping",
     "Parameters",
     "ParametersFromFormatId",
-    "Params",
     "Partial",
     "PartialFailure",
     "PartialProposalsItem",
-    "Paused",
     "Payload",
     "Payload1",
     "Payload17",
@@ -3270,7 +3253,6 @@ __all__ = [
     "PlacementProductDoohPlacementAttributes",
     "PlacementProductDoohScreenResolution",
     "PlacementPropertyDeliveryMetrics",
-    "PlacementRef",
     "PlacementReference",
     "PlacementSelection",
     "PlacementSelection1",
@@ -3387,9 +3369,6 @@ __all__ = [
     "PreviewRenderingOrigin",
     "Price",
     "PriceAdjustmentKind",
-    "PriceAdjustments",
-    "PriceAdjustmentsItem",
-    "PriceAdjustmentsMismatchDetails",
     "PriceBreakdown",
     "PriceBreakdownAdjustmentsItem",
     "PriceGuidance",
@@ -3615,6 +3594,7 @@ __all__ = [
     "Protocol",
     "ProtocolEnvelope",
     "ProtocolResponse",
+    "ProtocolTaskStatus",
     "Provenance",
     "ProvenanceAiTool",
     "ProvenanceAuditObservationsSuccess",
@@ -3657,16 +3637,12 @@ __all__ = [
     "PublisherAdagentsDiscoveredPublisher",
     "PublisherCatalogFormatOptionReference",
     "PublisherCatalogPlacementIdentity",
-    "PublisherCollection",
     "PublisherCollectionsSource",
     "PublisherDesignatedPreviewProvider",
     "PublisherDesignatedPreviewProviderRoutesItem",
-    "PublisherFormatOption",
     "PublisherGenresSource",
     "PublisherIdentifierTypes",
     "PublisherLookupResult",
-    "PublisherPlacement",
-    "PublisherPlacementReference",
     "PublisherPreviewRoute",
     "PublisherProperties",
     "PublisherPropertiesAll",
@@ -3722,7 +3698,6 @@ __all__ = [
     "Recovery",
     "ReferenceAsset",
     "ReferenceAssetRole",
-    "ReferenceDefinitionChangedDetails",
     "ReferenceRenderer",
     "ReferenceRendererProvenance",
     "Refine",
@@ -4066,6 +4041,7 @@ __all__ = [
     "Result15",
     "Result2",
     "Result3",
+    "Result4",
     "Result5",
     "ResultEntry1",
     "ResultEntry2",
@@ -4109,8 +4085,6 @@ __all__ = [
     "RightsConstraintGrantStatus",
     "RightsConstraintRightsAgent",
     "RightsPricingOption",
-    "RightsScope",
-    "RightsScopeExclusivity",
     "RightsTerms",
     "RightsTermsExclusivity",
     "Role",
@@ -4191,6 +4165,7 @@ __all__ = [
     "ScopedCreativeApproval",
     "ScrollProgressScrollScrollLinked",
     "ScrollThresholdScroll",
+    "Sdk",
     "SealedCredential",
     "SearchBrandsError",
     "SearchBrandsRequest",
@@ -5270,8 +5245,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "LastTopUp",
         "Spend",
     ),
-    "adcp.types._schemas.account.get_account_requests_request": ("GetAccountRequestsRequest",),
-    "adcp.types._schemas.account.get_account_requests_response": ("GetAccountRequestsResponse",),
     "adcp.types._schemas.account.list_account_changes_request": (
         "ListAccountChangesRequest",
         "ListAccountChangesRequestStartingPosition",
@@ -5614,10 +5587,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.brand.revocation_notification": ("RevocationNotification",),
     "adcp.types._schemas.brand.rights_pricing_option": ("RightsPricingOption",),
-    "adcp.types._schemas.brand.rights_scope": (
-        "RightsScope",
-        "RightsScopeExclusivity",
-    ),
     "adcp.types._schemas.brand.rights_terms": (
         "RightsTerms",
         "RightsTermsExclusivity",
@@ -6154,14 +6123,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Location9",
         "MacroBearingUrl1",
         "MacroBearingUrl2",
-        "MacroDeclaration1",
-        "MacroDeclaration10",
-        "MacroDeclaration2",
-        "MacroDeclaration3",
-        "MacroDeclaration6",
-        "MacroDeclaration7",
-        "MacroDeclaration8",
-        "MacroDeclaration9",
         "PixelTracker",
         "PublishedPost",
         "PublishedPostAsset1",
@@ -6463,6 +6424,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AudienceEvidenceAttestationRefsItemSubject",
         "AudienceEvidenceBaseline",
         "AudienceEvidenceEvidenceType",
+        "AudienceEvidenceRelationship",
         "AudienceEvidenceUnit",
     ),
     "adcp.types._schemas.core.audience_evidence_pin": (
@@ -6481,7 +6443,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding",
         "AudienceEvidenceSelectionDecisionUse",
     ),
-    "adcp.types._schemas.core.audience_evidence_target": ("AudienceEvidenceTarget",),
     "adcp.types._schemas.core.audience_member": (
         "AudienceMember",
         "AudienceMemberUidsItem",
@@ -6950,16 +6911,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DeadlinePolicy",
         "DeadlinePolicyMaterialStagesItem",
         "MaterialStage",
-    ),
-    "adcp.types._schemas.core.definition_pin": (
-        "DataProviderSignal",
-        "DefinitionPin",
-        "DefinitionPinDataProviderSignalReference",
-        "DefinitionPinPublisherFormatOptionReference",
-        "DefinitionPinPublisherPlacementReference",
-        "PublisherCollection",
-        "PublisherFormatOption",
-        "PublisherPlacement",
     ),
     "adcp.types._schemas.core.delivery_breakdown_controls": (
         "CatalogItem",
@@ -7543,6 +7494,16 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.macro_declaration": (
         "MacroDeclaration",
+        "MacroDeclaration1",
+        "MacroDeclaration10",
+        "MacroDeclaration2",
+        "MacroDeclaration3",
+        "MacroDeclaration4",
+        "MacroDeclaration5",
+        "MacroDeclaration6",
+        "MacroDeclaration7",
+        "MacroDeclaration8",
+        "MacroDeclaration9",
         "MacroDeclarationLocation",
         "MacroDeclarationLocationField",
         "MacroDeclarationUnavailableBehavior",
@@ -7820,7 +7781,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlacementSelection1",
         "PlacementSelection2",
         "ProductDefaultPlacements",
-        "PublisherPlacementReference",
         "SelectedPlacements",
     ),
     "adcp.types._schemas.core.planned_delivery": (
@@ -9517,7 +9477,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.attribution_methodology": ("AttributionMethodology",),
     "adcp.types._schemas.enums.attribution_model": ("AttributionModel",),
     "adcp.types._schemas.enums.audience_evidence_methodology": ("AudienceEvidenceMethodology",),
-    "adcp.types._schemas.enums.audience_evidence_relationship": ("AudienceEvidenceRelationship",),
     "adcp.types._schemas.enums.audience_match_rate_basis": ("AudienceMatchRateBasis",),
     "adcp.types._schemas.enums.audience_resolution_method": ("AudienceResolutionMethod",),
     "adcp.types._schemas.enums.audience_size_precision": ("AudienceSizePrecision",),
@@ -9600,7 +9559,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.day_of_week": ("DayOfWeek",),
     "adcp.types._schemas.enums.daypart_time_granularity": ("DaypartTimeGranularity",),
     "adcp.types._schemas.enums.daypart_timezone_mode": ("DaypartTimezoneMode",),
-    "adcp.types._schemas.enums.definition_pin_ref_kind": ("DefinitionPinReferenceKind",),
     "adcp.types._schemas.enums.delegation_authority": ("DelegationAuthority",),
     "adcp.types._schemas.enums.delivery_projection_basis": ("DeliveryProjectionBasis",),
     "adcp.types._schemas.enums.delivery_projection_end_state": ("DeliveryProjectionEndState",),
@@ -9811,6 +9769,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.talent_role": ("TalentRole",),
     "adcp.types._schemas.enums.task_status": (
         "GeneratedTaskStatus",
+        "ProtocolTaskStatus",
         "TaskStatus",
     ),
     "adcp.types._schemas.enums.task_type": ("TaskType",),
@@ -9924,15 +9883,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PolicyViolationDetails",
         "PolicyViolationDetailsOrigin",
     ),
-    "adcp.types._schemas.error_details.price_adjustments_mismatch": (
-        "PriceAdjustmentsMismatchDetails",
-    ),
     "adcp.types._schemas.error_details.rate_limited": (
         "RateLimitedDetails",
         "RateLimitedDetailsScope",
-    ),
-    "adcp.types._schemas.error_details.reference_definition_changed": (
-        "ReferenceDefinitionChangedDetails",
     ),
     "adcp.types._schemas.error_details.requote_required": ("RequoteRequiredDetails",),
     "adcp.types._schemas.error_details.stale_response": (
@@ -10571,7 +10524,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ExplicitPackagesWithSellerOptimizedAllocation",
         "ExplicitPackagesWithSellerOptimizedAllocationOpportunity",
         "LegacyCreateMediaBuyRequest",
-        "PackageRequestBudget",
     ),
     "adcp.types._schemas.media_buy.create_media_buy_response": (
         "CreateMediaBuyError",
@@ -10875,29 +10827,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.media_buy.package_control": ("PackageControl",),
     "adcp.types._schemas.media_buy.package_request": (
-        "BidPrice",
-        "Catalogs",
         "CommittedMetrics",
         "CommittedMetrics1",
         "CommittedMetrics2",
-        "CreativeAssignments",
-        "FormatIds",
-        "Impressions",
         "LegacyPackageRequest",
         "PackageRequest",
-        "PackageRequestAgencyEstimateNumber",
-        "PackageRequestAudienceEvidencePins",
         "PackageRequestCommittedMetricsItem",
-        "PackageRequestDailyBudgetCap",
-        "PackageRequestEndTime",
-        "PackageRequestFormatOptionRefs",
-        "PackageRequestMinSpendTarget",
-        "PackageRequestOptimizationGoals",
-        "PackageRequestPerformanceStandards",
-        "PackageRequestPricingOptionId",
-        "PackageRequestStartTime",
-        "Params",
-        "Paused",
         "PublicPackageRequest",
         "Standard",
         "Vendor",
@@ -10962,6 +10897,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Criteria",
         "ExtendHold",
         "Finalize",
+        "Impressions",
         "InstallmentChanges",
         "ProductChanges",
         "ProposalRefinement",
@@ -11243,15 +11179,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "FlatRatePricingOption",
         "FlatRatePricingOptionParameters",
     ),
-    "adcp.types._schemas.pricing_options.price_adjustments": (
-        "Always",
-        "FormatOption",
-        "FormatOptionKind",
-        "ItemPlacementSelection",
-        "PlacementRef",
-        "PriceAdjustments",
-        "PriceAdjustmentsItem",
-    ),
     "adcp.types._schemas.pricing_options.price_breakdown": (
         "Adjustment",
         "PriceBreakdown",
@@ -11512,9 +11439,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "IdempotencySupported",
         "IdempotencyUnsupported",
         "IdentityUpdates",
+        "Implementation",
+        "ImplementationComponent",
         "KeyOrigins",
         "KeywordTargets",
         "Language",
+        "LaterProposals",
         "LifecycleTool",
         "Localization",
         "MatchingLatencyHours",
@@ -11525,6 +11455,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Notifications",
         "Notifications2",
         "Oauth",
+        "OpenOpportunities",
         "Operation",
         "Portfolio",
         "Preview",
@@ -11537,6 +11468,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RequestSigning",
         "RightsAttestations",
         "RuntimeAttestations",
+        "Sdk",
         "SignalActivation",
         "SignalsFeatures",
         "SponsoredIntelligence",
@@ -11589,6 +11521,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Result",
         "Result2",
         "Result3",
+        "Result4",
         "Result5",
         "UnconfiguredPrincipal",
     ),
@@ -12436,6 +12369,7 @@ _SPELLED: dict[str, str] = {
     "AudienceEvidenceAttestationRefsItemSubject": "Subject",
     "AudienceEvidenceBaseline": "Baseline",
     "AudienceEvidenceEvidenceType": "EvidenceType",
+    "AudienceEvidenceRelationship": "Relationship",
     "AudienceEvidenceRequirementsMaximumAge": "MaximumAge",
     "AudienceEvidenceSelectionAttestationEvaluationsItem": "Item",
     "AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation": "Evaluation",
@@ -12862,6 +12796,7 @@ _SPELLED: dict[str, str] = {
     "CommittedMetric1": "CommittedMetricStandard",
     "CommittedMetric2": "CommittedMetricVendor",
     "CommittedMetricVendorQualifier": "Qualifier",
+    "CommittedMetrics": "Item",
     "CommittedMetrics1": "Standard",
     "CommittedMetrics2": "Vendor",
     "ComplyErrorResponse": "ForcedDirectiveSuccess",
@@ -13047,9 +12982,6 @@ _SPELLED: dict[str, str] = {
     "DeclineProposalsResponse2": "DeclineProposalsResponseCompleted",
     "DeclineProposalsResponseResultsItem": "Item",
     "DeclineProposalsResponseResultsItemOutcome": "Outcome",
-    "DefinitionPinDataProviderSignalReference": "DataProviderSignalReference",
-    "DefinitionPinPublisherFormatOptionReference": "PublisherFormatOptionReference",
-    "DefinitionPinPublisherPlacementReference": "PublisherPlacementReference",
     "Delegation": "DelegationsItem",
     "DeliveryAuth": "ObjModeCredentialFingerprint",
     "DeliveryConfigGeneration": "DeliveryConfigGenerationsItem",
@@ -13500,6 +13432,7 @@ _SPELLED: dict[str, str] = {
     "ImageFormatGroupAsset": "GroupImageAsset",
     "ImpairmentResourceType": "ResourceType",
     "ImpairmentTransition": "Transition",
+    "ImplementationComponent": "ComponentsItem",
     "IncompleteItem3": "Item",
     "IncompleteItem5": "IncompleteItem",
     "IncompleteItem6": "IncompleteItem",
@@ -13684,14 +13617,16 @@ _SPELLED: dict[str, str] = {
     "Loss": "LossesItem",
     "MacroBearingUrl1": "AssetVariantImage",
     "MacroBearingUrl2": "AssetVariantVideo",
-    "MacroDeclaration1": "AssetVariantImage",
-    "MacroDeclaration10": "AssetVariantZip",
-    "MacroDeclaration2": "AssetVariantVideo",
-    "MacroDeclaration3": "AssetVariantAudio",
-    "MacroDeclaration6": "AssetVariantText",
-    "MacroDeclaration7": "AssetVariantUrl",
-    "MacroDeclaration8": "AssetVariantHtml",
-    "MacroDeclaration9": "AssetVariantJavascript",
+    "MacroDeclaration1": "MacroDeclaration",
+    "MacroDeclaration10": "MacroDeclaration",
+    "MacroDeclaration2": "MacroDeclaration",
+    "MacroDeclaration3": "MacroDeclaration",
+    "MacroDeclaration4": "MacroDeclaration",
+    "MacroDeclaration5": "MacroDeclaration",
+    "MacroDeclaration6": "MacroDeclaration",
+    "MacroDeclaration7": "MacroDeclaration",
+    "MacroDeclaration8": "MacroDeclaration",
+    "MacroDeclaration9": "MacroDeclaration",
     "MacroDeclarationLocation": "Location",
     "MacroDeclarationLocationField": "LocationField",
     "MacroDeclarationUnavailableBehavior": "UnavailableBehavior",
@@ -13952,7 +13887,6 @@ _SPELLED: dict[str, str] = {
     "PreviewRenderHtmlEmbedding": "HtmlEmbedding",
     "PreviewRendererMetadataRenderingOrigin": "RenderingOrigin",
     "PreviewRenderingOrigin": "RenderingOrigin",
-    "PriceAdjustmentsItem": "Item",
     "PriceBreakdownAdjustmentsItem": "Item",
     "PricePeriod": "Period",
     "PricingCurrency": "CurrencyCode",
@@ -14057,6 +13991,7 @@ _SPELLED: dict[str, str] = {
     "ProposalRefinementConstraintsFlight": "Flight",
     "ProposalRefinementConstraintsImpressions": "Impressions",
     "ProposalTotalBudgetGuidance": "TotalBudgetGuidance",
+    "ProtocolTaskStatus": "TaskStatus",
     "ProvenanceAiTool": "AiTool",
     "ProvenanceC2pa": "C2pa",
     "ProvenanceDeclaredBy": "DeclaredBy",
@@ -14349,6 +14284,7 @@ _SPELLED: dict[str, str] = {
     "Result15": "FailedPrincipalSync",
     "Result2": "CurrentPrincipalConfiguration",
     "Result3": "RecognizedPrincipalWithoutStandingConfiguration",
+    "Result4": "UnconfiguredPrincipal",
     "Result5": "FailedPrincipalRead",
     "ResultEntry1": "VerifyBrandClaimsResultSuccess",
     "ResultEntry2": "VerifyBrandClaimsResultError",
@@ -14421,6 +14357,7 @@ _SPELLED: dict[str, str] = {
     "SITerminateSessionResponseFollowUp": "FollowUp",
     "SITerminateSessionResponseFollowUpAction": "Action",
     "Scheme": "AuthenticationScheme",
+    "Sdk": "SdksItem",
     "SealedCredential": "SealedCredentialsItem",
     "SearchBrandsResponseSearchBrandResult": "SearchBrandResult",
     "SearchBrandsResponseSearchBrandResultHouse": "House",
@@ -14977,16 +14914,21 @@ _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "GeoPlaceSystemKey",
     "GeoProximity",
     "Idempotency3",
+    "Implementation",
+    "ImplementationComponent",
+    "LaterProposals",
     "LegacyCreateMediaBuyResponse",
     "LegacySyncCreativesResponse",
     "LegacyUpdateMediaBuyResponse",
     "Metric",
     "Mode",
     "NoExplicitNull",
+    "OpenOpportunities",
     "PolicyEnforcement",
     "Portfolio",
     "Reason",
     "SCALAR_BASES",
+    "Sdk",
     "Specialism",
     "Transport3",
     "WireAnyUrl",
@@ -16074,8 +16016,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.account.get_account_financials_response import Spend as GetAccountFinancialsSuccessSpend
     from adcp.types._schemas.account.get_account_financials_response import Spend as Spend
     from adcp.types._schemas.account.get_account_financials_response import Status as GetAccountFinancialsSuccessInvoicesItemStatus
-    from adcp.types._schemas.account.get_account_requests_request import GetAccountRequestsRequest as GetAccountRequestsRequest
-    from adcp.types._schemas.account.get_account_requests_response import GetAccountRequestsResponse as GetAccountRequestsResponse
     from adcp.types._schemas.account.list_account_changes_request import ListAccountChangesRequest as ListAccountChangesRequest
     from adcp.types._schemas.account.list_account_changes_request import StartingPosition as ListAccountChangesRequestStartingPosition
     from adcp.types._schemas.account.list_account_changes_request import StartingPosition as StartingPosition
@@ -16406,8 +16346,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand.get_rights_response import RightsItem as GetRightsSuccessRightsItem
     from adcp.types._schemas.brand.revocation_notification import RevocationNotification as RevocationNotification
     from adcp.types._schemas.brand.rights_pricing_option import RightsPricingOption as RightsPricingOption
-    from adcp.types._schemas.brand.rights_scope import RightsScope as RightsScope
-    from adcp.types._schemas.brand.rights_scope import RightsScopeExclusivity as RightsScopeExclusivity
     from adcp.types._schemas.brand.rights_terms import RightsTerms as RightsTerms
     from adcp.types._schemas.brand.rights_terms import RightsTermsExclusivity as RightsTermsExclusivity
     from adcp.types._schemas.brand.search_brands_request import SearchBrandsRequest as SearchBrandsRequest
@@ -17240,7 +17178,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetVariant
     from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as AssetVariantAudio
     from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as DisplayTagAsset3
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as MacroDeclaration3
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCatalog as AssetVariantCatalog
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCss as AssetVariantCss
     from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastInline as AssetVariantDaastInline
@@ -17250,25 +17187,20 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastUrl as DaastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as AssetVariantHtml
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as Location8
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as MacroDeclaration8
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as AssetVariantImage
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DisplayTagAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Location1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as MacroBearingUrl1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as MacroDeclaration1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as PublishedPostAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as ReferenceAuthorization1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Target1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as VerifyAgent1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as AssetVariantJavascript
     from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as Location9
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as MacroDeclaration9
     from adcp.types._schemas.core.assets.asset_union import AssetVariantMarkdown as AssetVariantMarkdown
     from adcp.types._schemas.core.assets.asset_union import AssetVariantText as AssetVariantText
     from adcp.types._schemas.core.assets.asset_union import AssetVariantText as Location6
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantText as MacroDeclaration6
     from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as AssetVariantUrl
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as MacroDeclaration7
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastInline as AssetVariantVastInline
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastInline as VastAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastTracker as AssetVariantVastTracker
@@ -17279,12 +17211,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Jurisdiction2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Location2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as MacroBearingUrl2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as MacroDeclaration2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as PublishedPostAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Role2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantWebhook as AssetVariantWebhook
     from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as AssetVariantZip
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as MacroDeclaration10
     from adcp.types._schemas.core.assets.asset_union import Brief as Brief
     from adcp.types._schemas.core.assets.asset_union import Card as Card
     from adcp.types._schemas.core.assets.asset_union import DisplayTagInlineMarkup as DisplayTagInlineMarkup
@@ -17528,6 +17458,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.audience_evidence import EvidenceType as AudienceEvidenceEvidenceType
     from adcp.types._schemas.core.audience_evidence import Item as AttestationRef
     from adcp.types._schemas.core.audience_evidence import Item as AudienceEvidenceAttestationRefsItem
+    from adcp.types._schemas.core.audience_evidence import Relationship as AudienceEvidenceRelationship
     from adcp.types._schemas.core.audience_evidence import Subject as AudienceEvidenceAttestationRefsItemSubject
     from adcp.types._schemas.core.audience_evidence import Unit as AudienceEvidenceUnit
     from adcp.types._schemas.core.audience_evidence_pin import AudienceEvidencePin as AudienceEvidencePin
@@ -17540,7 +17471,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.audience_evidence_selection import DecisionUse as AudienceEvidenceSelectionDecisionUse
     from adcp.types._schemas.core.audience_evidence_selection import Evaluation as AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation
     from adcp.types._schemas.core.audience_evidence_selection import Item as AudienceEvidenceSelectionAttestationEvaluationsItem
-    from adcp.types._schemas.core.audience_evidence_target import AudienceEvidenceTarget as AudienceEvidenceTarget
     from adcp.types._schemas.core.audience_member import AudienceMember as AudienceMember
     from adcp.types._schemas.core.audience_member import Item as AudienceMemberUidsItem
     from adcp.types._schemas.core.audience_member import Item as Uid
@@ -17870,14 +17800,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.deadline_policy import DeadlinePolicy as DeadlinePolicy
     from adcp.types._schemas.core.deadline_policy import Item as DeadlinePolicyMaterialStagesItem
     from adcp.types._schemas.core.deadline_policy import Item as MaterialStage
-    from adcp.types._schemas.core.definition_pin import DataProviderSignal as DataProviderSignal
-    from adcp.types._schemas.core.definition_pin import DataProviderSignalReference as DefinitionPinDataProviderSignalReference
-    from adcp.types._schemas.core.definition_pin import DefinitionPin as DefinitionPin
-    from adcp.types._schemas.core.definition_pin import PublisherCollection as PublisherCollection
-    from adcp.types._schemas.core.definition_pin import PublisherFormatOption as PublisherFormatOption
-    from adcp.types._schemas.core.definition_pin import PublisherFormatOptionReference as DefinitionPinPublisherFormatOptionReference
-    from adcp.types._schemas.core.definition_pin import PublisherPlacement as PublisherPlacement
-    from adcp.types._schemas.core.definition_pin import PublisherPlacementReference as DefinitionPinPublisherPlacementReference
     from adcp.types._schemas.core.delivery_breakdown_controls import DeliveryBreakdownControls as CatalogItem
     from adcp.types._schemas.core.delivery_breakdown_controls import DeliveryBreakdownControls as DeliveryBreakdownControls
     from adcp.types._schemas.core.delivery_forecast import DeliveryForecast as DeliveryForecast
@@ -18341,6 +18263,16 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.macro_declaration import Location as MacroDeclarationLocation
     from adcp.types._schemas.core.macro_declaration import LocationField as MacroDeclarationLocationField
     from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration1
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration10
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration2
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration3
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration4
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration5
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration6
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration7
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration8
+    from adcp.types._schemas.core.macro_declaration import MacroDeclaration as MacroDeclaration9
     from adcp.types._schemas.core.macro_declaration import UnavailableBehavior as MacroDeclarationUnavailableBehavior
     from adcp.types._schemas.core.macro_encoding import Kind as MacroEncodingKind
     from adcp.types._schemas.core.macro_encoding import MacroEncoding as MacroEncoding
@@ -18543,7 +18475,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.placement_selection import PlacementSelection as PlacementSelection
     from adcp.types._schemas.core.placement_selection import ProductDefaultPlacements as PlacementSelection2
     from adcp.types._schemas.core.placement_selection import ProductDefaultPlacements as ProductDefaultPlacements
-    from adcp.types._schemas.core.placement_selection import PublisherPlacementReference as PublisherPlacementReference
     from adcp.types._schemas.core.placement_selection import SelectedPlacements as PlacementSelection1
     from adcp.types._schemas.core.placement_selection import SelectedPlacements as SelectedPlacements
     from adcp.types._schemas.core.planned_delivery import Geo as PlannedDeliveryGeo
@@ -20151,7 +20082,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.attribution_methodology import AttributionMethodology as AttributionMethodology
     from adcp.types._schemas.enums.attribution_model import AttributionModel as AttributionModel
     from adcp.types._schemas.enums.audience_evidence_methodology import AudienceEvidenceMethodology as AudienceEvidenceMethodology
-    from adcp.types._schemas.enums.audience_evidence_relationship import AudienceEvidenceRelationship as AudienceEvidenceRelationship
     from adcp.types._schemas.enums.audience_match_rate_basis import AudienceMatchRateBasis as AudienceMatchRateBasis
     from adcp.types._schemas.enums.audience_resolution_method import AudienceResolutionMethod as AudienceResolutionMethod
     from adcp.types._schemas.enums.audience_size_precision import AudienceSizePrecision as AudienceSizePrecision
@@ -20214,7 +20144,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.day_of_week import DayOfWeek as DayOfWeek
     from adcp.types._schemas.enums.daypart_time_granularity import DaypartTimeGranularity as DaypartTimeGranularity
     from adcp.types._schemas.enums.daypart_timezone_mode import DaypartTimezoneMode as DaypartTimezoneMode
-    from adcp.types._schemas.enums.definition_pin_ref_kind import DefinitionPinReferenceKind as DefinitionPinReferenceKind
     from adcp.types._schemas.enums.delegation_authority import DelegationAuthority as DelegationAuthority
     from adcp.types._schemas.enums.delivery_projection_basis import DeliveryProjectionBasis as DeliveryProjectionBasis
     from adcp.types._schemas.enums.delivery_projection_end_state import DeliveryProjectionEndState as DeliveryProjectionEndState
@@ -20380,6 +20309,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.spot_status import SpotStatus as SpotStatus
     from adcp.types._schemas.enums.talent_role import TalentRole as TalentRole
     from adcp.types._schemas.enums.task_status import TaskStatus as GeneratedTaskStatus
+    from adcp.types._schemas.enums.task_status import TaskStatus as ProtocolTaskStatus
     from adcp.types._schemas.enums.task_status import TaskStatus as TaskStatus
     from adcp.types._schemas.enums.task_type import TaskType as TaskType
     from adcp.types._schemas.enums.tracker_execution_actor import TrackerExecutionActor as TrackerExecutionActor
@@ -20454,10 +20384,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.error_details.macro_resolution_failed import MacroResolutionFailedDetails as MacroResolutionFailedDetails
     from adcp.types._schemas.error_details.policy_violation import Origin as PolicyViolationDetailsOrigin
     from adcp.types._schemas.error_details.policy_violation import PolicyViolationDetails as PolicyViolationDetails
-    from adcp.types._schemas.error_details.price_adjustments_mismatch import PriceAdjustmentsMismatchDetails as PriceAdjustmentsMismatchDetails
     from adcp.types._schemas.error_details.rate_limited import RateLimitedDetails as RateLimitedDetails
     from adcp.types._schemas.error_details.rate_limited import Scope as RateLimitedDetailsScope
-    from adcp.types._schemas.error_details.reference_definition_changed import ReferenceDefinitionChangedDetails as ReferenceDefinitionChangedDetails
     from adcp.types._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails
     from adcp.types._schemas.error_details.stale_response import OriginalError as OriginalError
     from adcp.types._schemas.error_details.stale_response import OriginalError as StaleResponseDetailsOriginalError
@@ -21083,7 +21011,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.create_media_buy_request import ExplicitPackagesWithSellerOptimizedAllocation as ExplicitPackagesWithSellerOptimizedAllocation
     from adcp.types._schemas.media_buy.create_media_buy_request import IoAcceptance as CreateMediaBuyRequestIoAcceptance
     from adcp.types._schemas.media_buy.create_media_buy_request import Item as ExplicitPackagesWithFixedAllocationPackagesItem
-    from adcp.types._schemas.media_buy.create_media_buy_request import PackageRequestBudget as PackageRequestBudget
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyError
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyErrorResponse
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyResponse2
@@ -21329,28 +21256,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.outcome_target import OutcomeTarget as OutcomeTarget
     from adcp.types._schemas.media_buy.outcome_target import VendorMetric as VendorMetric
     from adcp.types._schemas.media_buy.package_control import PackageControl as PackageControl
-    from adcp.types._schemas.media_buy.package_request import BidPrice as BidPrice
-    from adcp.types._schemas.media_buy.package_request import Catalogs as Catalogs
-    from adcp.types._schemas.media_buy.package_request import CommittedMetrics as CommittedMetrics
-    from adcp.types._schemas.media_buy.package_request import CreativeAssignments as CreativeAssignments
-    from adcp.types._schemas.media_buy.package_request import FormatIds as FormatIds
-    from adcp.types._schemas.media_buy.package_request import Impressions as Impressions
+    from adcp.types._schemas.media_buy.package_request import Item as CommittedMetrics
     from adcp.types._schemas.media_buy.package_request import Item as PackageRequestCommittedMetricsItem
     from adcp.types._schemas.media_buy.package_request import PackageRequest as LegacyPackageRequest
     from adcp.types._schemas.media_buy.package_request import PackageRequest as PackageRequest
     from adcp.types._schemas.media_buy.package_request import PackageRequest as PublicPackageRequest
-    from adcp.types._schemas.media_buy.package_request import PackageRequestAgencyEstimateNumber as PackageRequestAgencyEstimateNumber
-    from adcp.types._schemas.media_buy.package_request import PackageRequestAudienceEvidencePins as PackageRequestAudienceEvidencePins
-    from adcp.types._schemas.media_buy.package_request import PackageRequestDailyBudgetCap as PackageRequestDailyBudgetCap
-    from adcp.types._schemas.media_buy.package_request import PackageRequestEndTime as PackageRequestEndTime
-    from adcp.types._schemas.media_buy.package_request import PackageRequestFormatOptionRefs as PackageRequestFormatOptionRefs
-    from adcp.types._schemas.media_buy.package_request import PackageRequestMinSpendTarget as PackageRequestMinSpendTarget
-    from adcp.types._schemas.media_buy.package_request import PackageRequestOptimizationGoals as PackageRequestOptimizationGoals
-    from adcp.types._schemas.media_buy.package_request import PackageRequestPerformanceStandards as PackageRequestPerformanceStandards
-    from adcp.types._schemas.media_buy.package_request import PackageRequestPricingOptionId as PackageRequestPricingOptionId
-    from adcp.types._schemas.media_buy.package_request import PackageRequestStartTime as PackageRequestStartTime
-    from adcp.types._schemas.media_buy.package_request import Params as Params
-    from adcp.types._schemas.media_buy.package_request import Paused as Paused
     from adcp.types._schemas.media_buy.package_request import Standard as CommittedMetrics1
     from adcp.types._schemas.media_buy.package_request import Standard as Standard
     from adcp.types._schemas.media_buy.package_request import Vendor as CommittedMetrics2
@@ -21401,6 +21311,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.proposal_refinement import ExtendHold as ExtendHold
     from adcp.types._schemas.media_buy.proposal_refinement import Finalize as Finalize
     from adcp.types._schemas.media_buy.proposal_refinement import Flight as ProposalRefinementConstraintsFlight
+    from adcp.types._schemas.media_buy.proposal_refinement import Impressions as Impressions
     from adcp.types._schemas.media_buy.proposal_refinement import Impressions as ProposalRefinementConstraintsImpressions
     from adcp.types._schemas.media_buy.proposal_refinement import InstallmentChanges as InstallmentChanges
     from adcp.types._schemas.media_buy.proposal_refinement import ProductChanges as ProductChanges
@@ -21626,13 +21537,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.pricing_options.cpv_option import Parameters as CPVPricingOptionParameters
     from adcp.types._schemas.pricing_options.flat_rate_option import FlatRatePricingOption as FlatRatePricingOption
     from adcp.types._schemas.pricing_options.flat_rate_option import Parameters as FlatRatePricingOptionParameters
-    from adcp.types._schemas.pricing_options.price_adjustments import Always as Always
-    from adcp.types._schemas.pricing_options.price_adjustments import FormatOption as FormatOption
-    from adcp.types._schemas.pricing_options.price_adjustments import FormatOptionKind as FormatOptionKind
-    from adcp.types._schemas.pricing_options.price_adjustments import Item as PriceAdjustmentsItem
-    from adcp.types._schemas.pricing_options.price_adjustments import ItemPlacementSelection as ItemPlacementSelection
-    from adcp.types._schemas.pricing_options.price_adjustments import PlacementRef as PlacementRef
-    from adcp.types._schemas.pricing_options.price_adjustments import PriceAdjustments as PriceAdjustments
     from adcp.types._schemas.pricing_options.price_breakdown import Item as Adjustment
     from adcp.types._schemas.pricing_options.price_breakdown import Item as PriceBreakdownAdjustmentsItem
     from adcp.types._schemas.pricing_options.price_breakdown import PriceBreakdown as PriceBreakdown
@@ -21763,6 +21667,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComplianceTesting as ComplianceTesting
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComplianceTesting as GetAdCPCapabilitiesResponseComplianceTesting
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComponentsItem as GetAdCPCapabilitiesResponseAdcpImplementationSdksItemComponentsItem
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComponentsItem as ImplementationComponent
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CompromiseNotification as CompromiseNotification
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CompromiseNotification as GetAdCPCapabilitiesResponseIdentityCompromiseNotification
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ControlMediaBuy as Tasks5
@@ -21815,6 +21720,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as GetAdCPCapabilitiesResponseAccountIdentityUpdates
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as IdentityUpdates
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Implementation as GetAdCPCapabilitiesResponseAdcpImplementation
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import Implementation as Implementation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ItemPattern as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItemPattern
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import KeyOrigins as GetAdCPCapabilitiesResponseIdentityKeyOrigins
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import KeyOrigins as KeyOrigins
@@ -21822,6 +21728,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import KeywordTargets as KeywordTargets
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Language as Language
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import LaterProposals as GetAdCPCapabilitiesResponseMediaBuyOpenOpportunitiesLaterProposals
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import LaterProposals as LaterProposals
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import LifecycleToolsItem as GetAdCPCapabilitiesResponseMediaBuyLifecycleToolsItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import LifecycleToolsItem as LifecycleTool
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import LiveUpdates as GetAdCPCapabilitiesResponseCreativeLiveUpdates
@@ -21847,6 +21754,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Oauth as GetAdCPCapabilitiesResponseOauth
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Oauth as Oauth
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OpenOpportunities as GetAdCPCapabilitiesResponseMediaBuyOpenOpportunities
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import OpenOpportunities as OpenOpportunities
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OperationSourcesItem as GetAdCPCapabilitiesResponseRequestSigningOperationSourcesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OperationsItem as GetAdCPCapabilitiesResponseCreativeSupportedFormatsItemOperationsItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OperationsItem as Operation
@@ -21887,6 +21795,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RuntimeAttestations as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestations
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RuntimeAttestations as RuntimeAttestations
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SdksItem as GetAdCPCapabilitiesResponseAdcpImplementationSdksItem
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import SdksItem as Sdk
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalActivation as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestationsSignalActivation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalActivation as SignalActivation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalActivationRequirement as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestationsSignalActivationRequirement
@@ -21952,6 +21861,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_principal_response import Result as GetPrincipalResponseResult
     from adcp.types._schemas.protocol.get_principal_response import Result as PrincipalUnconfiguredResult
     from adcp.types._schemas.protocol.get_principal_response import Result as Result
+    from adcp.types._schemas.protocol.get_principal_response import UnconfiguredPrincipal as Result4
     from adcp.types._schemas.protocol.get_principal_response import UnconfiguredPrincipal as UnconfiguredPrincipal
     from adcp.types._schemas.protocol.get_task_status_request import GetTaskStatusRequest as GetTaskStatusRequest
     from adcp.types._schemas.protocol.get_task_status_response import GetTaskStatusResponse as GetTaskStatusResponse

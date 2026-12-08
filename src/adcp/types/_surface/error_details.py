@@ -76,14 +76,8 @@ from .._schemas.error_details.macro_resolution_failed import (
 )
 from .._schemas.error_details.policy_violation import Origin as PolicyViolationDetailsOrigin
 from .._schemas.error_details.policy_violation import PolicyViolationDetails as PolicyViolationDetails
-from .._schemas.error_details.price_adjustments_mismatch import (
-    PriceAdjustmentsMismatchDetails as PriceAdjustmentsMismatchDetails,
-)
 from .._schemas.error_details.rate_limited import RateLimitedDetails as RateLimitedDetails
 from .._schemas.error_details.rate_limited import Scope as RateLimitedDetailsScope
-from .._schemas.error_details.reference_definition_changed import (
-    ReferenceDefinitionChangedDetails as ReferenceDefinitionChangedDetails,
-)
 from .._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails
 from .._schemas.error_details.stale_response import OriginalError as StaleResponseDetailsOriginalError
 from .._schemas.error_details.stale_response import StaleResponseDetails as StaleResponseDetails
@@ -146,10 +140,8 @@ __all__ = [
     'Opaque',
     'PolicyViolationDetails',
     'PolicyViolationDetailsOrigin',
-    'PriceAdjustmentsMismatchDetails',
     'RateLimitedDetails',
     'RateLimitedDetailsScope',
-    'ReferenceDefinitionChangedDetails',
     'RequoteRequiredDetails',
     'StaleResponseDetails',
     'StaleResponseDetailsOriginalError',

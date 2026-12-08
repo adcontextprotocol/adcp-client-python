@@ -90,7 +90,6 @@ from .._schemas.enums.daast_tracking_event import DAASTTrackingEvent as DAASTTra
 from .._schemas.enums.daast_version import DAASTVersion as DAASTVersion
 from .._schemas.enums.daypart_time_granularity import DaypartTimeGranularity as DaypartTimeGranularity
 from .._schemas.enums.daypart_timezone_mode import DaypartTimezoneMode as DaypartTimezoneMode
-from .._schemas.enums.definition_pin_ref_kind import DefinitionPinReferenceKind as DefinitionPinReferenceKind
 from .._schemas.enums.delegation_authority import DelegationAuthority as DelegationAuthority
 from .._schemas.enums.delivery_projection_basis import DeliveryProjectionBasis as DeliveryProjectionBasis
 from .._schemas.enums.delivery_projection_end_state import DeliveryProjectionEndState as DeliveryProjectionEndState
@@ -326,7 +325,6 @@ __all__ = [
     'DOOHMotionType',
     'DaypartTimeGranularity',
     'DaypartTimezoneMode',
-    'DefinitionPinReferenceKind',
     'DelegationAuthority',
     'DeliveryProjectionBasis',
     'DeliveryProjectionEndState',

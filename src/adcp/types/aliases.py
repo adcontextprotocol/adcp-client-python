@@ -34,7 +34,7 @@ from __future__ import annotations
 #: This module restates upstream's words and declares no subject of its own, so every survey
 #: that walks our surface skips it -- the marker is the declaration and not a list kept
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
-__adcp_restates_upstream__ = "adcp 9.6.1"
+__adcp_restates_upstream__ = "adcp 9.6.1 + 10.2.1"
 
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsErrorResponse
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsResponse2
@@ -181,6 +181,16 @@ from adcp.types.core import Identifier as PropertyIdentifier
 from adcp.types.core import KeyValue as ActivationKey2
 from adcp.types.core import KeyValue as KeyValueActivationKey
 from adcp.types.core import KeyValue as PropertyTagActivationKey
+from adcp.types.core import MacroDeclaration as MacroDeclaration1
+from adcp.types.core import MacroDeclaration as MacroDeclaration10
+from adcp.types.core import MacroDeclaration as MacroDeclaration2
+from adcp.types.core import MacroDeclaration as MacroDeclaration3
+from adcp.types.core import MacroDeclaration as MacroDeclaration4
+from adcp.types.core import MacroDeclaration as MacroDeclaration5
+from adcp.types.core import MacroDeclaration as MacroDeclaration6
+from adcp.types.core import MacroDeclaration as MacroDeclaration7
+from adcp.types.core import MacroDeclaration as MacroDeclaration8
+from adcp.types.core import MacroDeclaration as MacroDeclaration9
 from adcp.types.core import MarkdownAsset as MarkdownAsset
 from adcp.types.core import MediaBuy as CoreMediaBuy
 from adcp.types.core import MediaBuy as MediaBuy
@@ -441,6 +451,7 @@ from adcp.types.protocol import SyncPrincipalRequestConfiguration as Configurati
 from adcp.types.protocol import SyncPrincipalRequestConfiguration as PrincipalConfiguration
 from adcp.types.protocol import SyncPrincipalResponseResult as PrincipalValidatedResult
 from adcp.types.protocol import SyncPrincipalResponseResult as _arm1_PrincipalSyncResult
+from adcp.types.protocol import UnconfiguredPrincipal as Result4
 from adcp.types.registries import V1PatternStructural as V1CanonicalStructuralPattern
 from adcp.types.registries import V1PatternStructural as V1Pattern1
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistry as V1V2CanonicalFormatMappingRegistry
@@ -724,6 +735,16 @@ __all__ = [
     "LogEventResponse1",
     "LogEventResponse2",
     "LogEventSuccessResponse",
+    "MacroDeclaration1",
+    "MacroDeclaration10",
+    "MacroDeclaration2",
+    "MacroDeclaration3",
+    "MacroDeclaration4",
+    "MacroDeclaration5",
+    "MacroDeclaration6",
+    "MacroDeclaration7",
+    "MacroDeclaration8",
+    "MacroDeclaration9",
     "Mapping",
     "MarkdownAsset",
     "MediaBuy",
@@ -820,6 +841,7 @@ __all__ = [
     "Result15",
     "Result2",
     "Result3",
+    "Result4",
     "Result5",
     "Route",
     "SegmentIdActivationKey",
@@ -921,17 +943,31 @@ __all__ = [
 #: caller asked for.
 __adcp_refused__ = {
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
+    "Assets30": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "CanonicalCompositionModel": "DOCUMENT-NOT-IN-OUR-BUNDLE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
+    "DaastTrackerMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "InlineDaastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "InlineMarkupMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "InlineVastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "PairedRedirectMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "PixelTrackerMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is BOUND-WITHOUT-A-KEY",
+    "TagUrlMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "UrlAssetMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "UrlDaastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "UrlVastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "VastTrackerMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
+    "macro_declaration_model": "NO-DOCUMENT-NO-SUBJECT",
+    "macro_declaration_variants": "NO-DOCUMENT-NO-SUBJECT",
 }
 
 #: **THE MODULE UPSTREAM PUBLISHES AS A NAMESPACE IS SERVED BY OURS**, or `None` where

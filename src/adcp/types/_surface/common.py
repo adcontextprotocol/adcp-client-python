@@ -94,7 +94,6 @@ from .._schemas.creative.list_creatives_response import (
     ObjType as ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItemIndicatorsItem,
 )
 from .._schemas.enums.account_status import AccountStatus as AccountStatus
-from .._schemas.enums.audience_evidence_relationship import AudienceEvidenceRelationship as AudienceEvidenceRelationship
 from .._schemas.enums.auth_scheme import AuthenticationScheme as AuthenticationScheme
 from .._schemas.enums.co_branding_requirement import CoBrandingRequirement as CoBrandingRequirement
 from .._schemas.enums.day_of_week import DayOfWeek as DayOfWeek
@@ -131,7 +130,6 @@ __all__ = [
     'AgentDeclarationsWebhookSigningAlgorithmsItem',
     'AgenticAdvertisingOrgVerificationTokenClaimsVerificationTokenMode',
     'AttributionWindow',
-    'AudienceEvidenceRelationship',
     'AuthenticationScheme',
     'BrandReferenceDataSubjectContestation',
     'BuildCreativeSuccessPreviewPreviewsItemInput',

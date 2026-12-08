@@ -11,7 +11,6 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max1, IntMin1, StrMinLen1, ZipAssetDigest
 
 from ..enums.audience_evidence_methodology import AudienceEvidenceMethodology
-from ..enums.audience_evidence_relationship import AudienceEvidenceRelationship
 from ..enums.audience_resolution_method import AudienceResolutionMethod
 from ..enums.audience_subject_type import AudienceSubjectType
 from .attestation_reference import AttestationReference
@@ -21,6 +20,17 @@ from .brand_ref import BrandReference
 from .date_range import DateRange
 from .ext import ExtensionObject
 from .https_url import HTTPSURL
+
+
+class Relationship(StrEnum):
+    """
+    What the estimate says: population share, ratio to a baseline, or estimated reachable count.
+    """
+    COMPOSITION = 'composition'
+    composition = MemberAlias('COMPOSITION')
+    INDEX = 'index'
+    REACH_ESTIMATE = 'reach_estimate'
+    reach_estimate = MemberAlias('REACH_ESTIMATE')
 
 
 class Unit(StrEnum):
@@ -101,7 +111,7 @@ class AudienceEvidence(AdCPBaseModel):
     version: Annotated[StrMinLen1, Field(description='Provider version of this evidence snapshot.')]
     content_digest: Annotated[ZipAssetDigest, Field(description='SHA-256 of the RFC 8785 (JCS) canonical evidence core with content_digest and attestation_refs omitted. Attestation references are excluded so independently issued credentials can be attached without changing the immutable evidence snapshot and without creating a recursive digest. This digest is required even when snapshot_id is present so buyers can detect identifier reuse or catalog drift.')]
     audience: AudienceCharacteristic
-    relationship: Annotated[AudienceEvidenceRelationship, Field(description='What the estimate says: population share, ratio to a baseline, or estimated reachable count.')]
+    relationship: Annotated[Relationship, Field(description='What the estimate says: population share, ratio to a baseline, or estimated reachable count.')]
     value: Annotated[NonNegativeFloat, Field(description='Estimated relationship value, interpreted according to unit.')]
     unit: Annotated[Unit, Field(description='composition uses fraction in [0,1], index uses ratio, and reach_estimate uses count.')]
     baseline: Annotated[Baseline, Field(description='Reference population against which the estimate was calculated.')]

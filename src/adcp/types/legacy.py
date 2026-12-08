@@ -34,7 +34,7 @@ from __future__ import annotations
 #: This module restates upstream's words and declares no subject of its own, so every survey
 #: that walks our surface skips it -- the marker is the declaration and not a list kept
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
-__adcp_restates_upstream__ = "adcp 9.6.1"
+__adcp_restates_upstream__ = "adcp 9.6.1 + 10.2.1"
 
 from adcp.types.core import CreativeAsset as CreativeAsset
 from adcp.types.core import CreativeAsset as LegacyCreativeAsset

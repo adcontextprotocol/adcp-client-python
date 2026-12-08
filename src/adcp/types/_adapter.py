@@ -34,7 +34,7 @@ from __future__ import annotations
 #: This module restates upstream's words and declares no subject of its own, so every survey
 #: that walks our surface skips it -- the marker is the declaration and not a list kept
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
-__adcp_restates_upstream__ = "adcp 9.6.1"
+__adcp_restates_upstream__ = "adcp 9.6.1 + 10.2.1"
 
 from adcp.core import AgentConfig as AgentConfig
 from adcp.core import Member as Member
@@ -65,6 +65,7 @@ from adcp.types._schemas.core.format import BaseGroupAsset as UnknownGroupAsset
 from adcp.types._schemas.core.format import BaseIndividualAsset as UnknownFormatAsset
 from adcp.types._schemas.core.format import GroupAudioAsset as Assets33
 from adcp.types._schemas.core.format import GroupAudioAsset as AudioFormatGroupAsset
+from adcp.types._schemas.core.format import GroupBriefAsset as Assets44
 from adcp.types._schemas.core.format import GroupCssAsset as Assets37
 from adcp.types._schemas.core.format import GroupCssAsset as CssFormatGroupAsset
 from adcp.types._schemas.core.format import GroupDaastAsset as Assets41
@@ -87,6 +88,7 @@ from adcp.types._schemas.core.format import GroupVideoAsset as Assets32
 from adcp.types._schemas.core.format import GroupVideoAsset as VideoFormatGroupAsset
 from adcp.types._schemas.core.format import GroupWebhookAsset as Assets43
 from adcp.types._schemas.core.format import GroupWebhookAsset as WebhookFormatGroupAsset
+from adcp.types._schemas.core.format import GroupZipAsset as Assets39
 from adcp.types._schemas.core.format import IndividualAudioAsset as Assets10
 from adcp.types._schemas.core.format import IndividualAudioAsset as AudioFormatAsset
 from adcp.types._schemas.core.format import IndividualBriefAsset as Assets21
@@ -97,6 +99,7 @@ from adcp.types._schemas.core.format import IndividualCssAsset as Assets14
 from adcp.types._schemas.core.format import IndividualCssAsset as CssFormatAsset
 from adcp.types._schemas.core.format import IndividualDaastAsset as Assets18
 from adcp.types._schemas.core.format import IndividualDaastAsset as DaastFormatAsset
+from adcp.types._schemas.core.format import IndividualDisplayTagAsset as Assets23
 from adcp.types._schemas.core.format import IndividualHtmlAsset as Assets13
 from adcp.types._schemas.core.format import IndividualHtmlAsset as HtmlFormatAsset
 from adcp.types._schemas.core.format import IndividualImageAsset as Assets
@@ -154,6 +157,8 @@ from adcp.types.account import ListAccountsRequest as ListAccountsRequest
 from adcp.types.account import ListAccountsResponse as ListAccountsResponse
 from adcp.types.account import ReportUsageRequest as ReportUsageRequest
 from adcp.types.account import ReportUsageResponse as ReportUsageResponse
+from adcp.types.account import RequestAccountRequest as RequestAccountRequest
+from adcp.types.account import RequestAccountResponse as RequestAccountResponse
 from adcp.types.account import SyncAccountsError as SyncAccountsErrorResponse
 from adcp.types.account import SyncAccountsError as SyncAccountsResponse2
 from adcp.types.account import SyncAccountsRequest as SyncAccountsRequest
@@ -481,6 +486,17 @@ from adcp.types.core import LegacyFormatFormatCardDetailed as FormatCardDetailed
 from adcp.types.core import LegacyFormatRendersItemDimensions as Dimensions
 from adcp.types.core import LegacyFormatRendersItemDimensionsResponsive as Responsive
 from adcp.types.core import MCPWebhookPayload as McpWebhookPayload
+from adcp.types.core import MacroDeclaration as MacroDeclaration
+from adcp.types.core import MacroDeclaration as MacroDeclaration1
+from adcp.types.core import MacroDeclaration as MacroDeclaration10
+from adcp.types.core import MacroDeclaration as MacroDeclaration2
+from adcp.types.core import MacroDeclaration as MacroDeclaration3
+from adcp.types.core import MacroDeclaration as MacroDeclaration4
+from adcp.types.core import MacroDeclaration as MacroDeclaration5
+from adcp.types.core import MacroDeclaration as MacroDeclaration6
+from adcp.types.core import MacroDeclaration as MacroDeclaration7
+from adcp.types.core import MacroDeclaration as MacroDeclaration8
+from adcp.types.core import MacroDeclaration as MacroDeclaration9
 from adcp.types.core import MarkdownAsset as MarkdownAsset
 from adcp.types.core import MediaBuy as CoreMediaBuy
 from adcp.types.core import MediaBuy as MediaBuy
@@ -800,6 +816,7 @@ from adcp.types.enums import SignalAvailabilityType as SignalCatalogType
 from adcp.types.enums import SignalAvailabilityType as SignalType
 from adcp.types.enums import SnapshotUnavailableReason as SnapshotUnavailableReason
 from adcp.types.enums import TaskStatus as GeneratedTaskStatus
+from adcp.types.enums import TaskStatus as ProtocolTaskStatus
 from adcp.types.enums import TaskStatus as TaskStatus
 from adcp.types.enums import TaskType as TaskType
 from adcp.types.enums import URLAssetType as UrlAssetType
@@ -914,6 +931,8 @@ from adcp.types.media_buy import GetMediaBuyDeliveryResponse as Results
 from adcp.types.media_buy import GetMediaBuyDeliveryResponseAggregatedTotals as AggregatedTotals
 from adcp.types.media_buy import GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemDailyBreakdownItem as DailyBreakdownItem
 from adcp.types.media_buy import GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemTotals as Totals
+from adcp.types.media_buy import GetMediaBuyIssueRequest as GetMediaBuyIssueRequest
+from adcp.types.media_buy import GetMediaBuyIssueResponse as GetMediaBuyIssueResponse
 from adcp.types.media_buy import GetMediaBuysRequest as GetMediaBuysRequest
 from adcp.types.media_buy import GetMediaBuysResponse as GetMediaBuysResponse
 from adcp.types.media_buy import GetMediaBuysResponse as LegacyGetMediaBuysResponse
@@ -943,12 +962,16 @@ from adcp.types.media_buy import GetProductsWorking as GetProductsWorkingRespons
 from adcp.types.media_buy import GetProductsWorking as _arm2_GetProductsResponseUnion
 from adcp.types.media_buy import GetReportingStatusRequest as GetReportingStatusRequest
 from adcp.types.media_buy import GetReportingStatusResponse as GetReportingStatusResponse
+from adcp.types.media_buy import ListCollectionsRequest as ListCollectionsRequest
+from adcp.types.media_buy import ListCollectionsResponse as ListCollectionsResponse
 from adcp.types.media_buy import ListCreativeFormatsRequest as LegacyListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsRequest as ListCreativeFormatsRequest
 from adcp.types.media_buy import ListCreativeFormatsResponse as LegacyListCreativeFormatsResponse
 from adcp.types.media_buy import ListCreativeFormatsResponse as ListCreativeFormatsResponse
 from adcp.types.media_buy import ListProductsRequest as ListProductsRequest
 from adcp.types.media_buy import ListProductsResponse as ListProductsResponse
+from adcp.types.media_buy import ListProposalsRequest as ListProposalsRequest
+from adcp.types.media_buy import ListProposalsResponse as ListProposalsResponse
 from adcp.types.media_buy import LogEventError as LogEventErrorResponse
 from adcp.types.media_buy import LogEventError as LogEventResponse2
 from adcp.types.media_buy import LogEventRequest as LogEventRequest
@@ -965,6 +988,7 @@ from adcp.types.media_buy import PackageCountConstraints as MediaBuyChangeTermCo
 from adcp.types.media_buy import PackageCountConstraints as PackageCountChangeConstraints
 from adcp.types.media_buy import PackageRequest as LegacyPackageRequest
 from adcp.types.media_buy import PackageRequest as PackageRequest
+from adcp.types.media_buy import PackageRequestCommittedMetricsItem as CommittedMetrics
 from adcp.types.media_buy import PackageUpdate as LegacyPackageUpdate
 from adcp.types.media_buy import PackageUpdate as PackageUpdate
 from adcp.types.media_buy import ProductId as ProductDiscoveryProductId
@@ -982,6 +1006,8 @@ from adcp.types.media_buy import ProvidePerformanceFeedbackSuccess as ProvidePer
 from adcp.types.media_buy import RefineProposalsRequest as RefineProposalsRequest
 from adcp.types.media_buy import RefineProposalsResponse as RefineProposalsResponse
 from adcp.types.media_buy import RegistryAcceptancePolicyProfileReference as RegistryAcceptancePolicyProfileReference
+from adcp.types.media_buy import ReportMediaBuyIssueRequest as ReportMediaBuyIssueRequest
+from adcp.types.media_buy import ReportMediaBuyIssueResponse as ReportMediaBuyIssueResponse
 from adcp.types.media_buy import RequestProposalsRequest as RequestProposalsRequest
 from adcp.types.media_buy import RequestProposalsResponse as RequestProposalsResponse
 from adcp.types.media_buy import RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem as AcceptedLoss
@@ -1098,6 +1124,7 @@ from adcp.types.protocol import SyncPrincipalRequestConfiguration as PrincipalCo
 from adcp.types.protocol import SyncPrincipalResponse as SyncPrincipalResponse
 from adcp.types.protocol import SyncPrincipalResponseResult as PrincipalValidatedResult
 from adcp.types.protocol import SyncPrincipalResponseResult as _arm1_PrincipalSyncResult
+from adcp.types.protocol import UnconfiguredPrincipal as Result4
 from adcp.types.registries import V1PatternStructural as V1CanonicalStructuralPattern
 from adcp.types.registries import V1PatternStructural as V1Pattern1
 from adcp.types.registries import V1V2CanonicalFormatMappingRegistry as V1V2CanonicalFormatMappingRegistry
@@ -1246,6 +1273,7 @@ __all__ = [
     "Assets20",
     "Assets21",
     "Assets22",
+    "Assets23",
     "Assets29",
     "Assets31",
     "Assets32",
@@ -1255,10 +1283,12 @@ __all__ = [
     "Assets36",
     "Assets37",
     "Assets38",
+    "Assets39",
     "Assets40",
     "Assets41",
     "Assets42",
     "Assets43",
+    "Assets44",
     "Assets9",
     "Assets94",
     "AssignedPackage",
@@ -1412,6 +1442,7 @@ __all__ = [
     "CollectionListFilters",
     "Colors",
     "CommercialTerms",
+    "CommittedMetrics",
     "CompatibilityPurchaseCoordinatorInput",
     "ComplyErrorResponse",
     "ComplyListScenariosResponse",
@@ -1608,6 +1639,8 @@ __all__ = [
     "GetMediaBuyArtifactsSuccessResponse",
     "GetMediaBuyDeliveryRequest",
     "GetMediaBuyDeliveryResponse",
+    "GetMediaBuyIssueRequest",
+    "GetMediaBuyIssueResponse",
     "GetMediaBuysMediaBuy",
     "GetMediaBuysRequest",
     "GetMediaBuysResponse",
@@ -1749,6 +1782,8 @@ __all__ = [
     "ListAccountsResponse",
     "ListCollectionListsRequest",
     "ListCollectionListsResponse",
+    "ListCollectionsRequest",
+    "ListCollectionsResponse",
     "ListContentStandardsErrorResponse",
     "ListContentStandardsRequest",
     "ListContentStandardsResponse",
@@ -1769,6 +1804,8 @@ __all__ = [
     "ListProductsResponse",
     "ListPropertyListsRequest",
     "ListPropertyListsResponse",
+    "ListProposalsRequest",
+    "ListProposalsResponse",
     "ListTasksRequest",
     "ListTasksResponse",
     "ListTasksSort",
@@ -1783,6 +1820,17 @@ __all__ = [
     "LogEventResponse2",
     "LogEventSuccessResponse",
     "Logo",
+    "MacroDeclaration",
+    "MacroDeclaration1",
+    "MacroDeclaration10",
+    "MacroDeclaration2",
+    "MacroDeclaration3",
+    "MacroDeclaration4",
+    "MacroDeclaration5",
+    "MacroDeclaration6",
+    "MacroDeclaration7",
+    "MacroDeclaration8",
+    "MacroDeclaration9",
     "MacroResolutionFailedDetails",
     "Mapping",
     "MarkdownAsset",
@@ -1926,6 +1974,7 @@ __all__ = [
     "Protocol",
     "ProtocolEnvelope",
     "ProtocolResponse",
+    "ProtocolTaskStatus",
     "Provenance",
     "ProvenanceDeclaredBy",
     "ProvidePerformanceFeedbackByBuyerRefRequest",
@@ -1970,6 +2019,8 @@ __all__ = [
     "RenderingOrigin",
     "Renders",
     "RepeatableAssetGroup",
+    "ReportMediaBuyIssueRequest",
+    "ReportMediaBuyIssueResponse",
     "ReportPlanAdjustmentRequest",
     "ReportPlanAdjustmentResponse",
     "ReportPlanOutcomeRequest",
@@ -2020,6 +2071,8 @@ __all__ = [
     "ReportingWebhookAuthentication",
     "ReportingWriteDestination",
     "Request",
+    "RequestAccountRequest",
+    "RequestAccountResponse",
     "RequestProposalsProductId",
     "RequestProposalsRequest",
     "RequestProposalsResponse",
@@ -2036,6 +2089,7 @@ __all__ = [
     "Result15",
     "Result2",
     "Result3",
+    "Result4",
     "Result5",
     "Results",
     "RightsPricingOption",
@@ -2283,24 +2337,38 @@ __all__ = [
 #: caller asked for.
 __adcp_refused__ = {
     "AssetInstanceType": "NO-DOCUMENT-NO-SUBJECT: upstream's expression names no arms to resolve: Literal['image', 'video', 'audio', 'text', 'html', 'url', 'css', 'javascript', '",
+    "Assets30": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's expression pins discriminator 'asset_type': the bare union under it admits a different set",
     "CanonicalCompositionModel": "DOCUMENT-NOT-IN-OUR-BUNDLE: upstream declares it at adcp.types.domains.formats.canonical._base.CompositionModel, which is BOUND-WITHOUT-A-KEY",
     "CanonicalFormatKindStr": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
+    "DaastTrackerMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "Disclaimer": "DOCUMENT-NOT-IN-OUR-BUNDLE: upstream's own tree carried it at adcp.types.domains.brand_discovery.Disclaimer, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is DOCUMENT-NOT-IN-OUR-BUNDLE",
     "DurationUnit": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream's own tree says no-such-module",
     "FormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "GeoRegion": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.core.targeting.GeoRegion, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "GroupFormatAssetUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "IdentityMatchTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.identity_match_response.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "InlineDaastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "InlineMarkupMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "InlineVastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "PairedRedirectMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "PixelTrackerMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "RefinementApplied": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'scope': the bare union under it admits a different set",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is BOUND-WITHOUT-A-KEY",
+    "TagUrlMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "UrlAssetMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "UrlDaastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "UrlVastMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
+    "VastTrackerMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
     "ViewThreshold": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.pricing_options.cpv_option.ViewThreshold, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "buyer": "NOT-A-TYPE",
     "is_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.canonical_creative.is_canonical_format_kind, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",
+    "macro_declaration_model": "NO-DOCUMENT-NO-SUBJECT",
+    "macro_declaration_variants": "NO-DOCUMENT-NO-SUBJECT",
     "require_canonical_format_kind": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.canonical_creative.require_canonical_format_kind, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",
     "seller": "NOT-A-TYPE",
     "validate_union": "NO-DOCUMENT-NO-SUBJECT: upstream's own tree carried it at adcp.types.validation.validate_union, a module this repository withdrew, so upstream's statement cannot be followed here and the verdict a key reached is NO-DOCUMENT-NO-SUBJECT; the rule it asked for lives at adcp.types._base._refuse_at",

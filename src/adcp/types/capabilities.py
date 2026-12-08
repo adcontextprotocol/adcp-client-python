@@ -34,9 +34,9 @@ from __future__ import annotations
 #: This module restates upstream's words and declares no subject of its own, so every survey
 #: that walks our surface skips it -- the marker is the declaration and not a list kept
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
-__adcp_restates_upstream__ = "adcp 9.6.1"
+__adcp_restates_upstream__ = "adcp 9.6.1 + 10.2.1"
 
-from adcp.types._schemas.protocol.get_adcp_capabilities_response import LifecycleToolsItem as LifecycleTool
+from adcp.types.a2ui import SIComponentCatalogComponentsItem as Component
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
 from adcp.types.core import ExperimentalFeatureID as ExperimentalFeature
@@ -49,6 +49,9 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as Capabiliti
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcp as Adcp
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as Idempotency
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as IdempotencySupported
+from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpImplementation as Implementation
+from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpImplementationSdksItem as Sdk
+from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpImplementationSdksItemComponentsItem as ImplementationComponent
 from adcp.types.protocol import GetAdCPCapabilitiesResponseBrand as Brand
 from adcp.types.protocol import GetAdCPCapabilitiesResponseComplianceTesting as ComplianceTesting
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative
@@ -81,6 +84,9 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyExecutionTarg
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingNegativeKeywords as NegativeKeywords
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyExecutionTrustedMatch as TrustedMatch
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyFeatures as Features
+from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyLifecycleToolsItem as LifecycleTool
+from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyOpenOpportunities as OpenOpportunities
+from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyOpenOpportunitiesLaterProposals as LaterProposals
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyPortfolio as Portfolio
 from adcp.types.protocol import GetAdCPCapabilitiesResponseRequestSigning as RequestSigning
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSignals as Signals
@@ -123,6 +129,7 @@ __all__ = [
     "CapabilitiesPreviewRoute",
     "Commerce",
     "ComplianceTesting",
+    "Component",
     "Components",
     "CompromiseNotification",
     "ContentStandards",
@@ -143,8 +150,11 @@ __all__ = [
     "IdempotencySupported",
     "IdempotencyUnsupported",
     "Identity",
+    "Implementation",
+    "ImplementationComponent",
     "KeyOrigins",
     "KeywordTargets",
+    "LaterProposals",
     "LegacyPostalCodeSystem",
     "LifecycleTool",
     "MatchingLatencyHours",
@@ -152,11 +162,13 @@ __all__ = [
     "Metric",
     "Modalities",
     "NegativeKeywords",
+    "OpenOpportunities",
     "Portfolio",
     "Preview",
     "RenderingOrigin",
     "RequestSigning",
     "Route",
+    "Sdk",
     "SiCapabilities",
     "Signals",
     "SignalsFeatures",

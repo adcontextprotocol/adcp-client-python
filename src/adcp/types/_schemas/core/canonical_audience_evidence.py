@@ -11,11 +11,10 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max1, IntMin1, StrMinLen1, ZipAssetDigest
 
 from ..enums.audience_evidence_methodology import AudienceEvidenceMethodology
-from ..enums.audience_evidence_relationship import AudienceEvidenceRelationship
 from ..enums.audience_resolution_method import AudienceResolutionMethod
 from ..enums.audience_subject_type import AudienceSubjectType
 from .audience_characteristic import AudienceCharacteristic
-from .audience_evidence import Baseline, EvidenceType, Unit
+from .audience_evidence import Baseline, EvidenceType, Relationship, Unit
 from .brand_key import BrandKey
 from .date_range import DateRange
 from .ext import ExtensionObject
@@ -43,7 +42,7 @@ class CanonicalAudienceEvidence(AdCPBaseModel):
     version: StrMinLen1
     content_digest: ZipAssetDigest
     audience: AudienceCharacteristic
-    relationship: AudienceEvidenceRelationship
+    relationship: Relationship
     value: NonNegativeFloat
     unit: Unit
     baseline: Baseline

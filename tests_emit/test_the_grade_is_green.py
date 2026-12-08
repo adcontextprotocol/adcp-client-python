@@ -83,7 +83,17 @@ def _setup() -> tuple[Any, Any, Any, Any]:
     #: once: ``bundle.read`` where ``grade`` uses ``bundle.record(bundle_dir, document,
     #: known)``, and ``harness.pairs(schemas)`` without the ``path=`` that binds THIS
     #: tree.  A setup that is merely similar grades a different thing.
-    bundle_dir = patch.for_build(ROOT / "schemas" / "cache" / "3.2")
+    # **THE ONE DECLARATION OF THE BUNDLE, NOT A PATH OF THIS MODULE'S OWN.**  This line
+    # held `patch.for_build(ROOT / "schemas" / "cache" / "3.2")` -- a FOURTH live pin, built
+    # inside a fixture where `test_the_bundle_a_module_reads` cannot see it (that census walks
+    # module namespaces, and a bundle built in a function is invisible to it).  It was green
+    # only while the committed tree and the pin were wrong TOGETHER; once the tree became 3.3
+    # every pair ERRORed with `FileNotFoundError` on a document 3.2 does not hold, and this one
+    # line was 2,918 of the emission suite's 3,150 red nodes -- exactly the graded-pair count.
+    #
+    # `fresh.BUNDLE` IS `patch.for_build(fresh.PUBLISHED)`, the derivation `codegen/__main__.py`
+    # and `./check` both read, so this module and a run range over ONE input.
+    bundle_dir = fresh.BUNDLE
     tree = ROOT / "src" / "adcp" / "types" / "_schemas"
     schemas = importlib.import_module(PACKAGE)
     found, _unimportable = harness.pairs(schemas, path=[str(tree.resolve())])

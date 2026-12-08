@@ -39,7 +39,7 @@ from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.advertiser_industry import AdvertiserIndustry
 from ..enums.pacing import Pacing
 from ..governance.check_governance_request import ExecutionCommitment
-from .package_request import PackageRequest, PackageRequestBudget
+from .package_request import PackageRequest
 
 
 class IoAcceptance(AdCPBaseModel):
@@ -181,7 +181,7 @@ class Item(PackageRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('min_spend_target',),)),
     )
-    budget: Annotated[PackageRequestBudget, Field(description="Hard lifetime spend cap for this package in the media buy's currency. Required in fixed allocation mode. Optional in seller-optimized mode; when omitted, the package is bounded by the shared total_budget and any other package constraints. In seller-optimized mode this is a ceiling, not a reserved or current allocation, and requires advertised media_buy.features.seller_optimized_package_budgets; otherwise rejected with UNSUPPORTED_FEATURE before any over-subscription validation.")]
+    budget: Annotated[NonNegativeFloat, Field(description="Hard lifetime spend cap for this package in the media buy's currency. Required in fixed allocation mode. Optional in seller-optimized mode; when omitted, the package is bounded by the shared total_budget and any other package constraints. In seller-optimized mode this is a ceiling, not a reserved or current allocation, and requires advertised media_buy.features.seller_optimized_package_budgets; otherwise rejected with UNSUPPORTED_FEATURE before any over-subscription validation.")]
 
 
 class ExplicitPackagesWithFixedAllocation(CreateMediaBuyRequest):

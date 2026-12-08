@@ -559,6 +559,7 @@ from .._schemas.creative.get_creative_features_response import (
 )
 from .._schemas.creative.list_creative_formats_response import CreativeAgent as CreativeAgent
 from .._schemas.creative.list_creatives_response import AssignedPackage as AssignedPackage
+from .._schemas.creative.list_creatives_response import Creatives as Creatives
 from .._schemas.creative.list_creatives_response import Creatives1 as Creatives1
 from .._schemas.creative.list_transformers_request import ExpandPaginationItem as ExpandPaginationItem
 from .._schemas.creative.preview_creative_request import Request as Request
@@ -953,8 +954,6 @@ from .account import GetAccountFinancialsSuccessInvoicesItem as GetAccountFinanc
 from .account import GetAccountFinancialsSuccessInvoicesItemStatus as GetAccountFinancialsSuccessInvoicesItemStatus
 from .account import GetAccountFinancialsSuccessPaymentStatus as GetAccountFinancialsSuccessPaymentStatus
 from .account import GetAccountFinancialsSuccessSpend as GetAccountFinancialsSuccessSpend
-from .account import GetAccountRequestsRequest as GetAccountRequestsRequest
-from .account import GetAccountRequestsResponse as GetAccountRequestsResponse
 from .account import ListAccountChangesRequest as ListAccountChangesRequest
 from .account import ListAccountChangesRequestStartingPosition as ListAccountChangesRequestStartingPosition
 from .account import ListAccountChangesResponse as ListAccountChangesResponse
@@ -1205,8 +1204,6 @@ from .brand import LogoId as LogoId
 from .brand import Name as Name
 from .brand import RevocationNotification as RevocationNotification
 from .brand import RightsPricingOption as RightsPricingOption
-from .brand import RightsScope as RightsScope
-from .brand import RightsScopeExclusivity as RightsScopeExclusivity
 from .brand import RightsTerms as RightsTerms
 from .brand import RightsTermsExclusivity as RightsTermsExclusivity
 from .brand import SearchBrandsError as SearchBrandsError
@@ -1290,7 +1287,6 @@ from .common import (
     AgenticAdvertisingOrgVerificationTokenClaimsVerificationTokenMode as AgenticAdvertisingOrgVerificationTokenClaimsVerificationTokenMode,
 )
 from .common import AttributionWindow as AttributionWindow
-from .common import AudienceEvidenceRelationship as AudienceEvidenceRelationship
 from .common import AuthenticationScheme as AuthenticationScheme
 from .common import BrandReferenceDataSubjectContestation as BrandReferenceDataSubjectContestation
 from .common import BuildCreativeSuccessPreviewPreviewsItemInput as BuildCreativeSuccessPreviewPreviewsItemInput
@@ -1672,6 +1668,7 @@ from .core import AudienceEvidenceAttestationRefsItemSubject as AudienceEvidence
 from .core import AudienceEvidenceBaseline as AudienceEvidenceBaseline
 from .core import AudienceEvidenceEvidenceType as AudienceEvidenceEvidenceType
 from .core import AudienceEvidencePin as AudienceEvidencePin
+from .core import AudienceEvidenceRelationship as AudienceEvidenceRelationship
 from .core import AudienceEvidenceRequirements as AudienceEvidenceRequirements
 from .core import AudienceEvidenceRequirementsMaximumAge as AudienceEvidenceRequirementsMaximumAge
 from .core import AudienceEvidenceSelection as AudienceEvidenceSelection
@@ -1685,7 +1682,6 @@ from .core import (
     AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding as AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding,
 )
 from .core import AudienceEvidenceSelectionDecisionUse as AudienceEvidenceSelectionDecisionUse
-from .core import AudienceEvidenceTarget as AudienceEvidenceTarget
 from .core import AudienceEvidenceUnit as AudienceEvidenceUnit
 from .core import AudienceExclude as AudienceExclude
 from .core import AudienceForecastDimension as AudienceForecastDimension
@@ -1984,7 +1980,6 @@ from .core import DAASTTrackerConstraintsDaastEvent as DAASTTrackerConstraintsDa
 from .core import DAASTTrackerConstraintsDaastTarget as DAASTTrackerConstraintsDaastTarget
 from .core import DaastVersions as DaastVersions
 from .core import DataProvider as DataProvider
-from .core import DataProviderSignal as DataProviderSignal
 from .core import DataProviderSignalSelector as DataProviderSignalSelector
 from .core import DataProviderSignalSelectorAll as DataProviderSignalSelectorAll
 from .core import DataProviderSignalSelectorById as DataProviderSignalSelectorById
@@ -2002,10 +1997,6 @@ from .core import DeadlinePolicy as DeadlinePolicy
 from .core import DeadlinePolicyMaterialStagesItem as DeadlinePolicyMaterialStagesItem
 from .core import DecimalReportingControlTotal as DecimalReportingControlTotal
 from .core import DeclineProposalsResponseCompactTaskSubmitted as DeclineProposalsResponseCompactTaskSubmitted
-from .core import DefinitionPin as DefinitionPin
-from .core import DefinitionPinDataProviderSignalReference as DefinitionPinDataProviderSignalReference
-from .core import DefinitionPinPublisherFormatOptionReference as DefinitionPinPublisherFormatOptionReference
-from .core import DefinitionPinPublisherPlacementReference as DefinitionPinPublisherPlacementReference
 from .core import DeliveryForecast as DeliveryForecast
 from .core import DeliveryMetricAggregate as DeliveryMetricAggregate
 from .core import DeliveryMetricAggregateStandard as DeliveryMetricAggregateStandard
@@ -2738,12 +2729,8 @@ from .core import PublisherAdagentsChangedPublisher as PublisherAdagentsChangedP
 from .core import PublisherAdagentsDiscoveredPublisher as PublisherAdagentsDiscoveredPublisher
 from .core import PublisherCatalogFormatOptionReference as PublisherCatalogFormatOptionReference
 from .core import PublisherCatalogPlacementIdentity as PublisherCatalogPlacementIdentity
-from .core import PublisherCollection as PublisherCollection
 from .core import PublisherDesignatedPreviewProvider as PublisherDesignatedPreviewProvider
 from .core import PublisherDesignatedPreviewProviderRoutesItem as PublisherDesignatedPreviewProviderRoutesItem
-from .core import PublisherFormatOption as PublisherFormatOption
-from .core import PublisherPlacement as PublisherPlacement
-from .core import PublisherPlacementReference as PublisherPlacementReference
 from .core import PublisherPropertySelector as PublisherPropertySelector
 from .core import PublisherPropertySelectorAll as PublisherPropertySelectorAll
 from .core import PublisherPropertySelectorById as PublisherPropertySelectorById
@@ -3512,7 +3499,6 @@ from .enums import DAASTTrackingEvent as DAASTTrackingEvent
 from .enums import DAASTVersion as DAASTVersion
 from .enums import DaypartTimeGranularity as DaypartTimeGranularity
 from .enums import DaypartTimezoneMode as DaypartTimezoneMode
-from .enums import DefinitionPinReferenceKind as DefinitionPinReferenceKind
 from .enums import DelegationAuthority as DelegationAuthority
 from .enums import DeliveryProjectionBasis as DeliveryProjectionBasis
 from .enums import DeliveryProjectionEndState as DeliveryProjectionEndState
@@ -3707,10 +3693,8 @@ from .error_details import MacroResolutionFailedDetails as MacroResolutionFailed
 from .error_details import Opaque as Opaque
 from .error_details import PolicyViolationDetails as PolicyViolationDetails
 from .error_details import PolicyViolationDetailsOrigin as PolicyViolationDetailsOrigin
-from .error_details import PriceAdjustmentsMismatchDetails as PriceAdjustmentsMismatchDetails
 from .error_details import RateLimitedDetails as RateLimitedDetails
 from .error_details import RateLimitedDetailsScope as RateLimitedDetailsScope
-from .error_details import ReferenceDefinitionChangedDetails as ReferenceDefinitionChangedDetails
 from .error_details import RequoteRequiredDetails as RequoteRequiredDetails
 from .error_details import StaleResponseDetails as StaleResponseDetails
 from .error_details import StaleResponseDetailsOriginalError as StaleResponseDetailsOriginalError
@@ -4058,7 +4042,6 @@ from .media_buy import AcceptProposalWorking as AcceptProposalWorking
 from .media_buy import AdvertiserEligibility as AdvertiserEligibility
 from .media_buy import AdvertiserVerification as AdvertiserVerification
 from .media_buy import Ask as Ask
-from .media_buy import BidPrice as BidPrice
 from .media_buy import Binary as Binary
 from .media_buy import BudgetChangeConstraints as BudgetChangeConstraints
 from .media_buy import BuildCreativeError as BuildCreativeError
@@ -4109,7 +4092,6 @@ from .media_buy import BuyProductsSubmitted as BuyProductsSubmitted
 from .media_buy import BuyProductsWorking as BuyProductsWorking
 from .media_buy import Cancellation as Cancellation
 from .media_buy import CatalogIds as CatalogIds
-from .media_buy import Catalogs as Catalogs
 from .media_buy import Categorical as Categorical
 from .media_buy import CategoryDeclaration as CategoryDeclaration
 from .media_buy import Certification as Certification
@@ -4124,7 +4106,6 @@ from .media_buy import CommittedMediaBuyAcceptedProposal as CommittedMediaBuyAcc
 from .media_buy import CommittedMediaBuyPurchaseBindingsItem as CommittedMediaBuyPurchaseBindingsItem
 from .media_buy import CommittedMediaBuyWarningsItem as CommittedMediaBuyWarningsItem
 from .media_buy import CommittedMediaBuyWarningsItemCode as CommittedMediaBuyWarningsItemCode
-from .media_buy import CommittedMetrics as CommittedMetrics
 from .media_buy import CommittedProposalExecution as CommittedProposalExecution
 from .media_buy import CommittedProposalExecutionOpportunity as CommittedProposalExecutionOpportunity
 from .media_buy import CompatibilityPurchaseCoordinatorInput as CompatibilityPurchaseCoordinatorInput
@@ -4157,9 +4138,7 @@ from .media_buy import CreateMediaBuyWorking as CreateMediaBuyWorking
 from .media_buy import (
     CreativeApprovalsItemIndicatorTypesEvaluatedItem as CreativeApprovalsItemIndicatorTypesEvaluatedItem,
 )
-from .media_buy import CreativeAssignments as CreativeAssignments
 from .media_buy import CreativeRestriction as CreativeRestriction
-from .media_buy import Creatives as Creatives
 from .media_buy import Criteria as Criteria
 from .media_buy import Declined as Declined
 from .media_buy import DeclineProposalsInputRequired as DeclineProposalsInputRequired
@@ -4190,7 +4169,6 @@ from .media_buy import FailedReportingReceipt as FailedReportingReceipt
 from .media_buy import Finalize as Finalize
 from .media_buy import Finalized as Finalized
 from .media_buy import FlightChangeConstraints as FlightChangeConstraints
-from .media_buy import FormatIds as FormatIds
 from .media_buy import FormatRestriction as FormatRestriction
 from .media_buy import Found as Found
 from .media_buy import FundingRestriction as FundingRestriction
@@ -4317,7 +4295,6 @@ from .media_buy import GetReportingStatusRequest as GetReportingStatusRequest
 from .media_buy import GetReportingStatusRequestReportingStatusView as GetReportingStatusRequestReportingStatusView
 from .media_buy import GetReportingStatusResponse as GetReportingStatusResponse
 from .media_buy import GoalEvent as GoalEvent
-from .media_buy import Impressions as Impressions
 from .media_buy import InstallmentChanges as InstallmentChanges
 from .media_buy import LegacyCreate as LegacyCreate
 from .media_buy import License as License
@@ -4383,24 +4360,11 @@ from .media_buy import OutcomeTargetGoal as OutcomeTargetGoal
 from .media_buy import PackageControl as PackageControl
 from .media_buy import PackageCountConstraints as PackageCountConstraints
 from .media_buy import PackageRequest as PackageRequest
-from .media_buy import PackageRequestAgencyEstimateNumber as PackageRequestAgencyEstimateNumber
-from .media_buy import PackageRequestAudienceEvidencePins as PackageRequestAudienceEvidencePins
-from .media_buy import PackageRequestBudget as PackageRequestBudget
 from .media_buy import PackageRequestCommittedMetricsItem as PackageRequestCommittedMetricsItem
-from .media_buy import PackageRequestDailyBudgetCap as PackageRequestDailyBudgetCap
-from .media_buy import PackageRequestEndTime as PackageRequestEndTime
-from .media_buy import PackageRequestFormatOptionRefs as PackageRequestFormatOptionRefs
-from .media_buy import PackageRequestMinSpendTarget as PackageRequestMinSpendTarget
-from .media_buy import PackageRequestOptimizationGoals as PackageRequestOptimizationGoals
-from .media_buy import PackageRequestPerformanceStandards as PackageRequestPerformanceStandards
-from .media_buy import PackageRequestPricingOptionId as PackageRequestPricingOptionId
-from .media_buy import PackageRequestStartTime as PackageRequestStartTime
 from .media_buy import PackagesItemIndicatorsItemType as PackagesItemIndicatorsItemType
 from .media_buy import PackageUpdate as PackageUpdate
-from .media_buy import Params as Params
 from .media_buy import Partial as Partial
 from .media_buy import PartialProposalsItem as PartialProposalsItem
-from .media_buy import Paused as Paused
 from .media_buy import PeriodsView as PeriodsView
 from .media_buy import PriorAuthorization as PriorAuthorization
 from .media_buy import ProductChanges as ProductChanges
@@ -4596,7 +4560,6 @@ from .media_buy import UpdateMediaBuySuccess as UpdateMediaBuySuccess
 from .media_buy import UpdateMediaBuyWorking as UpdateMediaBuyWorking
 from .media_buy import Vendor as Vendor
 from .media_buy import VendorMetric as VendorMetric
-from .pricing_options import Always as Always
 from .pricing_options import CPAPricingOption as CPAPricingOption
 from .pricing_options import CPCPricingOption as CPCPricingOption
 from .pricing_options import CPCVPricingOption as CPCVPricingOption
@@ -4608,12 +4571,6 @@ from .pricing_options import CPVPricingOptionParameters as CPVPricingOptionParam
 from .pricing_options import DurationSeconds as DurationSeconds
 from .pricing_options import FlatRatePricingOption as FlatRatePricingOption
 from .pricing_options import FlatRatePricingOptionParameters as FlatRatePricingOptionParameters
-from .pricing_options import FormatOption as FormatOption
-from .pricing_options import FormatOptionKind as FormatOptionKind
-from .pricing_options import ItemPlacementSelection as ItemPlacementSelection
-from .pricing_options import PlacementRef as PlacementRef
-from .pricing_options import PriceAdjustments as PriceAdjustments
-from .pricing_options import PriceAdjustmentsItem as PriceAdjustmentsItem
 from .pricing_options import PriceBreakdown as PriceBreakdown
 from .pricing_options import PriceBreakdownAdjustmentsItem as PriceBreakdownAdjustmentsItem
 from .pricing_options import PriceGuidance as PriceGuidance
@@ -5469,7 +5426,6 @@ __all__ = [
     'AllowedTargetingMode',
     'AllowedValues',
     'Alternatives',
-    'Always',
     'AnyOf1',
     'AnyOf2',
     'AppItem',
@@ -5664,7 +5620,6 @@ __all__ = [
     'AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation',
     'AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding',
     'AudienceEvidenceSelectionDecisionUse',
-    'AudienceEvidenceTarget',
     'AudienceEvidenceUnit',
     'AudienceExclude',
     'AudienceForecastDimension',
@@ -5721,7 +5676,6 @@ __all__ = [
     'BasePropertySource3',
     'Batch',
     'BearerToken',
-    'BidPrice',
     'BiddingPolicy',
     'BiddingPolicyCapability',
     'BiddingPolicyCapabilityMaxBidWithCostPer',
@@ -6177,7 +6131,6 @@ __all__ = [
     'CatalogRequirements',
     'CatalogSelection',
     'CatalogType',
-    'Catalogs',
     'Catchment',
     'CatchmentGeometry',
     'CatchmentRadius',
@@ -6270,7 +6223,6 @@ __all__ = [
     'CommittedMetricStandard',
     'CommittedMetricVendor',
     'CommittedMetricVendorQualifier',
-    'CommittedMetrics',
     'CommittedMetrics1',
     'CommittedMetrics2',
     'CommittedProposalExecution',
@@ -6441,7 +6393,6 @@ __all__ = [
     'CreativeAssignmentChangedWebhook',
     'CreativeAssignmentChangedWebhookChangeKind',
     'CreativeAssignmentRotationMode',
-    'CreativeAssignments',
     'CreativeAuditObservation',
     'CreativeAuditObservationCode',
     'CreativeAuditObservationDetails',
@@ -6558,7 +6509,6 @@ __all__ = [
     'DaastVersion',
     'DaastVersions',
     'DataProvider',
-    'DataProviderSignal',
     'DataProviderSignalSelector',
     'DataProviderSignalSelector1',
     'DataProviderSignalSelector2',
@@ -6598,11 +6548,6 @@ __all__ = [
     'DeclineProposalsSubmitted',
     'DeclineProposalsWorking',
     'Declined',
-    'DefinitionPin',
-    'DefinitionPinDataProviderSignalReference',
-    'DefinitionPinPublisherFormatOptionReference',
-    'DefinitionPinPublisherPlacementReference',
-    'DefinitionPinReferenceKind',
     'Delegation',
     'DelegationAuthority',
     'DelegationType',
@@ -6861,11 +6806,8 @@ __all__ = [
     'FormatId',
     'FormatIdGlob',
     'FormatIdParameter',
-    'FormatIds',
     'FormatKindParams',
-    'FormatOption',
     'FormatOptionId',
-    'FormatOptionKind',
     'FormatOptionRef',
     'FormatOptionReference',
     'FormatOptionReference1',
@@ -6936,8 +6878,6 @@ __all__ = [
     'GetAccountFinancialsSuccessInvoicesItemStatus',
     'GetAccountFinancialsSuccessPaymentStatus',
     'GetAccountFinancialsSuccessSpend',
-    'GetAccountRequestsRequest',
-    'GetAccountRequestsResponse',
     'GetAdCPCapabilitiesRequest',
     'GetAdCPCapabilitiesRequestProtocolsItem',
     'GetAdCPCapabilitiesResponse',
@@ -7335,7 +7275,6 @@ __all__ = [
     'ImpairmentTransition',
     'ImpressionBasisBreakdownEntry',
     'ImpressionEstimationBasis',
-    'Impressions',
     'InViewTimer',
     'Indicator',
     'IndicatorBearingResourceState',
@@ -7422,7 +7361,6 @@ __all__ = [
     'ItemMarkdown',
     'ItemNumeric',
     'ItemPlacement',
-    'ItemPlacementSelection',
     'ItemPlatformDistribution',
     'ItemScalar',
     'ItemTime',
@@ -7773,18 +7711,7 @@ __all__ = [
     'PackageFormatSnapshotImage',
     'PackageFormatSnapshotPlacementRefsItem',
     'PackageRequest',
-    'PackageRequestAgencyEstimateNumber',
-    'PackageRequestAudienceEvidencePins',
-    'PackageRequestBudget',
     'PackageRequestCommittedMetricsItem',
-    'PackageRequestDailyBudgetCap',
-    'PackageRequestEndTime',
-    'PackageRequestFormatOptionRefs',
-    'PackageRequestMinSpendTarget',
-    'PackageRequestOptimizationGoals',
-    'PackageRequestPerformanceStandards',
-    'PackageRequestPricingOptionId',
-    'PackageRequestStartTime',
     'PackageSignalTargeting',
     'PackageSignalTargetingBinary',
     'PackageSignalTargetingCategorical',
@@ -7806,11 +7733,9 @@ __all__ = [
     'Panel',
     'ParameterMapping',
     'ParametersFromFormatId',
-    'Params',
     'Partial',
     'PartialFailure',
     'PartialProposalsItem',
-    'Paused',
     'Payload',
     'Payload1',
     'Payload2',
@@ -7890,7 +7815,6 @@ __all__ = [
     'PlacementProductDoohPlacementAttributes',
     'PlacementProductDoohScreenResolution',
     'PlacementPropertyDeliveryMetrics',
-    'PlacementRef',
     'PlacementReference',
     'PlacementSelection',
     'PlacementSelection1',
@@ -7991,9 +7915,6 @@ __all__ = [
     'PreviewRendererMetadataRenderingOrigin',
     'Price',
     'PriceAdjustmentKind',
-    'PriceAdjustments',
-    'PriceAdjustmentsItem',
-    'PriceAdjustmentsMismatchDetails',
     'PriceBreakdown',
     'PriceBreakdownAdjustmentsItem',
     'PriceGuidance',
@@ -8235,15 +8156,11 @@ __all__ = [
     'PublisherAdagentsDiscoveredPublisher',
     'PublisherCatalogFormatOptionReference',
     'PublisherCatalogPlacementIdentity',
-    'PublisherCollection',
     'PublisherCollectionsSource',
     'PublisherDesignatedPreviewProvider',
     'PublisherDesignatedPreviewProviderRoutesItem',
-    'PublisherFormatOption',
     'PublisherGenresSource',
     'PublisherIdentifierTypes',
-    'PublisherPlacement',
-    'PublisherPlacementReference',
     'PublisherProperties',
     'PublisherPropertyIDsSource',
     'PublisherPropertySelector',
@@ -8285,7 +8202,6 @@ __all__ = [
     'RecordedReportingReceipt',
     'ReferenceAsset',
     'ReferenceAssetRole',
-    'ReferenceDefinitionChangedDetails',
     'ReferenceRenderer',
     'ReferenceRendererProvenance',
     'Refine1',
@@ -8644,8 +8560,6 @@ __all__ = [
     'RightsConstraintGrantStatus',
     'RightsConstraintRightsAgent',
     'RightsPricingOption',
-    'RightsScope',
-    'RightsScopeExclusivity',
     'RightsTerms',
     'RightsTermsExclusivity',
     'Role',
@@ -9575,7 +9489,6 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'ContentStandards': ('protocol.get_adcp_capabilities_response.MediaBuyContentStandards',),
     'Countries': ('core.geo_region_requirement.AllValues', 'core.geo_region_support.ObjAllValues'),
     'Creative': ('creative.get_creative_delivery_response.Item', 'creative.list_creatives_response.CreativesItem', 'creative.sync_creatives_response.CreativesItem', 'media_buy.build_creative_response.CreativesItem'),
-    'Creatives': ('creative.list_creatives_response.CreativesItem',),
     'Demographics': ('core.targeting_overlay_requirements.TargetingOverlayRequirementsDemographics', 'core.targeting_overlay_support.TargetingOverlaySupportDemographics'),
     'EventSource': ('core.canonical_optimization_goal.Item', 'core.optimization_goal.Item', 'media_buy.sync_event_sources_request.Item'),
     'EventType': ('core.notification_config.Item', 'core.registry_event.RegistryEventEventType', 'core.wholesale_feed_event.WholesaleFeedEventEventType'),

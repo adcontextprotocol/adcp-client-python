@@ -1,46 +1,324 @@
 {
- "causes": {},
- "graded": 2697,
- "not_pass": 0,
- "not_pass_rows": [],
- "pass": 2697,
+ "causes": {
+  "fail:accepts:model_error": 4,
+  "fail:accepts:no_witness": 16,
+  "fail:accepts:witness_refused": 1
+ },
+ "graded": 2918,
+ "not_pass": 21,
+ "not_pass_rows": [
+  {
+   "accepts": "accepts=fail:witness_refused",
+   "admits": "admits=pass",
+   "class": "Item",
+   "document": "core/audience-evidence.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the node refuses the value its own keywords construct, on const; refused {\"issuer\": {\"type\": \"brand\", \"brand\": {\"domain\": \"a\"}}, \"claim_type\": \"https://example.com\", \"subject\": {\"type\": \"brand\", \"brand\": {\"domain\": \"a\"}, \"resource_type\": \"https://adcontextprotocol.org/claims/subjects/audience-evidence\", \"content_digest\": \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"",
+   "pointer": "#/properties/attestation_refs/items",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:witness_refused",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "CollectionPropertyDeliveryMetrics",
+   "document": "core/collection-property-delivery-metrics.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "GenerationContextArtifact",
+   "document": "core/creative-variant.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#/allOf/1/properties/generation_context/properties/artifact",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "Identifier",
+   "document": "core/identifier.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; #/allOf/0/if: a value the if admits could not be drawn: the node states no constructible instance: the least instance needs 'value': pattern '^(?:\\\\*\\\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\\\s\\\\S])' is not",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=fail:unproved_widening"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "InstallmentPropertyDeliveryMetrics",
+   "document": "core/installment-property-delivery-metrics.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "PlacementPropertyDeliveryMetrics",
+   "document": "core/placement-property-delivery-metrics.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "PropertyDeliveryMetrics",
+   "document": "core/property-delivery-metrics.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "PropertyCreatedProperty",
+   "document": "core/registry-event.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#/oneOf/0",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "PropertyCreatedPropertyPayload",
+   "document": "core/registry-event.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#/oneOf/0/properties/payload",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "ReportingSubscriptionState",
+   "document": "core/reporting-subscription-state.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; #/allOf/0/if: a value the if admits could not be drawn: the node states no constructible instance: the least instance needs 'configuration': the least instance needs 'subscription_id': pattern '^(?!\\\\.{1,2}$)[A-Za-z0-9_.:-]{1,64}$' is not solved: the looka",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=fail:unproved_widening"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "ReportingSubscription",
+   "document": "core/reporting-subscription.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; #/allOf/0/if: a value the if admits could not be drawn: the node states no constructible instance: the least instance needs 'subscription_id': pattern '^(?!\\\\.{1,2}$)[A-Za-z0-9_.:-]{1,64}$' is not solved: the lookahead '(?!'; #/allOf/1/if: a value the if a",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=fail:unproved_widening"
+  },
+  {
+   "accepts": "accepts=fail:model_error",
+   "admits": "admits=fail:model_refused_admitted",
+   "class": "Annotated",
+   "document": "media-buy/accept-proposal-response.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1, \"accepted_proposal\": {\"proposal_id\": \"a\", \"proposal_kind\": \"new_media_buy\", \"proposal_status\": \"accepted\", \"name\": \"a\", \"commercial_terms\": {\"brand\": {\"domain\": \"a\"}, \"purchases\": [{\"product_id\": \"a\", \"pricing_option_id\": \"a\", \"pricing\": {\"pricing_option_id\": \"a\", \"pricing_model\": \"cpm\", \"currency\": \"AAA\"}, \"start_time\": \"2",
+   "pointer": "#",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:model_error",
+   "verdict": "verdict=fail:accepts:model_error",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:model_error",
+   "admits": "admits=fail:model_refused_admitted",
+   "class": "Annotated",
+   "document": "media-buy/buy-products-response.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1, \"accepted_proposal\": {\"proposal_id\": \"a\", \"proposal_kind\": \"new_media_buy\", \"proposal_status\": \"accepted\", \"name\": \"a\", \"commercial_terms\": {\"brand\": {\"domain\": \"a\"}, \"purchases\": [{\"product_id\": \"a\", \"pricing_option_id\": \"a\", \"pricing\": {\"pricing_option_id\": \"a\", \"pricing_model\": \"cpm\", \"currency\": \"AAA\"}, \"start_time\": \"2",
+   "pointer": "#",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:model_error",
+   "verdict": "verdict=fail:accepts:model_error",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:model_error",
+   "admits": "admits=fail:model_refused_admitted",
+   "class": "ControlMediaBuyResponse",
+   "document": "media-buy/control-media-buy-response.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1}; narrower than its document [PydanticUserError] on the admitted value: the admitted value; the class refused it with Model 'ControlSubmitted' needs field 'status' to be of type `Literal`  For further information visit https://errors.pyda; the document admits {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1}; Pydan",
+   "pointer": "#",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:model_error",
+   "verdict": "verdict=fail:accepts:model_error",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:model_error",
+   "admits": "admits=fail:model_refused_admitted",
+   "class": "MediaBuyCommitmentResponse",
+   "document": "media-buy/media-buy-commitment-response.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1, \"accepted_proposal\": {\"proposal_id\": \"a\", \"proposal_kind\": \"new_media_buy\", \"proposal_status\": \"accepted\", \"name\": \"a\", \"commercial_terms\": {\"brand\": {\"domain\": \"a\"}, \"purchases\": [{\"product_id\": \"a\", \"pricing_option_id\": \"a\", \"pricing\": {\"pricing_option_id\": \"a\", \"pricing_model\": \"cpm\", \"currency\": \"AAA\"}, \"start_time\": \"2",
+   "pointer": "#",
+   "refuses": "refuses=pass",
+   "undeclared": "undeclared=fail:model_error",
+   "verdict": "verdict=fail:accepts:model_error",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "DirectIdentifiersSource",
+   "document": "property/base-property-source.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#/oneOf/2",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "DeliveryRecord",
+   "document": "property/delivery-record.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "ValidatePropertyDeliveryRequest",
+   "document": "property/validate-property-delivery-request.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "ValidationResult",
+   "document": "property/validation-result.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "Acknowledgement",
+   "document": "trust/v1/trust.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#/definitions/acknowledgement",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  },
+  {
+   "accepts": "accepts=fail:no_witness",
+   "admits": "admits=absent:unrun",
+   "class": "Grant",
+   "document": "trust/v1/trust.json",
+   "dump": "dump=absent:no_instance_reached_the_dump",
+   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
+   "pointer": "#/definitions/grant",
+   "refuses": "refuses=absent:no_payload",
+   "undeclared": "undeclared=absent:unrun",
+   "verdict": "verdict=fail:accepts:no_witness",
+   "widening": "widening=absent:no_declarations"
+  }
+ ],
+ "pass": 2897,
  "per_check": {
   "accepts": {
    "absent": 0,
-   "fail": 0,
-   "pass": 2697
+   "fail": 21,
+   "pass": 2897
   },
   "admits": {
-   "absent": 0,
-   "fail": 0,
-   "pass": 2697
+   "absent": 16,
+   "fail": 4,
+   "pass": 2898
   },
   "dump": {
-   "absent": 0,
+   "absent": 21,
    "fail": 0,
-   "pass": 2697
+   "pass": 2897
   },
   "refuses": {
-   "absent": 0,
+   "absent": 17,
    "fail": 0,
-   "pass": 2693
+   "pass": 2897
   },
   "undeclared": {
-   "absent": 115,
-   "fail": 0,
-   "pass": 2582
+   "absent": 157,
+   "fail": 4,
+   "pass": 2757
   },
   "widening": {
-   "absent": 2479,
-   "fail": 0,
-   "pass": 218
+   "absent": 2685,
+   "fail": 3,
+   "pass": 230
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/243972177e126251ed0063735aa69a456f194ae668d434f85de4e473c8270538",
-  "head": "ffc452601+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/be622c6d1b2184fcb97da0def4bf0ec5e091844b6cda0643e3a530193feff387",
+  "head": "c21263301+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 503.0,
- "seconds_per_pair": 0.1865
+ "seconds": 678.1,
+ "seconds_per_pair": 0.2324
 }
