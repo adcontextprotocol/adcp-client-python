@@ -1,5 +1,13 @@
 # Changelog
 
+## [10.3.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.0...v10.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **reporting-storage:** require SDK 10.3.0 for contract 5 ([#2043](https://github.com/adcontextprotocol/adcp-client-python/issues/2043)) ([bb70855](https://github.com/adcontextprotocol/adcp-client-python/commit/bb7085504864f2a8cfa9d16492c992c60e607a8b))
+* **server:** echo served version on task results ([#2045](https://github.com/adcontextprotocol/adcp-client-python/issues/2045)) ([d355635](https://github.com/adcontextprotocol/adcp-client-python/commit/d355635d5e74ef8a28d22bfb803911ee332adc10))
+
 ## [10.3.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.2.1...v10.3.0) (2026-12-07)
 
 
