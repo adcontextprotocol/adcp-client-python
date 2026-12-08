@@ -13,7 +13,7 @@ answers that question has are the four arms of :func:`merge` below --
 * it adds nothing, and the field is inherited with no line written.
 
 **And the fifth answer is a restatement that neither matches nor narrows, which §5(b)
-decides and which this row answers by COMPOSING the intersection where it can -- three
+decides and which this row answers by COMPOSING the intersection where it can -- four
 answers, tried in order, and a declared widening is not one of them:**
 
 1. **the restatement's target already COMPOSES the base** (:func:`_composes_the_base`), so
@@ -21,12 +21,16 @@ answers, tried in order, and a declared widening is not one of them:**
    merged and nothing dropped: ``core/escalation-sla.json`` derives
    ``core/sla-window.json`` and adds the restatement's facts, so ``EscalationSLA`` is the
    intersection of the two at ``core/canonical-media-buy-action.json``'s ``sla``;
-2. **nothing is left over**, because the base's value at the unordered keyword IS the
+2. **the left-over facts have a CARRIER** (:func:`_carrying`), so the field is the base's
+   own decided type -- the named constrained type the base already holds -- plus one value
+   rule per left-over keyword.  Nothing merged and nothing dropped either: the base's value
+   stays where it is and the restatement's rides as a rule;
+3. **nothing is left over**, because the base's value at the unordered keyword IS the
    intersection -- ``additionalProperties: true`` restated over a base's ``false``,
    ``maximum: 20`` over a base's ``9``.  The composition is lowered like any other node;
    :func:`intersect.restatement` names this pair as its KNOWN CEILING and refused it for
    want of an arm;
-3. **a fact is left over and NO CARRIER states it** beside the base's
+4. **a fact is left over and NO CARRIER states it** beside the base's
    (:func:`_no_carrier_states`), which is §5(b)'s refusal -- reported in CARRIER terms,
    because that is the only form of the obstruction that is a fact about this SDK.
 
@@ -45,14 +49,16 @@ and it is not a licence to stop at the base where something can state the other 
 
 **MEASURED over the 1,169 documents of bundle 3.3: 2 pairs reach this answer**, and they are
 one subject.  ``core/escalation-sla.json#/properties/response_max`` restates a ``pattern``
-over ``core/sla-window.json``'s and takes arm 3, because a second ``pattern`` OVERWRITES the
-first in every annotation spelling pydantic has and the runtime declares no value-rule kind
-that checks a regex (:func:`_no_carrier_states` carries the probe and names the three files
-that would close it).  ``core/canonical-media-buy-action.json#/oneOf/0/properties/sla`` is
-arm 1 -- and while the first pair refuses, that one never reaches here at all: a refused
-``core/escalation-sla.json`` cannot be resolved, so the two declarations share no keyword
-and :func:`intersect.restatement` calls the pair a narrowing.  Arm 1 is therefore written
-and unexercised until arm 3's pair composes, which is the order the two have to land in.
+over ``core/sla-window.json``'s and takes arm 2: a second ``pattern`` OVERWRITES the first
+in every CONSTRAINT spelling pydantic has, so the one route that composes is an
+after-validator, and :class:`adcp.types._runtime.MatchesPattern` is the kind that is one
+(:func:`_carrier` carries the probe).
+``core/canonical-media-buy-action.json#/oneOf/0/properties/sla``
+is arm 1, and **the two land in that order and not the other**: while ``escalation-sla``
+refused, its document could not be resolved, the two declarations at ``sla`` then shared no
+keyword, and :func:`intersect.restatement` called the pair a narrowing -- so arm 1 was
+written and DORMANT.  Arm 2 is what reaches it, which is why the pattern rule and the
+already-composed type are one change and not two.
 
 The refusal's sentence names the keyword the two declarations SHARE and disagree at, read
 through ``$ref``, which is the reading :func:`codegen.intersect.disagreeing` exists for.
@@ -74,10 +80,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from adcp.types._base import Reason
+from adcp.types._runtime import MatchesPattern, ValueRule
 from codegen import bundle, compiler, intersect, ir
 from codegen.keywords import Position
 from codegen.lower import approximate
@@ -293,6 +300,81 @@ def _dropped(
     return out
 
 
+def _carrier(keyword: str, fact: Any) -> ValueRule | None:
+    """The value rule that states ONE left-over fact BESIDE the base's, or ``None``.
+
+    **THE ONE DECLARATION OF WHICH FACTS §5(b)'s ROW CAN COMPOSE**, read by
+    :func:`_carrying` and by :func:`_no_carrier_states`, so the arm that composes and the
+    refusal that names the obstruction cannot come to disagree about one keyword.
+
+    **``pattern`` IS THE ONE ENTRY, AND THE MEASUREMENT IS WHY IT HAS TO BE A RULE** rather
+    than a second annotation (``tests_emit/test_inherited_merge.py`` grades it, on pydantic
+    2.13 with the ``python-re`` engine this tree configures).  Over ``^a`` and ``z$``,
+    which contain each other in neither direction:
+
+    ========================================================  ===================
+    the spelling                                              what it accepts
+    ========================================================  ===================
+    the conjunction, which §2's intersection asks for         ``az``
+    ``Annotated[str, SC(^a), SC(z$)]``                        ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], SC(z$)]``             ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], Field(pattern=z$)]``  ``az``, ``bz``
+    ``Annotated[str, Field(pattern=^a), Field(pattern=z$)]``  ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], AfterValidator(z$)]`` ``az``
+    ========================================================  ===================
+
+    So **a second ``pattern`` OVERWRITES the first** -- every constraint spelling accepts
+    ``bz``, which the conjunction refuses -- and the one spelling that composes is an
+    AFTER-VALIDATOR.  That channel is :attr:`ir.TypeRef.validators`, "the rules bound to
+    THIS TYPE, as INSTANCES of the runtime's own frozen value-rule kinds", rendered
+    generically by ``codegen.render``; the kind is
+    :class:`adcp.types._runtime.MatchesPattern`, and the fact reaches the PUBLISHED schema
+    through ``render.VALUE_RULE_FACTS`` as an ``allOf`` -- because a second ``pattern`` key
+    overwrites the first there too.
+
+    **THE RESTATEMENT'S VALUE RIDES IN THE RULE AND THE BASE'S STAYS ON THE TYPE**, which
+    is the whole of why nothing is dropped and nothing is rebuilt: the base's expression is
+    already on the named constrained type the base decided, the field re-uses that type,
+    and the rule adds the other conjunct.  A merge of the two regexes would be the
+    forbidden move -- **regex containment is undecidable**, so nothing may conclude that
+    either expression makes the other redundant.
+
+    ``None`` for every other keyword, and :data:`ir.FACTS` is why: it names the keywords a
+    field's annotation translates, and a SECOND value at any of them overwrites the first
+    exactly as ``pattern`` did.  Each is a kind away in the same three files this one took,
+    and until one is written the pair refuses -- which keeps the fact visible, where
+    carrying the restatement's value ALONE would be a class wider than its document at a
+    keyword nobody declared.
+
+    The ``isinstance`` guard is not decoration: a ``pattern`` is a string in every document
+    of this bundle, and a non-string there is a document defect that must reach the refusal
+    rather than be written into a rule constructor the renderer would spell as a literal.
+    """
+    if keyword == "pattern" and isinstance(fact, str):
+        return MatchesPattern(fact)
+    return None
+
+
+def _carrying(dropped: list[tuple[str, Any]]) -> tuple[ValueRule, ...] | None:
+    """Every left-over fact as the rule that states it, or ``None`` if one has no carrier.
+
+    All or nothing, and that is the arm's own contract: a field carrying SOME of the
+    left-over facts is a class whose accepted set is neither the document's nor anything a
+    reader could name, so the pair refuses unless every one of them composes.
+
+    In :func:`_dropped`'s order, which is the restatement's own key order -- so the
+    annotation a reader opens states the rules in the order the document states the
+    keywords (P7: the rendered text is a function of the document's content).
+    """
+    out: list[ValueRule] = []
+    for keyword, fact in dropped:
+        rule = _carrier(keyword, fact)
+        if rule is None:
+            return None
+        out.append(rule)
+    return tuple(out)
+
+
 def _no_carrier_states(dropped: list[tuple[str, Any]]) -> str | None:
     """The first left-over fact NO CARRIER can state beside the base's, or ``None``.
 
@@ -301,45 +383,11 @@ def _no_carrier_states(dropped: list[tuple[str, Any]]) -> str | None:
     dropping one, so "the comparison cannot prove an ordering" is never the obstruction.
     The obstruction is a carrier: *"pydantic cannot attach X to Y"*.
 
-    **MEASURED, and the measurement is the whole of why this row still refuses at a
-    ``pattern``** (``tests_emit/test_inherited_merge.py`` grades it, on pydantic 2.13 with
-    the ``python-re`` engine this tree configures).  Over ``^a`` and ``z$``, which contain
-    each other in neither direction:
-
-    ======================================================  =============================
-    the spelling                                            what it accepts
-    ======================================================  =============================
-    the conjunction, which §2's intersection asks for       ``az``
-    ``Annotated[str, SC(^a), SC(z$)]``                      ``az``, ``bz``
-    ``Annotated[Annotated[str, SC(^a)], SC(z$)]``           ``az``, ``bz``
-    ``Annotated[Annotated[str, SC(^a)], Field(pattern=z$)]``  ``az``, ``bz``
-    ``Annotated[Annotated[str, SC(^a)], AfterValidator(z$)]``  ``az``
-    ======================================================  =============================
-
-    So **a second ``pattern`` OVERWRITES the first** -- every constraint spelling accepts
-    ``bz``, which the conjunction refuses -- and the one spelling that composes is an
-    AFTER-VALIDATOR.  That channel exists (:attr:`ir.TypeRef.validators`, "the rules bound
-    to THIS TYPE, as INSTANCES of the runtime's own frozen value-rule kinds") and
-    ``codegen.render`` writes it generically, but **``adcp.types._runtime`` declares no
-    kind that checks a regex**: ``AtLeastOne``, ``NotValue`` and ``Distinct`` are the three
-    value rules, and none of them is a ``pattern``.
-
-    **So the composition is one rule kind away and the kind is not this row's to declare.**
-    It is a public name in ``adcp.types._runtime``, a ``VALUE_RULE_FACTS`` entry in
-    ``codegen/render.py`` so the published JSON schema still states the keyword, and a
-    ``ir.TypeRef.validators`` tuple this module would then put on the re-used field --
-    one line here and three files elsewhere.  Until that exists the pair refuses, which
-    keeps the fact visible; carrying only the restatement's ``pattern`` would be a class
-    WIDER than its document at a keyword nobody declared, resting on a containment no
-    comparison of two regexes can prove.
-
-    ``None`` means every left-over fact has a carrier, and today that is only the empty
-    set: :data:`ir.FACTS` names the keywords a field's annotation translates, and a
-    SECOND value at any of them overwrites the first exactly as ``pattern`` does.  So this
-    answers for the first left-over keyword and the caller refuses -- which is why it
-    returns a NAME rather than a boolean: the sentence has to say which keyword.
+    :func:`_carrier` is the question and this is the first ``None`` it answers, so the
+    refusal and the composing arm read ONE table.  It returns a NAME rather than a boolean
+    because the sentence has to say which keyword.
     """
-    return dropped[0][0] if dropped else None
+    return next((keyword for keyword, fact in dropped if _carrier(keyword, fact) is None), None)
 
 
 @dataclass
@@ -452,7 +500,7 @@ def merge(
             # where a carrier can state the other conjunct too.  A declaration reads as
             # "recorded, therefore handled", which is how such a row survives.
             #
-            # Three answers, and they are tried in that order:
+            # Four answers, and they are tried in that order:
             #
             # 1. **the restatement's own target ALREADY COMPOSES the base**
             #    (:func:`_composes_the_base`), so the intersection is a class this bundle
@@ -460,14 +508,19 @@ def merge(
             # 2. **the dropped facts are ones a carrier can state** (:func:`_carrying`), so
             #    the field is the base's own decided type plus a second check per keyword.
             #    Nothing dropped;
-            # 3. **neither**, which is §5(b)'s refusal -- and it now refuses only where a
-            #    CARRIER cannot state the fact, which is the form the obstruction has to be
-            #    reported in.
+            # 3. **nothing was dropped at all**, because the base's value at the unordered
+            #    keyword IS the intersection and §2's composition already carries it;
+            # 4. **none of the three**, which is §5(b)'s refusal -- and it refuses only
+            #    where a CARRIER cannot state the fact, which is the form the obstruction
+            #    has to be reported in.
             #
             # **AND THIS ROW MINTS NO APPROXIMATION.**  Measured over the 1,169 documents
-            # of bundle 3.3: 2 pairs reach this arm, arm 1 takes one and arm 2 the other,
-            # and the population of "a fact no carrier can state" is **0**.  A row with no
-            # instances declares nothing rather than carrying a reason nothing produces.
+            # of bundle 3.3: 2 pairs reach this arm, arm 2 takes
+            # ``core/escalation-sla.json``'s ``response_max`` and arm 1 then takes
+            # ``core/canonical-media-buy-action.json``'s ``sla`` -- which it could not
+            # reach while the first refused -- and the population of "a fact no carrier can
+            # state" is **0**.  A row with no instances declares nothing rather than
+            # carrying a reason nothing produces.
             disagreeing = intersect.disagreeing(stating, inherited[key], mod.resolve_node)
             # **The sentence states its own obstruction, which means the DEREFERENCED
             # reading and the two values at the keyword that failed** (``10l.92``).  It
@@ -562,33 +615,77 @@ def merge(
                         "constraint OVERWRITES the first (measured: pydantic accepts 'bz' "
                         "for Annotated[str, pattern '^a', pattern 'z$'], which the "
                         "conjunction refuses), and the one spelling that composes is an "
-                        "after-validator -- for which adcp.types._runtime declares no "
-                        "value-rule kind that checks a regex.  Carrying the restatement's "
+                        "after-validator -- for which adcp.types._runtime declares a "
+                        "value-rule kind at 'pattern' (MatchesPattern) and at no other "
+                        "keyword.  Carrying the restatement's "
                         "value alone would be a class WIDER than its document at a "
                         "keyword nobody declared, resting on a containment no comparison "
                         "of two regexes can prove",
                         kind=compiler.kind_for(disagreeing, Position.PROP),
                     )
-                # **NOTHING IS LEFT OVER, so §2's composition IS the intersection and the
-                # node is lowered like any other.**  The shape is a restatement stating a
-                # LOOSER value at a shared keyword -- ``additionalProperties: true`` over a
-                # base's ``false``, ``maximum: 20`` over a base's ``9`` -- where the base's
-                # value is the intersection and the composition already carries it
-                # (:func:`_dropped` says how that is read).  :func:`intersect.restatement`
-                # names this pair as its KNOWN CEILING and refused it for want of an arm;
-                # this is the arm, and it adds no fact to anything.
-                out.own[key] = composed
-                if intersect.constraining(composed).get(
-                    "uniqueItems"
-                ) is True and not intersect.constraining(stating).get("uniqueItems"):
-                    # **The narrowing arm's own measurement, at the same keyword**: a
-                    # ``uniqueItems`` the composition took from the BASE has already been
-                    # claimed as a rule on the class that decided the base's field, so the
-                    # array row must not meet it again -- it carries no ``uniqueItems`` and
-                    # refuses one by name.  Population 0 over bundle 3.3, written rather
-                    # than named because leaving it out turns the first such pair into a
-                    # refusal on a keyword whose fact the class already carries.
-                    out.distinct.add(key)
+                carrying = _carrying(dropped)
+                if carrying:
+                    # **ARM 2: THE FIELD IS THE BASE'S OWN DECIDED TYPE PLUS ONE CHECK PER
+                    # LEFT-OVER KEYWORD, and nothing is dropped.**  §2's intersection at a
+                    # keyword neither declaration orders is "both conjuncts apply", and the
+                    # two conjuncts end up in the two places that can each hold one: the
+                    # BASE's value stays on the named constrained type the base already
+                    # decided (``SLAWindowCompletionMax``), and the RESTATEMENT's rides as a
+                    # value rule on the field's annotation (:func:`_carrier`, which carries
+                    # the measurement).  Neither type is rebuilt, which is §3a's sequence
+                    # read at a property -- *"collect types, define each, compose more
+                    # complex types out of the simpler ones"*.
+                    #
+                    # ``out.own[key] = composed`` beside the re-use, which is the shape both
+                    # other re-using arms have: ``composed`` is what the field builder is
+                    # handed for the ANNOTATIONS (§6's description authority gap-fills the
+                    # base's text wherever the restatement is quiet) and ``out.reuse[key]``
+                    # is what decides its TYPE.  Re-deciding the composition instead would
+                    # declare the base's nested types again at a pointer this document does
+                    # not have, which is :attr:`compiler.Shape.decided`'s own reason.
+                    #
+                    # **The rules are APPENDED to the re-used type's own**, not written over
+                    # them: a base whose field already carries a value rule (a ``contains``,
+                    # a ``not``) states that rule about every instance of the subclass too,
+                    # and replacing the tuple would drop it.  0 such pairs over bundle 3.3.
+                    held = _reused(key, inherited_fields, inherited_from, at[key], mod)
+                    if isinstance(held, Refusal):
+                        return held
+                    out.own[key] = composed
+                    out.reuse[key] = replace(
+                        held,
+                        type=replace(
+                            held.type, validators=(*held.type.validators, *carrying)
+                        ),
+                    )
+                else:
+                    # **ARM 2b: NOTHING IS LEFT OVER, so §2's composition IS the
+                    # intersection and the node is lowered like any other.**  The shape is a
+                    # restatement stating a LOOSER value at a shared keyword --
+                    # ``additionalProperties: true`` over a base's ``false``, ``maximum: 20``
+                    # over a base's ``9`` -- where the base's value is the intersection and
+                    # the composition already carries it (:func:`_dropped` says how that is
+                    # read).  :func:`intersect.restatement` names this pair as its KNOWN
+                    # CEILING and refused it for want of an arm; this is the arm, and it adds
+                    # no fact to anything.
+                    #
+                    # An ``else`` and not a fall-through: the two arms both state
+                    # ``out.own[key]`` and only this one may reach the ``uniqueItems``
+                    # reading below, which is about a declaration the field builder is
+                    # DECIDING rather than re-using.
+                    out.own[key] = composed
+                    if intersect.constraining(composed).get(
+                        "uniqueItems"
+                    ) is True and not intersect.constraining(stating).get("uniqueItems"):
+                        # **The narrowing arm's own measurement, at the same keyword**: a
+                        # ``uniqueItems`` the composition took from the BASE has already been
+                        # claimed as a rule on the class that decided the base's field, so
+                        # the array row must not meet it again -- it carries no
+                        # ``uniqueItems`` and refuses one by name.  Population 0 over bundle
+                        # 3.3, written rather than named because leaving it out turns the
+                        # first such pair into a refusal on a keyword whose fact the class
+                        # already carries.
+                        out.distinct.add(key)
         elif verdict or (key in required and key not in inherited_required):
             # It narrows, so the subclass is the one that states it -- and **a
             # REQUIREDNESS the base does not have is a narrowing too**, which is the

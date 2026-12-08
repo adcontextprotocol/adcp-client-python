@@ -13,12 +13,14 @@ no emitted tree, no :class:`codegen.compiler.Module` -- the stub below is the wh
 context the rule touches, which is itself the claim that the rule is pure over the two
 declarations.
 
-**ONE CLAUSE BREAKS THAT AND SAYS SO IN ITS OWN DOCSTRING**, the last in the file.  §5(b)'s
-widening is admissible only because the fact it drops is still enforced by
-``strict_validate``, and that is a claim about a CLASS and about the entry point rather than
-about two declarations -- so it is graded by compiling a probe and executing the output.  The
-boundary is worth naming rather than quietly relaxing: a reader who adds a second end-to-end
-clause here should be asking whether the arm it grades is really this module's.
+**ONE CLAUSE BREAKS THAT AND SAYS SO IN ITS OWN DOCSTRING**: the carrier measurement, which
+is a fact about PYDANTIC rather than about two declarations and so is graded on pydantic
+directly.  The boundary is worth naming rather than quietly relaxing: a reader who adds a
+second clause reaching outside the two declarations should be asking whether the arm it
+grades is really this module's.  **The end-to-end half of §5(b)'s row lives in
+``tests/test_a_restated_pattern_composes.py``** -- *does the field a consumer holds refuse
+``P1Y`` at construction* is a claim about a CLASS the compiler emitted, and this file's
+subject is which arm a pair takes.
 
 **The five arms, and the sentence of ``docs/plan/rebuild-plan.md`` that decides each:**
 
@@ -32,9 +34,10 @@ it is newly REQUIRED               §2's requiredness overlay -- the base's type
 same instance, different READER    the intersection, for §6's description authority
 it adds nothing                    nothing: the field is inherited and no line written
 neither matches nor narrows        §5(b), answered by COMPOSING: the already-composed
-                                   type where the bundle has one, §2's composition where
-                                   nothing is left over, and a refusal where a fact is
-                                   left over that NO CARRIER can state
+                                   type where the bundle has one, the base's re-used field
+                                   plus one value rule per left-over fact a CARRIER can
+                                   state, §2's composition where nothing is left over, and
+                                   a refusal where a fact is left over that no carrier can
 =================================  ====================================================
 
 **THE FIFTH ROW MINTS NO APPROXIMATION, and that is what the clauses below grade hardest.**
@@ -49,6 +52,7 @@ rather than about a comparison.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from typing import Annotated, Any
 
@@ -61,6 +65,7 @@ from pydantic import (
     ValidationError,
 )
 
+from adcp.types._runtime import MatchesPattern
 from codegen import compiler, ir
 from codegen.lower import inherited as inherited_row
 from codegen.refusal import Refusal
@@ -215,22 +220,69 @@ def test_a_restatement_whose_target_composes_the_base_names_that_type() -> None:
     assert mod.approximations == []
 
 
-def test_two_patterns_refuse_in_carrier_terms_and_declare_nothing() -> None:
-    """**ARM 3 at the pair §5(b) was written for, and the sentence is the deliverable.**
+def test_two_patterns_compose_as_the_reused_type_plus_a_rule_and_declare_nothing() -> None:
+    """**ARM 2 at the pair §5(b) was written for, and the composition is the deliverable.**
 
     ``core/escalation-sla.json`` restates ``response_max``'s ``pattern`` over
     ``core/sla-window.json``'s.  §2's intersection is "a string that matches A AND matches
-    B"; no annotation pydantic has holds two ``pattern``\\ s -- the clause below measures
-    that -- and ``adcp.types._runtime`` declares no value-rule kind that checks a regex, so
-    there is no second check to attach either.
+    B", and the two conjuncts go to the two places that can each hold one: the BASE's
+    expression stays on the named constrained type the base already decided -- the field is
+    RE-USED, so nothing of it is rebuilt -- and the RESTATEMENT's rides as a
+    :class:`adcp.types._runtime.MatchesPattern` on the field's annotation.
 
-    So the pair refuses, and the two things asserted are what the refusal must say and must
-    not do: the obstruction is reported as a CARRIER's, and **nothing is declared**.  A
-    WIDENED row carrying the restatement's ``pattern`` away is the answer the owner's ruling
-    of 2026-12-08 calls a mistake -- *"collect types, define each, compose more complex
-    types out of the simpler ones"* -- because a declaration reads as "recorded, therefore
-    handled" and the class it describes rests on a containment no comparison of two regexes
-    can prove.
+    **This clause used to assert a REFUSAL, and the thing that changed is a carrier and not
+    a reading.**  A second ``pattern`` still overwrites the first in every constraint
+    spelling pydantic has (the clause below re-measures it); what did not exist was a
+    value-rule kind that checks a regex, and the refusal said so by name.  So the arm the
+    pair takes moved from 3 to 2 the moment the kind was declared, which is §5(b)'s own
+    sentence: *"the row becomes composable the day a regex value-rule kind exists"*.
+
+    Three things are asserted and the third is the one that keeps the answer honest:
+
+    * the RULE is on the field, carrying the RESTATEMENT's expression;
+    * the field is the base's own DECIDED field -- same name, same inner type -- so the
+      base's expression is still where the base put it and the restatement's is additive;
+    * **nothing is declared.**  A WIDENED row carrying the restatement's ``pattern`` away is
+      the answer the owner's ruling of 2026-12-08 calls a mistake -- *"collect types, define
+      each, compose more complex types out of the simpler ones"* -- and a composition that
+      minted one beside itself would be the same mistake with the fix applied.
+    """
+    mod = _NoReferences()
+    held = ir.Field(
+        name="response_max",
+        wire="response_max",
+        # The base's own decided type: a NAMED constrained alias stating the base's
+        # expression, which is what the emitted tree holds (``SLAWindowCompletionMax``).
+        type=ir.TypeRef("adcp.types.constraints.StrMatchingBase"),
+        required=False,
+    )
+    out = merge(
+        {"response_max": {"pattern": RESTATED_DURATION}},
+        {"response_max": {"type": "string", "pattern": BASE_DURATION}},
+        inherited_fields={"response_max": held},
+        mod=mod,
+    )
+    assert not isinstance(out, Refusal), out
+    composed = out.reuse["response_max"]
+    assert composed.type.validators == (MatchesPattern(RESTATED_DURATION),)
+    # The base's half: the same field, the same inner type, nothing re-decided.
+    assert dataclasses.replace(composed, type=held.type) == held
+    assert mod.approximations == []
+
+
+def test_a_restated_pattern_whose_base_field_is_unknown_still_refuses() -> None:
+    """Arm 2's own precondition: the composition needs the base's DECIDED field.
+
+    The rule carries one conjunct and the TYPE carries the other, so a pair whose base
+    field this module was handed none for has nowhere to put the base's expression.
+    :func:`_reused` is what says so, and it says it in the terms it already had -- "no type
+    to re-use and lowering the restatement alone would type it Any" -- which is the same
+    sentence it gives the two other re-using arms.
+
+    Written because it is the one way arm 2 could go WRONG rather than merely refuse: a
+    composition that fell back to lowering the restatement alone would type the field from
+    the restatement's ``pattern`` and nothing else, which is precisely the class §5(b) calls
+    wider than its document at a keyword nobody declared.
     """
     mod = _NoReferences()
     out = merge(
@@ -239,16 +291,12 @@ def test_two_patterns_refuse_in_carrier_terms_and_declare_nothing() -> None:
         mod=mod,
     )
     assert isinstance(out, Refusal)
-    assert out.keyword == "pattern"
-    assert out.pointer == "/properties/response_max"
-    assert "NO CARRIER states it" in out.detail
-    assert "OVERWRITES the first" in out.detail
-    assert "after-validator" in out.detail
+    assert "no type to re-use" in out.detail
     assert mod.approximations == []
 
 
 def test_a_second_pattern_overwrites_the_first_and_an_after_validator_does_not() -> None:
-    """**THE CARRIER MEASUREMENT ARM 3 RESTS ON, graded rather than asserted in prose.**
+    """**THE CARRIER MEASUREMENT ARM 2 RESTS ON, graded rather than asserted in prose.**
 
     The reason a fact cannot be composed has to be a fact about a CARRIER -- "pydantic
     cannot attach X to Y" -- and never "the comparison cannot prove an ordering", which is
@@ -260,12 +308,14 @@ def test_a_second_pattern_overwrites_the_first_and_an_after_validator_does_not()
     exists in both directions.  ``'bz'`` is the witness: the conjunction refuses it, and
     every spelling but the last accepts it -- which is the first ``pattern`` gone.
 
-    **The last row is the route that composes**, and it is why §5(b)'s refusal here is one
-    rule kind away rather than a wall: an AFTER-VALIDATOR carries the conjunction, the
-    channel for one exists (:attr:`codegen.ir.TypeRef.validators`, rendered generically by
-    ``codegen.render``), and what is missing is a value-rule kind in
-    ``adcp.types._runtime`` that checks a regex -- ``AtLeastOne``, ``NotValue`` and
-    ``Distinct`` are the three it declares and none of them is a ``pattern``.
+    **The last two rows are the route that composes**, and they are what made §5(b)'s
+    refusal here one rule kind away rather than a wall: an AFTER-VALIDATOR carries the
+    conjunction, the channel for one exists (:attr:`codegen.ir.TypeRef.validators`, rendered
+    generically by ``codegen.render``), and :class:`adcp.types._runtime.MatchesPattern` is
+    the kind.  **It is the LAST row and not a second measurement**: the row before it is a
+    hand-written closure over :func:`re.search`, so the two together say that the kind
+    carries the conjunction *because* it is an after-validator and not by some property of
+    its own.
 
     ``regex_engine="python-re"`` is the config :class:`adcp.types._base.AdCPBaseModel`
     already declares and every emitted class carries -- the bundle's own duration patterns
@@ -294,9 +344,14 @@ def test_a_second_pattern_overwrites_the_first_and_an_after_validator_does_not()
         Annotated[str, StringConstraints(pattern=first), StringConstraints(pattern=second)],
         Annotated[inner, StringConstraints(pattern=second)],
         Annotated[inner, Field(pattern=second)],
+        Annotated[str, Field(pattern=first), Field(pattern=second)],
     ):
         # ``'bz'`` fails the FIRST pattern and is accepted, so the first is gone.
         assert accepted(spelling) == {"az", "bz"}, spelling
+
+    # The kind the compiler writes, on the same pair: it composes where every constraint
+    # spelling above did not, and ``'bz'`` is refused because the INNER pattern still holds.
+    assert accepted(Annotated[inner, AfterValidator(MatchesPattern(second))]) == {"az"}
 
     matcher = re.compile(second)
 

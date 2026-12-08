@@ -78,7 +78,7 @@ import enum as stdlib_enum  # ``enum`` is this module's own renderer for an enum
 import re
 import typing
 from collections import defaultdict
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -99,7 +99,7 @@ from pydantic import BaseModel as PydanticBaseModel
 from adcp.types import _base as adcp_base
 from adcp.types import _runtime as adcp_runtime
 from adcp.types._base import APPROXIMATIONS, Approximation, SchemaRef
-from adcp.types._runtime import Distinct, Match, Rule, UniqueItems
+from adcp.types._runtime import Distinct, Match, MatchesPattern, Rule, UniqueItems
 from codegen import bundle, ir
 from codegen import constraints as constraint_names
 from codegen.ir import MISSING
@@ -259,14 +259,34 @@ def _data_type(decided: ir.TypeRef) -> Any:
 #: two disagree should not be spellable.  ``render.root_model`` already derives the same
 #: fact from a root array's rule tuple, for the same reason and in the same words.
 #:
-#: ``Distinct`` is the only entry because it is the only one of the three whose keyword a
-#: faithful model states as a FACT: ``uniqueItems`` is ``rendered=True`` in
-#: ``codegen.keywords`` (pydantic v2 has no annotation for it, so it rides the
-#: ``json_schema_extra`` channel), while ``contains`` and ``not`` are ``rendered=False``
-#: -- the model enforces each as a rule and renders nothing for it, which is §8's own
-#: answer for a keyword a rule carries.  So this map is the table's ``rendered`` column
-#: read at the three kinds, not a second decision about them.
-VALUE_RULE_FACTS: dict[str, Mapping[str, Any]] = {Distinct.__name__: {"uniqueItems": True}}
+#: ``Distinct`` and ``MatchesPattern`` are the entries because they are the kinds whose
+#: keyword a faithful model states as a FACT: ``uniqueItems`` and ``pattern`` are both
+#: ``rendered=True`` in ``codegen.keywords`` (pydantic v2 has no annotation for
+#: ``uniqueItems``, so it rides the ``json_schema_extra`` channel), while ``contains`` and
+#: ``not`` are ``rendered=False`` -- the model enforces each as a rule and renders nothing
+#: for it, which is §8's own answer for a keyword a rule carries.  So this map is the
+#: table's ``rendered`` column read at the four kinds, not a second decision about them.
+#:
+#: **A CALLABLE OF THE RULE AND NOT A LITERAL, which ``MatchesPattern`` is what forced.**
+#: ``uniqueItems: true`` is the only value its keyword takes, so ``Distinct``'s fact is a
+#: constant and the map could be read per KIND; a ``pattern``'s fact is the rule's own
+#: expression, so it is per INSTANCE.  One channel for both, because two -- a literal map
+#: and a per-instance one -- is the second carrier of one claim this comment's first
+#: sentence is against.
+#:
+#: **AND ``MatchesPattern``'s FACT IS AN ``allOf`` AND DELIBERATELY NOT A BARE ``pattern``.**
+#: The kind exists because the type it is bound to ALREADY states a ``pattern``, and a
+#: second ``pattern`` key overwrites the first in ``model_json_schema()`` exactly as it does
+#: in the annotation -- measured on a REQUIRED field, where there is no ``anyOf`` arm to
+#: hold the two apart and the base's expression vanishes from the published schema
+#: altogether.  ``allOf`` is JSON Schema's own spelling of the conjunction the rule
+#: enforces, so the model and its published schema state the same accepted set; a bare
+#: ``pattern`` would publish only the restatement's and rest on exactly the containment
+#: §5(b) says no comparison of two regexes can prove.
+VALUE_RULE_FACTS: dict[str, Callable[[Any], Mapping[str, Any]]] = {
+    Distinct.__name__: lambda _rule: {"uniqueItems": True},
+    MatchesPattern.__name__: lambda rule: {"allOf": [{"pattern": rule.pattern}]},
+}
 
 
 def _bound_to_the_type(decided: ir.TypeRef) -> Any:
@@ -297,11 +317,22 @@ def _bound_to_the_type(decided: ir.TypeRef) -> Any:
     after = _TYPES.get_data_type_from_full_path("pydantic.AfterValidator", is_custom_type=False)
     carried = [inner, annotated, after]
     parts = [inner.type_hint]
-    stated = {
-        keyword: value
-        for rule in decided.validators
-        for keyword, value in VALUE_RULE_FACTS.get(type(rule).__name__, {}).items()
-    }
+    # **A LIST-VALUED FACT ACCUMULATES rather than replacing**, which is the one thing a
+    # comprehension over the rules could not do.  Two ``MatchesPattern``\\ s on one type each
+    # state ``{"allOf": [{"pattern": …}]}`` -- a third conjunct restating a pattern a second
+    # time is the shape -- and writing the second over the first would publish a schema
+    # stating one of the two checks the annotation enforces.  0 such types over bundle 3.3,
+    # written rather than named because a silent drop of half a conjunction is exactly the
+    # divergence :data:`VALUE_RULE_FACTS` exists to make unspellable.
+    stated: dict[str, Any] = {}
+    for rule in decided.validators:
+        for keyword, value in VALUE_RULE_FACTS.get(type(rule).__name__, lambda _r: {})(
+            rule
+        ).items():
+            held = stated.get(keyword)
+            stated[keyword] = (
+                [*held, *value] if isinstance(held, list) and isinstance(value, list) else value
+            )
     if stated:
         marker = _TYPES.get_data_type_from_full_path("pydantic.Field", is_custom_type=False)
         carried.append(marker)
