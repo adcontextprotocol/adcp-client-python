@@ -1809,14 +1809,30 @@ attribution.
   widening below is what is left when no carrier can hold it** (the owner, 2026-12-08: *"I am
   telling the sequence: collect types, define each, compose more complex types out of the simpler
   ones"*). Where both declarations state facts a carrier can hold, the field is the intersection of
-  the two and nothing is dropped, so no declaration is owed: two `pattern`s on a string compose as
-  the base's constrained type plus a second check for the restatement's, which is the one shape
-  this row was first written for — `core/escalation-sla.json` restating `core/sla-window.json`'s
-  `response_max`, measured as a strict narrowing over a 61-string corpus (31 admitted by the base
-  and refused by the restatement, 0 the other way). **An undecidable ORDERING is an argument for
-  carrying BOTH facts, never for dropping one of them**: `intersect.restatement` cannot prove two
-  regexes ordered because regex containment is not decidable, and that is a permanent property of
-  the problem rather than a gap to close. Where the intersection genuinely has no carrier —
+  the two and nothing is dropped, so no declaration is owed. **The first place to look is a type
+  the BUNDLE ALREADY HOLDS**: `core/canonical-media-buy-action.json#/oneOf/0/properties/sla`
+  restates a `$ref` to `core/escalation-sla.json` over the fields document's `$ref` to
+  `core/sla-window.json`, and `escalation-sla`'s own `allOf` names that base verbatim — so
+  `EscalationSLA` derives `SLAWindow`, *is* the intersection, and the field names it.
+  `intersect.restatement` cannot see that, and it is no defect in it: the fact is about the two
+  documents' conjunct lists and not about any keyword comparison. 1 pair.
+
+  **AND TWO `pattern`s ARE NOT COMPOSABLE TODAY, WHICH IS A CARRIER FACT AND MEASURED.** On
+  pydantic 2.13 with the `python-re` engine this tree configures, over `^a` and `z$` (ordered
+  neither way, so a witness exists in both directions): `Annotated[str, SC(^a), SC(z$)]`,
+  `Annotated[Annotated[str, SC(^a)], SC(z$)]` and
+  `Annotated[Annotated[str, SC(^a)], Field(pattern=z$)]` all accept `bz` — **a second `pattern`
+  overwrites the first in every constraint spelling pydantic has.** Only
+  `Annotated[Annotated[str, SC(^a)], AfterValidator(z$)]` accepts the conjunction alone, and
+  `adcp.types._runtime` declares no value-rule kind that checks a regex (`AtLeastOne`, `NotValue`,
+  `Distinct` are the three). So `core/escalation-sla.json#/properties/response_max` REFUSES, in
+  carrier terms, and keeps the fact visible: carrying only the restatement's pattern would make the
+  class wider than its document at a keyword nobody declared, resting on a containment no
+  comparison of two regexes can prove. **An undecidable ORDERING is an argument for carrying BOTH
+  facts, never for dropping one of them** — regex containment is undecidable, which is a permanent
+  property of the problem and not a gap to close. The row becomes composable the day a regex
+  value-rule kind exists; until then the refusal is the honest answer and **this row mints no
+  approximation ever**. Where the intersection genuinely has no carrier —
   Widening KEYWORD: the field takes the base's declaration and the restatement's extra facts are
   dropped. That widens relative to the intersection and cannot narrow, because the base is one
   conjunct and the intersection is a subset of it. Attribution ours, and the reason must name the
