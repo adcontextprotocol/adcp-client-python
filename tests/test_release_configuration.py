@@ -191,9 +191,9 @@ def test_release_publish_gates_both_packages_on_a_working_companion() -> None:
 def test_storage_distribution_pins_one_adcp_major() -> None:
     """The storage distribution's adcp range is one major, floored at its contract.
 
-    The floor is the first adcp release of the storage contract the package
+    The floor is the minimum adcp release of the storage contract the package
     implements (``adcp_reporting_storage.contract``): on next that is
-    10.3.0, the first to read materialized status walks (contract 5). A floor
+    10.3.1 for materialized status walks (contract 5). A floor
     below the contract lets an adcp of another contract install beside the
     storage and fail every reporting turn, as 10.0.0b4 did beside 0.2.0b0
     (#1763). The ceiling stays the next major (see RELEASING.md).
@@ -204,10 +204,11 @@ def test_storage_distribution_pins_one_adcp_major() -> None:
         assert match is not None
         requirement = Requirement(match.group(1))
         assert Version("10.2.1") not in requirement.specifier
-        assert Version("10.3.0") in requirement.specifier
+        assert Version("10.3.0") not in requirement.specifier
+        assert Version("10.3.1") in requirement.specifier
         assert Version("11.0.0") not in requirement.specifier
         assert max(
             Version(spec.version) for spec in requirement.specifier if spec.operator == ">="
-        ) == Version("10.3.0")
+        ) == Version("10.3.1")
     else:
         assert re.search(r'"adcp>=9\.0\.0(?:b\d+)?,<10"', pyproject), "adcp range must be one major"

@@ -321,7 +321,7 @@ def test_a_postgres_store_refuses_an_adcp_of_another_contract(monkeypatch) -> No
     assert error.code == "REPORTING_SCHEMA_BEHIND" and error.recovery == "correctable"
     assert error.config_field == "adcp-reporting-storage"
     assert "storage contract 1" in str(error) and "implements contract 5" in str(error)
-    assert "Install adcp 10.3.0 or later" in str(error)
+    assert "Install adcp 10.3.1 or later" in str(error)
     assert "adcp-reporting-storage 0.2.0b0 with this adcp" in str(error)
     monkeypatch.setattr(contract, "adcp_storage_contract", lambda: 6)
     with pytest.raises(ReliableReportingConfigurationError, match="newer than"):

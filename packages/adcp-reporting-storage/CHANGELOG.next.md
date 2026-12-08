@@ -6,7 +6,7 @@
 ### Bug Fixes
 
 * **reporting-storage:** bound status notification catch-up ([#2046](https://github.com/adcontextprotocol/adcp-client-python/issues/2046)) ([24e4398](https://github.com/adcontextprotocol/adcp-client-python/commit/24e43985fc53fbb5f09b62475d4738f9da28bc03))
-* **reporting-storage:** require SDK 10.3.0 for contract 5 ([#2043](https://github.com/adcontextprotocol/adcp-client-python/issues/2043)) ([bb70855](https://github.com/adcontextprotocol/adcp-client-python/commit/bb7085504864f2a8cfa9d16492c992c60e607a8b))
+* **reporting-storage:** require SDK 10.3.1 for contract 5 ([#2043](https://github.com/adcontextprotocol/adcp-client-python/issues/2043)) ([bb70855](https://github.com/adcontextprotocol/adcp-client-python/commit/bb7085504864f2a8cfa9d16492c992c60e607a8b))
 * **reporting:** correct contract 5 release guidance ([#2042](https://github.com/adcontextprotocol/adcp-client-python/issues/2042)) ([acb46d3](https://github.com/adcontextprotocol/adcp-client-python/commit/acb46d3452dd979bea36baacbb8b8368dba88f38))
 * **reporting:** materialize paged status walks ([#2032](https://github.com/adcontextprotocol/adcp-client-python/issues/2032)) ([68940f6](https://github.com/adcontextprotocol/adcp-client-python/commit/68940f6f48010e2469491fa01bde5ff62fc55154))
 * **reporting:** prevent account status work from starving publication ([#2039](https://github.com/adcontextprotocol/adcp-client-python/issues/2039)) ([8f628cc](https://github.com/adcontextprotocol/adcp-client-python/commit/8f628cc85f9bc44f5333a284894497df597c0c1a))
