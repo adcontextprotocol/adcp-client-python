@@ -63,10 +63,23 @@ key-presence kind a ``__call__`` that reads the value's own members and hands th
 kind's own ``errors``, so one dataclass states one thing at both of §2's places.  Six
 documents refused for want of the sentence, each asking for "a value-level presence kind
 that §2 does not name"; no kind was missing.
+
+**AND THE FOURTH VALUE RULE IS :class:`MatchesPattern`, where a kind GENUINELY WAS
+MISSING** (§5(b), 2026-12-08).  §2's intersection of two ``allOf`` conjuncts that both
+state ``pattern`` is "a string matching A AND matching B", and a second ``pattern``
+OVERWRITES the first in every constraint spelling pydantic has -- that class's own
+docstring carries the measurement.  So the one route that composes is an after-validator,
+``codegen/lower/inherited.py``'s §5(b) row REFUSED the document for want of one, and the
+refusal said in as many words that three kinds were declared and none of them was a
+``pattern``.  That is the shape the owner's ruling of 2026-12-08 is about -- *"collect
+types, define each, compose more complex types out of the simpler ones"* -- and the answer
+is a kind, not an ``Approximation``: an approximation is for a fact NO CARRIER CAN STATE,
+never for a type nobody composed.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol, runtime_checkable
@@ -688,6 +701,83 @@ def _read(item: Any, key: str) -> Any:
     if isinstance(item, Mapping):
         return item.get(key)
     return getattr(item, key, None)
+
+
+@dataclass(frozen=True)
+class MatchesPattern:
+    """``pattern``, where a SECOND one has to hold BESIDE the one the type already states.
+
+    The fourth value-rule kind, and the one the other three's own section said was missing:
+    §2's intersection of two ``allOf`` conjuncts that both state ``pattern`` is *"a string
+    matching A AND matching B"*, and **no constraint spelling pydantic has holds two of
+    them**.  Measured on pydantic 2.13 with the ``python-re`` engine
+    :class:`adcp.types._base.AdCPBaseModel` configures, over ``^a`` and ``z$`` -- ordered
+    neither way, so a witness exists in both directions:
+
+    ==========================================================  ====================
+    the spelling                                                what it accepts
+    ==========================================================  ====================
+    the conjunction §2 asks for                                 ``az``
+    ``Annotated[str, SC(^a), SC(z$)]``                          ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], SC(z$)]``               ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], Field(pattern=z$)]``    ``az``, ``bz``
+    ``Annotated[str, Field(pattern=^a), Field(pattern=z$)]``    ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], AfterValidator(z$)]``   ``az``
+    ==========================================================  ====================
+
+    ``bz`` fails the FIRST pattern and is accepted by every constraint spelling, so a
+    second ``pattern`` OVERWRITES the first; the one route that composes is an
+    after-validator, which is what this kind is.  So the restatement's value rides here
+    and the base's stays where it already is -- on the named constrained type the base
+    decided (``SLAWindowCompletionMax``) -- and the field states BOTH facts without either
+    type being rebuilt.  That is §2's *"collect types, define each, compose more complex
+    types out of the simpler ones"* at a keyword, and it is why the kind is a rule rather
+    than a merge of two regexes: **regex containment is undecidable**, so nothing may ever
+    conclude that one of the two patterns makes the other redundant.
+
+    ``pattern`` and not ``regex``, because the document's keyword is the name a caller
+    reads on the annotation and in the refusal -- the same reason :func:`_violation` puts
+    the JSON Schema keyword in ``errors()[0]["type"]``.
+
+    **UNANCHORED, which is draft-07's own reading**: ``pattern`` is satisfied when the
+    expression matches SOMEWHERE in the string, so this is :func:`re.search` and never
+    ``fullmatch``.  The bundle's own duration patterns anchor themselves with ``^`` and
+    ``$``; a pattern that does not is not this kind's to anchor.
+
+    :func:`re.search` with the expression as its first argument rather than a compiled
+    object held on the instance, for two reasons that are both the dataclass's: the kind is
+    FROZEN and hashable like the other three (a compiled pattern is neither a document's
+    value nor hashable to the same key), and ``re`` caches compilation itself -- so the
+    second call is a dict lookup and the instance stays one string the renderer can write
+    as a literal (``codegen.render._rule`` reads the dataclass's own fields).
+
+    A value that is not a string is returned untouched, which is :class:`Distinct`'s
+    measured reason read at ``pattern``: draft-07 applies the keyword to a STRING alone,
+    the annotated type can be one arm of a union whose other arms are not strings -- the
+    field this kind was written for is ``SLAWindowCompletionMax | None`` -- and refusing
+    ``None`` there would make the class narrower than its document.
+
+    **The published schema still states the keyword** (``codegen.render.VALUE_RULE_FACTS``),
+    as ``json_schema_extra={"allOf": [{"pattern": …}]}`` and deliberately not as a bare
+    ``pattern``: the node already carries the base's word, and a second ``pattern`` key
+    OVERWRITES it in ``model_json_schema()`` exactly as it does in the annotation --
+    measured, and at a required field the base's pattern then vanishes from the published
+    schema altogether.  ``allOf`` is JSON Schema's own spelling of the conjunction this
+    kind enforces, so the model and the schema it publishes say the same thing.
+    """
+
+    pattern: str
+
+    def __call__(self, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        if re.search(self.pattern, value) is None:
+            raise _violation(
+                "pattern",
+                f"{value!r} does not match {self.pattern!r}, which the document states "
+                "at this node beside the pattern the type already carries",
+            )
+        return value
 
 
 @dataclass(frozen=True)
