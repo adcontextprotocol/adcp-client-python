@@ -81,7 +81,7 @@ from codegen import bundle, emit, patch
 
 REPO = Path(__file__).resolve().parents[1]
 
-#: **The PUBLISHED 3.2 bundle, as the repository ships it and with no patch set applied.**
+#: **The PUBLISHED 3.3 bundle, as the repository ships it and with no patch set applied.**
 #:
 #: Declared here because it is a BUNDLE and this module is where a bundle is declared, and
 #: because the readers that legitimately want it are a real set rather than an oversight:
@@ -91,14 +91,37 @@ REPO = Path(__file__).resolve().parents[1]
 #: ``tests/test_patch_8525.py``, ``tests/test_judgment_table.py`` and
 #: ``tests/test_a_patch_set_reaches_the_tree.py`` are those readers.
 #:
+#: **IT IS 3.3 BECAUSE THE COMMITTED TREE IS 3.3's EMISSION, and the pin said 3.2 for as
+#: long as the two disagreed.**  ``3cd73427c`` emitted bundle 3.3 -- 1,165 of 1,169 portable
+#: documents, 4 refused -- and this name, ``./verify`` and ``./check`` all went on naming
+#: ``schemas/cache/3.2``.  What that cost, measured 2026-12-08 before the move:
+#:
+#: * ``./verify`` did not grade anything at all.  It walks the COMMITTED tree's documents and
+#:   asks the pinned bundle for each, so it raised
+#:   ``FileNotFoundError: .../59f5ca9f.../account/get-account-requests-request.json`` 18.7 s
+#:   in -- a document 3.3 holds and 3.2 does not -- and printed no counts.  There was no
+#:   "before" figure to compare against, which is the strongest available statement that the
+#:   pin was the subject and not a detail.
+#: * the whole of ``tests_emit/`` compiled a fresh 3.2 tree and compared it against a
+#:   committed 3.3 one, so every figure it reported was about an input no delivery ships.
+#:
 #: **IT IS NOT THE BUNDLE A RUN READS AND IS NOT A SPELLING OF ONE**
-#: (``adcp-client-python-2mli``, ``adcp-client-python-fr4r``).  Measured: it is portable over
-#: 1,054 documents against :data:`BUNDLE`'s 1,059, and the five only the patched one holds --
-#: ``core/country-code.json``, ``core/currency-code.json``, ``core/domain-name.json``,
-#: ``core/https-url.json``, ``core/idempotency-key.json`` -- are documents ``patches/8525``
-#: ADDS.  A module that grades the fresh TREE while ranging over this name asks the tree for
-#: a document this bundle does not contain, which is ``fr4r``'s ``KeyError``.
-PUBLISHED = REPO / "schemas" / "cache" / "3.2"
+#: (``adcp-client-python-2mli``, ``adcp-client-python-fr4r``).  Re-measured on 3.3: it is
+#: portable over **1,164** documents against :data:`BUNDLE`'s **1,169**, and the five only
+#: the patched one holds -- ``core/country-code.json``, ``core/currency-code.json``,
+#: ``core/domain-name.json``, ``core/https-url.json``, ``core/idempotency-key.json`` -- are
+#: documents ``patches/8525`` ADDS.  They are the SAME five as on 3.2, where the pair was
+#: 1,054 against 1,059, so the gap this name opens is a property of the patch set and not of
+#: the bundle.  A module that grades the fresh TREE while ranging over this name asks the
+#: tree for a document this bundle does not contain, which is ``fr4r``'s ``KeyError``.
+#:
+#: **AND THE EIGHT PATCH SETS OF :data:`codegen.patch.BUILD` APPLY TO IT, confirmed rather
+#: than assumed.**  They were authored against 3.2 and re-base onto the target bundle's own
+#: publication base (``codegen.patch.rebased``, ``3cd73427c``); ``patch.sets_applied`` on the
+#: materialisation reads back all eight -- ``patches/8525``, ``patches/8735``,
+#: ``patches/ejmg``, ``patches/renders-untitled-branch``, ``patches/9267``, ``patches/9302``,
+#: ``patches/9354``, ``patches/reliability-evidence-example``.
+PUBLISHED = REPO / "schemas" / "cache" / "3.3"
 
 #: **The bundle a run reads**: :data:`PUBLISHED` with every patch set the BUILD applies
 #: (:data:`codegen.patch.BUILD`).  ``./check`` reads the same derivation, so the fast loop's
@@ -106,16 +129,62 @@ PUBLISHED = REPO / "schemas" / "cache" / "3.2"
 #: the override table was applied in two test files and in no compile path.
 BUNDLE = patch.for_build(PUBLISHED)
 
-#: **The SECOND bundle the goal is verified against**, published and unpatched: the patch
-#: sets are written against 3.2's documents and :func:`codegen.patch.additions` refuses a
-#: row whose node already states the keyword, so there is no patched derivation of this one
-#: to read.
+#: **The SECOND bundle the goal is verified against**, published and unpatched.
+#:
+#: The goal is one sentence of the owner's: *the SDK is emitted according to the schema, no
+#: duplication, faithful checks -- and the same must be true for 3.3 as for 3.2.*  It names
+#: TWO bundles, so this name and :data:`PUBLISHED` are the two, and which of them is pinned
+#: is what moved: 3.3 was the second bundle while 3.2 was emitted, and **3.2 is the second
+#: bundle now that 3.3 is**.  Leaving this at ``schemas/cache/3.3`` after the pin moved would
+#: have made the second bundle the first one, which verifies nothing -- every clause that
+#: reads it would have re-graded the run's own input and reported agreement as news.
+#:
+#: **WHY 3.2 AND NOT A 3.3 PRE-RELEASE.**  ``schemas/cache/`` holds 26 bundles and three were
+#: candidates.  ``schemas/cache/3.2`` is a vendored upstream DELIVERY (3.2.7, 1,625
+#: documents, 1,054 portable, record at ``schemas/cache/3.2.provenance.json``), it is the
+#: bundle this emission came from, and ``setup.py`` still ships it beside the 3.3 pin because
+#: it is *"the stable contract the SDK negotiates and translates with"* -- so a compiler that
+#: stopped working on it would be a live defect and not an archaeological one.
+#: ``schemas/cache/3.3.0-beta.4`` and ``schemas/cache/3.3.0-rc.3`` are PRE-RELEASES OF THE
+#: PINNED BUNDLE ITSELF -- 1,768 and 1,770 files against 3.3's 1,781 -- so either would make
+#: the second bundle a near-copy of the first and would verify the compiler against almost
+#: the same documents twice.  ``schemas/cache/3.2.8`` is named in several docstrings and
+#: **does not exist in this checkout**; the bundles whose names begin ``3.2.0-`` are 3.2
+#: release candidates and are ``prune``d from the sdist by ``MANIFEST.in``.
+#:
+#: **AND IT IS STILL THE UNPATCHED ONE, for a reason that has changed.**  It used to be that
+#: the patch sets were written against 3.2's documents, so the other bundle had no patched
+#: derivation to read.  ``codegen.patch.rebased`` (``3cd73427c``) ended that -- a set now
+#: re-bases onto whichever bundle it is applied to -- so ``patch.for_build`` would answer for
+#: this one too.  It is kept unpatched because what the second bundle is FOR is the
+#: published documents: ``patch.additions`` refuses a row whose node already states the
+#: keyword, and reading a patched second bundle would report our own patches back to us
+#: (``tests/test_the_second_bundle.py``'s ``EXTRACTIONS``/``ADDITIONS`` split is that
+#: reading).
 #:
 #: Declared HERE rather than spelled in the module that grades it, for
 #: ``adcp-client-python-lzzj.11``'s reason: a test module naming a bundle path of its own is
 #: a second bundle in a run whose tree came from the first, and 36 modules did that before
 #: the sweep behind that row.  A reader that wants the other bundle takes it from this name.
-SECOND = REPO / "schemas" / "cache" / "3.3"
+#:
+#: **THE READERS OF THIS NAME, every one of them checked before it moved** (the census is
+#: ``tests/test_the_bundle_a_module_reads.py``'s, which reads VALUES and not source, so a
+#: reader reaching it through a variable is in it):
+#:
+#: * ``tests/test_the_second_bundle.py`` -- ``SECOND = fresh.SECOND``, the whole file's
+#:   subject.  Its ``REFUSES`` inventory, its ``DISSENTING`` pair and its document counts
+#:   were measured over 3.3 and are now statements about the FIRST bundle; they are owed a
+#:   re-measurement against 3.2 and that is not this module's edit to make.
+#: * ``tests/test_a_record_states_one_id.py`` -- ``SECOND = fresh.SECOND``, and it wants a
+#:   bundle that STATES ``$id``.  3.3 states one at 1,140 of 1,141 documents and
+#:   ``schemas/cache/3.2``'s were removed by its vendor transform at 1,625 of 1,625, so that
+#:   file's subject moves to :data:`PUBLISHED` with the pin.  Recorded, not patched here.
+#: * ``tests/test_the_compile_store.py`` -- reads it only as one of the three bundles
+#:   ``fresh`` declares, to prove each is held under one key however its path is spelled.
+#:   Any real bundle inside the checkout answers it.
+#: * ``tests/test_the_bundle_a_module_reads.py`` -- reads it as a DECLARATION, which is what
+#:   keeps ``schemas/cache/3.2`` an owned bundle for the eleven modules that still spell it.
+SECOND = REPO / "schemas" / "cache" / "3.2"
 
 #: The package set every reader of this tree needs to turn a document into a FILE.
 #:

@@ -4,8 +4,22 @@
 # PYTHONPATH must carry BOTH roots -- "." for codegen and "src" for adcp. PYTHONPATH=.
 # alone resolves adcp from an editable .pth in whatever worktree installed it, which
 # silently grades a mix of two trees. Measured; see the bd memory on sibling worktrees.
+#
+# AND THIS WORKTREE'S OWN INTERPRETER IF IT HAS ONE, which is the Makefile's `WORKTREE_ENV`
+# line for the same reason: `PYTHONPATH` fixes the process started here and cannot reach a
+# child spawned with `python -I`, which drops PYTHONPATH and resolves `adcp` through the
+# shared `.venv`'s editable `.pth` alone -- and that `.pth` names ONE of the nine worktrees.
+# Measured here: `env PYTHONPATH=.:src ./.venv/bin/python -c 'import adcp'` resolves THIS
+# worktree, and the same command with `-I` resolves /srv/ws/adcp-client-python. Nothing on
+# this command's path spawns such a child today, so this is the defence and not the repair;
+# `scripts/worktree_env.sh --path` prints the environment only if it exists and creates
+# nothing, so a lane that has not run the script keeps the shared interpreter exactly.
 """true" 2>/dev/null
-exec env PYTHONPATH=.:src "$(dirname "$0")/.venv/bin/python" "$0" "$@"
+_adcp_dir="$(dirname "$0")"
+_adcp_py="$_adcp_dir/.venv/bin/python"
+_adcp_wt=$("$_adcp_dir/scripts/worktree_env.sh" --path 2>/dev/null) || _adcp_wt=
+if [ -n "$_adcp_wt" ] && [ -x "$_adcp_wt/bin/python" ]; then _adcp_py="$_adcp_wt/bin/python"; fi
+exec env PYTHONPATH=.:src "$_adcp_py" "$0" "$@"
 """
 """The fast loop: the three numbers in 0.06 s, or one document's report in seconds.
 
@@ -50,7 +64,7 @@ finds whichever of the two names is present).
     ./check --primary                every PRIMARY refusal, grouped by keyword
     ./check --why core/foo.json      the full refusal sentence for one document
 
-A document argument needs no bundle path: it is relative to ``schemas/cache/3.2``.
+A document argument needs no bundle path: it is relative to ``schemas/cache/3.3``.
 
 **AND THE BUNDLE IS THE PATCHED ONE** (:func:`codegen.patch.for_build`), which is the bundle
 a RUN reads and the same one ``tests/fresh.py`` and ``tests/test_emit.py`` read.  The figures
@@ -98,7 +112,16 @@ from codegen import patch  # noqa: E402  (the sys.path line above is what makes 
 #: **The bundle a run reads**: the published one with the build's patch sets applied.  One
 #: derivation, shared with ``tests/fresh.py``, so this command and the gate cannot range
 #: over two bundles.
-BUNDLE = patch.for_build(Path("schemas/cache/3.2"))
+#:
+#: **3.3, AND IT SAID 3.2 WHILE THE COMMITTED TREE WAS 3.3's.**  This is exactly the failure
+#: the paragraphs above describe, arriving as a bundle rather than as a keyword: with
+#: ``schemas/cache/3.2`` here the three numbers printed ``emitted 1059 / refused 0;
+#: approximated 1136 facts in 248 documents`` -- a clean, quotable, green-looking line about
+#: a bundle no delivery ships, while ``./verify`` could not grade the committed tree at all
+#: (``FileNotFoundError`` on a document only 3.3 holds).  A wrong pin is invisible HERE by
+#: construction, for the same reason a wrong lowering is: the compiler emitted exactly what
+#: it was told.  ``tests_emit/fresh.py``'s ``PUBLISHED`` carries the measurement.
+BUNDLE = patch.for_build(Path("schemas/cache/3.3"))
 
 
 def _out(population: list[str] | None = None):

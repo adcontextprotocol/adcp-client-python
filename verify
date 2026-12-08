@@ -3,8 +3,19 @@
 # project's own .venv, and PYTHONPATH must carry BOTH roots -- "." for codegen and "src"
 # for adcp. PYTHONPATH=. alone resolves adcp from an editable .pth in whatever worktree
 # installed it, which silently grades a mix of two trees.
+#
+# AND THIS WORKTREE'S OWN INTERPRETER IF IT HAS ONE -- the Makefile's `WORKTREE_ENV` line,
+# for its reason: `PYTHONPATH` fixes this process and cannot reach a child spawned with
+# `python -I`, which drops PYTHONPATH and resolves `adcp` through the shared `.venv`'s
+# editable `.pth`, which names ONE of the nine worktrees. `scripts/worktree_env.sh --path`
+# answers only where an environment exists and creates nothing, so a lane without one keeps
+# the shared interpreter and the red guard clause that says so.
 """true" 2>/dev/null
-exec env PYTHONPATH=.:src "$(dirname "$0")/.venv/bin/python" "$0" "$@"
+_adcp_dir="$(dirname "$0")"
+_adcp_py="$_adcp_dir/.venv/bin/python"
+_adcp_wt=$("$_adcp_dir/scripts/worktree_env.sh" --path 2>/dev/null) || _adcp_wt=
+if [ -n "$_adcp_wt" ] && [ -x "$_adcp_wt/bin/python" ]; then _adcp_py="$_adcp_wt/bin/python"; fi
+exec env PYTHONPATH=.:src "$_adcp_py" "$0" "$@"
 """
 """THE VERIFICATION, over every pair, as one command that leaves a dated artifact.
 
@@ -76,7 +87,16 @@ from codegen import patch  # noqa: E402  (the sys.path line above is what makes 
 #: The bundle a run reads: the published one with the build's patch sets applied.  One
 #: derivation, shared with ``./check`` and ``tests_emit/fresh.py``, so the three cannot
 #: range over different inputs.
-BUNDLE = patch.for_build(Path("schemas/cache/3.2"))
+#:
+#: **3.3, AND IT SAID 3.2 WHILE THE COMMITTED TREE WAS 3.3's.**  This command grades the
+#: committed tree by walking ITS documents and asking the pinned bundle for each, so a pin
+#: naming the wrong bundle does not shift the figures -- it stops the command.  Measured
+#: 2026-12-08 at ``3cd73427c`` with ``schemas/cache/3.2`` here: ``FileNotFoundError:
+#: .../account/get-account-requests-request.json``, 18.7 s in, no table and no report
+#: written.  ``tests_emit/fresh.py``'s ``PUBLISHED`` carries the rest of the reading, and
+#: ``tests_emit/test_the_compile_store.py`` is the gate that holds this line and that one
+#: together: it IMPORTS this file and asserts its ``BUNDLE`` is ``fresh.BUNDLE``.
+BUNDLE = patch.for_build(Path("schemas/cache/3.3"))
 
 #: The committed tree, which is the thing a delivery ships.
 TREE = ROOT / "src" / "adcp" / "types" / "_schemas"
