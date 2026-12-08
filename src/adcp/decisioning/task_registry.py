@@ -187,6 +187,7 @@ class TaskRecord:
     progress: dict[str, Any] | None = None
     result: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
+    response_adcp_version: str | None = None
     request_context: dict[str, Any] | None = None
     """Buyer-supplied ``context`` extension from the request that
     issued this task. ``tasks/get`` echoes it inside ``result`` — the
@@ -304,6 +305,7 @@ class TaskRegistry(Protocol):
         account_id: str,
         task_type: str,
         request_context: dict[str, Any] | None = None,
+        response_adcp_version: str | None = None,
         webhook_url: str | None = None,
         webhook_operation_id: str | None = None,
         webhook_token: str | None = None,
@@ -331,6 +333,9 @@ class TaskRegistry(Protocol):
             store and surface this field; older registry impls that
             ignore it are functionally compatible (no echo on
             ``tasks/get`` reads, identical to pre-#563 behavior).
+        :param response_adcp_version: Version value served to the request
+            that issued the task. Registries retain it so an external
+            workflow can stamp a terminal result after the request ends.
         :param webhook_url: Buyer-registered terminal task callback URL.
             Durable registries with an atomic outbox persist it at issue time
             and consume it in ``complete`` / ``fail``. ``None`` means polling.
@@ -508,6 +513,7 @@ class InMemoryTaskRegistry(_TaskLifecycleObservers):
         account_id: str,
         task_type: str,
         request_context: dict[str, Any] | None = None,
+        response_adcp_version: str | None = None,
         **_extra: Any,
     ) -> str:
         # Forward-compat: log unrecognized kwargs at DEBUG so adopters
@@ -541,6 +547,7 @@ class InMemoryTaskRegistry(_TaskLifecycleObservers):
                 state="submitted",
                 task_type=task_type,
                 request_context=(dict(request_context) if request_context is not None else None),
+                response_adcp_version=response_adcp_version,
             )
             event_record = self._records[task_id].to_dict()
         self._notify_lifecycle_observers("submitted", event_record)
@@ -602,6 +609,7 @@ class InMemoryTaskRegistry(_TaskLifecycleObservers):
         # ValueError), for the same reason.
         from adcp.decisioning.account_projection import strip_credentials_from_wire_result
         from adcp.platform_ids import _dual_emitted
+        from adcp.server.helpers import stamp_served_adcp_version
 
         async with self._lock:
             record = self._records.get(task_id)
@@ -609,6 +617,11 @@ class InMemoryTaskRegistry(_TaskLifecycleObservers):
                 raise ValueError(f"Task {task_id!r} not found")
             stripped = _dual_emitted(
                 record.task_type, strip_credentials_from_wire_result(record.task_type, result)
+            )
+            stamp_served_adcp_version(
+                record.task_type,
+                stripped,
+                record.response_adcp_version,
             )
             if record.state == "completed":
                 if record.result == stripped:
@@ -627,18 +640,27 @@ class InMemoryTaskRegistry(_TaskLifecycleObservers):
         task_id: str,
         error: dict[str, Any],
     ) -> None:
+        from adcp.server.helpers import stamp_served_adcp_version
+
         async with self._lock:
             record = self._records.get(task_id)
             if record is None:
                 raise ValueError(f"Task {task_id!r} not found")
+            stamped_error = dict(error)
+            stamp_served_adcp_version(
+                record.task_type,
+                stamped_error,
+                record.response_adcp_version,
+                require_schema_admission=False,
+            )
             if record.state == "failed":
-                if record.error == error:
+                if record.error == stamped_error:
                     return  # idempotent
                 raise ValueError(f"Task {task_id!r} already failed with a different error")
             if record.state == "completed":
                 raise ValueError(f"Task {task_id!r} already in terminal state {record.state!r}")
             record.state = "failed"
-            record.error = dict(error)
+            record.error = stamped_error
             record.updated_at = time.time()
             event_record = record.to_dict()
         self._notify_lifecycle_observers("failed", event_record)

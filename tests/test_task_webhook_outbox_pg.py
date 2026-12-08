@@ -485,6 +485,25 @@ async def test_registration_rejects_unadvertised_hmac_before_task_issue() -> Non
 
 
 @pytest.mark.asyncio
+async def test_registry_persists_task_response_version_at_issue() -> None:
+    from adcp.decisioning.pg.task_registry import PgTaskRegistry
+
+    conn = _connection(None)
+    with patch("adcp.decisioning.pg.task_registry.PG_AVAILABLE", True):
+        registry = PgTaskRegistry(pool=_pool(conn))
+
+    await registry.issue(
+        account_id="acct_1",
+        task_type="get_reporting_status",
+        response_adcp_version="3.2-rc.7",
+    )
+
+    sql, params = conn.execute.await_args.args
+    assert "response_adcp_version" in sql
+    assert params[4] == "3.2-rc.7"
+
+
+@pytest.mark.asyncio
 async def test_enqueue_persists_prepared_bytes_and_horizon_on_callers_connection() -> None:
     conn = _connection((41,))
     sender = _sender()
@@ -1079,11 +1098,12 @@ async def test_registry_completion_enqueues_on_same_transaction_connection() -> 
     from adcp.decisioning.pg.task_registry import PgTaskRegistry
 
     conn = _connection(
-        ("create_media_buy",),
+        ("create_media_buy", "3.3"),
         (
             "task_1",
             "acct_1",
             "create_media_buy",
+            "3.3",
             b"encrypted-registration",
             b"registration-nonce",
         ),
@@ -1117,7 +1137,7 @@ async def test_registry_completion_enqueues_on_same_transaction_connection() -> 
         account_id="acct_1",
         task_type="create_media_buy",
         status="completed",
-        result={"media_buy_id": "mb_1"},
+        result={"media_buy_id": "mb_1", "adcp_version": "3.3"},
         url="https://buyer.example/webhook",
         operation_id="op_1",
         token="buyer-token",
@@ -1141,10 +1161,12 @@ async def test_registry_failure_enqueues_on_same_explicit_transaction() -> None:
     from adcp.decisioning.pg.task_registry import PgTaskRegistry
 
     conn = _connection(
+        ("create_media_buy", "3.3"),
         (
             "task_1",
             "acct_1",
             "create_media_buy",
+            "3.3",
             b"encrypted-registration",
             b"registration-nonce",
         ),
@@ -1176,7 +1198,7 @@ async def test_registry_failure_enqueues_on_same_explicit_transaction() -> None:
         account_id="acct_1",
         task_type="create_media_buy",
         status="failed",
-        result=error,
+        result={**error, "adcp_version": "3.3"},
         url="https://buyer.example/webhook",
         operation_id="op_1",
         token=None,
@@ -1230,8 +1252,8 @@ async def test_registry_strips_credentials_before_terminal_update() -> None:
     from adcp.decisioning.pg.task_registry import PgTaskRegistry
 
     conn = _connection(
-        ("sync_accounts",),
-        ("task_1", "acct_1", "sync_accounts", None, None),
+        ("sync_accounts", None),
+        ("task_1", "acct_1", "sync_accounts", None, None, None),
     )
     pool = _pool(conn)
     with patch("adcp.decisioning.pg.task_registry.PG_AVAILABLE", True):
@@ -1276,8 +1298,8 @@ async def test_registry_emits_both_platform_id_names_before_terminal_update(
     returned: dict[str, Any],
 ) -> None:
     conn = _connection(
-        ("sync_audiences",),
-        ("task_1", "acct_1", "sync_audiences", None, None),
+        ("sync_audiences", None),
+        ("task_1", "acct_1", "sync_audiences", None, None, None),
     )
     registry = _pg_registry(conn)
 
@@ -1302,13 +1324,21 @@ async def test_registry_platform_id_mismatch_raises_before_terminal_update() -> 
 @pytest.mark.asyncio
 async def test_registry_recompletion_compares_the_dual_emitted_result() -> None:
     stored = _audiences({"platform_id": "p1", "seller_id": "p1"})
-    conn = _connection(("sync_audiences",), None, ("completed", stored, "sync_audiences"))
+    conn = _connection(
+        ("sync_audiences", None),
+        None,
+        ("completed", stored, "sync_audiences", None),
+    )
     registry = _pg_registry(conn)
 
     # A legacy-only retry of an already dual-emitted completion is idempotent.
     await registry.complete("task_1", _audiences({"seller_id": "p1"}))
 
-    conn = _connection(("sync_audiences",), None, ("completed", stored, "sync_audiences"))
+    conn = _connection(
+        ("sync_audiences", None),
+        None,
+        ("completed", stored, "sync_audiences", None),
+    )
     registry = _pg_registry(conn)
     with pytest.raises(ValueError, match="different result"):
         await registry.complete("task_1", _audiences({"seller_id": "other"}))
@@ -1318,7 +1348,11 @@ async def test_registry_recompletion_compares_the_dual_emitted_result() -> None:
 async def test_registry_recompletion_of_legacy_stored_result_is_idempotent() -> None:
     # An older SDK stored only seller_id; an identical retry must not conflict.
     legacy = _audiences({"seller_id": "p1"})
-    conn = _connection(("sync_audiences",), None, ("completed", legacy, "sync_audiences"))
+    conn = _connection(
+        ("sync_audiences", None),
+        None,
+        ("completed", legacy, "sync_audiences", None),
+    )
     registry = _pg_registry(conn)
 
     await registry.complete("task_1", _audiences({"seller_id": "p1"}))
@@ -1333,7 +1367,11 @@ async def test_registry_recompletion_of_legacy_stored_result_is_idempotent() -> 
 @pytest.mark.asyncio
 async def test_registry_recompletion_of_legacy_stored_result_still_detects_difference() -> None:
     legacy = _audiences({"seller_id": "A"})
-    conn = _connection(("sync_audiences",), None, ("completed", legacy, "sync_audiences"))
+    conn = _connection(
+        ("sync_audiences", None),
+        None,
+        ("completed", legacy, "sync_audiences", None),
+    )
     registry = _pg_registry(conn)
 
     with pytest.raises(ValueError, match="already completed with a different result"):
@@ -1343,7 +1381,11 @@ async def test_registry_recompletion_of_legacy_stored_result_still_detects_diffe
 @pytest.mark.asyncio
 async def test_registry_recompletion_with_conflicting_stored_names_is_a_different_result() -> None:
     corrupt = _audiences({"platform_id": "a", "seller_id": "b"})
-    conn = _connection(("sync_audiences",), None, ("completed", corrupt, "sync_audiences"))
+    conn = _connection(
+        ("sync_audiences", None),
+        None,
+        ("completed", corrupt, "sync_audiences", None),
+    )
     registry = _pg_registry(conn)
 
     with pytest.raises(ValueError, match="already completed with a different result"):

@@ -3627,17 +3627,14 @@ def _register_tool(
         # verification=...)): overlay the signer's identity after the factory
         # so a bearer placeholder is upgraded to the verified agent.
         context = apply_verified_signer(context, _get_starlette_request_for_dispatch())
+        if context is None and getattr(caller, "_adcp_manages_tool_context", False):
+            context = ToolContext()
 
         async def _call_handler() -> Any:
             return await caller(kwargs, context=context)
 
         try:
             if middleware:
-                # Middleware requires a concrete ToolContext to match the
-                # declared SkillMiddleware signature; synthesise an empty
-                # one when no factory is configured so the chain still
-                # runs. Handler itself keeps receiving ``None`` semantics
-                # via ``context`` closed over by _call_handler.
                 mw_context = context if context is not None else ToolContext()
                 result = await _dispatch_with_middleware(
                     middleware,

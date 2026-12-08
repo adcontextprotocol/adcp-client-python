@@ -175,6 +175,9 @@ class ToolContext:
         handler sees it and converts the handler's response back to
         :attr:`resolved_adcp_version`. ``None`` only outside a dispatcher
         (a bare context built by hand).
+    :param response_adcp_version: The version value echoed on the wire.
+        Usually this is the resolved release; accepted prerelease aliases
+        retain the caller's alias for client response-schema selection.
     """
 
     request_id: str | None = None
@@ -183,6 +186,7 @@ class ToolContext:
     metadata: dict[str, Any] = field(default_factory=dict)
     resolved_adcp_version: str | None = None
     application_adcp_version: str | None = None
+    response_adcp_version: str | None = None
 
 
 @dataclass

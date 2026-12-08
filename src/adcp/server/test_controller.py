@@ -1804,13 +1804,17 @@ def register_test_controller(
                 context.application_adcp_version = application_version
             if version is not None:
                 context.resolved_adcp_version = version
-        return await _handle_test_controller(
+        result = await _handle_test_controller(
             store,
             kwargs,
             context=context,
             account_resolver=account_resolver,
             validate_schema=True,
         )
+        from adcp.server.helpers import stamp_served_adcp_version
+
+        stamp_served_adcp_version("comply_test_controller", result, version)
+        return result
 
     from adcp.server.serve import _unlisted_output_schema_tool_class
 

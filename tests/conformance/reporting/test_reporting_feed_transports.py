@@ -681,7 +681,10 @@ async def test_paired_handler_instances_keep_mcp_a2a_inventory_calls_and_authori
                 _, replay = await receipts.a2a(rc, request_for(legacy), v1=v1)
                 assert replay == legacy_response
                 _, feed_replay = await MountedReceipts.a2a(feed, fc, original_request, v1=v1)
-                assert feed_replay == original_response
+                assert feed_replay == {
+                    **original_response,
+                    "adcp_version": original_request["adcp_version"],
+                }
                 _, unsupported_wire = await receipts.a2a(
                     rc,
                     continuation,

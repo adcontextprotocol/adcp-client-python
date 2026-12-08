@@ -73,6 +73,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias
 from adcp.decisioning.account_projection import strip_credentials_from_wire_result
 from adcp.decisioning.task_registry import TaskWebhookAuthentication, _TaskLifecycleObservers
 from adcp.platform_ids import _dual_emitted
+from adcp.server.helpers import stamp_served_adcp_version
 
 if TYPE_CHECKING:
     from psycopg_pool import AsyncConnectionPool
@@ -168,9 +169,9 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         # _table is whitelisted by _SAFE_IDENTIFIER_RE above.
         self._sql_insert = (  # noqa: S608 — table name is whitelisted
             f"INSERT INTO {self._table}"  # nosec B608 — table identifier is constructor-validated
-            f" (task_id, account_id, state, task_type, request_context,"
+            f" (task_id, account_id, state, task_type, request_context, response_adcp_version,"
             f"  webhook_registration, webhook_registration_nonce, created_at, updated_at)"
-            f" VALUES (%s, %s, 'submitted', %s, %s::jsonb, %s, %s, %s, %s)"
+            f" VALUES (%s, %s, 'submitted', %s, %s::jsonb, %s, %s, %s, %s, %s)"
         )
         self._sql_update_progress = (  # noqa: S608
             f"WITH previous AS (SELECT task_id, state FROM {self._table}"  # nosec B608 — table identifier is constructor-validated
@@ -186,14 +187,16 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             f"UPDATE {self._table}"  # nosec B608 — table identifier is constructor-validated
             f" SET state = 'completed', result = %s::jsonb, updated_at = %s"
             f" WHERE task_id = %s AND state NOT IN ('completed', 'failed')"
-            f" RETURNING task_id, account_id, task_type, webhook_registration,"
+            f" RETURNING task_id, account_id, task_type, response_adcp_version,"
+            f" webhook_registration,"
             f" webhook_registration_nonce, created_at, updated_at"
         )
         self._sql_fail = (  # noqa: S608
             f"UPDATE {self._table}"  # nosec B608 — table identifier is constructor-validated
             f" SET state = 'failed', error = %s::jsonb, updated_at = %s"
             f" WHERE task_id = %s AND state NOT IN ('completed', 'failed')"
-            f" RETURNING task_id, account_id, task_type, webhook_registration,"
+            f" RETURNING task_id, account_id, task_type, response_adcp_version,"
+            f" webhook_registration,"
             f" webhook_registration_nonce, created_at, updated_at"
         )
         self._sql_clear_webhook_registration = (  # noqa: S608
@@ -213,11 +216,17 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             f" WHERE task_id = %s AND (%s::text IS NULL OR account_id = %s)"
         )
         self._sql_get_state_result = (  # noqa: S608
-            f"SELECT state, result, task_type FROM {self._table}"  # nosec B608 — validated identifier
+            f"SELECT state, result, task_type, response_adcp_version FROM {self._table}"  # nosec B608 — validated identifier
             " WHERE task_id = %s"
         )
-        self._sql_get_task_type = f"SELECT task_type FROM {self._table} WHERE task_id = %s"  # noqa: S608  # nosec B608 — table identifier is constructor-validated
-        self._sql_get_state_error = f"SELECT state, error FROM {self._table} WHERE task_id = %s"  # noqa: S608  # nosec B608 — table identifier is constructor-validated
+        self._sql_get_task_type = (  # noqa: S608
+            f"SELECT task_type, response_adcp_version FROM {self._table}"  # nosec B608 — validated identifier
+            " WHERE task_id = %s"
+        )
+        self._sql_get_state_error = (  # noqa: S608
+            f"SELECT state, error, task_type, response_adcp_version FROM {self._table}"  # nosec B608 — validated identifier
+            " WHERE task_id = %s"
+        )
         self._sql_discard = (  # noqa: S608
             f"DELETE FROM {self._table} WHERE task_id = %s"  # nosec B608 — table identifier is constructor-validated
             f" RETURNING task_id, account_id, task_type, created_at, updated_at"
@@ -232,12 +241,15 @@ class PgTaskRegistry(_TaskLifecycleObservers):
             f"    result      JSONB,"
             f"    error       JSONB,"
             f"    request_context JSONB,"
+            f'    response_adcp_version TEXT COLLATE "C",'
             f"    webhook_registration BYTEA,"
             f"    webhook_registration_nonce BYTEA,"
             f"    created_at  DOUBLE PRECISION NOT NULL,"
             f"    updated_at  DOUBLE PRECISION NOT NULL"
             f");"
             f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS request_context JSONB;"
+            f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS"
+            f' response_adcp_version TEXT COLLATE "C";'
             f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS webhook_registration BYTEA;"
             f"ALTER TABLE {self._table} ADD COLUMN IF NOT EXISTS webhook_registration_nonce BYTEA;"
             f"CREATE INDEX IF NOT EXISTS {self._table}_account_idx"  # noqa: S608
@@ -266,6 +278,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         account_id: str,
         task_type: str,
         request_context: dict[str, Any] | None = None,
+        response_adcp_version: str | None = None,
         webhook_url: str | None = None,
         webhook_operation_id: str | None = None,
         webhook_token: str | None = None,
@@ -342,6 +355,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                     account_id,
                     task_type,
                     json.dumps(request_context) if request_context is not None else None,
+                    response_adcp_version,
                     encrypted_registration,
                     registration_nonce,
                     now,
@@ -433,7 +447,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         """Complete once; notify metrics only after the transaction commits."""
         row = await self._complete(task_id, result)
         if row is not None:
-            self._notify_lifecycle_observers("completed", self._lifecycle_record(row[:3] + row[5:]))
+            self._notify_lifecycle_observers("completed", self._lifecycle_record(row[:3] + row[6:]))
 
     async def _complete(
         self,
@@ -464,6 +478,8 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                     if type_row is not None
                     else result
                 )
+                if type_row is not None:
+                    stamp_served_adcp_version(type_row[0], safe_result, type_row[1])
                 cur = await conn.execute(
                     self._sql_complete,
                     (json.dumps(safe_result), time.time(), task_id),
@@ -483,10 +499,11 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                 row = await cur2.fetchone()
                 if row is None:
                     raise ValueError(f"Task {task_id!r} not found")
-                state, existing_result, task_type = row
+                state, existing_result, task_type, response_adcp_version = row
                 safe_result = _dual_emitted(
                     task_type, strip_credentials_from_wire_result(task_type, result)
                 )
+                stamp_served_adcp_version(task_type, safe_result, response_adcp_version)
                 if state == "completed":
                     # A result an earlier SDK stored may carry one platform ID
                     # name; compare it as it is now projected, without rewriting
@@ -504,7 +521,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         """Fail once; notify metrics only after the transaction commits."""
         row = await self._fail(task_id, error)
         if row is not None:
-            self._notify_lifecycle_observers("failed", self._lifecycle_record(row[:3] + row[5:]))
+            self._notify_lifecycle_observers("failed", self._lifecycle_record(row[:3] + row[6:]))
 
     async def _fail(
         self,
@@ -518,9 +535,19 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         """
         async with self._pool.connection() as conn:
             async with conn.transaction():
+                type_cursor = await conn.execute(self._sql_get_task_type, (task_id,))
+                type_row = await type_cursor.fetchone()
+                safe_error = dict(error)
+                if type_row is not None:
+                    stamp_served_adcp_version(
+                        type_row[0],
+                        safe_error,
+                        type_row[1],
+                        require_schema_admission=False,
+                    )
                 cur = await conn.execute(
                     self._sql_fail,
-                    (json.dumps(error), time.time(), task_id),
+                    (json.dumps(safe_error), time.time(), task_id),
                 )
                 row: tuple[Any, ...] | None = await cur.fetchone()
                 if row is not None:
@@ -528,7 +555,7 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                         conn,
                         row=row,
                         status="failed",
-                        payload=error,
+                        payload=safe_error,
                     )
                     return row  # notify only after connection/transaction exit
 
@@ -537,9 +564,16 @@ class PgTaskRegistry(_TaskLifecycleObservers):
                 row = await cur2.fetchone()
                 if row is None:
                     raise ValueError(f"Task {task_id!r} not found")
-                state, existing_error = row
+                state, existing_error, task_type, response_adcp_version = row
+                safe_error = dict(error)
+                stamp_served_adcp_version(
+                    task_type,
+                    safe_error,
+                    response_adcp_version,
+                    require_schema_admission=False,
+                )
                 if state == "failed":
-                    if existing_error == error:
+                    if existing_error == safe_error:
                         return None  # idempotent
                     raise ValueError(f"Task {task_id!r} already failed with a different error")
                 raise ValueError(f"Task {task_id!r} already in terminal state {state!r}")
@@ -630,7 +664,14 @@ class PgTaskRegistry(_TaskLifecycleObservers):
         payload: dict[str, Any],
     ) -> None:
         """Enqueue on ``conn`` so task state and webhook commit atomically."""
-        task_id, account_id, task_type, encrypted_registration, registration_nonce = row[:5]
+        (
+            task_id,
+            account_id,
+            task_type,
+            _response_adcp_version,
+            encrypted_registration,
+            registration_nonce,
+        ) = row[:6]
         if encrypted_registration is None:
             return
         if self.task_webhook_outbox is None:

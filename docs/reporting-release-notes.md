@@ -92,6 +92,16 @@ cover the complete selected scope and are not reduced when the issue projection 
 truncated. Adopters using the seller-side Reliable Reporting handler should upgrade
 before serving scopes that can contain more than 100 concurrent reporting issues.
 
+## Served AdCP version on reporting responses
+
+Seller task responses now echo the negotiated `adcp_version` when the served
+response schema accepts it. Raised errors carry the same echo beside
+`adcp_error`, and asynchronous task-result webhooks carry it inside their
+`result`. The value is the release served to the request, not the SDK's latest
+release. Accepted wire aliases keep their alias echo for client compatibility.
+Reporting event notifications such as
+`reporting.ledger_changed` are unchanged.
+
 ## Protocol-shape control totals
 
 New Core revisions bind `{name, value, value_type[, unit]}` control totals in

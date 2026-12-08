@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS decisioning_tasks (
     result      JSONB,
     error       JSONB,
     request_context JSONB,
+    response_adcp_version TEXT COLLATE "C",
     -- Immutable callback registration captured when the task is issued.
     -- PgTaskRegistry uses these columns to enqueue the terminal webhook in
     -- the same transaction as the completed/failed state transition.
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS decisioning_tasks (
 );
 
 ALTER TABLE decisioning_tasks ADD COLUMN IF NOT EXISTS request_context JSONB;
+ALTER TABLE decisioning_tasks ADD COLUMN IF NOT EXISTS response_adcp_version TEXT COLLATE "C";
 ALTER TABLE decisioning_tasks ADD COLUMN IF NOT EXISTS webhook_registration BYTEA;
 ALTER TABLE decisioning_tasks ADD COLUMN IF NOT EXISTS webhook_registration_nonce BYTEA;
 

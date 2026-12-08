@@ -83,6 +83,7 @@ from adcp.decisioning.webhook_emit import (
 )
 from adcp.exceptions import ADCPTaskError
 from adcp.platform_ids import _dual_emitted
+from adcp.server.helpers import stamp_served_adcp_version
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -1374,6 +1375,7 @@ def _build_request_context(
         "tenant_id": tool_ctx.tenant_id,
         "resolved_adcp_version": tool_ctx.resolved_adcp_version,
         "application_adcp_version": tool_ctx.application_adcp_version,
+        "response_adcp_version": tool_ctx.response_adcp_version,
         "metadata": clean_metadata,
         "transport": transport,
         "account": account,
@@ -2358,6 +2360,9 @@ async def _project_handoff(
         "account_id": ctx.account.id,
         "task_type": method_name,
         "request_context": _extract_request_context(request_params),
+        "response_adcp_version": (
+            ctx.response_adcp_version or ctx.resolved_adcp_version or ctx.application_adcp_version
+        ),
     }
     push_target = _extract_push_notification_url_and_token(request_params)
     push_signing_profile: str | None = None
@@ -2421,6 +2426,15 @@ async def _project_handoff(
                     task_id,
                 )
         error_wire = exc.to_wire()
+        served_version = (
+            ctx.response_adcp_version or ctx.resolved_adcp_version or ctx.application_adcp_version
+        )
+        stamp_served_adcp_version(
+            method_name,
+            error_wire,
+            served_version,
+            require_schema_admission=False,
+        )
         await registry.fail(task_id, error_wire)
         # Terminal failure webhook (spec MUST when push config present).
         # Fired AFTER registry.fail so the buyer's tasks/get poll and the
@@ -2436,6 +2450,7 @@ async def _project_handoff(
             status="failed",
             task_id=task_id,
             result=error_wire,
+            adcp_version=served_version,
         )
 
     async def _run() -> None:
@@ -2530,6 +2545,10 @@ async def _project_handoff(
             # the typed Pydantic response.
             persisted = {"value": str(result)}
         persisted = strip_credentials_from_wire_result(method_name, persisted)
+        served_version = (
+            ctx.response_adcp_version or ctx.resolved_adcp_version or ctx.application_adcp_version
+        )
+        stamp_served_adcp_version(method_name, persisted, served_version)
         # AdCP 3.3 dual emission of platform IDs (#1639). The stored terminal
         # artifact serves every later reader (tasks/get, the completion
         # webhook) whatever release each negotiated, so it carries both names.
@@ -2561,6 +2580,7 @@ async def _project_handoff(
             status="completed",
             task_id=task_id,
             result=persisted,
+            adcp_version=served_version,
         )
 
     # ``asyncio.create_task`` only weak-refs the resulting Task — under
@@ -2658,6 +2678,9 @@ async def _project_workflow_handoff(
         "account_id": ctx.account.id,
         "task_type": method_name,
         "request_context": _extract_request_context(request_params),
+        "response_adcp_version": (
+            ctx.response_adcp_version or ctx.resolved_adcp_version or ctx.application_adcp_version
+        ),
     }
     push_target = _extract_push_notification_url_and_token(request_params)
     push_signing_profile: str | None = None

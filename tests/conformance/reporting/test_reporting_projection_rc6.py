@@ -310,7 +310,7 @@ async def test_frozen_continuations_retain_bytes_and_reject_cross_version_positi
         async with mounted.client() as client:
             for call in (mounted.mcp, mounted.a2a):
                 _, raw = await call(client, continuation)
-                assert raw == original_pages[1]
+                assert raw == {**original_pages[1], "adcp_version": version}
                 _, crossed = await call(client, {**continuation, "adcp_version": other})
                 assert error_code(crossed) == "VERSION_UNSUPPORTED", crossed
                 error = crossed["adcp_error"] if "adcp_error" in crossed else crossed["errors"][0]

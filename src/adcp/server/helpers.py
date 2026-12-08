@@ -81,6 +81,31 @@ _ERROR_CODE_SCHEMA = Path("enums") / "error-code.json"
 _RECOVERY_VALUES = frozenset(("transient", "correctable", "terminal"))
 
 
+def stamp_served_adcp_version(
+    method_name: str,
+    response: dict[str, Any],
+    served_version: str | None,
+    *,
+    require_schema_admission: bool = True,
+) -> dict[str, Any]:
+    """Echo the release served on a task response or error envelope."""
+    if served_version is None:
+        return response
+
+    from adcp._version import normalize_to_release_precision
+    from adcp.validation.schema_validator import response_admits_property
+
+    try:
+        version = normalize_to_release_precision(served_version)
+    except ValueError:
+        return response
+    if not require_schema_admission or response_admits_property(
+        method_name, response, "adcp_version", version=version
+    ):
+        response["adcp_version"] = version
+    return response
+
+
 def _read_error_code_schema() -> dict[str, Any]:
     """Load the error vocabulary from the wheel bundle or a source checkout."""
     adcp_version = (files("adcp") / "ADCP_VERSION").read_text().strip()

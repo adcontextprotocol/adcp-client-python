@@ -345,6 +345,7 @@ async def test_test_controller_accepts_the_alias(leg: str) -> None:
         {"scenario": "list_scenarios", "adcp_version": "3.3-rc.2", "account": {"sandbox": True}}
     )
     assert response["success"] is True
+    assert response["adcp_version"] == "3.3"
 
 
 # ---------------------------------------------------------------------------
@@ -544,8 +545,29 @@ async def test_global_hook_can_bridge_versions_on_every_tool() -> None:
     response = await tools.call_tool(
         "get_task_status", {"task_id": "task_1", "adcp_version": "3.3-rc.1"}
     )
-    # The hook served an unadvertised version; only aliases are echoed.
-    assert response["status"] == "completed" and "adcp_version" not in response
+    assert response["status"] == "completed"
+    assert response["adcp_version"] == "3.3"
+
+
+async def test_reporting_error_retains_the_accepted_wire_alias() -> None:
+    from adcp.server.translate import build_mcp_error_result
+
+    class _ReportingAliasSeller(ADCPHandler[ToolContext]):
+        advertised_tools = {"sync_reporting_receipts"}
+
+    context = ToolContext()
+    caller = create_tool_caller(_ReportingAliasSeller(), "sync_reporting_receipts")
+
+    with pytest.raises(ADCPTaskError) as caught:
+        await caller({"adcp_version": "3.2-rc.7"}, context)
+
+    result = build_mcp_error_result(
+        caught.value,
+        method_name="sync_reporting_receipts",
+        context=context,
+    )
+    assert result.structured_content is not None
+    assert result.structured_content["adcp_version"] == "3.2-rc.7"
 
 
 @pytest.mark.parametrize("leg", ["mcp", "a2a"])

@@ -166,7 +166,7 @@ async def test_v2_5_buyer_handler_dispatched_after_translation() -> None:
             "creatives": [],
         }
     )
-    assert result == {"creatives": []}
+    assert result == {"creatives": [], "adcp_version": "2.5"}
     assert len(handler.received) == 1
 
 

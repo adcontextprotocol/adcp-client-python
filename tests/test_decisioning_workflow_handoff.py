@@ -145,6 +145,37 @@ async def test_workflow_handoff_persists_submitted_state_in_registry(
     assert rec["error"] is None
 
 
+@pytest.mark.asyncio
+async def test_external_workflow_completion_echoes_registration_version(
+    executor: ThreadPoolExecutor,
+) -> None:
+    registry = InMemoryTaskRegistry()
+    ctx = _build_request_context(
+        ToolContext(
+            resolved_adcp_version="3.2",
+            response_adcp_version="3.2-rc.7",
+        ),
+        Account(id="acct_a"),
+        None,
+    )
+
+    envelope = await _project_workflow_handoff(
+        WorkflowHandoff(lambda task_ctx: None),
+        ctx,
+        method_name="get_reporting_status",
+        registry=registry,
+        executor=executor,
+    )
+    await registry.complete(
+        envelope["task_id"],
+        {"status": "completed", "view": "summary", "accounts": []},
+    )
+
+    record = await registry.get(envelope["task_id"], expected_account_id="acct_a")
+    assert record is not None
+    assert record["result"]["adcp_version"] == "3.2-rc.7"
+
+
 # ---- Sync + async enqueue ----
 
 
@@ -429,12 +460,21 @@ async def test_external_workflow_handoff_does_not_make_registry_own_callback(
             super().__init__()
             self.issue_extra = {}
 
-        async def issue(self, *, account_id, task_type, request_context=None, **extra):
+        async def issue(
+            self,
+            *,
+            account_id,
+            task_type,
+            request_context=None,
+            response_adcp_version=None,
+            **extra,
+        ):
             self.issue_extra = extra
             return await super().issue(
                 account_id=account_id,
                 task_type=task_type,
                 request_context=request_context,
+                response_adcp_version=response_adcp_version,
             )
 
     registry = _CapturingRegistry()
