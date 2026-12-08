@@ -226,6 +226,15 @@ PROJECTIONS = ("bundled", "mcp")
 #: refused rather than joined -- ``structural_signature.main``'s own rule.
 RELAX = ("const-default", "inline-refs", "null-arm")
 
+#: :meth:`Join.repin`'s three refusals, as words a reader can group the table by.  They are
+#: ``survey/repin_applied_decisions.py``'s own three, which is the point: the sibling table
+#: refuses on exactly these and a second instrument inventing a fourth would mean the two
+#: disagreed about what a node-keyed re-pin is.  Each is a DIFFERENT question for a different
+#: owner, which is why they are not one verdict.
+REPIN_NO_NODE = "the-prior-emission-states-no-node"
+REPIN_GONE = "the-position-is-no-longer-declared"
+REPIN_MANY = "the-position-now-declares-several"
+
 
 # --------------------------------------------------------------------------- phase 1: ours
 
@@ -1487,6 +1496,8 @@ class Join:
         theirs: dict,
         bundle_dir: Path | None = None,
         aliases: ua.Oracle | None = None,
+        prior: Join | None = None,
+        is_prior: bool = False,
     ) -> None:
         assert theirs.get("version") not in (None, "", "unknown"), (
             "the upstream dump records no version, and every row below is a claim about one"
@@ -1506,6 +1517,18 @@ class Join:
         #: stops being `NO-DOCUMENT-NO-SUBJECT` and becomes the document and the word their
         #: own statement names.
         self.aliases = aliases
+        #: **THE SAME LADDER, ASKED OF OUR EMISSION OF THE BUNDLE UPSTREAM COMPILED**
+        #: (:meth:`repin`).  Upstream 9.6.1 is pinned to bundle 3.2 and this tree now emits
+        #: 3.3, so every key below that selects a candidate by CONTENT -- identity,
+        #: structure, the ordinal family, the pinned consts -- is comparing two emissions of
+        #: two DIFFERENT documents, and a content change invalidates it by construction.
+        #: Attached, the join asks that ladder against the prior emission and transports its
+        #: answer through the NODE; unattached, every key behaves exactly as before.
+        self.prior = prior
+        #: Set on the prior join itself: it must not consult :data:`ASSERTED` (whose targets
+        #: name the CURRENT emission) and must not fall back on the LIVE tree (which is the
+        #: current emission too).  Both would answer about 3.3 from inside the 3.2 reading.
+        self.is_prior = is_prior
         self._values: dict[str, frozenset[str]] = {}
         self._roots: dict[str, str] = {}
         #: **The DEDUP TWIN of a document our tree declares nothing at** (the three-way split,
@@ -1537,6 +1560,32 @@ class Join:
             for path in _bundle.portable(bundle_dir):
                 self.documents[path[: -len(".json")].replace("-", "_").replace("/", ".")] = path
 
+        #: **THE JOIN REFUSES A BUNDLE THAT IS NOT THE ONE THE EMISSION READ, and that
+        #: refusal is derived rather than pinned.**  The pointer pools, the ordinal families
+        #: and the scalar catalogue are read off ``bundle_dir`` and compared against
+        #: ``__adcp_schema__``, which the emitter wrote from the bundle IT read -- so the two
+        #: have to be the same document set or every pointer key is walking documents the
+        #: emission never saw.  Nothing records which bundle an emission came from, so the
+        #: test is the dump's own references: **a document some declaration of ours names must
+        #: be a document this bundle holds.**  Measured over the 3.3 emission: against
+        #: ``schemas/cache/3.3`` 0 of its 1,125 referenced documents are missing, against
+        #: ``schemas/cache/3.2`` **106 are** -- which is the state this instrument ran in
+        #: while the 3.2 -> 3.3 bump was being read as 244 broken names.
+        #:
+        #: One-sided on purpose.  A bundle AHEAD of the emission is a legitimate state and
+        #: already has a verdict (``DOCUMENT-WE-DO-NOT-COMPILE``); a bundle BEHIND it is the
+        #: silent one, because every key still answers and answers about the wrong document.
+        if bundle_dir is not None:
+            named = {r["ref"][0] for r in ours["declarations"].values() if r.get("ref")}
+            absent = sorted(named - set(self.documents.values()))
+            if absent:
+                raise SystemExit(
+                    f"{len(absent)} documents this emission declares a class at are not in "
+                    f"{bundle_dir} -- e.g. {', '.join(absent[:3])}. The bundle is BEHIND the "
+                    "emission, so every pointer key below would walk a document the emitter "
+                    "never read. Name the bundle the emission was compiled from."
+                )
+
         self.their_modules = {m for r in theirs["declarations"].values() for m in r["modules"]}
         self.at: dict[tuple[str, str], list[str]] = collections.defaultdict(list)
         self.their_word: dict[str, set[str]] = collections.defaultdict(set)
@@ -1558,6 +1607,13 @@ class Join:
         self.by_word: dict[str, list[str]] = collections.defaultdict(list)
         self.by_sig: dict[str, list[str]] = collections.defaultdict(list)
         self.in_module: dict[str, dict[str, str]] = collections.defaultdict(dict)
+        #: **``(document, pointer)`` -> every declaration of ours at that node**, which is the
+        #: one fact about a declaration that is neither a word nor a signature
+        #: (``adcp.types._base.SchemaRef``, recorded by :func:`dump_ours` off
+        #: ``__adcp_schema__``).  This is the index :meth:`repin` joins on, and it is the same
+        #: index ``survey/repin_applied_decisions._by_ref`` builds for the sibling table --
+        #: one subject, one key, two instruments that cannot come apart about it.
+        self.at_ref: dict[tuple[str, str], list[str]] = collections.defaultdict(list)
         for key, row in D.items():
             self.in_module[row["module"]][row["word"]] = key
             self.by_word[row["word"].lower()].append(key)
@@ -1565,6 +1621,9 @@ class Join:
                 self.by_sig[row["sig"]].append(key)
             if row["module"].startswith(OUR_GEN + "."):
                 self.by_doc[row["module"][len(OUR_GEN) + 1 :]].append(key)
+            ref = row.get("ref")
+            if ref:
+                self.at_ref[(ref[0], ref[1])].append(key)
 
     def root_of(self, doc: str) -> str:
         """The word OUR tree gives that document's ROOT, derived from the document's path.
@@ -1744,6 +1803,34 @@ class Join:
                 pool[root] = pointer or "#"
         self._pools[doc] = pool
         return pool
+
+    def inner_without_a_node(self, doc: str) -> list[str]:
+        """The declarations of ``doc``'s module that record NO node, which is an emitter gap.
+
+        ``dump_ours`` reads a declaration's node off ``__adcp_schema__``, and the emitter
+        writes that ``ClassVar`` on a document's ROOT and on the classes it declares with one
+        -- not on an inner ``StrEnum``.  Measured over the 3.3 emission: **2,924 of 3,818
+        declarations carry a node and 894 do not**, and ``media-buy/product-fields.json`` is
+        the shape that costs the most -- ``ProductResponseFields`` claims ``#`` and the
+        ``items`` enum beside it, ``Item``, carries nothing.  So a node-keyed re-pin has no
+        position for it, although the subject is perfectly well determined: it is the one
+        inner node of THIS document our walk declares and did not write a pointer for.
+
+        **THE GATE IS THAT THERE IS EXACTLY ONE, ON BOTH SIDES** (:meth:`repin`).  A module
+        is a document, one per document by §1, so "the inner declaration of this document
+        whose position the emitter did not record" names one subject wherever the count is
+        one -- and where it is not one, two subjects share the description and the row is
+        refused rather than guessed at.  Nothing here reads a letter of either spelling.
+
+        **AND THE REAL REPAIR IS IN THE EMITTER, not here**: a ``__adcp_schema__`` on the
+        inner class would make this method answer the empty list and the node key reach every
+        row directly.  That is ``codegen/render.py``'s and not this instrument's.
+        """
+        return sorted(
+            key
+            for key in self.by_doc.get(doc, [])
+            if not self.ours["declarations"][key].get("ref")
+        )
 
     def a_discriminator_with_no_class(self, doc: str, pool: dict[str, str], hit: str) -> str:
         """Why the consts key must refuse `hit`: its node states a DISCRIMINATOR and we emit
@@ -2449,6 +2536,16 @@ class Join:
         not a free-text override: a stale assertion is caught by the run that carries it
         rather than by a consumer's import.
         """
+        if self.is_prior:
+            #: **THE PRIOR LADDER MAY NOT CONSULT AN ASSERTION, because every assertion
+            #: names a class of the CURRENT emission** -- ``entry["ours"]`` is an
+            #: ``adcp.types._schemas`` path measured against the tree the writer runs over.
+            #: Answered here, the prior join would hand :meth:`repin` a target its own dump
+            #: does not declare and the re-pin would refuse a row the current ladder has
+            #: already bound by assertion anyway.  So it declines, and the current join's
+            #: own :meth:`asserted` -- which is asked FIRST in :meth:`resolve` -- is the one
+            #: reading of the table there is.
+            return None
         entry = ASSERTED.get(name) or _applied().get(name)
         if entry is None:
             return None
@@ -2470,13 +2567,155 @@ class Join:
             return declared
         row = self._by_dump(mod, name)
         if row.get("verdict") == "BOUND" or not _stated or self.aliases is None:
-            return self.keep_a_live_binding(mod, name, row)
+            return self.last_exit(mod, name, row)
         better = self.stated(mod, name)
         if better is None:
-            return self.keep_a_live_binding(mod, name, row)
+            return self.last_exit(mod, name, row)
         if better.get("verdict") == "BOUND":
             return better
-        return self.keep_a_live_binding(mod, name, {**row, **better})
+        return self.last_exit(mod, name, {**row, **better})
+
+    def last_exit(
+        self, mod: str, name: str, row: dict[str, typing.Any]
+    ) -> dict[str, typing.Any]:
+        """The two readings that run after every key: the NODE, then the live tree.
+
+        Ordered, and the order is the whole content of this function.  :meth:`repin` is a
+        DERIVATION -- the prior ladder's key plus the document and the pointer it bound at --
+        and :meth:`keep_a_live_binding` is the explicit absence of one, so a derived answer
+        is always preferred to ``BOUND-WITHOUT-A-KEY``.  ``CLAUDE.md``'s own ruling is why
+        this matters: a ``BOUND-WITHOUT-A-KEY`` row is justified by the artifact this join
+        generates, and "a circular verdict is a deferred failure".
+        """
+        if row.get("verdict") != "BOUND":
+            got = self.repin(mod, name, row)
+            if got is not None:
+                return got
+        return self.keep_a_live_binding(mod, name, row)
+
+    def repin(
+        self, mod: str, name: str, row: dict[str, typing.Any]
+    ) -> dict[str, typing.Any] | None:
+        """**THE KEY, ASKED OF THE BUNDLE UPSTREAM COMPILED, AND TRANSPORTED THROUGH THE NODE.**
+
+        Upstream 9.6.1's generated tree was compiled from bundle 3.2 and this tree emits
+        3.3.  Six of the keys above select their candidate by CONTENT -- ``document+identity``
+        and ``word+identity`` on signature equality, ``document+pointer-identity`` and
+        ``document+pointer-structure`` on the node's own schema and shape,
+        ``document+ordinal`` on a numbered family agreeing arm for arm, ``document+consts``
+        on the values a branch pins.  **Every one of them is comparing two emissions of two
+        DIFFERENT documents, so a bundle content change invalidates it by construction**, and
+        the measurement says so: the 3.2 -> 3.3 bump stopped 224 rows binding and all 224
+        had bound by one of those six.  The worked instance is
+        ``media-buy/product-fields.json``, whose ``items.enum`` gained ``creative_policy``
+        and ``installments``: upstream's 38-member signature stops equalling our 40-member
+        enum, ``ProductResponseField`` reads ``DOCUMENT-NO-WORD-NO-IDENTITY``, and
+        ``src/adcp/decisioning/_get_products_helpers.py`` -- which imports that word -- takes
+        1,111 of the SDK suite's failures with it.
+
+        **THIS IS ONE DEFECT AND NOT 224 SUBJECTS, so the repair is the key.**  Two hops,
+        each valid on its own terms and neither of them a spelling:
+
+        1. upstream's declaration against **our emission of THEIR bundle**
+           (``--ours-was``, ``--bundle-was``), which is the whole ladder above re-run with
+           nothing changed -- and it is the comparison those six keys were designed for and
+           validated at, because both sides then compile the same document;
+        2. the class that hop 1 named, looked up for the ``(document, pointer)`` it carries
+           (``adcp.types._base.SchemaRef``, off ``__adcp_schema__``), and the CURRENT
+           emission asked which class sits at that same node.
+
+        ``survey/repin_applied_decisions.py`` is where the second hop is already stated and
+        defended, for the sibling table, in words this method does not improve on: *"THE
+        RE-PIN IS DERIVED FROM THE NODE AND NEVER FROM THE NAME.  A decision's subject is a
+        position in a document ... and the class name is only how this tree spells it today.
+        So the join is on ``(document, pointer)`` ... Nothing is matched on spelling, on a
+        prefix or on a suffix, which is what makes this a re-measure rather than a guess."*
+
+        **AND IT REFUSES RATHER THAN CHOOSING, with that instrument's own three answers.**
+        Each is recorded on the row as ``repin_refused`` and the row keeps the verdict its
+        own key gave it:
+
+        * the prior ladder did not bind the name either -- then the bump is not what broke
+          it and there is nothing to transport;
+        * the prior emission records NO node for the class it named -- a declaration with no
+          ``__adcp_schema__`` (a nested type alias, ``constraints``' scalars), so there is no
+          position to carry;
+        * the current emission declares nothing at that node -- the position stopped being
+          declared, which is ``CLAUDE.md``'s ``CLOSED, WITH THE DOCUMENT NAMED`` row and the
+          owner's call -- or declares SEVERAL, which is ``MAP IT ONE TO MANY`` and needs the
+          row to say which is which.
+
+        **`how` CARRIES BOTH HALVES** (``repin(document+identity)``), because "which key
+        answered" and "on which bundle it answered" are different facts and a table that
+        folded them together could not be asked whether a row survives the next bump.
+        """
+        if self.prior is None:
+            return None
+        was = self.prior.resolve(mod, name)
+        if was.get("verdict") != "BOUND":
+            return None
+        here: list[str] = []
+        refused: list[str] = []
+        kinds: list[str] = []
+        for target in was.get("target") or []:
+            record = self.prior.ours["declarations"].get(target)
+            ref = record.get("ref") if record else None
+            if not ref:
+                #: **THE DOCUMENT'S ONE UNRECORDED INNER NODE** -- the second reading, for
+                #: the emitter gap :meth:`inner_without_a_node` states.  The document is
+                #: still the key; what stands in for the pointer is "the inner declaration
+                #: of this document the emitter wrote no pointer for", and it is accepted
+                #: only where there is exactly ONE on each side.
+                doc = (record or {}).get("module", "")
+                doc = doc[len(OUR_GEN) + 1 :] if doc.startswith(OUR_GEN + ".") else ""
+                was_inner = self.prior.inner_without_a_node(doc) if doc else []
+                now_inner = self.inner_without_a_node(doc) if doc else []
+                if was_inner == [target] and len(now_inner) == 1:
+                    here.append(now_inner[0])
+                    continue
+                kinds.append(REPIN_NO_NODE)
+                refused.append(
+                    f"{REPIN_NO_NODE}: {target} is what the prior ladder named, the prior "
+                    "emission records no node for it, and it is not the one unrecorded inner "
+                    f"declaration of {doc or 'its module'} "
+                    f"({len(was_inner)} then, {len(now_inner)} now)"
+                )
+                continue
+            at = self.at_ref.get((ref[0], ref[1])) or []
+            if not at:
+                kinds.append(REPIN_GONE)
+                refused.append(
+                    f"{REPIN_GONE}: {target} sits at {ref[0]}{ref[1]} and this emission "
+                    "declares nothing there, which is the owner's call"
+                )
+            elif len(at) > 1:
+                kinds.append(REPIN_MANY)
+                refused.append(
+                    f"{REPIN_MANY}: {target} sits at {ref[0]}{ref[1]} and this emission "
+                    f"declares {len(at)} classes there ({', '.join(sorted(at)[:3])}), so "
+                    "which is which is not this key's to choose"
+                )
+            else:
+                here.append(at[0])
+        if refused or len(here) != len(was.get("target") or []):
+            row["repin_refused"] = " ;; ".join(refused)
+            row["repin_refused_kind"] = ",".join(sorted(set(kinds)))
+            return None
+        where = []
+        for t in was["target"]:
+            ref = self.prior.ours["declarations"][t].get("ref")
+            where.append(ref[0] + ref[1] if ref else "its document's one unrecorded inner node")
+        return {
+            **row,
+            **self._bound(
+                dict(row),
+                f"repin({was['how']})",
+                here,
+                "upstream's tree compiled the prior bundle, where the prior emission bound "
+                f"this name to {', '.join(was['target'])} at {', '.join(where)}; this "
+                f"emission declares {', '.join(here)} at the same node",
+            ),
+        }
 
     def keep_a_live_binding(self, mod: str, name: str, row: dict) -> dict:
         """`row`, unless it refuses a word THE TREE BINDS -- then the third verdict.
@@ -2495,8 +2734,15 @@ class Join:
         them (decomposed through ``get_args``, which is what the writer's own union branch
         emits), and nothing.  A word bound to a module, to a value, or to nothing at all is
         left refused, because there is no import statement to keep.
+
+        **AND THE PRIOR LADDER DOES NOT REACH IT**, because :meth:`publishes` reads the LIVE
+        tree -- which is the current emission.  A prior-join row answered from it would carry
+        a target the prior dump never declared, :meth:`repin` would find no node on it, and
+        the refusal would read as "the position stopped being declared" when the truth is
+        that the reading came from the wrong tree.  The current join's own call is unchanged
+        and is still the single exit the ruling above is about.
         """
-        if row.get("verdict") == "BOUND":
+        if row.get("verdict") == "BOUND" or self.is_prior:
             return row
         held = self.publishes(mod, name)
         if not held:
@@ -3893,6 +4139,155 @@ def write_modules(
     return written, refused_paths, dict(confined_rows), retired_modules
 
 
+# ------------------------------------------------------- the transitions between two joins
+
+#: Where :func:`transitions` writes.  Under ``test-results/`` and never ``/tmp``, for
+#: ``CLAUDE.md``'s reason: "a figure with no artifact is not a measurement".
+TRANSITIONS = Path("test-results/adapter-transitions")
+
+
+#: One row of the table, read back.  Every cell is a string because the table is a string:
+#: :func:`read_table`'s own rule is that nothing is parsed out of a cell.
+Row = dict[str, str]
+
+
+def read_table(path: Path) -> dict[tuple[str, str], Row]:
+    """One table read back, keyed ``(module, name)``.
+
+    The two comment lines are skipped and the third is the header, which is the format
+    :func:`main` writes.  Nothing is parsed out of a cell: the verdict, the key and the
+    target are compared as the strings the table holds, because a transition is a change in
+    what the table SAYS and re-deriving a cell here would be a second answer to the question
+    the join already answered.
+    """
+    rows: dict[tuple[str, str], Row] = {}
+    header: list[str] | None = None
+    for line in path.read_text().splitlines():
+        if line.startswith("#"):
+            continue
+        cells = line.split("\t")
+        if header is None:
+            header = cells
+            continue
+        row = dict(zip(header, cells, strict=False))
+        rows[(row.get("module", ""), row.get("name", ""))] = row
+    return rows
+
+
+def transitions(old: Path, new: Path, out: Path = TRANSITIONS) -> dict[str, object]:
+    """**DIFF THE VERDICT TRANSITIONS AND NEVER THE TOTALS**, over two joins of this table.
+
+    ``CLAUDE.md``'s own measurement is why this exists and why it is a flag on the join
+    rather than a reading of its summary: a regeneration held ``BOUND`` at **8,203 before
+    and 8,203 after** and shipped a public word that raised, because a count is a sum and
+    one row left ``BOUND`` while another arrived.  Over the same run three totals moved by
+    one and the pair that caused it was invisible in all three -- only the TRANSITION
+    ``adcp.types.VerifyBrandClaimsResponse: BOUND-WITHOUT-A-KEY -> NO-DOCUMENT-NO-SUBJECT``
+    named the row.
+
+    So this reports, per ``(module, name)``:
+
+    * the full verdict matrix, old verdict -> new verdict;
+    * every row that NEWLY BINDS, with the key that bound it;
+    * every row that STOPPED BINDING, with the key it used to bind by -- which is the
+      column that says whether a bundle bump broke a KEY or dropped a SUBJECT;
+    * every row that stayed ``BOUND`` and MOVED TARGET, which no verdict count can see;
+    * the rows the demand gained and lost, because a row absent from one side is not a
+      transition and counting it as one is how a shrinking table reads as a stable one.
+    """
+    was, now = read_table(old), read_table(new)
+    absent: Row = {"verdict": "(not in the table)"}
+    matrix: collections.Counter[tuple[str, str]] = collections.Counter()
+    newly: list[dict[str, object]] = []
+    stopped: list[dict[str, object]] = []
+    moved: list[dict[str, object]] = []
+    for key in sorted(was.keys() | now.keys()):
+        before, after = was.get(key, absent), now.get(key, absent)
+        va, vb = before["verdict"], after["verdict"]
+        matrix[(va, vb)] += 1
+        bound_a, bound_b = va.startswith("BOUND"), vb.startswith("BOUND")
+        if not bound_a and bound_b:
+            newly.append(
+                {
+                    "at": key,
+                    "was": va,
+                    "how": after.get("how", ""),
+                    "target": after.get("target", ""),
+                }
+            )
+        elif bound_a and not bound_b:
+            stopped.append(
+                {
+                    "at": key,
+                    "now": vb,
+                    "bound_by": before.get("how", ""),
+                    "lost_target": before.get("target", ""),
+                    "document": before.get("document", ""),
+                    #: Upstream's own KIND for the name, carried because "which key broke"
+                    #: and "what kind of declaration broke" are different questions and a
+                    #: relaxation proposed for one kind can only ever reach that kind.
+                    "method": before.get("method", ""),
+                }
+            )
+        elif bound_a and bound_b and before.get("target") != after.get("target"):
+            moved.append(
+                {
+                    "at": key,
+                    "from": before.get("target", ""),
+                    "to": after.get("target", ""),
+                    "was_how": before.get("how", ""),
+                    "how": after.get("how", ""),
+                }
+            )
+    rows = {"old": len(was), "new": len(now)}
+    bound = {
+        "old": sum(1 for r in was.values() if r["verdict"].startswith("BOUND")),
+        "new": sum(1 for r in now.values() if r["verdict"].startswith("BOUND")),
+    }
+    stopped_by_key = dict(collections.Counter(str(r["bound_by"]) for r in stopped).most_common())
+    newly_by_key = dict(collections.Counter(str(r["how"]) for r in newly).most_common())
+    report: dict[str, object] = {
+        "old": str(old),
+        "new": str(new),
+        "rows": rows,
+        "bound": bound,
+        "matrix": {f"{a} -> {b}": n for (a, b), n in matrix.most_common()},
+        "newly_binding": newly,
+        "stopped_binding": stopped,
+        "moved_target": moved,
+        "stopped_by_key": stopped_by_key,
+        "stopped_by_key_and_method": dict(
+            collections.Counter(
+                f"{r['bound_by']} / {r['method']}" for r in stopped
+            ).most_common()
+        ),
+        "newly_by_key": newly_by_key,
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "transitions.json").write_text(json.dumps(report, indent=1))
+    print(f"transitions {old} -> {new}")
+    print(f"  rows {rows['old']} -> {rows['new']}")
+    print(f"  BOUND* {bound['old']} -> {bound['new']}")
+    print(
+        f"  newly binding {len(newly)}; stopped binding {len(stopped)}; "
+        f"moved target {len(moved)}"
+    )
+    for label, counts in (
+        ("stopped, by the key it used", stopped_by_key),
+        ("newly, by the key that bound it", newly_by_key),
+    ):
+        if counts:
+            print(f"  {label}:")
+            for how, n in counts.items():
+                print(f"      {how or '(no key)':34} {n:5}")
+    print("  the verdict matrix, every pair that MOVED:")
+    for pair, n in matrix.most_common():
+        if pair[0] != pair[1]:
+            print(f"      {pair[0]:30} -> {pair[1]:30} {n:5}")
+    print(f"  report -> {out / 'transitions.json'}")
+    return report
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -3901,6 +4296,19 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--dump-ours", type=Path, metavar="PATH")
+    #: **THE TRANSITIONS BETWEEN TWO JOINS, which is the reading a count cannot give**
+    #: (:func:`transitions`).  Two tables in, one artifact out; no dump and no bundle, so a
+    #: reader can diff the committed table against a fresh one without re-running phase 1.
+    parser.add_argument(
+        "--transitions",
+        type=Path,
+        nargs=2,
+        metavar=("OLD.tsv", "NEW.tsv"),
+        help="diff two joins of this table by verdict TRANSITION rather than by total",
+    )
+    parser.add_argument(
+        "--transitions-out", type=Path, default=TRANSITIONS, metavar="DIR"
+    )
     parser.add_argument("--src", type=Path, default=HERE.parent / "src")
     parser.add_argument("--census", action="store_true")
     parser.add_argument("--census-json", type=Path, metavar="PATH")
@@ -3922,7 +4330,27 @@ def main() -> None:
     #: `tests_emit/fresh.py` take, so the pointers the keys below read off a document are the
     #: pointers the emitter wrote into `__adcp_schema__`.  Named rather than assumed: the
     #: unpatched bundle is a different document set and would state different references.
-    parser.add_argument("--bundle", type=Path, default=HERE.parent / "schemas/cache/3.2")
+    #:
+    #: **AND IT IS THE BUNDLE THIS TREE EMITS, NOT THE ONE UPSTREAM COMPILED, which is the
+    #: distinction the 3.2 -> 3.3 bump made load-bearing.**  The pointer pools, the ordinal
+    #: families and the scalar catalogue are all read off this bundle and compared against
+    #: ``__adcp_schema__``, which the emitter wrote from the bundle IT read -- so a default
+    #: that lagged the emission walked the wrong documents.  Measured over the 3.3 emission:
+    #: ``--bundle schemas/cache/3.2`` against ``schemas/cache/3.3`` is 46 ``document+consts``
+    #: rows that do not bind and 2 ``document+pointer-constraint`` rows that bind to a
+    #: position the document no longer states.  Upstream's own bundle is ``--bundle-was``.
+    parser.add_argument("--bundle", type=Path, default=HERE.parent / "schemas/cache/3.3")
+    #: **OUR EMISSION OF THE BUNDLE UPSTREAM COMPILED, and the bundle it read** -- the two
+    #: halves of :meth:`Join.repin`'s first hop.  Optional: with neither, every key behaves
+    #: exactly as it did and a row the bump broke stays broken, which is how the key's own
+    #: yield is measured.  The dump is a ``--dump-ours`` taken over the tree at the commit
+    #: where it last compiled ``--bundle-was``::
+    #:
+    #:     S=$(mktemp -d); git archive <that commit> src/adcp | tar -x -C "$S"
+    #:     PYTHONPATH="$S/src:." python survey/adapter_surface.py \
+    #:         --dump-ours test-results/join/our-was.json
+    parser.add_argument("--ours-was", type=Path, metavar="PATH")
+    parser.add_argument("--bundle-was", type=Path, default=HERE.parent / "schemas/cache/3.2")
     #: **UPSTREAM'S SUITE IS PART OF THE CORPUS** (:func:`corpus`), and it is named rather
     #: than assumed: on this branch `tests/` is upstream's own suite byte for byte and
     #: `tests_emit/` is ours, so the directory that holds the DEMAND is upstream's.
@@ -3933,6 +4361,9 @@ def main() -> None:
     parser.add_argument("--no-upstream-source", action="store_true")
     args = parser.parse_args()
 
+    if args.transitions:
+        transitions(args.transitions[0], args.transitions[1], args.transitions_out)
+        return
     if args.dump_ours:
         dump_ours(args.dump_ours)
         return
@@ -3954,11 +4385,29 @@ def main() -> None:
         print(
             f"upstream's own source at {oracle.rev}: {len(oracle.bindings)} module-scope bindings"
         )
+    theirs = json.loads(args.upstream.read_text())
+    #: **THE PRIOR LADDER, built from the same upstream dump and the same oracle**, so the
+    #: only thing that differs between the two joins is which emission of which bundle our
+    #: side is -- which is exactly the variable :meth:`Join.repin` is about.
+    prior = None
+    if args.ours_was:
+        prior = Join(
+            json.loads(args.ours_was.read_text()),
+            theirs,
+            patch.for_build(args.bundle_was),
+            oracle,
+            is_prior=True,
+        )
+        print(
+            f"the prior ladder: {len(prior.ours['declarations'])} declarations of ours over "
+            f"{args.bundle_was}, for the node re-pin"
+        )
     join = Join(
         json.loads(args.ours.read_text()),
-        json.loads(args.upstream.read_text()),
+        theirs,
         patch.for_build(args.bundle),
         oracle,
+        prior=prior,
     )
     owed = demand(c)
     # **A WORD UPSTREAM DECLARES IS OWED WHETHER A CONSUMER IMPORTS IT OR NOT.**
@@ -4047,6 +4496,25 @@ def main() -> None:
             "served nowhere else this run"
         )
         print(f"      e.g. {', '.join(stems[:3])}")
+    #: **THE NODE RE-PIN, REPORTED AS ITSELF** -- what it bound, by the prior key, and what
+    #: it declined and why.  A key whose yield is invisible in the summary is a key nobody
+    #: can gate, which is the whole lesson of the 8,203-before-8,203-after regeneration.
+    if prior is not None:
+        #: ``in`` and not ``startswith``: :meth:`Join.stated` re-enters :meth:`Join.resolve`
+        #: and prefixes what it gets (``upstream-source -> repin(document+identity)``), so a
+        #: prefix test under-counts this key by exactly the rows upstream's own source found.
+        repinned = [r for r in rows if "repin(" in str(r.get("how", ""))]
+        declined = [r for r in rows if r.get("repin_refused")]
+        print(
+            f"  the node re-pin bound {len(repinned)} names and declined {len(declined)}, "
+            f"over our emission of {args.bundle_was}"
+        )
+        for how, n in collections.Counter(r["how"] for r in repinned).most_common():
+            print(f"      {how:34} {n:5}")
+        for why, n in collections.Counter(
+            r.get("repin_refused_kind", "") for r in declined
+        ).most_common():
+            print(f"      DECLINED {n:5}  {why}")
     private = [r for r in rows if r["verdict"] == "BOUND" and None in (r.get("public") or [1])]
     print(f"  bound to a class our surface DECLARES but does not EXPORT: {len(private)}")
     stated = [r for r in rows if r.get("stated_by")]
@@ -4090,6 +4558,13 @@ def main() -> None:
             "stated_by",
             "stated_terminal",
             "stated_refused",
+            #: **WHY THE NODE RE-PIN DECLINED**, in :meth:`Join.repin`'s own words.  Its own
+            #: column for the reason ``repin_applied_decisions`` gives: the three answers
+            #: that are not a re-pin are each a different question for a different owner --
+            #: a position no longer declared is the owner's call, a position declaring
+            #: several is ``MAP IT ONE TO MANY`` -- and a row that folded them into the
+            #: verdict could not be asked which.
+            "repin_refused",
         )
         with args.table.open("w") as fh:
             fh.write(f"# survey/adapter_surface.py over upstream adcp {join.version}\n")
