@@ -135830,6 +135830,7051 @@
  },
  "modules_read": 1087,
  "named": "2954b258b",
+ "nodes": {
+  "a2ui/bound-value.json": {
+   "arity": {
+    "/oneOf": 5
+   },
+   "at": {
+    "A2UiBoundValue1": [
+     "/oneOf/0"
+    ],
+    "A2UiBoundValue2": [
+     "/oneOf/1"
+    ],
+    "A2UiBoundValue3": [
+     "/oneOf/2"
+    ],
+    "A2UiBoundValue4": [
+     "/oneOf/3"
+    ],
+    "A2UiBoundValue5": [
+     "/oneOf/4"
+    ]
+   }
+  },
+  "a2ui/component.json": {
+   "arity": {},
+   "at": {}
+  },
+  "a2ui/si-catalog.json": {
+   "arity": {},
+   "at": {
+    "Component": [
+     "/properties/components/items"
+    ]
+   }
+  },
+  "a2ui/surface.json": {
+   "arity": {},
+   "at": {}
+  },
+  "a2ui/user-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "aao/agent-publishers.json": {
+   "arity": {},
+   "at": {}
+  },
+  "account/get-account-financials-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "account/get-account-financials-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "account/list-account-changes-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "account/list-account-changes-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "SourceCoverageItem": [
+     "/properties/source_coverage/items"
+    ]
+   }
+  },
+  "account/list-accounts-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "account/list-accounts-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "account/report-usage-request.json": {
+   "arity": {},
+   "at": {
+    "UsageItem": [
+     "/properties/usage/items"
+    ]
+   }
+  },
+  "account/report-usage-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "account/sync-accounts-request.json": {
+   "arity": {
+    "/properties/accounts/items/oneOf": 2
+   },
+   "at": {
+    "Accounts": [
+     "/properties/accounts/items/oneOf/0"
+    ],
+    "Accounts1": [
+     "/properties/accounts/items/oneOf/1"
+    ]
+   }
+  },
+  "account/sync-accounts-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "SyncAccountsResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "account/sync-governance-request.json": {
+   "arity": {},
+   "at": {
+    "Account": [
+     "/properties/accounts/items"
+    ],
+    "GovernanceAgent": [
+     "/properties/accounts/items/properties/governance_agents/items"
+    ]
+   }
+  },
+  "account/sync-governance-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Account": [
+     "/oneOf/0/properties/accounts/items"
+    ],
+    "SyncGovernanceResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "adagents.json": {
+   "arity": {
+    "/oneOf": 2,
+    "/oneOf/1/allOf": 1,
+    "/oneOf/1/allOf/0/anyOf": 6,
+    "/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf": 6,
+    "/oneOf/1/properties/authorized_agents/items/oneOf": 6,
+    "/oneOf/1/properties/formats/items/allOf": 1,
+    "/oneOf/1/properties/formats/items/allOf/0/oneOf": 16
+   },
+   "at": {
+    "AdcpAgentsAuthorization1": [
+     "/oneOf/0"
+    ],
+    "PropertyFeature": [
+     "/oneOf/1/properties/property_features/items"
+    ],
+    "RevokedPublisherDomain": [
+     "/oneOf/1/properties/revoked_publisher_domains/items"
+    ]
+   }
+  },
+  "brand.json": {
+   "arity": {
+    "/definitions/brand/properties/tone/oneOf": 1,
+    "/definitions/color_ref/oneOf": 3,
+    "/definitions/font_role/oneOf": 1,
+    "/oneOf": 5
+   },
+   "at": {}
+  },
+  "brand/acquire-rights-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/acquire-rights-response.json": {
+   "arity": {
+    "/oneOf": 4
+   },
+   "at": {
+    "AcquireRightsResponse1": [
+     "/oneOf/0"
+    ],
+    "AcquireRightsResponse2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "brand/creative-approval-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/creative-approval-response.json": {
+   "arity": {
+    "/oneOf": 4
+   },
+   "at": {
+    "CreativeApprovalResponse1": [
+     "/oneOf/0"
+    ],
+    "CreativeApprovalResponse3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "brand/get-brand-identity-request.json": {
+   "arity": {},
+   "at": {
+    "Field1": [
+     "/properties/fields/items"
+    ]
+   }
+  },
+  "brand/get-brand-identity-response.json": {
+   "arity": {
+    "/oneOf": 2,
+    "/oneOf/0/properties/fonts/definitions/font_role/oneOf": 1
+   },
+   "at": {
+    "Asset": [
+     "/oneOf/0/properties/assets/items"
+    ],
+    "FontRole2": [
+     "/oneOf/0/properties/fonts/definitions/font_role/oneOf/1"
+    ],
+    "House": [
+     "/oneOf/0/properties/house"
+    ]
+   }
+  },
+  "brand/get-rights-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/get-rights-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Excluded": [
+     "/oneOf/0/properties/excluded/items"
+    ],
+    "GetRightsResponse1": [
+     "/oneOf/0"
+    ],
+    "PreviewAsset": [
+     "/oneOf/0/properties/rights/items/properties/preview_assets/items"
+    ],
+    "Right": [
+     "/oneOf/0/properties/rights/items"
+    ]
+   }
+  },
+  "brand/revocation-notification.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/rights-pricing-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/rights-terms.json": {
+   "arity": {},
+   "at": {
+    "Exclusivity": [
+     "/properties/exclusivity"
+    ]
+   }
+  },
+  "brand/search-brands-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/search-brands-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Logo": [
+     "/definitions/SearchBrandResult/properties/logos/items"
+    ]
+   }
+  },
+  "brand/update-rights-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/update-rights-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "brand/verification-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "brand/verify-brand-claim-request.json": {
+   "arity": {
+    "/oneOf": 4
+   },
+   "at": {}
+  },
+  "brand/verify-brand-claim-response.json": {
+   "arity": {
+    "/definitions/signed_response/allOf": 1,
+    "/oneOf": 2
+   },
+   "at": {
+    "VerifyBrandClaimSignedSuccessPayload": [
+     "/definitions/signed_success_payload"
+    ],
+    "VerifyBrandClaimSuccessResponse": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "brand/verify-brand-claims-request.json": {
+   "arity": {
+    "/definitions/claim_entry/oneOf": 4
+   },
+   "at": {
+    "ClaimEntry1": [
+     "/definitions/claim_entry/oneOf/0"
+    ],
+    "ClaimEntry2": [
+     "/definitions/claim_entry/oneOf/1"
+    ],
+    "ClaimEntry3": [
+     "/definitions/claim_entry/oneOf/2"
+    ],
+    "ClaimEntry4": [
+     "/definitions/claim_entry/oneOf/3"
+    ]
+   }
+  },
+  "brand/verify-brand-claims-response.json": {
+   "arity": {
+    "/definitions/result_entry/oneOf": 2,
+    "/definitions/signed_response/allOf": 1,
+    "/oneOf": 2
+   },
+   "at": {
+    "ResultEntry1": [
+     "/definitions/result_entry/oneOf/0"
+    ],
+    "ResultEntry2": [
+     "/definitions/result_entry/oneOf/1"
+    ],
+    "VerifyBrandClaimsSignedSuccessPayload": [
+     "/definitions/signed_success_payload"
+    ]
+   }
+  },
+  "collection/base-collection-source.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "BaseCollectionSource1": [
+     "/oneOf/0"
+    ],
+    "BaseCollectionSource2": [
+     "/oneOf/1"
+    ],
+    "BaseCollectionSource3": [
+     "/oneOf/2"
+    ],
+    "Identifier": [
+     "/oneOf/0/properties/identifiers/items"
+    ]
+   }
+  },
+  "collection/collection-list-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/collection-list-filters.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/collection-list.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/create-collection-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/create-collection-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/delete-collection-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/delete-collection-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/get-collection-list-request.json": {
+   "arity": {},
+   "at": {
+    "Pagination": [
+     "/properties/pagination"
+    ]
+   }
+  },
+  "collection/get-collection-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/list-collection-lists-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/list-collection-lists-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/update-collection-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "collection/update-collection-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "compliance/comply-test-controller-request.json": {
+   "arity": {},
+   "at": {
+    "Account": [
+     "/properties/account"
+    ],
+    "Metric": [
+     "/properties/params/properties/metrics/items"
+    ]
+   }
+  },
+  "compliance/comply-test-controller-response.json": {
+   "arity": {
+    "/oneOf": 8,
+    "/oneOf/6/properties/recorded_calls/items/oneOf": 2
+   },
+   "at": {
+    "ComplyTestControllerResponse1": [
+     "/oneOf/0"
+    ],
+    "ComplyTestControllerResponse2": [
+     "/oneOf/1"
+    ],
+    "ComplyTestControllerResponse4": [
+     "/oneOf/3"
+    ],
+    "ComplyTestControllerResponse5": [
+     "/oneOf/4"
+    ],
+    "ComplyTestControllerResponse6": [
+     "/oneOf/5"
+    ],
+    "ComplyTestControllerResponse7": [
+     "/oneOf/6"
+    ],
+    "IdentifierMatchProof": [
+     "/oneOf/6/properties/recorded_calls/items/properties/identifier_match_proofs/items"
+    ]
+   }
+  },
+  "compliance/get-creative-features-completion.json": {
+   "arity": {},
+   "at": {}
+  },
+  "compliance/task-completion-data.json": {
+   "arity": {
+    "/anyOf": 4,
+    "/anyOf/0/oneOf": 6
+   },
+   "at": {}
+  },
+  "content-standards/artifact-webhook-payload.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/artifact.json": {
+   "arity": {
+    "/$defs/asset_access/oneOf": 3,
+    "/properties/assets/items/oneOf": 4
+   },
+   "at": {
+    "AssetAccess1": [
+     "/$defs/asset_access/oneOf/0"
+    ],
+    "AssetAccess2": [
+     "/$defs/asset_access/oneOf/1"
+    ],
+    "AssetAccess3": [
+     "/$defs/asset_access/oneOf/2"
+    ],
+    "Assets1": [
+     "/properties/assets/items/oneOf/0"
+    ],
+    "Assets2": [
+     "/properties/assets/items/oneOf/1"
+    ],
+    "Assets3": [
+     "/properties/assets/items/oneOf/2"
+    ],
+    "Assets4": [
+     "/properties/assets/items/oneOf/3"
+    ],
+    "TranscriptFormat": [
+     "/properties/assets/items/oneOf/2/properties/transcript_format"
+    ],
+    "TranscriptSource": [
+     "/properties/assets/items/oneOf/2/properties/transcript_source"
+    ],
+    "TranscriptSource1": [
+     "/properties/assets/items/oneOf/3/properties/transcript_source"
+    ]
+   }
+  },
+  "content-standards/calibrate-content-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/calibrate-content-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CalibrateContentResponse1": [
+     "/oneOf/0"
+    ],
+    "CalibrateContentResponse2": [
+     "/oneOf/1"
+    ],
+    "Feature": [
+     "/oneOf/0/properties/features/items"
+    ]
+   }
+  },
+  "content-standards/content-standards.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/create-content-standards-request.json": {
+   "arity": {
+    "/properties/calibration_exemplars/properties/fail/items/oneOf": 1,
+    "/properties/calibration_exemplars/properties/pass/items/oneOf": 1
+   },
+   "at": {}
+  },
+  "content-standards/create-content-standards-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CreateContentStandardsResponse1": [
+     "/oneOf/0"
+    ],
+    "CreateContentStandardsResponse2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "content-standards/get-content-standards-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/get-content-standards-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "GetContentStandardsResponse2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "content-standards/get-media-buy-artifacts-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/get-media-buy-artifacts-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "BrandContext": [
+     "/oneOf/0/properties/artifacts/items/properties/brand_context"
+    ],
+    "GetMediaBuyArtifactsResponse1": [
+     "/oneOf/0"
+    ],
+    "GetMediaBuyArtifactsResponse2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "content-standards/list-content-standards-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/list-content-standards-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "ListContentStandardsResponse1": [
+     "/oneOf/0"
+    ],
+    "ListContentStandardsResponse2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "content-standards/update-content-standards-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "content-standards/update-content-standards-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "UpdateContentStandardsResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "content-standards/validate-content-delivery-request.json": {
+   "arity": {},
+   "at": {
+    "Record": [
+     "/properties/records/items"
+    ]
+   }
+  },
+  "content-standards/validate-content-delivery-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Result": [
+     "/oneOf/0/properties/results/items"
+    ],
+    "ValidateContentDeliveryResponse1": [
+     "/oneOf/0"
+    ],
+    "ValidateContentDeliveryResponse2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/acceptance-policy-profile-ids.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/account-authorization.json": {
+   "arity": {
+    "/properties/scope_name/anyOf": 1
+   },
+   "at": {}
+  },
+  "core/account-change-recorded-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/account-change.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/account-identity-change-preview.json": {
+   "arity": {
+    "/definitions/nonblocking_impacts/items/allOf": 1,
+    "/oneOf": 3
+   },
+   "at": {
+    "AccountIdentityChangePreview1": [
+     "/oneOf/0"
+    ],
+    "AccountIdentityChangePreview2": [
+     "/oneOf/1"
+    ],
+    "AccountIdentityChangePreview3": [
+     "/oneOf/2"
+    ],
+    "Effect": [
+     "/definitions/impact/properties/effect"
+    ],
+    "Effect1": [
+     "/definitions/nonblocking_impacts/items/allOf/1/properties/effect"
+    ]
+   }
+  },
+  "core/account-identity-change.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "AccountIdentityChange1": [
+     "/oneOf/0"
+    ],
+    "AccountIdentityChange2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/account-ref.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "AccountReference1": [
+     "/oneOf/0"
+    ],
+    "AccountReference2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/account-status-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/account-timezone-capability.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/account-with-authorization.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/account.json": {
+   "arity": {},
+   "at": {
+    "GovernanceAgent": [
+     "/properties/governance_agents/items"
+    ],
+    "Setup": [
+     "/properties/setup"
+    ]
+   }
+  },
+  "core/activation-key.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "ActivationKey1": [
+     "/oneOf/0"
+    ],
+    "ActivationKey2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/ad-inventory-config.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/agent-encryption-key.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/agent-notification-config-state.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/agent-notification-config.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/agent-reporting-destination-state.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/agent-reporting-destination.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "AgentReportingDestination1": [
+     "/oneOf/0"
+    ],
+    "AgentReportingDestination2": [
+     "/oneOf/1"
+    ],
+    "AgentReportingDestination3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/agent-signing-key.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/agent-webhook-challenge.json": {
+   "arity": {},
+   "at": {
+    "DeliveryAuth": [
+     "/properties/delivery_auth"
+    ]
+   }
+  },
+  "core/app-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/applicable-package-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/asset-group-vocabulary.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/asset-union.json": {
+   "arity": {
+    "/oneOf": 25
+   },
+   "at": {}
+  },
+  "core/assets/audio-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/brief-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/card-asset.json": {
+   "arity": {
+    "/properties/media/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/assets/catalog-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/css-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/daast-asset.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "DaastAsset3": [
+     "/oneOf/0"
+    ],
+    "DaastAsset4": [
+     "/oneOf/1"
+    ],
+    "Location13": [
+     "/oneOf/1/properties/macro_declarations/items/properties/location"
+    ]
+   }
+  },
+  "core/assets/daast-tracker-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/display-tag-asset.json": {
+   "arity": {
+    "/oneOf": 3,
+    "/oneOf/1/properties/macro_declarations/items/allOf": 1,
+    "/oneOf/2/properties/macro_declarations/items/allOf": 1
+   },
+   "at": {
+    "DisplayTagAsset4": [
+     "/oneOf/0"
+    ],
+    "DisplayTagAsset5": [
+     "/oneOf/1"
+    ],
+    "DisplayTagAsset6": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/assets/html-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/image-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/javascript-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/markdown-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/pixel-tracker-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/published-post-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/text-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/url-asset.json": {
+   "arity": {
+    "/properties/macro_declarations/items/allOf": 1
+   },
+   "at": {}
+  },
+  "core/assets/vast-asset.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "VastAsset3": [
+     "/oneOf/0"
+    ],
+    "VastAsset4": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/assets/vast-tracker-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/video-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/webhook-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/assets/zip-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-data.json": {
+   "arity": {
+    "/anyOf": 42,
+    "/anyOf/0/oneOf": 6,
+    "/anyOf/10/oneOf": 3,
+    "/anyOf/11/oneOf": 3,
+    "/anyOf/18/oneOf": 3,
+    "/anyOf/22/oneOf": 3,
+    "/anyOf/27/oneOf": 6,
+    "/anyOf/28/oneOf": 4,
+    "/anyOf/32/oneOf": 3,
+    "/anyOf/34/oneOf": 3,
+    "/anyOf/38/oneOf": 3,
+    "/anyOf/5/anyOf": 4,
+    "/anyOf/7/anyOf": 2,
+    "/anyOf/9/anyOf": 2
+   },
+   "at": {}
+  },
+  "core/async-response-refs/creative/get-creative-features-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/creative/sync-creatives-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/creative/sync-creatives-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/creative/sync-creatives-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/accept-proposal-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/accept-proposal-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/accept-proposal-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/build-creative-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/build-creative-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/build-creative-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/buy-products-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/buy-products-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/buy-products-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/control-media-buy-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/control-media-buy-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/control-media-buy-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/create-media-buy-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/create-media-buy-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/create-media-buy-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/decline-proposals-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/decline-proposals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/decline-proposals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/get-products-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/get-products-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/get-products-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/refine-proposals-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/refine-proposals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/refine-proposals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/request-proposals-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/request-proposals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/request-proposals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/sync-catalogs-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/sync-catalogs-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/sync-catalogs-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/update-media-buy-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/update-media-buy-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/media-buy/update-media-buy-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/signals/get-signals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/async-response-refs/signals/get-signals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/attestation-capabilities.json": {
+   "arity": {},
+   "at": {
+    "AcceptedIssuer": [
+     "/properties/accepted_issuers/items"
+    ],
+    "AcceptedVerifier": [
+     "/properties/accepted_verifiers/items"
+    ],
+    "Resolver": [
+     "/properties/accepted_issuers/items/properties/resolvers/items"
+    ],
+    "SupportedDeliveryMethod": [
+     "/properties/supported_delivery_methods/items"
+    ]
+   }
+  },
+  "core/attestation-evaluation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/attestation-issuer.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "AttestationIssuer1": [
+     "/oneOf/0"
+    ],
+    "AttestationIssuer2": [
+     "/oneOf/1"
+    ],
+    "AttestationIssuer3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/attestation-reference.json": {
+   "arity": {
+    "/properties/locator/oneOf": 2
+   },
+   "at": {
+    "Locator1": [
+     "/properties/locator/oneOf/1"
+    ]
+   }
+  },
+  "core/attestation-subject.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "AttestationSubject1": [
+     "/oneOf/0"
+    ],
+    "AttestationSubject2": [
+     "/oneOf/1"
+    ],
+    "AttestationSubject3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/attribution-window.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/audience-activation-method.json": {
+   "arity": {
+    "/oneOf": 6
+   },
+   "at": {
+    "AudienceActivationMethod1": [
+     "/oneOf/0"
+    ],
+    "AudienceActivationMethod2": [
+     "/oneOf/1"
+    ],
+    "AudienceActivationMethod3": [
+     "/oneOf/2"
+    ],
+    "AudienceActivationMethod4": [
+     "/oneOf/3"
+    ],
+    "AudienceActivationMethod5": [
+     "/oneOf/4"
+    ],
+    "AudienceActivationMethod6": [
+     "/oneOf/5"
+    ],
+    "BuyerAgent": [
+     "/oneOf/1/properties/buyer_agent"
+    ],
+    "ConsumerIdentity": [
+     "/oneOf/3/properties/consumer_identities/items"
+    ],
+    "Direction": [
+     "/oneOf/2/properties/directions/items"
+    ]
+   }
+  },
+  "core/audience-characteristic.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/audience-evidence-pin.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/audience-evidence-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/audience-evidence-selection.json": {
+   "arity": {
+    "/properties/attestation_evaluations/items/properties/evaluation/allOf": 1
+   },
+   "at": {}
+  },
+  "core/audience-evidence.json": {
+   "arity": {
+    "/properties/attestation_refs/items/allOf": 1
+   },
+   "at": {
+    "AttestationRef": [
+     "/properties/attestation_refs/items"
+    ]
+   }
+  },
+  "core/audience-member.json": {
+   "arity": {},
+   "at": {
+    "Uid": [
+     "/properties/uids/items"
+    ]
+   }
+  },
+  "core/audience-selector.json": {
+   "arity": {
+    "/oneOf": 4
+   },
+   "at": {
+    "AudienceSelector1": [
+     "/oneOf/0"
+    ],
+    "AudienceSelector2": [
+     "/oneOf/1"
+    ],
+    "AudienceSelector3": [
+     "/oneOf/2"
+    ],
+    "AudienceSelector4": [
+     "/oneOf/3"
+    ]
+   }
+  },
+  "core/audience-source.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "AudienceSource1": [
+     "/oneOf/0"
+    ],
+    "AudienceSource2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/authorized-agent-base.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/bidding-policy-capability.json": {
+   "arity": {},
+   "at": {
+    "Mode": [
+     "/definitions/policy_profile/properties/modes/items"
+    ]
+   }
+  },
+  "core/bidding-policy.json": {
+   "arity": {},
+   "at": {
+    "Strength1": [
+     "/properties/roas/properties/strength"
+    ]
+   }
+  },
+  "core/brand-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/brand-key.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/brand-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/brand-response-authorization-result.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/budget-allocation.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "BudgetAllocation1": [
+     "/oneOf/0"
+    ],
+    "BudgetAllocation2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/budget-range.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/business-entity.json": {
+   "arity": {},
+   "at": {
+    "Contact": [
+     "/properties/contacts/items"
+    ]
+   }
+  },
+  "core/cancellation-policy.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-account-ref.json": {
+   "arity": {
+    "/anyOf": 2
+   },
+   "at": {
+    "CanonicalAccountReference1": [
+     "/anyOf/0"
+    ],
+    "CanonicalAccountReference2": [
+     "/anyOf/1"
+    ]
+   }
+  },
+  "core/canonical-audience-evidence-selection.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-audience-evidence.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-budget-allocation.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CanonicalBudgetAllocation1": [
+     "/oneOf/0"
+    ],
+    "CanonicalBudgetAllocation2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/canonical-delivery-forecast.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-forecast-point.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-forecast-vendor-metric-value.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-format-kind.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-format-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-measurement-terms.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-media-buy-action-fields.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-media-buy-action.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "Action": [
+     "/oneOf/0/properties/action"
+    ],
+    "Action3": [
+     "/oneOf/1/properties/action"
+    ],
+    "Action4": [
+     "/oneOf/2/properties/action"
+    ],
+    "CanonicalMediaBuyAction1": [
+     "/oneOf/0"
+    ],
+    "CanonicalMediaBuyAction2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/canonical-media-buy-features.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-metric-qualifier.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-optimization-goal.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "CanonicalOptimizationGoal1": [
+     "/oneOf/0"
+    ],
+    "CanonicalOptimizationGoal2": [
+     "/oneOf/1"
+    ],
+    "CanonicalOptimizationGoal3": [
+     "/oneOf/2"
+    ],
+    "EventSource": [
+     "/oneOf/1/properties/event_sources/items"
+    ],
+    "Metric": [
+     "/oneOf/0/properties/metric"
+    ],
+    "Target10": [
+     "/oneOf/1/properties/target"
+    ]
+   }
+  },
+  "core/canonical-performance-standard.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-placement.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CanonicalProductPlacement1": [
+     "/oneOf/0"
+    ],
+    "CanonicalProductPlacement2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/canonical-pricing-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-product-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-product.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-projection-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-projection-slot-override.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-proposal.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/canonical-reporting-capabilities.json": {
+   "arity": {},
+   "at": {
+    "VendorMetric": [
+     "/properties/vendor_metrics/items"
+    ]
+   }
+  },
+  "core/canonical-reporting-commitment.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CanonicalReportingCommitment1": [
+     "/oneOf/0"
+    ],
+    "CanonicalReportingCommitment2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/canvas-constraint.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/capabilities-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-field-mapping.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-availability-error.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-availability-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-availability-state.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-availability-update-result.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-availability-update.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-item-reference-not-found-error.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog-selection.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catalog.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/catchment.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {}
+  },
+  "core/collection-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/collection-distribution.json": {
+   "arity": {},
+   "at": {
+    "Identifier": [
+     "/properties/identifiers/items"
+    ]
+   }
+  },
+  "core/collection-list-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/collection-property-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/collection-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/collection-selection.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CollectionSelection1": [
+     "/oneOf/0"
+    ],
+    "CollectionSelection2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/collection-selector.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/collection.json": {
+   "arity": {},
+   "at": {
+    "RelatedCollection": [
+     "/properties/related_collections/items"
+    ]
+   }
+  },
+  "core/committed-metric.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CommittedMetric1": [
+     "/oneOf/0"
+    ],
+    "CommittedMetric2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/compact-task-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/compact-task-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/compact-task-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/content-rating.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/context.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/country-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-approval-scope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-asset.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/creative-assets.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-assignment.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-brief.json": {
+   "arity": {},
+   "at": {
+    "RequiredDisclosure": [
+     "/properties/compliance/properties/required_disclosures/items"
+    ]
+   }
+  },
+  "core/creative-consumption.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-filters.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-item.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "CreativeItem1": [
+     "/oneOf/0"
+    ],
+    "CreativeItem2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/creative-locale-policy.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-localization-readback.json": {
+   "arity": {
+    "/properties/variants/items/oneOf": 2
+   },
+   "at": {
+    "LocaleFallback": [
+     "/properties/locale_fallbacks/items"
+    ],
+    "Variants1": [
+     "/properties/variants/items/oneOf/0"
+    ],
+    "Variants2": [
+     "/properties/variants/items/oneOf/1"
+    ]
+   }
+  },
+  "core/creative-localization.json": {
+   "arity": {},
+   "at": {
+    "TargetVariant": [
+     "/properties/target_variants/items"
+    ]
+   }
+  },
+  "core/creative-manifest.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/creative-operation-format-declaration.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-policy.json": {
+   "arity": {},
+   "at": {
+    "AcceptedVerifier": [
+     "/properties/accepted_verifiers/items"
+    ]
+   }
+  },
+  "core/creative-representation-set.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-representation.json": {
+   "arity": {
+    "/allOf": 1,
+    "/allOf/0/oneOf": 1
+   },
+   "at": {}
+  },
+  "core/creative-revision-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-variable.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/creative-variant.json": {
+   "arity": {
+    "/allOf": 1
+   },
+   "at": {
+    "Artifact": [
+     "/allOf/1/properties/generation_context/properties/artifact"
+    ]
+   }
+  },
+  "core/currency-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/daast-tracker-constraints.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/data-provider-signal-selector.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "DataProviderSignalSelector1": [
+     "/oneOf/0"
+    ],
+    "DataProviderSignalSelector2": [
+     "/oneOf/1"
+    ],
+    "DataProviderSignalSelector3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/date-range.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/datetime-range.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/daypart-target.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/deadline-policy.json": {
+   "arity": {},
+   "at": {
+    "MaterialStage": [
+     "/properties/material_stages/items"
+    ]
+   }
+  },
+  "core/delivery-breakdown-controls.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/delivery-forecast.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/delivery-metric-aggregate.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "DeliveryMetricAggregate2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/delivery-metrics.json": {
+   "arity": {},
+   "at": {
+    "Identifier": [
+     "/properties/ooh_metrics/properties/panels/items/properties/identifiers/items"
+    ],
+    "Panel": [
+     "/properties/ooh_metrics/properties/panels/items"
+    ],
+    "Posting": [
+     "/properties/ooh_metrics/properties/postings/items"
+    ],
+    "ReachWindow": [
+     "/properties/reach_window"
+    ],
+    "TimeBasedView": [
+     "/properties/time_based_views/items"
+    ]
+   }
+  },
+  "core/delivery-provider.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/delivery-recipient.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/demographic-age-range.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/demographic-predicate.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/demographic-reporting-capability.json": {
+   "arity": {},
+   "at": {
+    "Interval": [
+     "/properties/age/properties/intervals/items"
+    ],
+    "ReportingMode": [
+     "/properties/age/properties/reporting_modes/items"
+    ]
+   }
+  },
+  "core/demographic-targeting-capability.json": {
+   "arity": {},
+   "at": {
+    "ExecutionMode": [
+     "/properties/age/properties/execution_modes/items"
+    ],
+    "Interval": [
+     "/properties/age/properties/intervals/items"
+    ]
+   }
+  },
+  "core/demographic-targeting-intent.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/demographic-targeting-resolution.json": {
+   "arity": {
+    "/properties/execution/oneOf": 3
+   },
+   "at": {
+    "Execution1": [
+     "/properties/execution/oneOf/1"
+    ],
+    "Execution2": [
+     "/properties/execution/oneOf/2"
+    ]
+   }
+  },
+  "core/deployment.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Deployment1": [
+     "/oneOf/0"
+    ],
+    "Deployment2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/destination-item.json": {
+   "arity": {},
+   "at": {
+    "Location": [
+     "/properties/location"
+    ]
+   }
+  },
+  "core/destination.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Destination1": [
+     "/oneOf/0"
+    ],
+    "Destination2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/diagnostic-issue.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/domain-name.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/downstream-connection-requirement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/duration.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/education-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/error.json": {
+   "arity": {},
+   "at": {
+    "Issue": [
+     "/properties/issues/items"
+    ]
+   }
+  },
+  "core/evaluator-spec.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "EvaluatorSpec1": [
+     "/oneOf/0"
+    ],
+    "EvaluatorSpec2": [
+     "/oneOf/1"
+    ],
+    "EvaluatorSpec3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/event-custom-data.json": {
+   "arity": {},
+   "at": {
+    "Content": [
+     "/properties/contents/items"
+    ]
+   }
+  },
+  "core/event-source-health.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/event-surface.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/event.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/experimental-feature-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/ext.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/feature-requirement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/flight-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-audience.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-device-platform.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-device-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-geo.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-placement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-signal.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-dimension-time.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-point-dimensions.json": {
+   "arity": {
+    "/items/oneOf": 7
+   },
+   "at": {}
+  },
+  "core/forecast-point.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-range.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-rate-range.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/forecast-vendor-metric-value.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/format-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/format-option-ref.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "FormatOptionReference1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "core/format-shape-vocabulary.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/format.json": {
+   "arity": {
+    "/properties/assets/items/oneOf": 2,
+    "/properties/assets/items/oneOf/0/oneOf": 21,
+    "/properties/assets/items/oneOf/1/properties/assets/items/oneOf": 21,
+    "/properties/renders/items/oneOf": 2
+   },
+   "at": {
+    "Assets": [
+     "/properties/assets/items/oneOf/0/oneOf/0"
+    ],
+    "Assets10": [
+     "/properties/assets/items/oneOf/0/oneOf/2"
+    ],
+    "Assets11": [
+     "/properties/assets/items/oneOf/0/oneOf/3"
+    ],
+    "Assets12": [
+     "/properties/assets/items/oneOf/0/oneOf/4"
+    ],
+    "Assets13": [
+     "/properties/assets/items/oneOf/0/oneOf/5"
+    ],
+    "Assets14": [
+     "/properties/assets/items/oneOf/0/oneOf/6"
+    ],
+    "Assets15": [
+     "/properties/assets/items/oneOf/0/oneOf/7"
+    ],
+    "Assets16": [
+     "/properties/assets/items/oneOf/0/oneOf/8"
+    ],
+    "Assets17": [
+     "/properties/assets/items/oneOf/0/oneOf/9"
+    ],
+    "Assets18": [
+     "/properties/assets/items/oneOf/0/oneOf/10"
+    ],
+    "Assets19": [
+     "/properties/assets/items/oneOf/0/oneOf/11"
+    ],
+    "Assets20": [
+     "/properties/assets/items/oneOf/0/oneOf/12"
+    ],
+    "Assets21": [
+     "/properties/assets/items/oneOf/0/oneOf/13"
+    ],
+    "Assets22": [
+     "/properties/assets/items/oneOf/0/oneOf/14"
+    ],
+    "Assets23": [
+     "/properties/assets/items/oneOf/0/oneOf/15"
+    ],
+    "Assets24": [
+     "/properties/assets/items/oneOf/0/oneOf/16"
+    ],
+    "Assets25": [
+     "/properties/assets/items/oneOf/0/oneOf/17"
+    ],
+    "Assets26": [
+     "/properties/assets/items/oneOf/0/oneOf/18"
+    ],
+    "Assets27": [
+     "/properties/assets/items/oneOf/0/oneOf/19"
+    ],
+    "Assets28": [
+     "/properties/assets/items/oneOf/0/oneOf/20"
+    ],
+    "Assets29": [
+     "/properties/assets/items/oneOf/1"
+    ],
+    "Assets31": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/0"
+    ],
+    "Assets32": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/1"
+    ],
+    "Assets33": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/2"
+    ],
+    "Assets34": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/3"
+    ],
+    "Assets35": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/4"
+    ],
+    "Assets36": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/5"
+    ],
+    "Assets37": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/6"
+    ],
+    "Assets38": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/7"
+    ],
+    "Assets39": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/8"
+    ],
+    "Assets40": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/9"
+    ],
+    "Assets41": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/10"
+    ],
+    "Assets42": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/11"
+    ],
+    "Assets43": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/12"
+    ],
+    "Assets44": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/13"
+    ],
+    "Assets45": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/14"
+    ],
+    "Assets46": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/15"
+    ],
+    "Assets47": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/16"
+    ],
+    "Assets48": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/17"
+    ],
+    "Assets49": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/18"
+    ],
+    "Assets50": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/19"
+    ],
+    "Assets51": [
+     "/properties/assets/items/oneOf/1/properties/assets/items/oneOf/20"
+    ],
+    "Assets9": [
+     "/properties/assets/items/oneOf/0/oneOf/1"
+    ],
+    "DisclosureCapability": [
+     "/properties/disclosure_capabilities/items"
+    ],
+    "Renders": [
+     "/properties/renders/items/oneOf/0"
+    ],
+    "Renders1": [
+     "/properties/renders/items/oneOf/1"
+    ],
+    "UnknownFormatAsset": [
+     "/$defs/baseIndividualAsset"
+    ],
+    "UnknownGroupAsset": [
+     "/$defs/baseGroupAsset"
+    ]
+   }
+  },
+  "core/frequency-cap-constraints.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/frequency-cap-duration-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/frequency-cap-impression-constraints.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/frequency-cap-interval-constraints.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/frequency-cap-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/frequency-cap.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/generation-credential.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-breakdown-support.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-metro.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-area.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-catalog-capability.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-catalog-entry.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-requirement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-resolver.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-support.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-system.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-place-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/geo-region-requirement.json": {
+   "arity": {
+    "/properties/countries/additionalProperties/anyOf": 2
+   },
+   "at": {
+    "Countries": [
+     "/properties/countries/additionalProperties/anyOf/0"
+    ],
+    "Countries1": [
+     "/properties/countries/additionalProperties/anyOf/1"
+    ]
+   }
+  },
+  "core/geo-region-support.json": {
+   "arity": {
+    "/properties/countries/additionalProperties/anyOf": 2
+   },
+   "at": {
+    "Countries": [
+     "/properties/countries/additionalProperties/anyOf/0"
+    ],
+    "Countries3": [
+     "/properties/countries/additionalProperties/anyOf/1"
+    ]
+   }
+  },
+  "core/get-geo-place-resolution-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/get-geo-place-resolution-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/hotel-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/https-url.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/iana-timezone.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/idempotency-key.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/identifier.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/impairment.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/indicator-bearing.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/indicator-scope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/indicator.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/indicators-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/industry-identifier.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/insertion-order.json": {
+   "arity": {},
+   "at": {
+    "PaymentTerms": [
+     "/properties/terms/properties/payment_terms"
+    ]
+   }
+  },
+  "core/installment-deadlines.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/installment-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/installment-property-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/installment-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/installment.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/inventory-list-application.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "InventoryListApplication1": [
+     "/oneOf/0"
+    ],
+    "InventoryListApplication2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/job-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/keyword-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/keyword-target.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/limited-series.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/locale-tag.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/localized-creative-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/macro-bearing-url.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/macro-declaration.json": {
+   "arity": {},
+   "at": {
+    "Field1": [
+     "/properties/location/properties/field"
+    ]
+   }
+  },
+  "core/macro-encoding.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/macro-resolution-capability.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/macro-resolution-result.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/macro-translation-target.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/material-deadline.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/mcp-webhook-payload.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/measurement-readiness.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/measurement-terms.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/measurement-window.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-available-action-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-available-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-change-term-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-features.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-frequency-cap-capability.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-frequency-cap-requirement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-frequency-cap-support.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-frequency-cap.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-legacy-terms-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-support-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy-support.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/media-buy.json": {
+   "arity": {},
+   "at": {
+    "Cancellation": [
+     "/properties/cancellation"
+    ]
+   }
+  },
+  "core/missing-metric.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "MissingMetric1": [
+     "/oneOf/0"
+    ],
+    "MissingMetric2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/negative-keyword.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/notification-config.json": {
+   "arity": {},
+   "at": {
+    "EventType": [
+     "/properties/event_types/items"
+    ]
+   }
+  },
+  "core/offering-asset-group.json": {
+   "arity": {
+    "/properties/items/items/oneOf": 13,
+    "/properties/items/items/oneOf/7/oneOf": 2,
+    "/properties/items/items/oneOf/8/oneOf": 2
+   },
+   "at": {}
+  },
+  "core/offering.json": {
+   "arity": {},
+   "at": {
+    "Metro": [
+     "/properties/geo_targets/properties/metros/items"
+    ]
+   }
+  },
+  "core/operator-identity.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/operator-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/opportunity-context.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/optimization-goal.json": {
+   "arity": {
+    "/oneOf": 3,
+    "/oneOf/0/properties/target/oneOf": 2,
+    "/oneOf/1/properties/target/oneOf": 3,
+    "/oneOf/2/properties/target/oneOf": 2
+   },
+   "at": {
+    "EventSource": [
+     "/oneOf/1/properties/event_sources/items"
+    ],
+    "Target16": [
+     "/oneOf/1/properties/target/oneOf/1"
+    ],
+    "Target17": [
+     "/oneOf/1/properties/target/oneOf/2"
+    ]
+   }
+  },
+  "core/outcome-measurement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/outcome-target-cost-per.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/overlay.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/package-delivery-metric-value.json": {
+   "arity": {
+    "/allOf": 1
+   },
+   "at": {}
+  },
+  "core/package-format-snapshot.json": {
+   "arity": {
+    "/allOf": 1,
+    "/allOf/0/oneOf": 16
+   },
+   "at": {}
+  },
+  "core/package-signal-targeting-group.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/package-signal-targeting-groups.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/package-signal-targeting.json": {
+   "arity": {
+    "/allOf": 1,
+    "/allOf/0/oneOf": 3
+   },
+   "at": {}
+  },
+  "core/package-targeting-resolution.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/package.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/pagination-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/pagination-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/performance-feedback-assertion.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/performance-feedback-metric.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "PerformanceFeedbackMetric1": [
+     "/oneOf/0"
+    ],
+    "PerformanceFeedbackMetric2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/performance-feedback.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/performance-standard.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/placement-definition.json": {
+   "arity": {
+    "/properties/format_options/items/anyOf": 1
+   },
+   "at": {
+    "FormatOptions": [
+     "/properties/format_options/items/anyOf/0"
+    ],
+    "Identifier": [
+     "/properties/identifiers/items"
+    ]
+   }
+  },
+  "core/placement-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/placement-evidence.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/placement-identity.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "PlacementIdentity1": [
+     "/oneOf/0"
+    ],
+    "PlacementIdentity2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/placement-presentation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/placement-property-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/placement-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/placement-selection.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "PlacementSelection1": [
+     "/oneOf/0"
+    ],
+    "PlacementSelection2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/placement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/planned-delivery.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/platform-extension-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/positive-postal-area-support.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/postal-area-support.json": {
+   "arity": {},
+   "at": {
+    "PostalAreaSupportAdditionalPropertyEnum": [
+     "/additionalProperties/items"
+    ]
+   }
+  },
+  "core/postal-area.json": {
+   "arity": {
+    "/anyOf": 2,
+    "/anyOf/0/allOf": 1,
+    "/anyOf/0/allOf/0/anyOf": 10
+   },
+   "at": {
+    "PostalArea112": [
+     "/anyOf/0/allOf/0/anyOf/0"
+    ],
+    "PostalArea113": [
+     "/anyOf/0/allOf/0/anyOf/1"
+    ],
+    "PostalArea114": [
+     "/anyOf/0/allOf/0/anyOf/2"
+    ],
+    "PostalArea115": [
+     "/anyOf/0/allOf/0/anyOf/3"
+    ],
+    "PostalArea116": [
+     "/anyOf/0/allOf/0/anyOf/4"
+    ],
+    "PostalArea117": [
+     "/anyOf/0/allOf/0/anyOf/5"
+    ],
+    "PostalArea118": [
+     "/anyOf/0/allOf/0/anyOf/6"
+    ],
+    "PostalArea119": [
+     "/anyOf/0/allOf/0/anyOf/7"
+    ],
+    "PostalArea120": [
+     "/anyOf/0/allOf/0/anyOf/8"
+    ],
+    "PostalArea2": [
+     "/anyOf/1"
+    ]
+   }
+  },
+  "core/postal-country-system.json": {
+   "arity": {
+    "/anyOf": 10
+   },
+   "at": {
+    "PostalCountrySystem1": [
+     "/anyOf/0"
+    ],
+    "PostalCountrySystem2": [
+     "/anyOf/1"
+    ],
+    "PostalCountrySystem3": [
+     "/anyOf/2"
+    ]
+   }
+  },
+  "core/presentation-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/preview-provider.json": {
+   "arity": {},
+   "at": {
+    "Route": [
+     "/properties/routes/items"
+    ]
+   }
+  },
+  "core/preview-renderer-metadata.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/price.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/pricing-option.json": {
+   "arity": {
+    "/oneOf": 10
+   },
+   "at": {}
+  },
+  "core/principal-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/principal-declarations-state.json": {
+   "arity": {},
+   "at": {
+    "Exclusion": [
+     "/properties/exclusions/items"
+    ]
+   }
+  },
+  "core/principal-declarations.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/principal-state.json": {
+   "arity": {},
+   "at": {
+    "RetiredDestination": [
+     "/properties/retired_destinations/items"
+    ]
+   }
+  },
+  "core/product-allocation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/product-allowed-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/product-audience-evidence-requirements.json": {
+   "arity": {
+    "/properties/accepted_attestation_issuers/items/oneOf": 3,
+    "/properties/maximum_age/allOf": 1
+   },
+   "at": {
+    "AcceptedAttestationIssuers1": [
+     "/properties/accepted_attestation_issuers/items/oneOf/0"
+    ],
+    "AcceptedAttestationIssuers2": [
+     "/properties/accepted_attestation_issuers/items/oneOf/1"
+    ],
+    "AcceptedAttestationIssuers3": [
+     "/properties/accepted_attestation_issuers/items/oneOf/2"
+    ]
+   }
+  },
+  "core/product-card-reference-asset.json": {
+   "arity": {
+    "/properties/asset/oneOf": 4
+   },
+   "at": {}
+  },
+  "core/product-change-map.json": {
+   "arity": {},
+   "at": {
+    "ProductChangeMap1": [
+     "/additionalProperties"
+    ]
+   }
+  },
+  "core/product-execution-requirement.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "ProductExecutionRequirement1": [
+     "/oneOf/0"
+    ],
+    "ProductExecutionRequirement2": [
+     "/oneOf/1"
+    ],
+    "ProductExecutionRequirement3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/product-filters.json": {
+   "arity": {
+    "/properties/audience_activation_methods/items/oneOf": 6,
+    "/properties/geo_proximity/items/oneOf": 3,
+    "/properties/signal_targeting/items/allOf": 1,
+    "/properties/signal_targeting/items/allOf/0/oneOf": 3
+   },
+   "at": {
+    "AudienceActivationMethods": [
+     "/properties/audience_activation_methods/items/oneOf/0"
+    ],
+    "AudienceActivationMethods1": [
+     "/properties/audience_activation_methods/items/oneOf/1"
+    ],
+    "AudienceActivationMethods2": [
+     "/properties/audience_activation_methods/items/oneOf/2"
+    ],
+    "AudienceActivationMethods3": [
+     "/properties/audience_activation_methods/items/oneOf/3"
+    ],
+    "AudienceActivationMethods4": [
+     "/properties/audience_activation_methods/items/oneOf/4"
+    ],
+    "AudienceActivationMethods5": [
+     "/properties/audience_activation_methods/items/oneOf/5"
+    ],
+    "Keyword": [
+     "/properties/keywords/items"
+    ],
+    "Metro": [
+     "/properties/metros/items"
+    ],
+    "Provider": [
+     "/properties/trusted_match/properties/providers/items"
+    ],
+    "RequiredVendorMetric": [
+     "/properties/required_vendor_metrics/items"
+    ],
+    "TrustedMatch": [
+     "/properties/trusted_match"
+    ]
+   }
+  },
+  "core/product-format-declaration.json": {
+   "arity": {
+    "/oneOf": 16
+   },
+   "at": {
+    "ProductFormatDeclaration1": [
+     "/oneOf/0"
+    ],
+    "ProductFormatDeclaration10": [
+     "/oneOf/9"
+    ],
+    "ProductFormatDeclaration11": [
+     "/oneOf/10"
+    ],
+    "ProductFormatDeclaration12": [
+     "/oneOf/11"
+    ],
+    "ProductFormatDeclaration13": [
+     "/oneOf/12"
+    ],
+    "ProductFormatDeclaration14": [
+     "/oneOf/13"
+    ],
+    "ProductFormatDeclaration15": [
+     "/oneOf/14"
+    ],
+    "ProductFormatDeclaration16": [
+     "/oneOf/15"
+    ],
+    "ProductFormatDeclaration2": [
+     "/oneOf/1"
+    ],
+    "ProductFormatDeclaration3": [
+     "/oneOf/2"
+    ],
+    "ProductFormatDeclaration4": [
+     "/oneOf/3"
+    ],
+    "ProductFormatDeclaration5": [
+     "/oneOf/4"
+    ],
+    "ProductFormatDeclaration6": [
+     "/oneOf/5"
+    ],
+    "ProductFormatDeclaration7": [
+     "/oneOf/6"
+    ],
+    "ProductFormatDeclaration8": [
+     "/oneOf/7"
+    ],
+    "ProductFormatDeclaration9": [
+     "/oneOf/8"
+    ]
+   }
+  },
+  "core/product-identity.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/product-offer-filters.json": {
+   "arity": {},
+   "at": {
+    "RequiredPerformanceStandard": [
+     "/properties/required_performance_standards/items"
+    ],
+    "RequiredVendorMetric": [
+     "/properties/required_vendor_metrics/items"
+    ]
+   }
+  },
+  "core/product-signal-targeting-option.json": {
+   "arity": {},
+   "at": {
+    "AllowedTargetingMode": [
+     "/properties/allowed_targeting_modes/items"
+    ]
+   }
+  },
+  "core/product-targeting-resolution.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/product.json": {
+   "arity": {},
+   "at": {
+    "Provider": [
+     "/properties/trusted_match/properties/providers/items"
+    ],
+    "Specification": [
+     "/properties/product_card_detailed/properties/specifications/items"
+    ],
+    "SupportedTarget": [
+     "/properties/metric_optimization/properties/supported_targets/items"
+    ],
+    "SupportedTarget5": [
+     "/properties/conversion_tracking/properties/supported_targets/items"
+    ]
+   }
+  },
+  "core/property-delivery-metrics.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/property-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/property-list-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/property-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/property-tag.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/property.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/proposal.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/protocol-envelope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/provenance.json": {
+   "arity": {},
+   "at": {
+    "Jurisdiction": [
+     "/properties/disclosure/properties/jurisdictions/items"
+    ],
+    "Watermark": [
+     "/properties/watermarks/items"
+    ]
+   }
+  },
+  "core/publisher-property-selector.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "PublisherPropertySelector1": [
+     "/oneOf/0"
+    ],
+    "PublisherPropertySelector2": [
+     "/oneOf/1"
+    ],
+    "PublisherPropertySelector3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/push-notification-config.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/real-estate-item.json": {
+   "arity": {},
+   "at": {
+    "PropertyType": [
+     "/properties/property_type"
+    ]
+   }
+  },
+  "core/reference-asset.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reference-renderer.json": {
+   "arity": {},
+   "at": {
+    "Provenance": [
+     "/properties/provenance"
+    ]
+   }
+  },
+  "core/registry-event.json": {
+   "arity": {
+    "/oneOf": 20
+   },
+   "at": {
+    "EventType": [
+     "/properties/event_type"
+    ],
+    "Payload1": [
+     "/oneOf/3/properties/payload"
+    ],
+    "Payload2": [
+     "/oneOf/4/properties/payload"
+    ],
+    "Payload5": [
+     "/oneOf/10/properties/payload"
+    ],
+    "Payload6": [
+     "/oneOf/11/properties/payload"
+    ],
+    "Payload8": [
+     "/oneOf/13/properties/payload"
+    ],
+    "Payload9": [
+     "/oneOf/14/properties/payload"
+    ],
+    "Storyboard": [
+     "/$defs/compliancePayload/properties/storyboards/items"
+    ],
+    "Tracks": [
+     "/$defs/compliancePayload/properties/tracks/additionalProperties"
+    ]
+   }
+  },
+  "core/registry-feed-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-adjustment-receipt.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-adjustment.json": {
+   "arity": {},
+   "at": {
+    "AccountingPeriod": [
+     "/properties/accounting_period"
+    ]
+   }
+  },
+  "core/reporting-canonical-content-digest.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-canonicalization-contract.json": {
+   "arity": {},
+   "at": {
+    "AdditionalItem": [
+     "/properties/golden_vectors/properties/additional/items"
+    ]
+   }
+  },
+  "core/reporting-capabilities.json": {
+   "arity": {},
+   "at": {
+    "VendorMetric": [
+     "/properties/vendor_metrics/items"
+    ]
+   }
+  },
+  "core/reporting-consumer-status.json": {
+   "arity": {},
+   "at": {
+    "Period": [
+     "/properties/period"
+    ]
+   }
+  },
+  "core/reporting-control-total.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "ReportingControlTotal1": [
+     "/oneOf/0"
+    ],
+    "ReportingControlTotal2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/reporting-coverage.json": {
+   "arity": {},
+   "at": {
+    "Limitation": [
+     "/properties/limitations/items"
+    ]
+   }
+  },
+  "core/reporting-dataset-share-destination.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "Provider": [
+     "/oneOf/1/properties/provider"
+    ],
+    "ReportingDatasetShareDestination1": [
+     "/oneOf/0"
+    ],
+    "ReportingDatasetShareDestination2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/reporting-delivery-capabilities.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-delivery-config-state.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-delivery-config.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-delivery-method.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "Format": [
+     "/oneOf/0/properties/format"
+    ],
+    "ReportingDeliveryMethod1": [
+     "/oneOf/0"
+    ],
+    "ReportingDeliveryMethod2": [
+     "/oneOf/1"
+    ],
+    "ReportingDeliveryMethod3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/reporting-delivery-offering-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-delivery-offering.json": {
+   "arity": {},
+   "at": {
+    "DestinationMode": [
+     "/properties/method/properties/destination_modes/items"
+    ]
+   }
+  },
+  "core/reporting-delivery-ready-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-file-compression.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-file-entry.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-file-manifest.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-file-object-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-ledger-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-materialization.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-native-version-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-obligation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-receipt.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-reconciliation-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-reliability-statistics.json": {
+   "arity": {},
+   "at": {
+    "AdjustmentMagnitudeItem": [
+     "/properties/adjustment_magnitude/items"
+    ]
+   }
+  },
+  "core/reporting-report-definition.json": {
+   "arity": {
+    "/properties/finality_policies/items/oneOf": 3
+   },
+   "at": {
+    "FinalityPolicies": [
+     "/properties/finality_policies/items/oneOf/0"
+    ],
+    "FinalityPolicies1": [
+     "/properties/finality_policies/items/oneOf/1"
+    ],
+    "FinalityPolicies2": [
+     "/properties/finality_policies/items/oneOf/2"
+    ],
+    "Metric": [
+     "/properties/metrics/items"
+    ]
+   }
+  },
+  "core/reporting-resource.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-revision.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-schedule-offering.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-schedule.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-status-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-status-issue.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-verification-profile-set.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-verification-profile.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/reporting-verification.json": {
+   "arity": {
+    "/properties/physical_checksums/items/oneOf": 2
+   },
+   "at": {
+    "PhysicalChecksums": [
+     "/properties/physical_checksums/items/oneOf/0"
+    ],
+    "PhysicalChecksums1": [
+     "/properties/physical_checksums/items/oneOf/1"
+    ]
+   }
+  },
+  "core/reporting-webhook.json": {
+   "arity": {},
+   "at": {
+    "ReportingFrequency": [
+     "/properties/reporting_frequency"
+    ]
+   }
+  },
+  "core/reporting-write-destination.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "ReportingWriteDestination1": [
+     "/oneOf/0"
+    ],
+    "ReportingWriteDestination2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/representation-destination.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/representation-rejection.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/representation-selection.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/asset-requirements.json": {
+   "arity": {
+    "/anyOf": 12
+   },
+   "at": {}
+  },
+  "core/requirements/audio-asset-requirements.json": {
+   "arity": {},
+   "at": {
+    "Format": [
+     "/properties/formats/items"
+    ]
+   }
+  },
+  "core/requirements/catalog-field-binding.json": {
+   "arity": {
+    "/oneOf": 3,
+    "/oneOf/2/properties/per_item_bindings/items/oneOf": 2
+   },
+   "at": {
+    "CatalogFieldBinding1": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/requirements/catalog-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/css-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/daast-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/html-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/image-asset-requirements.json": {
+   "arity": {
+    "/properties/bleed/oneOf": 2
+   },
+   "at": {
+    "Bleed1": [
+     "/properties/bleed/oneOf/1"
+    ],
+    "Format": [
+     "/properties/formats/items"
+    ]
+   }
+  },
+  "core/requirements/javascript-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/markdown-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/offering-asset-constraint.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/text-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/url-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/vast-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/requirements/video-asset-requirements.json": {
+   "arity": {},
+   "at": {
+    "AudioCodec": [
+     "/properties/audio_codecs/items"
+    ]
+   }
+  },
+  "core/requirements/webhook-asset-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/response-payload-jws-envelope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/rights-attestation-evaluation.json": {
+   "arity": {
+    "/properties/evaluation/allOf": 1
+   },
+   "at": {}
+  },
+  "core/rights-constraint.json": {
+   "arity": {
+    "/properties/attestation_refs/items/allOf": 1
+   },
+   "at": {}
+  },
+  "core/seller-agent-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/signal-coverage-forecast.json": {
+   "arity": {
+    "/properties/points/items/allOf": 1
+   },
+   "at": {
+    "Point": [
+     "/properties/points/items"
+    ]
+   }
+  },
+  "core/signal-definition-enrichment.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/signal-definition.json": {
+   "arity": {},
+   "at": {
+    "Channel": [
+     "/properties/data_subject_rights/properties/channels/items"
+    ],
+    "DataSource": [
+     "/properties/data_sources/items"
+    ],
+    "IdType": [
+     "/properties/id_types/items"
+    ],
+    "MatchKey": [
+     "/properties/onboarder/properties/match_keys/items"
+    ],
+    "Right": [
+     "/properties/data_subject_rights/properties/channels/items/properties/rights/items"
+    ],
+    "SeedSource": [
+     "/properties/modeling/properties/seed_source"
+    ],
+    "Value": [
+     "/properties/taxonomy/properties/values/items"
+    ],
+    "ValueMapping": [
+     "/properties/taxonomy/properties/value_mappings/items"
+    ]
+   }
+  },
+  "core/signal-filters.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/signal-id.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "SignalId8": [
+     "/oneOf/0"
+    ],
+    "SignalId9": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/signal-listing.json": {
+   "arity": {},
+   "at": {
+    "Range": [
+     "/properties/range"
+    ]
+   }
+  },
+  "core/signal-modeling-disclosure.json": {
+   "arity": {},
+   "at": {
+    "Jurisdiction": [
+     "/properties/jurisdictions/items"
+    ]
+   }
+  },
+  "core/signal-pricing-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/signal-pricing.json": {
+   "arity": {
+    "/oneOf": 5
+   },
+   "at": {
+    "VendorPricing1": [
+     "/oneOf/0"
+    ],
+    "VendorPricing2": [
+     "/oneOf/1"
+    ],
+    "VendorPricing3": [
+     "/oneOf/2"
+    ],
+    "VendorPricing4": [
+     "/oneOf/3"
+    ],
+    "VendorPricing5": [
+     "/oneOf/4"
+    ]
+   }
+  },
+  "core/signal-ref.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "SignalRef1": [
+     "/oneOf/0"
+    ],
+    "SignalRef2": [
+     "/oneOf/1"
+    ],
+    "SignalRef3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/signal-selection-group-rule.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/signal-targeting-expression.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "SignalTargetingExpression1": [
+     "/oneOf/0"
+    ],
+    "SignalTargetingExpression2": [
+     "/oneOf/1"
+    ],
+    "SignalTargetingExpression3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/signal-targeting-rules.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/signal-targeting.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "SignalTargeting1": [
+     "/oneOf/0"
+    ],
+    "SignalTargeting2": [
+     "/oneOf/1"
+    ],
+    "SignalTargeting3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "core/sla-window.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/special.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/spot-reporting-capability.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/start-timing.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/store-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/talent.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/targeting-input.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/targeting-modification.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "TargetingModification1": [
+     "/oneOf/0"
+    ],
+    "TargetingModification2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "core/targeting-overlay-requirements.json": {
+   "arity": {
+    "/definitions/browserRequirement/anyOf": 1,
+    "/definitions/daypartRequirement/anyOf": 1,
+    "/definitions/keywordRequirement/anyOf": 1,
+    "/definitions/metroRequirement/anyOf": 1,
+    "/properties/demographics/anyOf": 1,
+    "/properties/geo_proximity/anyOf": 1
+   },
+   "at": {
+    "BrowserRequirement1": [
+     "/definitions/browserRequirement/anyOf/1"
+    ],
+    "DaypartRequirement1": [
+     "/definitions/daypartRequirement/anyOf/1"
+    ],
+    "Demographics": [
+     "/properties/demographics/anyOf/1"
+    ],
+    "GeoProximity": [
+     "/properties/geo_proximity/anyOf/1"
+    ],
+    "KeywordRequirement1": [
+     "/definitions/keywordRequirement/anyOf/1"
+    ],
+    "MetroRequirement1": [
+     "/definitions/metroRequirement/anyOf/1"
+    ]
+   }
+  },
+  "core/targeting-overlay-support.json": {
+   "arity": {
+    "/definitions/browserSupport/anyOf": 1,
+    "/definitions/countrySupport/anyOf": 1,
+    "/definitions/daypartSupport/anyOf": 1,
+    "/definitions/daypartSupport/anyOf/1/properties/iana_timezones/anyOf": 1,
+    "/definitions/keywordSupport/anyOf": 1,
+    "/definitions/metroSupport/anyOf": 1,
+    "/properties/demographics/anyOf": 1,
+    "/properties/geo_proximity/anyOf": 1,
+    "/properties/placement_selection/anyOf": 1
+   },
+   "at": {
+    "BrowserSupport1": [
+     "/definitions/browserSupport/anyOf/1"
+    ],
+    "CountrySupport1": [
+     "/definitions/countrySupport/anyOf/1"
+    ],
+    "DaypartSupport1": [
+     "/definitions/daypartSupport/anyOf/1"
+    ],
+    "Demographics": [
+     "/properties/demographics/anyOf/1"
+    ],
+    "GeoProximity": [
+     "/properties/geo_proximity/anyOf/1"
+    ],
+    "KeywordSupport1": [
+     "/definitions/keywordSupport/anyOf/1"
+    ],
+    "MetroSupport1": [
+     "/definitions/metroSupport/anyOf/1"
+    ],
+    "PlacementSelection": [
+     "/properties/placement_selection/anyOf/1"
+    ]
+   }
+  },
+  "core/targeting-unknown-age-eligibility-constraint.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/targeting-verified-age-basis-constraint.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/targeting.json": {
+   "arity": {
+    "/properties/geo_proximity/items/oneOf": 3
+   },
+   "at": {
+    "Geometry": [
+     "/properties/geo_proximity/items/properties/geometry"
+    ],
+    "StoreCatchment": [
+     "/properties/store_catchments/items"
+    ]
+   }
+  },
+  "core/tasks-get-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/tasks-get-response.json": {
+   "arity": {},
+   "at": {
+    "HistoryItem": [
+     "/properties/history/items"
+    ]
+   }
+  },
+  "core/tasks-list-request.json": {
+   "arity": {},
+   "at": {
+    "Field1": [
+     "/properties/sort/properties/field"
+    ]
+   }
+  },
+  "core/tasks-list-response.json": {
+   "arity": {},
+   "at": {
+    "DomainBreakdown": [
+     "/properties/query_summary/properties/domain_breakdown"
+    ],
+    "Task": [
+     "/properties/tasks/items"
+    ]
+   }
+  },
+  "core/tracker-execution-contract.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/tracker-execution-selector.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "TrackerExecutionSelector1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "core/transformer-param.json": {
+   "arity": {},
+   "at": {
+    "Option": [
+     "/properties/options/items"
+    ]
+   }
+  },
+  "core/transformer.json": {
+   "arity": {},
+   "at": {
+    "VariantDimension": [
+     "/properties/multiplicity/properties/variant_dimensions/items"
+    ]
+   }
+  },
+  "core/truncation-sentinel.json": {
+   "arity": {},
+   "at": {
+    "FieldTruncation": [
+     "/properties/_truncation"
+    ]
+   }
+  },
+  "core/user-match.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vast-media-file-requirements.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vast-tracker-constraints.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vehicle-item.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vendor-metric-id.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vendor-metric-optimization-supported-metric.json": {
+   "arity": {},
+   "at": {
+    "SupportedTarget": [
+     "/properties/supported_targets/items"
+    ]
+   }
+  },
+  "core/vendor-metric-optimization.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vendor-metric-value.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/vendor-pricing-option.json": {
+   "arity": {
+    "/allOf": 1,
+    "/allOf/1/oneOf": 5
+   },
+   "at": {}
+  },
+  "core/verification-token-claims.json": {
+   "arity": {},
+   "at": {
+    "VerificationTokenMode": [
+     "/definitions/VerificationTokenMode"
+    ]
+   }
+  },
+  "core/version-envelope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/warning-resource.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/warning.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/webhook-activity-record.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/webhook-challenge-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/webhook-challenge.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/wholesale-feed-event.json": {
+   "arity": {
+    "/$defs/appliesTo/oneOf": 2,
+    "/oneOf": 9
+   },
+   "at": {
+    "AppliesTo1": [
+     "/$defs/appliesTo/oneOf/0"
+    ],
+    "AppliesTo2": [
+     "/$defs/appliesTo/oneOf/1"
+    ],
+    "EventType": [
+     "/properties/event_type"
+    ],
+    "Payload": [
+     "/oneOf/2/properties/payload"
+    ],
+    "Payload17": [
+     "/oneOf/0/properties/payload"
+    ],
+    "Payload18": [
+     "/oneOf/1/properties/payload"
+    ],
+    "Payload20": [
+     "/oneOf/3/properties/payload"
+    ],
+    "Payload21": [
+     "/oneOf/4/properties/payload"
+    ],
+    "Payload22": [
+     "/oneOf/5/properties/payload"
+    ],
+    "Payload23": [
+     "/oneOf/6/properties/payload"
+    ],
+    "Payload24": [
+     "/oneOf/7/properties/payload"
+    ]
+   }
+  },
+  "core/wholesale-feed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "core/x-entity-types.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/asset-types/index.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/audit-observation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/creative-assignment-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/creative-feature-result.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/creative-purged-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/creative-status-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/get-creative-delivery-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/get-creative-delivery-response.json": {
+   "arity": {},
+   "at": {
+    "Creative": [
+     "/properties/creatives/items"
+    ]
+   }
+  },
+  "creative/get-creative-features-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/get-creative-features-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/get-creative-features-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {}
+  },
+  "creative/get-creative-features-terminal-success.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/list-creative-formats-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/list-creative-formats-response.json": {
+   "arity": {},
+   "at": {
+    "CreativeAgent": [
+     "/properties/creative_agents/items"
+    ]
+   }
+  },
+  "creative/list-creatives-request.json": {
+   "arity": {},
+   "at": {
+    "Field1": [
+     "/properties/fields/items"
+    ]
+   }
+  },
+  "creative/list-creatives-response.json": {
+   "arity": {
+    "/properties/creatives/items/oneOf": 2,
+    "/properties/creatives/items/properties/assignments/properties/assigned_packages/items/allOf": 1
+   },
+   "at": {
+    "AssignedPackage": [
+     "/properties/creatives/items/properties/assignments/properties/assigned_packages/items"
+    ],
+    "Creative": [
+     "/properties/creatives/items"
+    ]
+   }
+  },
+  "creative/list-transformers-request.json": {
+   "arity": {},
+   "at": {
+    "ExpandPaginationItem": [
+     "/properties/expand_pagination/items"
+    ]
+   }
+  },
+  "creative/list-transformers-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/preview-creative-request.json": {
+   "arity": {},
+   "at": {
+    "Request": [
+     "/properties/requests/items"
+    ]
+   }
+  },
+  "creative/preview-creative-response.json": {
+   "arity": {
+    "/oneOf": 4,
+    "/oneOf/1/properties/results/items/oneOf": 2
+   },
+   "at": {
+    "Preview3": [
+     "/oneOf/2/properties/previews/items"
+    ],
+    "Result": [
+     "/oneOf/1/properties/results/items"
+    ]
+   }
+  },
+  "creative/preview-render.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "Dimensions": [
+     "/oneOf/0/properties/dimensions"
+    ],
+    "PreviewRender1": [
+     "/oneOf/0"
+    ],
+    "PreviewRender2": [
+     "/oneOf/1"
+    ],
+    "PreviewRender3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "creative/sync-creatives-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/sync-creatives-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/sync-creatives-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/sync-creatives-request.json": {
+   "arity": {
+    "/properties/assignment_operations/items/oneOf": 3,
+    "/properties/creatives/items/allOf": 1,
+    "/properties/creatives/items/allOf/0/oneOf": 2
+   },
+   "at": {
+    "Assignment": [
+     "/properties/assignments/items"
+    ],
+    "AssignmentOperations1": [
+     "/properties/assignment_operations/items/oneOf/0"
+    ],
+    "AssignmentOperations2": [
+     "/properties/assignment_operations/items/oneOf/1"
+    ],
+    "AssignmentOperations3": [
+     "/properties/assignment_operations/items/oneOf/2"
+    ]
+   }
+  },
+  "creative/sync-creatives-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "Creative": [
+     "/oneOf/0/properties/creatives/items"
+    ]
+   }
+  },
+  "creative/validate-input-request.json": {
+   "arity": {
+    "/properties/targets/items/oneOf": 4
+   },
+   "at": {
+    "Targets1": [
+     "/properties/targets/items/oneOf/0"
+    ],
+    "Targets2": [
+     "/properties/targets/items/oneOf/1"
+    ],
+    "Targets3": [
+     "/properties/targets/items/oneOf/2"
+    ],
+    "Targets4": [
+     "/properties/targets/items/oneOf/3"
+    ]
+   }
+  },
+  "creative/validate-input-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "creative/validate-input-result.json": {
+   "arity": {},
+   "at": {
+    "Violation": [
+     "/properties/violations/items"
+    ]
+   }
+  },
+  "creative/video-brief.json": {
+   "arity": {},
+   "at": {
+    "Segment": [
+     "/properties/segments/items"
+    ]
+   }
+  },
+  "enums/account-currency-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/account-scope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/account-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/action-not-allowed-reason.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/action-source.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/activation-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/adcp-protocol.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/adjustment-kind.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/advertiser-industry.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/age-determination-basis.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/age-verification-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/assessment-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/asset-content-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/attestation-claim.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/attribution-methodology.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/attribution-model.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audience-evidence-methodology.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audience-resolution-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audience-source.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audience-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audience-subject-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audio-channel-layout.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/audio-distribution-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/auth-scheme.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/availability-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/available-metric.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/billing-party.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/binary-verdict.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/brand-agent-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/browser-family.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/c2pa-watermark-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/canceled-by.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/canonical-media-buy-action-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/canonical-media-buy-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/catalog-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/catalog-item-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/catalog-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/channels.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/cloud-storage-protocol.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/co-branding-requirement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/collection-cadence.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/collection-kind.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/collection-relationship.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/collection-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/completion-source.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/consent-basis.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/content-id-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/content-rating-system.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-agent-capability.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-approval-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-event-reason-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-identifier-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-quality.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-selection-strategy.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-sort-field.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/creative-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/ctv-ad-experience.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/daast-tracking-event.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/daast-version.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/day-of-week.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/daypart-timezone-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/delegation-authority.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/delivery-recipient-cloud.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/delivery-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/delivery-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/demographic-system.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/derivative-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/device-platform.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/device-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/digital-source-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/dimension-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/disclosure-persistence.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/disclosure-position.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/distance-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/distribution-identifier-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/dooh-motion-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/embedded-provenance-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/error-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/error-scope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/escalation-severity.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/event-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/exclusivity.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/feature-check-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/feed-format.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/feedback-source.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/forecast-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/forecast-range-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/forecastable-metric.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/format-id-parameter.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/frame-rate-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/frequency-cap-control-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/frequency-cap-mutable-field.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/frequency-cap-scope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/genre-taxonomy.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/geo-level.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/gop-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/governance-decision.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/governance-domain.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/governance-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/governance-phase.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/history-entry-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/http-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/identifier-types.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/impairment-offline-state.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/impairment-reason-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/indicator-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/installment-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/javascript-module-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/landing-page-requirement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/legacy-postal-system.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/lift-dimension.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/logo-slot.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/macro-dialect.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/macro-mapping-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/macro-processing-operation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/macro-resolution-reason.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/macro-resolver.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/macro-value-context.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/makegood-remedy.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/markdown-flavor.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/match-id-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/match-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/media-buy-action-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/media-buy-frequency-cap-control-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/media-buy-health.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/media-buy-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/media-buy-valid-action.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/metric-scope.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/metric-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/metro-system.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/moov-atom-position.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/motion-level.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/notification-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/offering-availability-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/outcome-target-cost-strength.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/outcome-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/pacing.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/payment-terms.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/performance-baseline.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/performance-standard-metric.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/pixel-tracking-event.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/policy-category.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/policy-enforcement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/postal-system.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/preview-output-format.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/pricing-model.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/pricing-structure.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/principal-kind.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/production-quality.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/property-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/proposal-decline-reason.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/proposal-refinement-reason.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/proposal-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/publisher-identifier-types.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/purchase-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/reach-aggregation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/reach-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/reporting-destination-setup-state.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/reporting-finality.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/reporting-frequency.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/reporting-health.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/representation-selection-strategy.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/request-signing-error-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/response-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/restricted-attribute.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/right-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/right-use.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/rights-billing-period.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/scan-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/seller-policy-decline-reason.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/si-session-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/signal-catalog-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/signal-source.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/signal-value-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/snapshot-unavailable-reason.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/social-placement-surface.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/sort-direction.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/sort-metric.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/special-category.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/specialism.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/sponsored-placement-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/talent-role.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/task-status.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/task-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/tracker-execution-actor.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/tracker-firing-path.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/transport-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/travel-time-unit.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/uid-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/universal-macro.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/update-frequency.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/url-asset-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/validation-mode.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/vast-media-delivery-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/vast-tracking-event.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/vast-version.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/vendor-relationship.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/video-placement-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/view-threshold-basis.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/viewability-standard.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/warning-code.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/watermark-media-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/wcag-level.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/webhook-response-type.json": {
+   "arity": {},
+   "at": {}
+  },
+  "enums/webhook-security-method.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/accessibility-violation.json": {
+   "arity": {
+    "/properties/violations/items/properties/failure_kind/oneOf": 1
+   },
+   "at": {
+    "Violation": [
+     "/properties/violations/items"
+    ]
+   }
+  },
+  "error-details/account-moved.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/account-setup-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/action-not-allowed.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/agent-permission-denied.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/audience-too-small.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/authorization-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/billing-not-permitted-for-agent.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/billing-not-supported.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/budget-too-low.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/conflict.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/creative-rejected.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/creative-representation-unresolved.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/creative-revision-content-mismatch.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/execution-requirement-unmet.json": {
+   "arity": {},
+   "at": {
+    "UnmetRequirement": [
+     "/properties/unmet_requirements/items"
+    ]
+   }
+  },
+  "error-details/governance-agent-not-accepted.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "GovernanceAgentNotAcceptedDetails1": [
+     "/oneOf/0"
+    ],
+    "GovernanceAgentNotAcceptedDetails2": [
+     "/oneOf/1"
+    ]
+   }
+  },
+  "error-details/macro-resolution-failed.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/policy-violation.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/rate-limited.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/requote-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/stale-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/unsupported-refinement-dimension.json": {
+   "arity": {},
+   "at": {}
+  },
+  "error-details/vast-version-mismatch.json": {
+   "arity": {
+    "/anyOf": 3
+   },
+   "at": {
+    "VastVersionMismatchDetails3": [
+     "/anyOf/2"
+    ]
+   }
+  },
+  "error-details/vendor-error-codes.json": {
+   "arity": {},
+   "at": {
+    "Codes": [
+     "/properties/vendors/additionalProperties/properties/codes/additionalProperties"
+    ],
+    "Vendors": [
+     "/properties/vendors/additionalProperties"
+    ]
+   }
+  },
+  "error-details/version-unsupported.json": {
+   "arity": {},
+   "at": {}
+  },
+  "extensions/extension-meta.json": {
+   "arity": {},
+   "at": {}
+  },
+  "extensions/index.json": {
+   "arity": {},
+   "at": {}
+  },
+  "formats/canonical/_base.json": {
+   "arity": {},
+   "at": {
+    "Slot": [
+     "/properties/slots/items"
+    ]
+   }
+  },
+  "formats/canonical/agent_placement.json": {
+   "arity": {},
+   "at": {}
+  },
+  "formats/canonical/audio_daast.json": {
+   "arity": {},
+   "at": {}
+  },
+  "formats/canonical/audio_hosted.json": {
+   "arity": {},
+   "at": {
+    "AudioChannel": [
+     "/properties/audio_channels/items"
+    ],
+    "AudioCodec": [
+     "/properties/audio_codecs/items"
+    ]
+   }
+  },
+  "formats/canonical/audio_vast.json": {
+   "arity": {},
+   "at": {}
+  },
+  "formats/canonical/coordinated_placements.json": {
+   "arity": {
+    "/properties/components/items/anyOf": 2,
+    "/properties/components/items/anyOf/1/oneOf": 13
+   },
+   "at": {
+    "Components": [
+     "/properties/components/items/anyOf/0"
+    ],
+    "Components1": [
+     "/properties/components/items/anyOf/1/oneOf/0"
+    ],
+    "Components10": [
+     "/properties/components/items/anyOf/1/oneOf/9"
+    ],
+    "Components11": [
+     "/properties/components/items/anyOf/1/oneOf/10"
+    ],
+    "Components12": [
+     "/properties/components/items/anyOf/1/oneOf/11"
+    ],
+    "Components13": [
+     "/properties/components/items/anyOf/1/oneOf/12"
+    ],
+    "Components2": [
+     "/properties/components/items/anyOf/1/oneOf/1"
+    ],
+    "Components3": [
+     "/properties/components/items/anyOf/1/oneOf/2"
+    ],
+    "Components4": [
+     "/properties/components/items/anyOf/1/oneOf/3"
+    ],
+    "Components5": [
+     "/properties/components/items/anyOf/1/oneOf/4"
+    ],
+    "Components6": [
+     "/properties/components/items/anyOf/1/oneOf/5"
+    ],
+    "Components7": [
+     "/properties/components/items/anyOf/1/oneOf/6"
+    ],
+    "Components8": [
+     "/properties/components/items/anyOf/1/oneOf/7"
+    ],
+    "Components9": [
+     "/properties/components/items/anyOf/1/oneOf/8"
+    ],
+    "SharedSlot": [
+     "/properties/shared_slots/items"
+    ]
+   }
+  },
+  "formats/canonical/display_tag.json": {
+   "arity": {},
+   "at": {
+    "Size": [
+     "/properties/sizes/items"
+    ],
+    "SupportedDeliveryType": [
+     "/properties/supported_delivery_types/items"
+    ],
+    "SupportedTagType": [
+     "/properties/supported_tag_types/items"
+    ]
+   }
+  },
+  "formats/canonical/html5.json": {
+   "arity": {},
+   "at": {
+    "Size": [
+     "/properties/sizes/items"
+    ]
+   }
+  },
+  "formats/canonical/image.json": {
+   "arity": {
+    "/allOf": 1
+   },
+   "at": {
+    "ImageFormat": [
+     "/properties/image_formats/items"
+    ],
+    "Size": [
+     "/properties/sizes/items"
+    ]
+   }
+  },
+  "formats/canonical/image_carousel.json": {
+   "arity": {},
+   "at": {
+    "AllowedCardMediaAssetType": [
+     "/properties/allowed_card_media_asset_types/items"
+    ]
+   }
+  },
+  "formats/canonical/native_in_feed.json": {
+   "arity": {},
+   "at": {
+    "ImageFormat": [
+     "/properties/image_formats/items"
+    ]
+   }
+  },
+  "formats/canonical/responsive_creative.json": {
+   "arity": {},
+   "at": {}
+  },
+  "formats/canonical/seller_rendered_stateful_display.json": {
+   "arity": {
+    "/properties/transitions/items/oneOf": 6
+   },
+   "at": {
+    "Breakpoint": [
+     "/properties/states/items/properties/breakpoints/items"
+    ],
+    "State": [
+     "/properties/states/items"
+    ],
+    "TransitionMode9": [
+     "/properties/transitions/items/properties/transition_mode"
+    ]
+   }
+  },
+  "formats/canonical/sponsored_placement.json": {
+   "arity": {},
+   "at": {
+    "SupportedIdType": [
+     "/properties/supported_id_types/items"
+    ]
+   }
+  },
+  "formats/canonical/video_hosted.json": {
+   "arity": {},
+   "at": {
+    "AudioCodec": [
+     "/properties/audio_codecs/items"
+    ]
+   }
+  },
+  "formats/canonical/video_vast.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/accepted-governance-agents.json": {
+   "arity": {
+    "/properties/any_of/items/oneOf": 2
+   },
+   "at": {
+    "AnyOf1": [
+     "/properties/any_of/items/oneOf/0"
+    ],
+    "AnyOf2": [
+     "/properties/any_of/items/oneOf/1"
+    ]
+   }
+  },
+  "governance/attribute-definition.json": {
+   "arity": {},
+   "at": {
+    "RegulatoryBasi": [
+     "/properties/regulatory_basis/items"
+    ]
+   }
+  },
+  "governance/audience-constraints.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/check-governance-request.json": {
+   "arity": {
+    "/properties/runtime_attestations/items/allOf": 1
+   },
+   "at": {
+    "Pacing": [
+     "/properties/delivery_metrics/properties/pacing"
+    ]
+   }
+  },
+  "governance/check-governance-response.json": {
+   "arity": {
+    "/properties/runtime_attestation_evaluations/items/allOf": 1
+   },
+   "at": {
+    "Condition": [
+     "/properties/conditions/items"
+    ],
+    "Finding": [
+     "/properties/findings/items"
+    ],
+    "RuntimeAttestationEvaluation": [
+     "/properties/runtime_attestation_evaluations/items"
+    ]
+   }
+  },
+  "governance/get-plan-audit-logs-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/get-plan-audit-logs-response.json": {
+   "arity": {},
+   "at": {
+    "ChannelAllocation": [
+     "/properties/plans/items/properties/channel_allocation/additionalProperties"
+    ],
+    "Entry": [
+     "/properties/plans/items/properties/entries/items"
+    ],
+    "Escalation": [
+     "/properties/plans/items/properties/summary/properties/escalations/items"
+    ],
+    "GovernedAction": [
+     "/properties/plans/items/properties/governed_actions/items"
+    ],
+    "Plan": [
+     "/properties/plans/items"
+    ],
+    "RuntimeAttestation": [
+     "/properties/plans/items/properties/entries/items/properties/runtime_attestations/items"
+    ]
+   }
+  },
+  "governance/policy-category-definition.json": {
+   "arity": {},
+   "at": {
+    "Facet": [
+     "/properties/facets/items"
+    ],
+    "RegulatoryFramework": [
+     "/properties/regulatory_frameworks/items"
+    ]
+   }
+  },
+  "governance/policy-entry.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/policy-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/report-plan-adjustment-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/report-plan-adjustment-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/report-plan-outcome-request.json": {
+   "arity": {},
+   "at": {
+    "Package": [
+     "/properties/seller_response/properties/packages/items"
+    ]
+   }
+  },
+  "governance/report-plan-outcome-response.json": {
+   "arity": {},
+   "at": {
+    "Finding": [
+     "/properties/findings/items"
+    ]
+   }
+  },
+  "governance/reported-outcome-error.json": {
+   "arity": {},
+   "at": {}
+  },
+  "governance/sync-plans-request.json": {
+   "arity": {
+    "/properties/plans/items/properties/budget/oneOf": 2
+   },
+   "at": {
+    "Allocations": [
+     "/properties/plans/items/properties/budget/properties/allocations/additionalProperties"
+    ],
+    "Budget2": [
+     "/properties/plans/items/properties/budget/oneOf/1"
+    ],
+    "Delegation": [
+     "/properties/plans/items/properties/delegations/items"
+    ],
+    "MixTargets": [
+     "/properties/plans/items/properties/channels/properties/mix_targets/additionalProperties"
+    ]
+   }
+  },
+  "governance/sync-plans-response.json": {
+   "arity": {},
+   "at": {
+    "Category": [
+     "/properties/plans/items/properties/categories/items"
+    ],
+    "Plan": [
+     "/properties/plans/items"
+    ],
+    "ResolvedPolicy": [
+     "/properties/plans/items/properties/resolved_policies/items"
+    ],
+    "Status": [
+     "/properties/plans/items/properties/status"
+    ],
+    "Status51": [
+     "/properties/plans/items/properties/categories/items/properties/status"
+    ]
+   }
+  },
+  "media-buy/accept-proposal-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/accept-proposal-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/accept-proposal-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/accept-proposal-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/accept-proposal-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/acceptance-context.json": {
+   "arity": {},
+   "at": {
+    "Subject": [
+     "/properties/subjects/items"
+    ]
+   }
+  },
+  "media-buy/acceptance-policy-catalog.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/acceptance-policy-profile-ref.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/acceptance-policy-profile.json": {
+   "arity": {},
+   "at": {
+    "PolicyRef": [
+     "/properties/policy_refs/items"
+    ]
+   }
+  },
+  "media-buy/acceptance-policy-requirement.json": {
+   "arity": {
+    "/oneOf": 17
+   },
+   "at": {
+    "AcceptancePolicyRequirement1": [
+     "/oneOf/0"
+    ],
+    "AcceptancePolicyRequirement10": [
+     "/oneOf/9"
+    ],
+    "AcceptancePolicyRequirement11": [
+     "/oneOf/10"
+    ],
+    "AcceptancePolicyRequirement12": [
+     "/oneOf/11"
+    ],
+    "AcceptancePolicyRequirement13": [
+     "/oneOf/12"
+    ],
+    "AcceptancePolicyRequirement14": [
+     "/oneOf/13"
+    ],
+    "AcceptancePolicyRequirement15": [
+     "/oneOf/14"
+    ],
+    "AcceptancePolicyRequirement16": [
+     "/oneOf/15"
+    ],
+    "AcceptancePolicyRequirement17": [
+     "/oneOf/16"
+    ],
+    "AcceptancePolicyRequirement2": [
+     "/oneOf/1"
+    ],
+    "AcceptancePolicyRequirement3": [
+     "/oneOf/2"
+    ],
+    "AcceptancePolicyRequirement4": [
+     "/oneOf/3"
+    ],
+    "AcceptancePolicyRequirement5": [
+     "/oneOf/4"
+    ],
+    "AcceptancePolicyRequirement6": [
+     "/oneOf/5"
+    ],
+    "AcceptancePolicyRequirement7": [
+     "/oneOf/6"
+    ],
+    "AcceptancePolicyRequirement8": [
+     "/oneOf/7"
+    ],
+    "AcceptancePolicyRequirement9": [
+     "/oneOf/8"
+    ]
+   }
+  },
+  "media-buy/acceptance-policy-rule.json": {
+   "arity": {},
+   "at": {
+    "AppliesToEnum": [
+     "/properties/applies_to/items"
+    ]
+   }
+  },
+  "media-buy/build-creative-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/build-creative-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/build-creative-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/build-creative-request.json": {
+   "arity": {
+    "/properties/signal_conditions/items/allOf": 1,
+    "/properties/signal_conditions/items/allOf/0/oneOf": 3
+   },
+   "at": {}
+  },
+  "media-buy/build-creative-response.json": {
+   "arity": {
+    "/oneOf": 6
+   },
+   "at": {
+    "BuildCreativeResponse5": [
+     "/oneOf/3"
+    ],
+    "Creative": [
+     "/oneOf/2/properties/creatives/items"
+    ],
+    "PerLeaf": [
+     "/oneOf/3/properties/estimate/properties/per_leaf/items"
+    ],
+    "Preview2": [
+     "/oneOf/0/properties/preview/properties/previews/items"
+    ],
+    "Preview4": [
+     "/oneOf/1/properties/preview/properties/previews/items"
+    ],
+    "Variant": [
+     "/oneOf/2/properties/creatives/items/properties/variants/items"
+    ]
+   }
+  },
+  "media-buy/buy-products-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/buy-products-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/buy-products-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/buy-products-request.json": {
+   "arity": {
+    "/anyOf": 2
+   },
+   "at": {}
+  },
+  "media-buy/buy-products-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/change-term-constraints.json": {
+   "arity": {
+    "/oneOf": 4
+   },
+   "at": {
+    "MediaBuyChangeTermConstraints1": [
+     "/oneOf/0"
+    ],
+    "MediaBuyChangeTermConstraints2": [
+     "/oneOf/1"
+    ],
+    "MediaBuyChangeTermConstraints3": [
+     "/oneOf/2"
+    ],
+    "MediaBuyChangeTermConstraints4": [
+     "/oneOf/3"
+    ]
+   }
+  },
+  "media-buy/change-term.json": {
+   "arity": {},
+   "at": {
+    "AllowedStatus": [
+     "/properties/allowed_statuses/items"
+    ]
+   }
+  },
+  "media-buy/commercial-terms.json": {
+   "arity": {},
+   "at": {
+    "ReportingCommitment": [
+     "/properties/reporting_commitments/items"
+    ]
+   }
+  },
+  "media-buy/control-media-buy-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/control-media-buy-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/control-media-buy-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/control-media-buy-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/control-media-buy-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "ControlMediaBuyResponse1": [
+     "/oneOf/0"
+    ],
+    "ControlMediaBuyResponse2": [
+     "/oneOf/1"
+    ],
+    "ControlMediaBuyResponse3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "media-buy/create-media-buy-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/create-media-buy-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/create-media-buy-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/create-media-buy-request.json": {
+   "arity": {
+    "/anyOf": 3
+   },
+   "at": {}
+  },
+  "media-buy/create-media-buy-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {}
+  },
+  "media-buy/decline-proposals-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/decline-proposals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/decline-proposals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/decline-proposals-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/decline-proposals-response.json": {
+   "arity": {
+    "/anyOf": 2,
+    "/properties/results/items/oneOf": 2
+   },
+   "at": {
+    "DeclineProposalsResponse1": [
+     "/anyOf/0"
+    ]
+   }
+  },
+  "media-buy/get-media-buy-delivery-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-media-buy-delivery-response.json": {
+   "arity": {
+    "/properties/media_buy_deliveries/items/properties/by_package/items/allOf": 1
+   },
+   "at": {
+    "ByPackageItem": [
+     "/properties/media_buy_deliveries/items/properties/by_package/items"
+    ],
+    "ByPackageItem1": [
+     "/properties/media_buy_deliveries/items/properties/windows/items/properties/by_package/items"
+    ],
+    "MediaBuyDelivery": [
+     "/properties/media_buy_deliveries/items"
+    ],
+    "Window": [
+     "/properties/media_buy_deliveries/items/properties/windows/items"
+    ]
+   }
+  },
+  "media-buy/get-media-buys-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-media-buys-response.json": {
+   "arity": {
+    "/properties/media_buys/items/allOf": 1,
+    "/properties/media_buys/items/properties/packages/items/allOf": 1,
+    "/properties/media_buys/items/properties/packages/items/properties/creative_approvals/items/allOf": 1
+   },
+   "at": {
+    "CreativeApproval": [
+     "/properties/media_buys/items/properties/packages/items/properties/creative_approvals/items"
+    ],
+    "MediaBuy": [
+     "/properties/media_buys/items"
+    ],
+    "Package": [
+     "/properties/media_buys/items/properties/packages/items"
+    ]
+   }
+  },
+  "media-buy/get-products-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-products-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-products-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-products-rejected.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-products-request.json": {
+   "arity": {
+    "/properties/fields/items/anyOf": 1,
+    "/properties/refine/items/oneOf": 3
+   },
+   "at": {
+    "Action": [
+     "/properties/refine/items/oneOf/1/properties/action"
+    ],
+    "Action9": [
+     "/properties/refine/items/oneOf/2/properties/action"
+    ],
+    "Field1": [
+     "/properties/fields/items"
+    ],
+    "Fields": [
+     "/properties/fields/items/anyOf/1"
+    ],
+    "Refine1": [
+     "/properties/refine/items/oneOf/0"
+    ],
+    "Refine2": [
+     "/properties/refine/items/oneOf/1"
+    ],
+    "Refine3": [
+     "/properties/refine/items/oneOf/2"
+    ]
+   }
+  },
+  "media-buy/get-products-response.json": {
+   "arity": {
+    "/oneOf": 6,
+    "/properties/refinement_applied/items/oneOf": 3
+   },
+   "at": {
+    "ExcludedBy": [
+     "/properties/filter_diagnostics/properties/excluded_by/additionalProperties"
+    ],
+    "Extensions": [
+     "/properties/extensions/patternProperties/^https?:~1~1[^@]+@sha256:[a-f0-9]{64}$"
+    ],
+    "RefinementApplied1": [
+     "/properties/refinement_applied/items/oneOf/0"
+    ],
+    "RefinementApplied2": [
+     "/properties/refinement_applied/items/oneOf/1"
+    ],
+    "RefinementApplied3": [
+     "/properties/refinement_applied/items/oneOf/2"
+    ],
+    "Status": [
+     "/properties/refinement_applied/items/oneOf/0/properties/status"
+    ]
+   }
+  },
+  "media-buy/get-products-targeting-resolution.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-reporting-status-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/get-reporting-status-response.json": {
+   "arity": {
+    "/oneOf": 2,
+    "/oneOf/0/oneOf": 3,
+    "/oneOf/1/oneOf": 2
+   },
+   "at": {
+    "DeliveryConfigGeneration": [
+     "/oneOf/0/properties/scope/properties/delivery_config_generations/items"
+    ]
+   }
+  },
+  "media-buy/legacy-purchase-continuation-input.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/list-creative-formats-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/list-creative-formats-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/list-products-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/list-products-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "media-buy/log-event-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/log-event-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "LogEventResponse1": [
+     "/oneOf/0"
+    ],
+    "PartialFailure": [
+     "/oneOf/0/properties/partial_failures/items"
+    ]
+   }
+  },
+  "media-buy/media-buy-commitment-response.json": {
+   "arity": {
+    "/oneOf": 3,
+    "/oneOf/0/properties/warnings/items/allOf": 1
+   },
+   "at": {
+    "MediaBuyCommitmentResponse1": [
+     "/oneOf/0"
+    ],
+    "MediaBuyCommitmentResponse2": [
+     "/oneOf/1"
+    ],
+    "MediaBuyCommitmentResponse3": [
+     "/oneOf/2"
+    ],
+    "PurchaseBinding": [
+     "/oneOf/0/properties/purchase_bindings/items"
+    ]
+   }
+  },
+  "media-buy/media-buy-delivery-webhook-result.json": {
+   "arity": {},
+   "at": {
+    "MediaBuyDelivery": [
+     "/properties/media_buy_deliveries/items"
+    ],
+    "NotificationType": [
+     "/properties/notification_type"
+    ],
+    "ReportingPeriod": [
+     "/properties/reporting_period"
+    ]
+   }
+  },
+  "media-buy/outcome-target.json": {
+   "arity": {
+    "/properties/goal/oneOf": 2
+   },
+   "at": {
+    "Goal1": [
+     "/properties/goal/oneOf/1"
+    ]
+   }
+  },
+  "media-buy/package-control.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/package-request.json": {
+   "arity": {
+    "/properties/committed_metrics/items/oneOf": 2
+   },
+   "at": {
+    "CommittedMetrics1": [
+     "/properties/committed_metrics/items/oneOf/0"
+    ],
+    "CommittedMetrics2": [
+     "/properties/committed_metrics/items/oneOf/1"
+    ]
+   }
+  },
+  "media-buy/package-update.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/product-discovery-criteria.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/product-fields.json": {
+   "arity": {},
+   "at": {
+    "ProductResponseField": [
+     "/items"
+    ]
+   }
+  },
+  "media-buy/product-purchase-input.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/product-purchase.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/product-refinement.json": {
+   "arity": {
+    "/items/oneOf": 3
+   },
+   "at": {
+    "Action": [
+     "/items/oneOf/1/properties/action"
+    ],
+    "Action11": [
+     "/items/oneOf/2/properties/action"
+    ],
+    "ProductRefinementRequests2": [
+     "/items/oneOf/0"
+    ],
+    "ProductRefinementRequests3": [
+     "/items/oneOf/1"
+    ],
+    "ProductRefinementRequests4": [
+     "/items/oneOf/2"
+    ]
+   }
+  },
+  "media-buy/proposal-budget-constraint.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/proposal-decline.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/proposal-refinement.json": {
+   "arity": {
+    "/oneOf": 2,
+    "/oneOf/1/anyOf": 7
+   },
+   "at": {
+    "Alternatives": [
+     "/properties/alternatives"
+    ]
+   }
+  },
+  "media-buy/provide-performance-feedback-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/provide-performance-feedback-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {}
+  },
+  "media-buy/refine-proposals-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/refine-proposals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/refine-proposals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/refine-proposals-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/refine-proposals-response.json": {
+   "arity": {
+    "/anyOf": 2,
+    "/properties/results/items/oneOf": 4
+   },
+   "at": {}
+  },
+  "media-buy/request-proposals-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/request-proposals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/request-proposals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/request-proposals-request.json": {
+   "arity": {
+    "/anyOf": 2
+   },
+   "at": {}
+  },
+  "media-buy/request-proposals-response.json": {
+   "arity": {
+    "/anyOf": 4,
+    "/properties/purchase_continuation/oneOf": 2
+   },
+   "at": {
+    "Loss": [
+     "/properties/purchase_continuation/oneOf/1/properties/losses/items"
+    ]
+   }
+  },
+  "media-buy/sync-audiences-request.json": {
+   "arity": {},
+   "at": {
+    "Audience": [
+     "/properties/audiences/items"
+    ]
+   }
+  },
+  "media-buy/sync-audiences-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "MatchBreakdown": [
+     "/oneOf/0/properties/audiences/items/properties/match_breakdown/items"
+    ]
+   }
+  },
+  "media-buy/sync-catalogs-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/sync-catalogs-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/sync-catalogs-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/sync-catalogs-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/sync-catalogs-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "Catalog": [
+     "/oneOf/0/properties/catalogs/items"
+    ],
+    "ItemIssue": [
+     "/oneOf/0/properties/catalogs/items/properties/item_issues/items"
+    ],
+    "SyncCatalogsResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "media-buy/sync-event-sources-request.json": {
+   "arity": {},
+   "at": {
+    "EventSource": [
+     "/properties/event_sources/items"
+    ]
+   }
+  },
+  "media-buy/sync-event-sources-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "SyncEventSourcesResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "media-buy/sync-reporting-receipts-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/sync-reporting-receipts-response.json": {
+   "arity": {
+    "/properties/results/items/anyOf": 5
+   },
+   "at": {
+    "Results": [
+     "/properties/results/items/anyOf/4"
+    ],
+    "Results20": [
+     "/properties/results/items/anyOf/0"
+    ],
+    "Results21": [
+     "/properties/results/items/anyOf/1"
+    ],
+    "Results22": [
+     "/properties/results/items/anyOf/2"
+    ],
+    "Results23": [
+     "/properties/results/items/anyOf/3"
+    ]
+   }
+  },
+  "media-buy/sync-reporting-status-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/sync-reporting-status-response.json": {
+   "arity": {
+    "/properties/results/items/oneOf": 3
+   },
+   "at": {
+    "Results": [
+     "/properties/results/items/oneOf/0"
+    ],
+    "Results26": [
+     "/properties/results/items/oneOf/1"
+    ],
+    "Results27": [
+     "/properties/results/items/oneOf/2"
+    ]
+   }
+  },
+  "media-buy/update-media-buy-async-response-input-required.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/update-media-buy-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/update-media-buy-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/update-media-buy-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "media-buy/update-media-buy-response.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "UpdateMediaBuyResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "pricing-options/cpa-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/cpc-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/cpcv-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/cpm-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/cpp-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/cpv-option.json": {
+   "arity": {
+    "/properties/parameters/properties/view_threshold/oneOf": 1
+   },
+   "at": {
+    "ViewThreshold1": [
+     "/properties/parameters/properties/view_threshold/oneOf/1"
+    ]
+   }
+  },
+  "pricing-options/flat-rate-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/price-breakdown.json": {
+   "arity": {},
+   "at": {
+    "Adjustment": [
+     "/properties/adjustments/items"
+    ]
+   }
+  },
+  "pricing-options/price-guidance.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/revenue-share-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/time-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "pricing-options/vcpm-option.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/authorization-result.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/base-property-source.json": {
+   "arity": {
+    "/oneOf": 3
+   },
+   "at": {
+    "BasePropertySource1": [
+     "/oneOf/0"
+    ],
+    "BasePropertySource2": [
+     "/oneOf/1"
+    ],
+    "BasePropertySource3": [
+     "/oneOf/2"
+    ]
+   }
+  },
+  "property/create-property-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/create-property-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/delete-property-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/delete-property-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/delivery-record.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/get-property-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/get-property-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/list-property-lists-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/list-property-lists-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-error.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-feature-definition.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-feature-result.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-feature-value.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-feature.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-list-changed-webhook.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-list-filters.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/property-list.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/update-property-list-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/update-property-list-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/validate-property-delivery-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/validate-property-delivery-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "property/validation-result.json": {
+   "arity": {},
+   "at": {
+    "Feature": [
+     "/properties/features/items"
+    ]
+   }
+  },
+  "protocol/get-adcp-capabilities-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/get-adcp-capabilities-response.json": {
+   "arity": {
+    "/properties/account/properties/change_feed/oneOf": 2,
+    "/properties/account/properties/identity_updates/oneOf": 2,
+    "/properties/account/properties/notifications/oneOf": 2,
+    "/properties/adcp/properties/capability_changes/properties/notifications/oneOf": 2,
+    "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf": 9,
+    "/properties/adcp/properties/idempotency/oneOf": 2,
+    "/properties/media_buy/properties/execution/properties/targeting/properties/language/oneOf": 1
+   },
+   "at": {
+    "Accreditation": [
+     "/properties/measurement/properties/metrics/items/properties/accreditations/items"
+    ],
+    "AttributionWindow": [
+     "/properties/media_buy/properties/conversion_tracking/properties/attribution_windows/items"
+    ],
+    "AudienceEvidence": [
+     "/properties/media_buy/properties/audience_evidence"
+    ],
+    "ContentStandards": [
+     "/properties/media_buy/properties/content_standards"
+    ],
+    "Features": [
+     "/properties/signals/properties/features"
+    ],
+    "LifecycleTool": [
+     "/properties/media_buy/properties/lifecycle_tools/items"
+    ],
+    "MediaBuy": [
+     "/properties/media_buy"
+    ],
+    "Metric": [
+     "/properties/measurement/properties/metrics/items"
+    ],
+    "Mode": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/0/properties/modes/items"
+    ],
+    "Notifications": [
+     "/properties/adcp/properties/capability_changes/properties/notifications/oneOf/0"
+    ],
+    "Notifications2": [
+     "/properties/account/properties/notifications/oneOf/0"
+    ],
+    "Operation": [
+     "/properties/creative/properties/supported_formats/items/properties/operations/items"
+    ],
+    "PerformanceFeedback": [
+     "/properties/media_buy/properties/performance_feedback"
+    ],
+    "PropagationSurface": [
+     "/properties/media_buy/properties/propagation_surfaces/items"
+    ],
+    "ProposalRefinement": [
+     "/properties/media_buy/properties/proposal_refinement"
+    ],
+    "Range": [
+     "/properties/governance/properties/property_features/items/properties/range"
+    ],
+    "ReportingDestinationOffering": [
+     "/properties/adcp/properties/principal/properties/reporting_destination_offerings/items"
+    ],
+    "Route": [
+     "/properties/creative/properties/preview/properties/routes/items"
+    ],
+    "SupportedChange": [
+     "/properties/account/properties/identity_updates/oneOf/0/properties/supported_changes/items"
+    ],
+    "SupportedDimension": [
+     "/properties/media_buy/properties/proposal_refinement/properties/supported_dimensions/items"
+    ],
+    "SupportedFormat": [
+     "/properties/creative/properties/supported_formats/items"
+    ],
+    "SupportedIdentifierType": [
+     "/properties/media_buy/properties/audience_targeting/properties/supported_identifier_types/items"
+    ],
+    "SupportedProtocol": [
+     "/properties/supported_protocols/items"
+    ],
+    "SupportedScope": [
+     "/properties/media_buy/properties/budget_capping/properties/supported_scopes/items"
+    ],
+    "SupportedSection": [
+     "/properties/adcp/properties/principal/properties/supported_sections/items"
+    ],
+    "SupportedTarget": [
+     "/properties/media_buy/properties/vendor_metric_optimization/properties/supported_targets/items"
+    ],
+    "Tasks1": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/0"
+    ],
+    "Tasks2": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/1"
+    ],
+    "Tasks3": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/2"
+    ],
+    "Tasks4": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/3"
+    ],
+    "Tasks5": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/4"
+    ],
+    "Tasks6": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/5"
+    ],
+    "Tasks7": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/6"
+    ],
+    "Tasks8": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/7"
+    ],
+    "Tasks9": [
+     "/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/8"
+    ],
+    "Transport1": [
+     "/properties/sponsored_intelligence/properties/endpoint/properties/transports/items"
+    ],
+    "Type6": [
+     "/properties/sponsored_intelligence/properties/endpoint/properties/preferred"
+    ],
+    "VariantDimension": [
+     "/properties/creative/properties/multiplicity/properties/variant_dimensions/items"
+    ],
+    "VendorMetricOptimization": [
+     "/properties/media_buy/properties/vendor_metric_optimization"
+    ]
+   }
+  },
+  "protocol/get-principal-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/get-principal-response.json": {
+   "arity": {
+    "/properties/result/oneOf": 4
+   },
+   "at": {
+    "Result2": [
+     "/properties/result/oneOf/0"
+    ],
+    "Result3": [
+     "/properties/result/oneOf/1"
+    ],
+    "Result5": [
+     "/properties/result/oneOf/3"
+    ]
+   }
+  },
+  "protocol/get-task-status-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/get-task-status-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/list-tasks-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/list-tasks-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/sync-agent-notification-configs-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/sync-agent-notification-configs-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/sync-principal-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "protocol/sync-principal-response.json": {
+   "arity": {
+    "/properties/result/oneOf": 3
+   },
+   "at": {
+    "Action": [
+     "/properties/result/oneOf/0/properties/action"
+    ],
+    "Action33": [
+     "/properties/result/oneOf/1/properties/action"
+    ],
+    "Result13": [
+     "/properties/result/oneOf/0"
+    ],
+    "Result15": [
+     "/properties/result/oneOf/2"
+    ]
+   }
+  },
+  "registries/v1-canonical-mapping.json": {
+   "arity": {
+    "/properties/mappings/items/properties/v1_pattern/oneOf": 2
+   },
+   "at": {
+    "ParameterMapping": [
+     "/properties/mappings/items/properties/v2/properties/parameter_mappings/items"
+    ],
+    "Structural": [
+     "/properties/mappings/items/properties/v1_pattern/oneOf/1/properties/structural"
+    ],
+    "V1Pattern1": [
+     "/properties/mappings/items/properties/v1_pattern/oneOf/1"
+    ]
+   }
+  },
+  "signals/activate-signal-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "signals/activate-signal-response.json": {
+   "arity": {
+    "/oneOf": 2
+   },
+   "at": {
+    "ActivateSignalResponse1": [
+     "/oneOf/0"
+    ]
+   }
+  },
+  "signals/get-signals-async-response-submitted.json": {
+   "arity": {},
+   "at": {}
+  },
+  "signals/get-signals-async-response-working.json": {
+   "arity": {},
+   "at": {}
+  },
+  "signals/get-signals-request.json": {
+   "arity": {},
+   "at": {
+    "Field1": [
+     "/properties/fields/items"
+    ]
+   }
+  },
+  "signals/get-signals-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-capabilities.json": {
+   "arity": {
+    "/properties/modalities/properties/avatar/oneOf": 1,
+    "/properties/modalities/properties/video/oneOf": 1,
+    "/properties/modalities/properties/voice/oneOf": 1
+   },
+   "at": {
+    "StandardEnum": [
+     "/properties/components/properties/standard/items"
+    ]
+   }
+  },
+  "sponsored-intelligence/si-context-use.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-get-offering-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-get-offering-response.json": {
+   "arity": {},
+   "at": {
+    "MatchingProduct": [
+     "/properties/matching_products/items"
+    ],
+    "Offering": [
+     "/properties/offering"
+    ]
+   }
+  },
+  "sponsored-intelligence/si-identity.json": {
+   "arity": {},
+   "at": {
+    "ConsentScopeEnum": [
+     "/properties/consent_scope/items"
+    ]
+   }
+  },
+  "sponsored-intelligence/si-initiate-session-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-initiate-session-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-send-message-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-send-message-response.json": {
+   "arity": {},
+   "at": {
+    "Price": [
+     "/properties/handoff/properties/intent/properties/price"
+    ]
+   }
+  },
+  "sponsored-intelligence/si-sponsored-context-receipt.json": {
+   "arity": {},
+   "at": {
+    "Status": [
+     "/properties/host_receipt/properties/status"
+    ],
+    "Status46": [
+     "/properties/host_receipt/properties/disclosure_commitment/properties/status"
+    ]
+   }
+  },
+  "sponsored-intelligence/si-sponsored-context.json": {
+   "arity": {},
+   "at": {
+    "Account": [
+     "/properties/paying_principal/properties/account"
+    ],
+    "Jurisdiction": [
+     "/properties/disclosure_obligation/properties/jurisdictions/items"
+    ]
+   }
+  },
+  "sponsored-intelligence/si-terminate-session-request.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-terminate-session-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "sponsored-intelligence/si-ui-element.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/available-package.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/context-match-request.json": {
+   "arity": {},
+   "at": {
+    "ArtifactRef": [
+     "/properties/artifact_refs/items"
+    ]
+   }
+  },
+  "trusted-match/context-match-response.json": {
+   "arity": {},
+   "at": {
+    "SignalsByProvider": [
+     "/properties/signals_by_provider/additionalProperties"
+    ],
+    "TargetingKv": [
+     "/definitions/targeting_kvs/items"
+    ]
+   }
+  },
+  "trusted-match/error.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/identity-match-request.json": {
+   "arity": {},
+   "at": {
+    "Identity": [
+     "/properties/identities/items"
+    ],
+    "SealedCredential": [
+     "/properties/sealed_credentials/items"
+    ]
+   }
+  },
+  "trusted-match/identity-match-response.json": {
+   "arity": {},
+   "at": {
+    "TmpxProviders": [
+     "/properties/tmpx_providers/additionalProperties"
+    ]
+   }
+  },
+  "trusted-match/offer-price.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/offer.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/provider-context-match-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/provider-identity-match-response.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/provider-registration.json": {
+   "arity": {
+    "/anyOf": 2
+   },
+   "at": {
+    "TmpProviderRegistration1": [
+     "/anyOf/0"
+    ],
+    "TmpProviderRegistration2": [
+     "/anyOf/1"
+    ]
+   }
+  },
+  "trusted-match/publisher-targeting-kv-config.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/publisher-tmpx-config.json": {
+   "arity": {},
+   "at": {}
+  },
+  "trusted-match/tmpx-chunk.json": {
+   "arity": {},
+   "at": {}
+  }
+ },
+ "nodes_bundle": "schemas/cache/3.2",
+ "nodes_key": "a published word's subject is a POSITION IN A DOCUMENT -- the node upstream's generator reached when it minted the word -- and a structural digest is only how a join could FIND that position inside one version of the bundle.  So the digest is the index's derivation and never the run's key: the ladder is run against our own emission of the bundle upstream emitted, where both sides describe one document, and the answer is carried into every later emission through the (document, pointer) the match landed on.  Nothing is matched on a spelling, on a prefix, on a suffix, or on content that a bundle bump is free to move, which is what makes a re-emission a re-measure rather than a guess -- and a word whose position the current bundle no longer declares is REPORTED, because that is the owner's CLOSED row and not a binding to invent",
+ "nodes_words": 698,
  "revision": "2954b258b6ec3114491433ed9aaac2cf8f145bb7",
  "statements": {
   "account/get_account_financials_response": {

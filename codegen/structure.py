@@ -37,11 +37,33 @@ only where the match is UNIQUE and reports every other outcome by name.
 ``Assets = IndividualImageAsset`` -- the class by IDENTITY.  No declaration is added, no
 ``__adcp_schema__`` is minted, ``isinstance`` is unaffected, and ``./check``'s emitted and
 refused counts cannot move.
+
+**AND THE STRUCTURE IS NOT THE JOIN'S KEY ANY MORE -- THE NODE IS**
+(:data:`THE_NODE_IS_THE_KEY`).  A structural digest compares one emission of one bundle
+against another emission of ANOTHER bundle, and that comparison is invalid by construction
+the moment a document's content moves: upstream 9.6.1 emitted bundle **3.2** and this
+compiler now emits **3.3**.  Measured over the two (``tests_emit/
+test_the_restructured_key_is_node_keyed.py``, artifact ``test-results/restructured-key/``):
+the key bound **698** words on 3.2 and **643** on 3.3, losing 60 and gaining 5 -- 54 of the
+60 refused ``unmatched`` because the node's own content grew, and the 5 gains are classes of
+ours whose 3.3 content happens to equal upstream's 3.2 content at a position upstream never
+published the word for.  So the key failed in BOTH directions, and
+``media_buy/product_fields.ProductResponseField`` -- whose document's enumeration went from
+38 members to 40 -- is the one that cost 1,121 of a suite run's 1,228 failures.
+
+:func:`nodes_from` is the repair and it is the same two-hop transport
+``survey/repin_applied_decisions.py`` states for the adapter table: run the structural
+ladder where it is VALID -- against our own emission of the bundle upstream emitted -- and
+carry the answer through the NODE, which is a position in a document and is true whether or
+not any emission exists.  The transport is run once and committed into :data:`PUBLISHED`
+beside the structures; :func:`published_nodes` reads it, and :func:`bind` joins on it.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
+import functools
 import hashlib
 import json
 from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -82,6 +104,29 @@ STRUCTURAL_IDENTITY = (
     "structural identity and is reported as having none rather than given a key its "
     "contents cannot distinguish: a `root` field is carried by every root model in either "
     "tree, so a key that counted it would make 11 declarations of ours one subject"
+)
+
+#: **THE JOIN KEY, quoted by the gate that grades it** for
+#: :data:`STRUCTURAL_IDENTITY`'s reason -- the sentence the code states and the sentence a
+#: failure reports against are one string.
+#:
+#: The structure is still READ, and it is still what the index is derived THROUGH
+#: (:func:`nodes_from`); what it is no longer is the thing a RUN joins on.  A run joins on
+#: the node, and the two refusals a node can earn are the two
+#: ``survey/repin_applied_decisions.py`` names: the position is no longer declared, and the
+#: position now resolves to several classes.
+THE_NODE_IS_THE_KEY = (
+    "a published word's subject is a POSITION IN A DOCUMENT -- the node upstream's "
+    "generator reached when it minted the word -- and a structural digest is only how a "
+    "join could FIND that position inside one version of the bundle.  So the digest is "
+    "the index's derivation and never the run's key: the ladder is run against our own "
+    "emission of the bundle upstream emitted, where both sides describe one document, and "
+    "the answer is carried into every later emission through the (document, pointer) the "
+    "match landed on.  Nothing is matched on a spelling, on a prefix, on a suffix, or on "
+    "content that a bundle bump is free to move, which is what makes a re-emission a "
+    "re-measure rather than a guess -- and a word whose position the current bundle no "
+    "longer declares is REPORTED, because that is the owner's CLOSED row and not a "
+    "binding to invent"
 )
 
 #: Where upstream's published structures are held: the index :func:`published` reads and
@@ -525,6 +570,25 @@ REFUSALS = {
         "a subject we do not, or the two states differ at an element -- and which of those "
         "it is is a question for the bundle and not for a join"
     ),
+    "position-no-longer-declared": (
+        "the index records the NODE this word was published at and this run declares "
+        "nothing there, so the position stopped being declared.  ``CLAUDE.md``'s CLOSED "
+        "row, naming the document, is the owner's call -- never a binding to some other "
+        "position that happens to look like it"
+    ),
+    "node-ambiguous": (
+        "the word's node reaches SEVERAL symbols of ours now, because §4's content dedup "
+        "put the prior emission's one class at several pointers and this emission does not "
+        "collapse them.  ``MAP IT ONE TO MANY`` needs the row to say which is which, so it "
+        "is reported and never resolved by position"
+    ),
+    "structure-only-match": (
+        "the word's STRUCTURE reaches exactly one class of ours and the index records no "
+        "NODE for it -- so the ladder could not place the word when both sides described "
+        "one document, and what matches now is a class whose content moved to where "
+        "upstream's used to be.  A cross-version coincidence is not a position "
+        "(:data:`THE_NODE_IS_THE_KEY`)"
+    ),
     "target-unbound": (
         "upstream's own statement says this word is another word of theirs, and that other "
         "word is not bound here -- so the statement is READ and still resolves to nothing. "
@@ -533,7 +597,11 @@ REFUSALS = {
     "arity": (
         "upstream's root union and ours do not list the same number of arms, so the Nth "
         "arm of one is not the Nth of the other and the positions cannot be paired.  The "
-        "whole family is refused rather than the arms that happen to line up"
+        "whole family is refused rather than the arms that happen to line up.  **AND THE "
+        "SAME SENTENCE IS WHY A TRANSPORTED NODE CAN BE VOID** (:func:`index_arity`): a "
+        "pointer through an array whose arm count moved between the index's bundle and this "
+        "one is positional evidence about a list that no longer has that shape, so the "
+        "digest is asked instead and this is what it is called when the digest cannot answer"
     ),
     "const-disagrees": (
         "a property BOTH arms pin a ``const`` on does not agree across the pair, so the "
@@ -614,8 +682,38 @@ def bind(
     theirs: Mapping[str, Mapping[str, Any] | None],
     root: str,
     occupied: frozenset[str],
+    placed: Mapping[str, Any] | None = None,
+    symbols: Mapping[str, str] = {},
 ) -> tuple[dict[str, str], dict[str, str]]:
     """``(word -> our symbol, word -> why not)`` for one module.
+
+    **THE KEY IS THE NODE AND THE STRUCTURE ONLY NAMES A REFUSAL**
+    (:data:`THE_NODE_IS_THE_KEY`).  ``placed`` is this document's committed transport record
+    -- ``at``, upstream's word -> every pointer our emission of UPSTREAM'S OWN BUNDLE put the
+    matched class at, and ``arity``, :func:`index_arity` over that emission's symbol table
+    (:func:`nodes_from`, :func:`published_nodes`) -- and ``symbols`` is THIS run's finished
+    symbol table for the module, pointer -> symbol (``ir.Module.symbols``).  A word the
+    transport places is bound to whatever this run declares at that pointer, whatever the
+    content there has become; a word it does not place is refused, and the structural reading
+    below is read only to SAY WHY.
+
+    **EXCEPT WHERE THE DOCUMENT'S OWN POSITIONS MOVED**, which ``arity`` is how this knows: a
+    pointer through a ``oneOf`` whose arm count changed is positional evidence about a list
+    that no longer has that shape, so the word is handed to the digest instead -- the only
+    evidence left, used for that word and nowhere else, and counted in the artifact.  The
+    measurement that forced it is in :func:`index_arity`: without it, one removed middle arm
+    of ``core/evaluator-spec.json`` bound upstream's word for the REMOVED subject and refused
+    their word for the surviving one, and that took 9,747 collections down.
+
+    **``nodes=None`` IS "THE INDEX CARRIES NO NODE KEY" AND IS NOT THE SAME AS ``{}``.**
+    An index predating the transport joins by the old key, so a checkout whose
+    ``published.json`` has not been regenerated keeps today's surface rather than losing
+    700 words in silence -- ``published_statements``' own arrangement, one key further on.
+    ``{}`` means the key IS carried and this module has no entry, which is a module whose
+    words the ladder could not place and which must therefore bind none of them.  The
+    distinction is load-bearing: a module where the 3.2 ladder bound nothing has an empty
+    entry, and a fallback keyed on emptiness would hand exactly those modules back to the
+    key this repair exists to remove.
 
     **THE POPULATION IS WHAT THE TITLE RULE DOES NOT REACH.**  Our document ROOT is
     excluded from the candidates and a word whose structure IS the root's is refused by
@@ -648,20 +746,75 @@ def bind(
         if key:
             sharing[key] = sharing.get(key, 0) + 1
 
+    def by_structure(key: str) -> str | None:
+        """The structural reading of one key as a :data:`REFUSALS` entry, or ``None``.
+
+        ONE expression, read by both arms, so the two cannot come apart about what a
+        digest says: under the old key it DECIDES (``None`` means bind), and under the node
+        key it only SAYS WHY a word the transport could not place is not bound -- where
+        ``None`` becomes ``structure-only-match``, the cross-version coincidence named.
+        """
+        if not key:
+            return "theirs-has-no-structure"
+        if key in root_keys:
+            return "the-root's-question"
+        if len(candidates.get(key, ())) > 1 or sharing.get(key, 0) > 1:
+            return "ambiguous"
+        if not candidates.get(key):
+            return "unmatched"
+        return None
+
+    #: This run's own :func:`index_arity`, computed once for the module: the half of the
+    #: arity gate the transport cannot carry, because it is a fact about THIS emission.
+    here = index_arity(symbols)
     bound: dict[str, str] = {}
     refused: dict[str, str] = {}
     for word, structure in sorted(theirs.items()):
         key = digest(structure)
+        # **``occupied`` IS ASKED FIRST AND BEFORE ANY KEY**, under both of them: shadowing
+        # a name the module already resolves is the one outcome worse than the absence
+        # (``lower/names.the_published_spellings``), and it is true of a word the transport
+        # places just as much as of one a digest reaches.  It is also what keeps
+        # ``sponsored_intelligence/si_capabilities.SiCapabilities`` refused ``ours-already``
+        # -- the row ``tests_emit/test_the_published_structure_is_bound.py`` grades by name.
         if word in occupied:
             refused[word] = "ours-already"
-        elif not key:
-            refused[word] = "theirs-has-no-structure"
-        elif key in root_keys:
-            refused[word] = "the-root's-question"
-        elif len(candidates.get(key, ())) > 1 or sharing.get(key, 0) > 1:
-            refused[word] = "ambiguous"
-        elif not candidates.get(key):
-            refused[word] = "unmatched"
+            continue
+        if placed is not None:
+            pointers = placed.get("at", {}).get(word, ())
+            # **THE ARITY GATE FIRST**, because a pointer whose array moved is evidence about
+            # a list that no longer has that shape -- and it is read off the pointers of THIS
+            # word alone, so one shifted union does not void a document's other positions.
+            if pointers and any(
+                here.get(prefix) != placed.get("arity", {}).get(prefix)
+                for pointer in pointers
+                for prefix in _traverses(pointer)
+            ):
+                why = by_structure(key)
+                if why is None:
+                    bound[word] = candidates[key][0]
+                else:
+                    refused[word] = "arity" if why in ("unmatched", "ambiguous") else why
+                continue
+            # **THE NODE ARM.**  Several pointers because §4's content dedup puts one class
+            # at every pointer of identical content, so the transport records the whole
+            # set rather than picking the declaring one -- and the three outcomes are
+            # ``survey/repin_applied_decisions.py``'s three, read off THIS run's table.
+            at = sorted({symbols[p] for p in pointers if p in symbols})
+            if not pointers:
+                refused[word] = by_structure(key) or "structure-only-match"
+            elif not at:
+                refused[word] = "position-no-longer-declared"
+            elif len(at) > 1:
+                refused[word] = "node-ambiguous"
+            elif at[0] == root:
+                refused[word] = "the-root's-question"
+            else:
+                bound[word] = at[0]
+            continue
+        why = by_structure(key)
+        if why is not None:
+            refused[word] = why
         else:
             bound[word] = candidates[key][0]
     return bound, refused
@@ -806,6 +959,162 @@ def published_statements(path: Path = PUBLISHED) -> dict[str, dict[str, Any]]:
     return blob.get("statements") or {}
 
 
+def index_arity(pointers: Iterable[str]) -> dict[str, int]:
+    """``array prefix -> how many indices a symbol table holds under it``.
+
+    **A JSON POINTER THROUGH AN ARRAY IS POSITIONAL, AND THAT IS THE ONE WAY A NODE CAN
+    LIE.**  ``core/evaluator-spec.json`` is the measurement: bundle 3.2 states three root
+    ``oneOf`` arms -- ``exemplars``, ``evaluator_id``, ``agent_url`` -- and 3.3 removes the
+    MIDDLE one.  So ``/oneOf/1`` meant ``evaluator_id`` then and means ``agent_url`` now, and
+    ``/oneOf/2`` is gone.  A transport keyed on the bare pointer therefore binds upstream's
+    ``EvaluatorSpec2`` -- their word for the removed subject -- to ``AgentUrl``, and refuses
+    ``EvaluatorSpec3``, whose subject is still declared one index down.  Measured: that one
+    word took **9,747** test collections down through ``src/adcp/types/legacy_names.py``,
+    which imports it at module scope.
+
+    ``bind_statements`` already states the rule for exactly this hazard and this module
+    already carries the refusal: ``arity`` -- "the Nth arm of one is not the Nth of the
+    other and the positions cannot be paired.  The whole family is refused rather than the
+    arms that happen to line up."  So the transport records this count beside the pointers,
+    the join recomputes it from ITS symbol table, and a word whose array moved is handed to
+    the digest -- the only evidence left once the document's own positions have shifted, and
+    used there and nowhere else.
+
+    The count is of DISTINCT INDICES PRESENT IN THE SYMBOL TABLE and not of the document's
+    arms, because the symbol table is what both sides have: a reader inside the naming pass
+    has no document, and a count taken two ways is two counts.  A false shift costs the
+    pre-repair behaviour for one word and a false quiet costs a mis-binding, so the reading
+    errs where it is cheap: an arm declaring no class is absent from both tables alike.
+    """
+    seen: dict[str, set[str]] = {}
+    for pointer in pointers:
+        segments = pointer.split("/")
+        for i, segment in enumerate(segments):
+            if segment.isdigit():
+                seen.setdefault("/".join(segments[:i]), set()).add(segment)
+    return {prefix: len(indices) for prefix, indices in sorted(seen.items())}
+
+
+def _traverses(pointer: str) -> list[str]:
+    """Every array prefix one pointer passes through -- :func:`index_arity`'s inverse."""
+    segments = pointer.split("/")
+    return ["/".join(segments[:i]) for i, segment in enumerate(segments) if segment.isdigit()]
+
+
+@functools.cache
+def published_nodes(path: Path = PUBLISHED) -> dict[str, dict[str, Any]]:
+    """The transport: **DOCUMENT -> upstream's word -> every pointer it was placed at**.
+
+    :func:`published`'s and :func:`published_statements`' third sibling, and the one a RUN
+    joins on (:data:`THE_NODE_IS_THE_KEY`).  Keyed on the DOCUMENT rather than on the module
+    path the other two use, because the naming pass holds ``compiler.Module.document`` and
+    ``emit.module_path`` is in the layer that calls it -- a second reading of the layout
+    inside this module is exactly the drift ``emit.module_path`` exists to prevent.
+
+    ``None`` is NOT what an absent key answers here: :func:`bind` distinguishes "the index
+    carries no node key" from "this document has no entry", so a caller that gets ``{}``
+    from this function must pass ``nodes=None`` for a document the key does not mention and
+    ``{}`` for one it mentions with nothing.  :func:`has_nodes` is that question asked once.
+
+    **EACH DOCUMENT'S RECORD IS TWO THINGS AND NOT ONE**: ``at`` is word -> pointers, and
+    ``arity`` is :func:`index_arity` over the derivation's whole symbol table, which is what
+    tells the join that a pointer through a ``oneOf`` no longer means what it meant.  Both
+    come out of one derivation, so they are one record rather than two blocks that can be
+    regenerated apart.
+
+    Cached, because the file is 136k lines and three readers parse it; the cache is keyed on
+    the path, so the regeneration below invalidates nothing a later process reads.
+    """
+    blob: dict[str, Any] = json.loads(path.read_text())
+    nodes: dict[str, dict[str, Any]] = blob.get("nodes") or {}
+    return nodes
+
+
+def has_nodes(path: Path = PUBLISHED) -> bool:
+    """Does :data:`PUBLISHED` carry the node key at all?  :func:`bind`'s ``None`` question.
+
+    Asked of the INDEX and never of a document's entry, for :func:`bind`'s own reason: a
+    document whose ladder placed no word has an empty entry, and an emptiness test would
+    hand precisely those documents back to the structural key.
+    """
+    return bool(published_nodes(path))
+
+
+def symbol_tables(
+    declared: Mapping[str, Mapping[str, str]],
+    adopted: Mapping[str, Mapping[str, str]],
+) -> dict[str, dict[str, str]]:
+    """``ir.Module.symbols`` per document, re-joined from the two halves ``Emitted`` keeps.
+
+    **THE MERGE ORDER IS LOAD-BEARING AND THE OTHER ONE IS WRONG AT EXACTLY THE PLACES THIS
+    JOIN CARES ABOUT.**  ``emit.emit`` splits one table in two for a different reader:
+    ``declared`` is ``bound.symbols`` minus the pointers whose symbol IS the declaring
+    pointer's, and ``adopted`` is ``{p: bound.symbols[the pointer p adopted FROM]}``.  So for
+    an adopting pointer that derives its OWN name -- §4's "every later pointer binds its own
+    derived name to it by identity" -- ``adopted`` holds the DECLARING symbol and ``declared``
+    holds the pointer's own, and only one of those is what ``ir.Module.symbols`` says.
+
+    Measured: with ``adopted`` applied last, seven words of bundle 3.2 came back
+    ``node-ambiguous`` -- ``content_standards/artifact.TranscriptFormat``,
+    ``creative/preview_render.Dimensions``, ``media_buy/get_products_response.Status`` and
+    four more -- because the transport had collected an adopting pointer alongside the
+    declaring one and :func:`bind` then read two different symbols at them.  ``declared``
+    last is correct for all three cases: a declaring pointer is in ``declared`` alone, a pure
+    adoption is in ``adopted`` alone and its value already IS its symbol, and an adoption with
+    its own name is in both and ``declared`` holds the right one.
+    """
+    return {
+        document: {**adopted.get(document, {}), **declared.get(document, {})}
+        for document in {*declared, *adopted}
+    }
+
+
+def nodes_from(
+    restructured: Mapping[str, Mapping[str, str]],
+    symbols: Mapping[str, Mapping[str, str]],
+    documents: Mapping[str, str],
+) -> dict[str, dict[str, Any]]:
+    """**THE TWO-HOP TRANSPORT, derived from a run of UPSTREAM'S OWN BUNDLE.**
+
+    ``restructured`` is that run's ``emit.Emitted.restructured`` -- module -> word -> the
+    symbol the structural ladder bound it to -- ``symbols`` is its ``Emitted.declared``
+    merged with ``Emitted.adopted`` (document -> pointer -> symbol, which is
+    ``ir.Module.symbols`` split in two for a different reader's sake), and ``documents``
+    maps module path -> document so the two halves join.
+
+    **WHY THE WHOLE POINTER SET AND NOT THE DECLARING ONE.**  §4's content dedup declares
+    one class for several nodes of identical content and binds the later pointers to it by
+    identity, so inverting symbol -> pointer is one-to-many by construction.  Recording only
+    the first would make the transport depend on which pointer the walk reached first -- an
+    order, which is the one thing a node key must not be a function of.  Recording the set
+    lets :func:`bind` say ``node-ambiguous`` where a later emission stops collapsing them,
+    which is ``MAP IT ONE TO MANY`` reported rather than a side picked.
+
+    **AND THE ARRAY ARITY GOES WITH THEM**, because a pointer through an array index is the
+    one node that can come to mean something else (:func:`index_arity`).  It is recorded per
+    DOCUMENT and over the whole symbol table rather than per word, so a word added to the
+    index later is graded against the same reading of the same positions.
+
+    Nothing here reads a spelling, a prefix or a suffix, and nothing here decides a binding
+    the ladder did not already make: the output is the ladder's own answer re-expressed in
+    the one currency a bundle bump cannot move.
+    """
+    out: dict[str, dict[str, Any]] = {}
+    for module, words in restructured.items():
+        document = documents.get(module)
+        if document is None:
+            continue
+        table = symbols.get(document, {})
+        at: dict[str, list[str]] = {}
+        for pointer, symbol in table.items():
+            at.setdefault(symbol, []).append(pointer)
+        out[document] = {
+            "at": {word: sorted(at.get(symbol, ())) for word, symbol in sorted(words.items())},
+            "arity": index_arity(table),
+        }
+    return out
+
+
 def provenance(path: Path = PUBLISHED) -> dict[str, Any]:
     """What :data:`PUBLISHED` says it was read from: the revision, the release, the counts.
 
@@ -814,4 +1123,96 @@ def provenance(path: Path = PUBLISHED) -> dict[str, Any]:
     command rewrites it, so a stale index cannot be quoted as a current measurement.
     """
     blob = json.loads(path.read_text())
-    return {k: v for k, v in blob.items() if k != "modules"}
+    return {k: v for k, v in blob.items() if k not in ("modules", "nodes")}
+
+
+# ------------------------------------------------------------------- the transport's run
+
+
+#: Where the transport's own report lands.  ``CLAUDE.md``: "a figure with no artifact is not
+#: a measurement", and ``/tmp`` is forbidden for one.
+OUT = Path("test-results/published-nodes")
+
+
+def _main() -> int:
+    """Derive the node key from a run of UPSTREAM'S OWN BUNDLE and splice it into the index.
+
+        python -m codegen.structure --bundle schemas/cache/3.2 --write
+
+    **THE BUNDLE IS AN ARGUMENT AND NO VERSION LITERAL IS IN THIS PACKAGE** (D9).  What the
+    caller must pass is the bundle UPSTREAM'S EMITTED TREE WAS GENERATED FROM -- 3.2 for
+    revision ``2954b258b`` -- because that is the only bundle where the structural ladder
+    compares two emissions of one document.  Pass a later bundle and the transport records
+    whatever the broken key happened to match, which is the defect and not the repair.
+
+    ``--write`` is off by default and the counts print first, exactly as
+    ``survey/repin_applied_decisions.py`` prints its 52 before it moves any: a run that
+    would place 698 words says 698 before it touches the index.
+
+    **ITS PROPER HOME IS ``survey/published_structures.py``'s SECOND PHASE**, beside the
+    phase that reads upstream's revision, and it is here because phase 1 reads a revision of
+    this repository and phase 2 needs an EMISSION -- two inputs, one artifact.  It lives in
+    the module that owns the key so that the key and its derivation cannot drift; the
+    index's other half is still written by ``python -m survey published_structures``, and
+    **that writer does not know about this key, so running it drops the node block** --
+    which ``tests_emit/test_the_restructured_key_is_node_keyed.py`` is what reddens on.
+    """
+    ap = argparse.ArgumentParser(prog="codegen.structure", description=_main.__doc__)
+    ap.add_argument(
+        "--bundle",
+        type=Path,
+        required=True,
+        help="the bundle UPSTREAM'S emitted tree was generated from, unpatched",
+    )
+    ap.add_argument("--index", type=Path, default=PUBLISHED)
+    ap.add_argument("--write", action="store_true", help="splice the node key into the index")
+    ap.add_argument("--out", type=Path, default=OUT)
+    ns = ap.parse_args()
+
+    # Imported HERE and not at module scope: ``emit`` imports ``lower.names``, which imports
+    # this module, so a top-level import would be a cycle.  The compiler never reaches this
+    # function -- it is behind ``__main__`` -- so the arrow still runs one way at run time.
+    from codegen import bundle as bundle_
+    from codegen import emit, patch
+
+    built = patch.for_build(ns.bundle)
+    run = emit.emit(built, sorted(bundle_.portable(built)))
+    documents = {emit.module_path(document): document for document in run.emitted}
+    nodes = nodes_from(
+        run.restructured, symbol_tables(run.declared, run.adopted), documents
+    )
+    placed = {(d, w): p for d, r in nodes.items() for w, p in r["at"].items() if p}
+    empty = sorted((d, w) for d, r in nodes.items() for w, p in r["at"].items() if not p)
+    bound = sum(len(words) for words in run.restructured.values())
+    print(f"bundle                        {ns.bundle}")
+    print(f"documents emitted             {len(run.emitted)}")
+    print(f"words the ladder bound        {bound}")
+    print(f"words placed at a node        {len(placed)}")
+    print(f"words bound with NO pointer   {len(empty)}")
+    for document, word in empty[:12]:
+        print(f"  {document}  {word}")
+    several = sorted((d, w) for (d, w), p in placed.items() if len(p) > 1)
+    print(f"words at SEVERAL pointers     {len(several)}  (§4's content dedup)")
+    through = sorted((d, w) for (d, w), p in placed.items() if any(_traverses(x) for x in p))
+    print(f"words at an ARRAY pointer     {len(through)}  (the arity gate's population)")
+    print(f"arrays whose arity is kept    {sum(len(r['arity']) for r in nodes.values())}")
+
+    ns.out.mkdir(parents=True, exist_ok=True)
+    (ns.out / "nodes.json").write_text(json.dumps(nodes, indent=1, sort_keys=True) + "\n")
+    print(f"\nwritten: {ns.out / 'nodes.json'}")
+
+    if not ns.write:
+        print("nothing spliced; pass --write to put the node key in the index")
+        return 0
+    blob = json.loads(ns.index.read_text())
+    blob["nodes"] = nodes
+    blob["nodes_bundle"] = ns.bundle.as_posix()
+    blob["nodes_words"] = len(placed)
+    blob["nodes_key"] = THE_NODE_IS_THE_KEY
+    ns.index.write_text(json.dumps(blob, indent=1, sort_keys=True) + "\n")
+    print(f"spliced {len(placed)} placed words into {ns.index}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())
