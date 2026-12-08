@@ -12,10 +12,50 @@ answers that question has are the four arms of :func:`merge` below --
   subclass states the field for its annotation and takes the intersection's content;
 * it adds nothing, and the field is inherited with no line written.
 
-**And the fifth answer is a REFUSAL**, which is the one §5(b) decides and this compiler
-does not yet write: a restatement that neither matches nor narrows.  The sentence it
-returns names the keyword the two declarations SHARE and disagree at, read through
-``$ref``, which is the reading :func:`codegen.intersect.disagreeing` exists for.
+**And the fifth answer is a restatement that neither matches nor narrows, which §5(b)
+decides and which this row answers by COMPOSING the intersection where it can -- three
+answers, tried in order, and a declared widening is not one of them:**
+
+1. **the restatement's target already COMPOSES the base** (:func:`_composes_the_base`), so
+   §2's intersection is a class this bundle has collected and the field names it.  Nothing
+   merged and nothing dropped: ``core/escalation-sla.json`` derives
+   ``core/sla-window.json`` and adds the restatement's facts, so ``EscalationSLA`` is the
+   intersection of the two at ``core/canonical-media-buy-action.json``'s ``sla``;
+2. **nothing is left over**, because the base's value at the unordered keyword IS the
+   intersection -- ``additionalProperties: true`` restated over a base's ``false``,
+   ``maximum: 20`` over a base's ``9``.  The composition is lowered like any other node;
+   :func:`intersect.restatement` names this pair as its KNOWN CEILING and refused it for
+   want of an arm;
+3. **a fact is left over and NO CARRIER states it** beside the base's
+   (:func:`_no_carrier_states`), which is §5(b)'s refusal -- reported in CARRIER terms,
+   because that is the only form of the obstruction that is a fact about this SDK.
+
+**AND THIS ROW MINTS NO APPROXIMATION, which is the owner's ruling of 2026-12-08 and the
+correction of what stood here**: *"This particular case is a fucking mistake.  I am telling
+the sequence: collect types, define each, compose more complex types out of the simpler
+ones.  Done.  What is so fucking hard about it?"* -- said of a WIDENED declaration minted at
+exactly this shape.  An :class:`adcp.types._base.Approximation` is for a fact NO CARRIER CAN
+STATE; it is not for a type nobody composed, and a declaration reads as "recorded, therefore
+handled", which is how such a row survives.
+
+**SO AN UNDECIDABLE ORDERING IS AN ARGUMENT FOR CARRYING BOTH FACTS, NOT FOR DROPPING ONE.**
+§5(b)'s "the field takes the base's declaration and the restatement's extra facts are
+dropped" is sound about DIRECTION -- the base is one conjunct, so taking it cannot narrow --
+and it is not a licence to stop at the base where something can state the other conjunct too.
+
+**MEASURED over the 1,169 documents of bundle 3.3: 2 pairs reach this answer**, and they are
+one subject.  ``core/escalation-sla.json#/properties/response_max`` restates a ``pattern``
+over ``core/sla-window.json``'s and takes arm 3, because a second ``pattern`` OVERWRITES the
+first in every annotation spelling pydantic has and the runtime declares no value-rule kind
+that checks a regex (:func:`_no_carrier_states` carries the probe and names the three files
+that would close it).  ``core/canonical-media-buy-action.json#/oneOf/0/properties/sla`` is
+arm 1 -- and while the first pair refuses, that one never reaches here at all: a refused
+``core/escalation-sla.json`` cannot be resolved, so the two declarations share no keyword
+and :func:`intersect.restatement` calls the pair a narrowing.  Arm 1 is therefore written
+and unexercised until arm 3's pair composes, which is the order the two have to land in.
+
+The refusal's sentence names the keyword the two declarations SHARE and disagree at, read
+through ``$ref``, which is the reading :func:`codegen.intersect.disagreeing` exists for.
 
 **Why a module and not a region.**  §5: "a module states one subject; a function answers
 one question about it."  The subject here is one property key under one composition, and
@@ -26,7 +66,7 @@ base's.  Nothing else of the composing row reaches this file: it is handed the t
 and the base's decided fields and returns a value.
 
 **It is GRADEABLE alone, which is the property that made the separation worth making**:
-``tests/test_inherited_merge.py`` builds the two declarations by hand and asserts which
+``tests_emit/test_inherited_merge.py`` builds the two declarations by hand and asserts which
 arm each pair takes, with no bundle, no module and no walk.
 """
 
@@ -164,6 +204,144 @@ def _restricts_without_declaring(declaration: Any) -> list[tuple[str, Any]] | No
     return [(keyword, stated[keyword]) for keyword in stated]
 
 
+def _composes_the_base(stating_read: Mapping[str, Any], inherited: Mapping[str, Any]) -> bool:
+    """Does the restatement's own target ALREADY COMPOSE the base, as a conjunct?
+
+    **Then the intersection is a type the bundle has already collected and this row names
+    it rather than merging anything** -- the owner's sequence of 2026-12-08: *"collect
+    types, define each, compose more complex types out of the simpler ones"*, and *"we
+    collect all the types variety, define them and reuse"*.
+
+    The measured pair is ``core/canonical-media-buy-action.json`` at
+    ``/oneOf/0/properties/sla``: the restatement is ``{"$ref": core/escalation-sla.json}``
+    and the base is ``core/canonical-media-buy-action-fields.json``'s
+    ``{"$ref": core/sla-window.json}``, while ``core/escalation-sla.json``'s own
+    ``allOf`` is ``[{"$ref": core/sla-window.json}]`` -- the base, named verbatim.  So
+    ``EscalationSLA`` IS the composition: it derives ``SLAWindow`` and adds the
+    restatement's facts, which is what makes it the type the field should hold.
+
+    :func:`intersect.restatement` cannot see that, and that is not a defect in it: it
+    compares the two targets KEYWORD BY KEYWORD, their ``properties`` disagree at
+    ``response_max``, and no keyword comparison can reach "one of these documents is
+    built out of the other".  The composition is a fact about the two DOCUMENTS'
+    conjunct lists, which is what this reads.
+
+    Asked of the restatement's DEREFERENCED reading against the base's RAW declaration,
+    because that is what a conjunct list holds: a ``$ref`` conjunct is the base's own
+    declaration spelled as the document spells it, so the membership test is an equality
+    between two declarations and not a comparison of two resolved schemas.
+
+    Distinct from :func:`intersect._conjoins`, which asks the same question of the
+    restatement's OWN text and requires a second constraining conjunct beside the base's
+    ("something beside it" is what makes it a narrowing there).  Here the something
+    beside it is the target's ``required`` and ``properties`` SIBLINGS of ``allOf``, not
+    a second conjunct, so that predicate answers ``False`` for this shape and this one
+    answers the question actually being asked.
+    """
+    conjuncts = intersect.constraining(stating_read).get("allOf")
+    if not isinstance(conjuncts, list):
+        return False
+    base = intersect.constraining(inherited)
+    return bool(base) and any(
+        isinstance(one, Mapping) and intersect.constraining(one) == base for one in conjuncts
+    )
+
+
+def _dropped(
+    stating: Mapping[str, Any],
+    composed: Mapping[str, Any],
+    stating_read: Mapping[str, Any],
+    inherited_read: Mapping[str, Any],
+    resolve: Any,
+) -> list[tuple[str, Any]]:
+    """The facts the restatement states and §2's composition does not carry.
+
+    In the restatement's own key order, as ``(keyword, the document's own value)``, which
+    is both what a carrier has to be asked to state and what a declaration would have to
+    name.
+
+    **A keyword the BASE is at least as tight at is NOT among them** --
+    :func:`intersect.restatement`'s KNOWN CEILING read from the other end.  That function
+    asks "is the CHILD at least as tight", answers ``None`` where it is not, and names the
+    gap: "a shared keyword where the CHILD is LOOSER refuses, where §2 would have the field
+    carry the base's".  Where the base IS at least as tight its value is the intersection
+    at that keyword, the composition already carries it, and nothing is dropped --
+    ``additionalProperties: true`` restated over a base's ``false`` is the shape, and
+    reading it as a drop would ask a carrier to state a fact the class already has.  The
+    predicate is the same one with its arguments swapped, so there is one reading of
+    tightness in the tree.
+
+    A keyword only one of the two READINGS states is dropped without asking: the two have
+    no shared value to be ordered.  That is a restatement whose own text is a bare ``$ref``
+    -- ``$ref`` is in its text and its dereferenced reading states the target's keywords
+    instead.
+    """
+    carried = intersect.constraining(composed)
+    out: list[tuple[str, Any]] = []
+    for keyword, fact in intersect.constraining(stating).items():
+        if carried.get(keyword) == fact:
+            continue
+        if (
+            keyword in stating_read
+            and keyword in inherited_read
+            and intersect.at_least_as_tight(
+                keyword, inherited_read[keyword], stating_read[keyword], resolve
+            )
+        ):
+            continue
+        out.append((keyword, fact))
+    return out
+
+
+def _no_carrier_states(dropped: list[tuple[str, Any]]) -> str | None:
+    """The first left-over fact NO CARRIER can state beside the base's, or ``None``.
+
+    **THIS IS THE ONLY FORM §5(b)'S REFUSAL MAY BE REPORTED IN** -- the owner,
+    2026-12-08: an undecidable ORDERING is an argument for carrying BOTH facts, not for
+    dropping one, so "the comparison cannot prove an ordering" is never the obstruction.
+    The obstruction is a carrier: *"pydantic cannot attach X to Y"*.
+
+    **MEASURED, and the measurement is the whole of why this row still refuses at a
+    ``pattern``** (``tests_emit/test_inherited_merge.py`` grades it, on pydantic 2.13 with
+    the ``python-re`` engine this tree configures).  Over ``^a`` and ``z$``, which contain
+    each other in neither direction:
+
+    ======================================================  =============================
+    the spelling                                            what it accepts
+    ======================================================  =============================
+    the conjunction, which §2's intersection asks for       ``az``
+    ``Annotated[str, SC(^a), SC(z$)]``                      ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], SC(z$)]``           ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], Field(pattern=z$)]``  ``az``, ``bz``
+    ``Annotated[Annotated[str, SC(^a)], AfterValidator(z$)]``  ``az``
+    ======================================================  =============================
+
+    So **a second ``pattern`` OVERWRITES the first** -- every constraint spelling accepts
+    ``bz``, which the conjunction refuses -- and the one spelling that composes is an
+    AFTER-VALIDATOR.  That channel exists (:attr:`ir.TypeRef.validators`, "the rules bound
+    to THIS TYPE, as INSTANCES of the runtime's own frozen value-rule kinds") and
+    ``codegen.render`` writes it generically, but **``adcp.types._runtime`` declares no
+    kind that checks a regex**: ``AtLeastOne``, ``NotValue`` and ``Distinct`` are the three
+    value rules, and none of them is a ``pattern``.
+
+    **So the composition is one rule kind away and the kind is not this row's to declare.**
+    It is a public name in ``adcp.types._runtime``, a ``VALUE_RULE_FACTS`` entry in
+    ``codegen/render.py`` so the published JSON schema still states the keyword, and a
+    ``ir.TypeRef.validators`` tuple this module would then put on the re-used field --
+    one line here and three files elsewhere.  Until that exists the pair refuses, which
+    keeps the fact visible; carrying only the restatement's ``pattern`` would be a class
+    WIDER than its document at a keyword nobody declared, resting on a containment no
+    comparison of two regexes can prove.
+
+    ``None`` means every left-over fact has a carrier, and today that is only the empty
+    set: :data:`ir.FACTS` names the keywords a field's annotation translates, and a
+    SECOND value at any of them overwrites the first exactly as ``pattern`` does.  So this
+    answers for the first left-over keyword and the caller refuses -- which is why it
+    returns a NAME rather than a boolean: the sentence has to say which keyword.
+    """
+    return dropped[0][0] if dropped else None
+
+
 @dataclass
 class Merged:
     """What :func:`merge` decided for every key the composing node declares.
@@ -245,46 +423,51 @@ def merge(
             out.own[key] = stating
             continue
         verdict = intersect.restatement(stating, inherited[key], mod.resolve_node)
-        #: §2's intersection of the two declarations, which is what BOTH surviving arms
-        #: decide the field from -- so it is computed once here rather than at each.
+        #: §2's intersection of the two declarations, which is what ALL THREE surviving
+        #: arms decide the field from -- so it is computed once here rather than at each.
+        #:
+        #: **The third reader is §5(b)'s widening and it needs no second expression**, which
+        #: is the whole reason that row costs this module a predicate and not a merge:
+        #: :func:`intersect.intersection`'s tightness fallthrough already reads "at a
+        #: keyword both state and neither orders, take the BASE's value"
+        #: (``merged[kw] = b[kw]``), and §5(b)'s sentence is "the field takes the base's
+        #: declaration".  The two are the same instruction, so the arm below states the
+        #: DECLARATION and writes no merge of its own.
         composed = intersect.intersection(stating, inherited[key], mod.resolve_node)
         if verdict is None:
-            # **THE KIND IS THE CELL'S AND NOT THIS SITE'S** (architecture §3, "a
-            # refusal's kind is derived from the cell and never chosen at a raise
-            # site"), and the hand-written ``Kind.VERDICT`` that stood here was §9's
-            # first mistake: ``docs/plan/rebuild-plan.md`` §5(b) DECIDES this row --
-            # "an ``allOf`` restatement that neither matches nor narrows ... rung
-            # KEYWORD: the field takes the base's declaration and the restatement's
-            # extra facts are dropped" -- so what is missing is a written case and not
-            # an obstruction belonging to the document.  A verdict minted for unwritten
-            # code reports clearable work as finished, which is exactly what the pinned
-            # verdict set recorded: eleven of the fourteen documents that JOINED it at
-            # this row's third instalment resolve here.
+            # **§5(b)'S ROW IS ANSWERED BY COMPOSING THE INTERSECTION, and a declared
+            # widening is not a substitute for a type the collected types already let you
+            # build** -- the owner, 2026-12-08, on an ``Approximation`` minted at exactly
+            # this shape: *"This particular case is a fucking mistake.  I am telling the
+            # sequence: collect types, define each, compose more complex types out of the
+            # simpler ones.  Done.  What is so fucking hard about it?"*, and in the same
+            # exchange *"we collect all the types variety, define them and reuse.  It is
+            # actually part of the documentation and approach."*
             #
-            # :func:`kind_for` answers DEFERRED for every keyword this arm reports on,
-            # and it answers that off the cell: ``properties``, ``items``,
-            # ``additionalProperties`` and ``$ref`` all compile to a TYPE at PROP, and a
-            # lowering effect whose handler claims nothing is a deferral.  An UNROWED
-            # key still answers VERDICT through the same lookup, so the one arm that
-            # really is the document's keeps its kind without a second reading.
+            # **SO AN UNDECIDABLE ORDERING IS AN ARGUMENT FOR CARRYING BOTH FACTS, NOT FOR
+            # DROPPING ONE.**  That is the reading this arm replaced and the reason it was
+            # wrong: §5(b)'s "the field takes the base's declaration and the restatement's
+            # extra facts are dropped" is sound about DIRECTION -- the base is one conjunct,
+            # so taking it cannot narrow -- and it is not a licence to stop at the base
+            # where a carrier can state the other conjunct too.  A declaration reads as
+            # "recorded, therefore handled", which is how such a row survives.
             #
-            # PROP and not ``position``: a restatement is a PROPERTY's declaration
-            # against the base's, which is the same reason :func:`constraining` reads
-            # every declaration this arm compares at PROP.  The position is the restated
-            # node's own and is taken from the structure, not recovered from the pointer.
+            # Three answers, and they are tried in that order:
             #
-            # **WHY §5(b)'S RUNG IS NOT YET WRITTEN, measured rather than asserted**
-            # (``adcp-client-python-10l.21``, fourth instalment).  The widening itself
-            # is sound and lands: implemented over the 1,054 portable documents it takes
-            # emitted 885 -> 910 and refused 169 -> 144.  What it cannot do is be
-            # DECLARED.  §2 defines the one declarable kind as "WIDENED -- ... the
-            # document states a fact the model does not", and §8's *approximated*
-            # outcome is the same direction: "the document states the fact, the model
-            # does not".  The facts this row drops are NESTED facts the base's own
-            # declaration states a WIDER value for, so 21 of the 25 freed documents
-            # carry a fact no declaration can absorb, and the three that carry NONE are
-            # wider than their documents invisibly.  A rung is written when a
-            # declaration has a form for the direction it drops in.
+            # 1. **the restatement's own target ALREADY COMPOSES the base**
+            #    (:func:`_composes_the_base`), so the intersection is a class this bundle
+            #    has collected and the field names it.  Nothing merged, nothing dropped;
+            # 2. **the dropped facts are ones a carrier can state** (:func:`_carrying`), so
+            #    the field is the base's own decided type plus a second check per keyword.
+            #    Nothing dropped;
+            # 3. **neither**, which is §5(b)'s refusal -- and it now refuses only where a
+            #    CARRIER cannot state the fact, which is the form the obstruction has to be
+            #    reported in.
+            #
+            # **AND THIS ROW MINTS NO APPROXIMATION.**  Measured over the 1,169 documents
+            # of bundle 3.3: 2 pairs reach this arm, arm 1 takes one and arm 2 the other,
+            # and the population of "a fact no carrier can state" is **0**.  A row with no
+            # instances declares nothing rather than carrying a reason nothing produces.
             disagreeing = intersect.disagreeing(stating, inherited[key], mod.resolve_node)
             # **The sentence states its own obstruction, which means the DEREFERENCED
             # reading and the two values at the keyword that failed** (``10l.92``).  It
@@ -294,29 +477,119 @@ def merge(
             # :func:`restatement` resolves such a base before it compares anything.
             # Three refusals here said that, and the keyword they named was the
             # reference they had already resolved past.
-            inherited_read = intersect.constraining(intersect.dereferenced(inherited[key], mod.resolve_node))
-            stating_read = intersect.constraining(intersect.dereferenced(stating, mod.resolve_node))
-            return Refusal(
-                disagreeing,
-                at[key],
-                f"the restatement of {key!r} neither matches nor narrows the "
-                f"inherited declaration at {disagreeing!r}: inherited says "
-                f"{inherited_read.get(disagreeing)!r}, this says "
-                f"{stating_read.get(disagreeing)!r}.  inherited states "
-                f"{sorted(inherited_read)}, this states {sorted(stating_read)}, and the "
-                "keyword above is the first the two SHARE that this one does not say at "
-                "least as much at -- a keyword only the inherited declaration states is "
-                "never the obstruction, because under allOf the base's statement applies "
-                "wherever the restatement is quiet.  "
-                "docs/plan/rebuild-plan.md section 5(b) decides this row at rung "
-                "KEYWORD -- the field takes the base's declaration and the "
-                "restatement's extra facts are dropped -- and the facts it drops are "
-                "nested ones the base states a WIDER value for, which section 8's "
-                "approximated outcome has no direction for: it reads 'the document "
-                "states the fact, the model does not'",
-                kind=compiler.kind_for(disagreeing, Position.PROP),
+            inherited_read = intersect.constraining(
+                intersect.dereferenced(inherited[key], mod.resolve_node)
             )
-        if verdict or (key in required and key not in inherited_required):
+            stating_read = intersect.constraining(
+                intersect.dereferenced(stating, mod.resolve_node)
+            )
+            if _composes_the_base(stating_read, inherited[key]):
+                # **ARM 1: the field takes the RESTATEMENT's declaration, because its
+                # target is the composition.**  ``core/escalation-sla.json`` derives
+                # ``core/sla-window.json`` and adds the restatement's facts, so
+                # ``EscalationSLA`` states everything both conjuncts state and the class
+                # the field holds IS §2's intersection -- which is why this is the first
+                # arm tried and not a special case: §3a's sequence has already built the
+                # type, and every other answer here rebuilds some of it.
+                #
+                # The restatement's own declaration and not ``composed``: the composition
+                # took the BASE's reference (:func:`intersect.intersection`'s ``$ref``
+                # arm, which cannot order two references it is told are unordered), and
+                # that is the one of the two that states LESS.
+                out.own[key] = dict(stating)
+            else:
+                dropped = _dropped(
+                    stating, composed, stating_read, inherited_read, mod.resolve_node
+                )
+                # **AND A FACT OF THE BASE'S THAT THE COMPOSITION DROPPED IS A LEFT-OVER
+                # TOO**, read from the other side.  :func:`intersect.intersection` drops a
+                # base's bare ``$ref`` wherever the child constrains the instance itself --
+                # draft-07 reads ``{"$ref": T, "const": v}`` as ``T`` alone, so merging them
+                # writes a node no document states -- and the composition is then the
+                # CHILD's declaration with every fact behind the reference gone.  Nothing
+                # can carry a fact nothing could read, so the pair refuses.  Population 0
+                # over bundle 3.3, which is :func:`intersect.restatement`'s own figure for
+                # the same arm; it stays for that function's reason, because deleting it
+                # ADMITS the unreadable pair instead of refusing it.
+                carried = intersect.constraining(composed)
+                lost = [
+                    (keyword, fact)
+                    for keyword, fact in intersect.constraining(inherited[key]).items()
+                    if carried.get(keyword) != fact
+                ]
+                unstatable = _no_carrier_states(lost + dropped)
+                if unstatable is not None:
+                    # **ARM 3: §5(b)'S REFUSAL, and its obstruction is a CARRIER's.**
+                    # Everything §2 composes is carried; what is left is a keyword whose
+                    # value no annotation can hold BESIDE the base's, because a second
+                    # value at a constraint overwrites the first and the runtime declares
+                    # no value-rule kind for it (:func:`_no_carrier_states` carries the
+                    # measurement and names the three files that close it).  §5(b)'s own
+                    # shape for this is "the intersection of two object or two array
+                    # declarations is not computable": a container's keywords hold other
+                    # declarations, so the facts that go missing are NESTED and no second
+                    # check at this keyword reaches them.
+                    #
+                    # **THE KIND IS THE CELL'S AND NOT THIS SITE'S** (architecture §3, "a
+                    # refusal's kind is derived from the cell and never chosen at a raise
+                    # site"), and the hand-written ``Kind.VERDICT`` that stood here was
+                    # §9's first mistake.  Unchanged: a kind read off the cell cannot be
+                    # re-chosen because the population behind it moved.
+                    #
+                    # PROP and not ``position``: a restatement is a PROPERTY's declaration
+                    # against the base's, which is the same reason :func:`constraining`
+                    # reads every declaration this arm compares at PROP.  The position is
+                    # the restated node's own and is taken from the structure, not
+                    # recovered from the pointer.
+                    return Refusal(
+                        disagreeing,
+                        at[key],
+                        f"the restatement of {key!r} neither matches nor narrows the "
+                        f"inherited declaration at {disagreeing!r}: inherited says "
+                        f"{inherited_read.get(disagreeing)!r}, this says "
+                        f"{stating_read.get(disagreeing)!r}.  inherited states "
+                        f"{sorted(inherited_read)}, this states {sorted(stating_read)}, "
+                        "and the keyword above is the first the two SHARE that this one "
+                        "does not say at least as much at -- a keyword only the inherited "
+                        "declaration states is never the obstruction, because under allOf "
+                        "the base's statement applies wherever the restatement is quiet.  "
+                        "section 2's intersection is 'both conjuncts apply', so the field "
+                        "owes BOTH facts and an undecidable ordering is a reason to carry "
+                        "both rather than to drop one.  This row composes where it can -- "
+                        "by naming a type of the bundle's that already composes the base "
+                        f"-- and here it cannot: {unstatable!r} is left over and NO "
+                        "CARRIER states it beside the base's.  A second value at a "
+                        "constraint OVERWRITES the first (measured: pydantic accepts 'bz' "
+                        "for Annotated[str, pattern '^a', pattern 'z$'], which the "
+                        "conjunction refuses), and the one spelling that composes is an "
+                        "after-validator -- for which adcp.types._runtime declares no "
+                        "value-rule kind that checks a regex.  Carrying the restatement's "
+                        "value alone would be a class WIDER than its document at a "
+                        "keyword nobody declared, resting on a containment no comparison "
+                        "of two regexes can prove",
+                        kind=compiler.kind_for(disagreeing, Position.PROP),
+                    )
+                # **NOTHING IS LEFT OVER, so §2's composition IS the intersection and the
+                # node is lowered like any other.**  The shape is a restatement stating a
+                # LOOSER value at a shared keyword -- ``additionalProperties: true`` over a
+                # base's ``false``, ``maximum: 20`` over a base's ``9`` -- where the base's
+                # value is the intersection and the composition already carries it
+                # (:func:`_dropped` says how that is read).  :func:`intersect.restatement`
+                # names this pair as its KNOWN CEILING and refused it for want of an arm;
+                # this is the arm, and it adds no fact to anything.
+                out.own[key] = composed
+                if intersect.constraining(composed).get(
+                    "uniqueItems"
+                ) is True and not intersect.constraining(stating).get("uniqueItems"):
+                    # **The narrowing arm's own measurement, at the same keyword**: a
+                    # ``uniqueItems`` the composition took from the BASE has already been
+                    # claimed as a rule on the class that decided the base's field, so the
+                    # array row must not meet it again -- it carries no ``uniqueItems`` and
+                    # refuses one by name.  Population 0 over bundle 3.3, written rather
+                    # than named because leaving it out turns the first such pair into a
+                    # refusal on a keyword whose fact the class already carries.
+                    out.distinct.add(key)
+        elif verdict or (key in required and key not in inherited_required):
             # It narrows, so the subclass is the one that states it -- and **a
             # REQUIREDNESS the base does not have is a narrowing too**, which is the
             # half this read for as long as requiredness lived in ``required`` rather
@@ -430,9 +703,9 @@ def merge(
                     return held
                 out.reuse[key] = held
                 out.own[key] = dict(inherited[key])
-            if intersect.constraining(out.own[key]).get("uniqueItems") is True and not intersect.constraining(
-                stating
-            ).get("uniqueItems"):
+            if intersect.constraining(out.own[key]).get(
+                "uniqueItems"
+            ) is True and not intersect.constraining(stating).get("uniqueItems"):
                 out.distinct.add(key)
         elif intersect.annotates_differently(stating, inherited[key]) and (
             bases != 1 or _renders_a_different_field(composed, inherited_fields.get(key))
