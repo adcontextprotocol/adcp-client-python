@@ -2672,11 +2672,39 @@ def assign(
     #: own words in ``occupied``, so the ROOT's rule is settled first and this one never
     #: shadows it -- the two rules partition upstream's surface rather than compete for it.
     mine = structure.from_declarations(declarations)
+    #: **THE TRANSPORT FOR THIS DOCUMENT** (``codegen.structure.THE_NODE_IS_THE_KEY``):
+    #: upstream's word -> the pointers our emission of UPSTREAM'S OWN BUNDLE placed it at.
+    #: The structural digest is the index's derivation and not this run's key, because a
+    #: digest compares two emissions of two DIFFERENT bundles the moment the pin moves --
+    #: measured across 3.2 and 3.3, that lost 60 words and gained 5 false ones.
+    #:
+    #: ``None`` where the index carries no node block at all, which keeps a checkout whose
+    #: ``published.json`` predates the key on the old join rather than dropping 698 words in
+    #: silence; ``{}`` -- and so a binding for nothing -- for a document the key does not
+    #: mention, because a document whose ladder placed no word is exactly the one a
+    #: fallback keyed on emptiness would hand back to the broken key.
+    #:
+    #: The record is TWO things: ``at`` is word -> pointers and ``arity`` is the index's own
+    #: reading of how many arms each array of this document held, which is what lets the join
+    #: tell a stable node from a pointer that has come to mean something else
+    #: (``codegen.structure.index_arity`` -- one removed middle ``oneOf`` arm, 9,747 errors).
+    #:
+    #: **READ HERE AND OWED AS A THREADED ARGUMENT.**  ``upstream`` and ``statements`` are
+    #: handed in by the run for ``docs/plan/architecture.md``'s rule -- "a callee that needs
+    #: the set of a bundle's documents must be TOLD it, not go and find it" -- and this
+    #: belongs beside them, one line in ``emit.decidable`` and one in ``emit.emit``.  It is
+    #: read here because that file is another lane's in this change; the reader is cached,
+    #: so the cost is one parse per process and not one per document.
+    placed = (
+        structure.published_nodes().get(mod.document, {}) if structure.has_nodes() else None
+    )
     restructured, unbound = structure.bind(
         mine,
         upstream,
         symbols.get("", mod.root),
         occupied | frozenset(recased),
+        placed,
+        symbols,
     )
     #: **UPSTREAM'S OWN STATEMENTS, read as a THIRD key and run last**
     #: (``codegen.structure.bind_statements``).  The two keys above are derivations -- a
