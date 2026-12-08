@@ -1323,6 +1323,50 @@ async def test_background_worker_reports_an_error_and_recovers_on_the_next_turn(
     assert service.state is ReliableReportingState.CLOSED
 
 
+async def test_scheduled_producer_does_not_join_the_notification_loop_run() -> None:
+    notification_started = asyncio.Event()
+    release_notification = asyncio.Event()
+    second_producer_turn = asyncio.Event()
+
+    class BlockingNotificationWorker:
+        async def run_once(self) -> None:
+            notification_started.set()
+            await release_notification.wait()
+
+    service = ReliableReportingService.memory(
+        account_context=_account_context,
+        notification_worker=BlockingNotificationWorker(),
+        notification_attempt_store=object(),
+        worker_interval=timedelta(milliseconds=1),
+    )
+    service.sources.register(
+        "gam",
+        ScriptedReportingAdapter(redacted_capabilities(), []),
+        capability_offerings=[_capability_offering("gam")],
+    )
+    configuration = _configuration()
+    await service.configure(configuration)
+    await service.initialize()
+    calls = 0
+
+    async def producer_turn(*args: Any, **kwargs: Any) -> WorkerTurn:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            second_producer_turn.set()
+        return WorkerTurn()
+
+    service._bindings[configuration.generation_key].producer.run_configuration = producer_turn
+    try:
+        await service.start()
+        await asyncio.wait_for(notification_started.wait(), 1)
+        await asyncio.wait_for(second_producer_turn.wait(), 1)
+        assert calls >= 2
+    finally:
+        release_notification.set()
+        await service.close()
+
+
 async def test_configuration_rejects_unregistered_routes_and_mutated_generations() -> None:
     service = ReliableReportingService.memory(account_context=_account_context)
     with pytest.raises(ReliableReportingConfigurationError, match="unregistered"):

@@ -1,13 +1,17 @@
 """Connection ownership, atomic fanout and source/lifecycle failure boundaries."""
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore, PgStatusNotificationStore
 
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger import derive_period
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.reporting.ledger.status_projection import (
     StatusProjectionInput,
@@ -18,6 +22,7 @@ from adcp.reporting.outbox import ReportingStatusScope, ReportingStatusSweeper
 
 from . import test_reporting_status_projection_contract as _contract
 from ._generation_support import (
+    START,
     configuration,
     isolated_reporting_pool,
     obligation_for,
@@ -27,6 +32,168 @@ from ._reliable_support import NotificationHarness, SimulatedCrash
 from .test_reporting_notification_outbox import statement
 
 status_harness = _contract.status_harness
+
+
+class _LiveAfterBaselineClock:
+    def __init__(self, frozen: datetime) -> None:
+        self.frozen = frozen
+        self.live = False
+
+    def __call__(self) -> datetime:
+        return datetime.now(timezone.utc) if self.live else self.frozen
+
+
+@asynccontextmanager
+async def _status_backlog(
+    count: int = 6,
+) -> AsyncIterator[
+    tuple[
+        PgReportingLedgerStore,
+        PgStatusNotificationStore,
+        _LiveAfterBaselineClock,
+        list[Any],
+        list[Any],
+    ]
+]:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        configs = []
+        obligations = []
+        for ordinal in range(count):
+            schedule = replace(
+                configuration().schedule,
+                period_anchor=START + timedelta(minutes=ordinal),
+            )
+            config = replace(
+                configuration(),
+                delivery_config_id=f"daily-{ordinal}",
+                schedule=schedule,
+                media_buy_ids=(f"mb-{ordinal}",),
+            )
+            period = derive_period(schedule, account_timezone=config.account_timezone, ordinal=0)
+            obligation = replace(
+                obligation_for(config),
+                reporting_obligation_id=f"rpo-{ordinal}",
+                period=period,
+                scope_resolved_at=period.end,
+                automated_recovery_deadline_at=(
+                    period.expected_at + config.automated_recovery_window
+                ),
+                created_at=period.end,
+            )
+            configs.append(config)
+            obligations.append(obligation)
+        clock = _LiveAfterBaselineClock(
+            min(obligation.period.expected_at for obligation in obligations)
+            - timedelta(microseconds=1)
+        )
+        ledger = PgReportingLedgerStore(pool=pool, clock=clock, notifications=True)
+        await ledger.create_schema()
+        status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        for config, obligation in zip(configs, obligations, strict=True):
+            await ledger.put_configuration(config)
+            await ledger.commit_obligation(obligation)
+        await status.baseline(account_id="acct_a")
+        yield ledger, status, clock, configs, obligations
+
+
+async def test_due_backlog_commits_one_ordered_deadline_per_run() -> None:
+    async with _status_backlog() as (_, status, clock, _, obligations):
+        clock.live = True
+        due_at = []
+        events = []
+        for _ in range(32):
+            lease = await status.claim_due(account_id="acct_a", lease_seconds=2)
+            if lease is None:
+                break
+            due_at.append(lease.due_at)
+            turn = await status.complete_due(lease)
+            assert turn.did_work
+            events.append(turn.events)
+        else:
+            pytest.fail("status deadline backlog failed to become idle")
+
+        assert len(due_at) == len(obligations) * 2
+        assert due_at == sorted(due_at)
+        assert events == [2] * len(due_at)
+        by_obligation: dict[str, list[str]] = {}
+        for event in await status.outbox.list_events(account_id="acct_a"):
+            obligation_id = event.cause.scope.reporting_obligation_id
+            if obligation_id is not None:
+                by_obligation.setdefault(obligation_id, []).append(event.cause.health)
+        assert by_obligation == {
+            obligation.reporting_obligation_id: ["delayed", "action_required"]
+            for obligation in obligations
+        }
+
+
+async def test_dirty_backlog_commits_progress_and_releases_the_account_lock(
+    monkeypatch,
+) -> None:
+    async with _status_backlog(count=1) as (ledger, status, clock, configs, obligations):
+        obligation = obligations[0]
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        expected_health = ["complete"]
+        for readable in (False, True) * 6:
+            await ledger.set_revision_readable(
+                account_id="acct_a",
+                reporting_revision_id=revision.reporting_revision_id,
+                readable=readable,
+            )
+            expected_health.append("complete" if readable else "action_required")
+
+        clock.live = True
+        lease = await status.claim_due(account_id="acct_a", lease_seconds=0.5)
+        assert lease is not None
+        entered = asyncio.Event()
+        original = status._project_on
+
+        async def measured_project(connection, account_id):
+            turn = await original(connection, account_id)
+            if turn.did_work:
+                entered.set()
+                await connection.execute("SELECT pg_sleep(0.05)")
+            return turn
+
+        monkeypatch.setattr(status, "_project_on", measured_project)
+        completion = asyncio.create_task(status.complete_due(lease))
+        await asyncio.wait_for(entered.wait(), 2)
+        concurrent = replace(configs[0], delivery_config_id="concurrent")
+        producer = asyncio.create_task(ledger.put_configuration(concurrent))
+        turn, _ = await asyncio.wait_for(
+            asyncio.gather(completion, producer),
+            timeout=0.4,
+        )
+        assert turn.did_work
+
+        async with ledger._pool.connection() as connection:
+            cursor = await (
+                await connection.execute(
+                    "SELECT dirty_sequence FROM reporting_status_accounts WHERE account_id=%s",
+                    ("acct_a",),
+                )
+            ).fetchone()
+            head = await (
+                await connection.execute(
+                    "SELECT max(through) FROM reporting_status_boundaries WHERE account_id=%s",
+                    ("acct_a",),
+                )
+            ).fetchone()
+        assert 0 < cursor[0] < head[0]
+
+        resumed = PgStatusNotificationStore(ledger)
+        runs = 0
+        while (await resumed.project_one(account_id="acct_a")).did_work:
+            runs += 1
+            assert runs < 32
+        assert runs > 1
+        obligation_health = [
+            event.cause.health
+            for event in await resumed.outbox.list_events(account_id="acct_a")
+            if event.cause.scope.reporting_obligation_id == obligation.reporting_obligation_id
+        ]
+        assert obligation_health == expected_health
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):

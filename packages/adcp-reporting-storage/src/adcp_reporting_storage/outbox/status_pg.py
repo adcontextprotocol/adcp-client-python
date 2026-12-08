@@ -704,33 +704,31 @@ class PgStatusNotificationStore:
                 await self._account_on(connection, lease.scope.account_id)
                 if not await self._held_on(connection, lease):
                     return StatusTurn(False)
-                count = 0
-                repaired = False
-                while (turn := await self._project_on(connection, lease.scope.account_id)).did_work:
-                    count += turn.events
-                    repaired = True
+                # One captured boundary or semantic deadline is the smallest
+                # ordered unit that can commit independently. Each unit may
+                # fan out to every scope, so the account lock is released
+                # before another catch-up unit starts.
+                projected = await self._project_on(connection, lease.scope.account_id)
+                count = projected.events
+                if projected.did_work:
+                    if not await self._ack_on(connection, lease):
+                        raise _ExpiredStatusLeaseError
+                    return StatusTurn(True, count)
                 snapshot = await settle_snapshot_on(
                     self.ledger, connection, account_id=lease.scope.account_id
                 )
                 through = await self._account_on(connection, lease.scope.account_id)
-                if repaired:
-                    count += await self._apply_on(connection, snapshot, through=through)
-                else:
-                    for _ in range(1000):
-                        row = await (
-                            await connection.execute(
-                                "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
-                                " WHERE account_id=%s AND next_due_at <= %s",
-                                (lease.scope.account_id, snapshot.as_of),
-                            )
-                        ).fetchone()
-                        if row is None or row[0] is None:
-                            break
-                        count += await self._apply_on(
-                            connection, replace(snapshot, as_of=row[0]), through=through
-                        )
-                    else:
-                        raise ReportingNotificationError("status_deadline_limit")
+                row = await (
+                    await connection.execute(
+                        "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
+                        " WHERE account_id=%s AND next_due_at <= %s",
+                        (lease.scope.account_id, snapshot.as_of),
+                    )
+                ).fetchone()
+                if row is not None and row[0] is not None:
+                    count += await self._apply_on(
+                        connection, replace(snapshot, as_of=row[0]), through=through
+                    )
                 if not await self._ack_on(connection, lease):
                     raise _ExpiredStatusLeaseError
                 return StatusTurn(True, count)
