@@ -70,7 +70,7 @@ class TargetingOverlayRequirementsGeoProximity(AdCPBaseModel):
     transport_modes: Annotated[list[TransportMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
-class TimeGranularityTimezoneModes(AdCPBaseModel):
+class Require(AdCPBaseModel):
     """
     Require later package-level daypart selection using each listed timezone mode and/or a minimum time granularity. Structured product support must contain every requested mode and declare a time_granularity at least as fine as the requested one (an omitted support granularity is hour). A requirement object carries at least one of timezone_modes and time_granularity; an omitted timezone_modes places no timezone-mode requirement. For backward compatibility, daypart_targets support true satisfies inventory_local, hour-granularity requirements only and does not satisfy requirements for iana, quarter_hour, or minute.
     """
@@ -92,7 +92,7 @@ class TimeGranularityTimezoneModes(AdCPBaseModel):
     time_granularity: Annotated[DaypartTimeGranularity | None, Field(description='Experimental in AdCP 3.3. Minimum time-of-day resolution that must remain selectable after discovery. Product support matches when its declared time_granularity is this value or finer.')] = None
 
 
-DaypartRequirement = TargetingOverlayRequirementsRequired | TimeGranularityTimezoneModes
+DaypartRequirement = TargetingOverlayRequirementsRequired | Require
 
 
 class TargetingOverlayRequirementsDemographics(AdCPBaseModel):
@@ -190,6 +190,12 @@ class TargetingOverlayRequirements(AdCPBaseModel):
 
 
 BrowserRequirement1 = BrowserRequirementFamilies
+
+
+DaypartRequirement1 = Require
+
+
+Demographics = TargetingOverlayRequirementsDemographics
 
 
 GeoProximity = TargetingOverlayRequirementsGeoProximity

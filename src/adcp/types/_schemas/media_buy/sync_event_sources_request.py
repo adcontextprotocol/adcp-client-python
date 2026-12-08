@@ -54,4 +54,7 @@ class SyncEventSourcesRequest(AdCPVersionEnvelope, AdcpRequest):
     ext: ExtensionObject | None = None
 
 
+EventSource = Item
+
+
 __all__ = ["SyncEventSourcesRequest"]

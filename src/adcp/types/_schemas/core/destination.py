@@ -91,4 +91,7 @@ Destination.model_rebuild(force=True)
 Destination1 = DestinationPlatform
 
 
+Destination2 = DestinationAgent
+
+
 __all__ = ["Destination"]

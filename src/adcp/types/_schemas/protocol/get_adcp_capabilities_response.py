@@ -2309,7 +2309,19 @@ AudienceEvidence = MediaBuyAudienceEvidence
 ContentStandards = MediaBuyContentStandards
 
 
+Features = SignalsFeatures
+
+
 GetAdcpCapabilitiesResponse = GetAdCPCapabilitiesResponse
+
+
+LifecycleTool = LifecycleToolsItem
+
+
+MediaBuy = GetAdCPCapabilitiesResponseMediaBuy
+
+
+Metric = MetricsItem
 
 
 Mode = CreateMediaBuyModesItem
@@ -2330,6 +2342,9 @@ PerformanceFeedback = MediaBuyPerformanceFeedback
 PropagationSurface = PropagationSurfacesItem
 
 
+ProposalRefinement = MediaBuyProposalRefinement
+
+
 Range = PropertyFeaturesItemRange
 
 
@@ -2342,6 +2357,9 @@ Route = RoutesItem
 SupportedChange = SupportedChangesItem
 
 
+SupportedDimension = SupportedDimensionsItem
+
+
 SupportedFormat = SupportedFormatsItem
 
 
@@ -2352,6 +2370,9 @@ SupportedProtocol = SupportedProtocolsItem
 
 
 SupportedScope = SupportedScopesItem
+
+
+SupportedSection = SupportedSectionsItem
 
 
 SupportedTarget = SupportedTargetsItem
@@ -2391,6 +2412,9 @@ Type6 = ProtocolTransportType
 
 
 VariantDimension = VariantDimensionsItem
+
+
+VendorMetricOptimization = MediaBuyVendorMetricOptimization
 
 
 __all__ = ["BudgetCappingTimezoneBasis", "CapabilityReportingDeliveryMethod", "GetAdCPCapabilitiesResponse"]

@@ -117,4 +117,7 @@ class NotificationConfig(AdCPBaseModel):
     ext: ExtensionObject | None = None
 
 
+EventType = Item
+
+
 __all__ = ["NotificationConfig"]

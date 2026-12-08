@@ -129,10 +129,22 @@ class GetPrincipalResponse(ProtocolEnvelope, AdcpResponse):
     ext: ExtensionObject | None = None
 
 
+PrincipalCurrentResult = CurrentPrincipalConfiguration
+
+
 PrincipalReadFailedResult = FailedPrincipalRead
 
 
+PrincipalRecognizedResult = RecognizedPrincipalWithoutStandingConfiguration
+
+
 PrincipalUnconfiguredResult = Result
+
+
+Result2 = CurrentPrincipalConfiguration
+
+
+Result3 = RecognizedPrincipalWithoutStandingConfiguration
 
 
 Result5 = FailedPrincipalRead

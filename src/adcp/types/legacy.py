@@ -52,6 +52,12 @@ from adcp.types.core import Product as Product
 from adcp.types.core import ProductFilters as LegacyProductFilters
 from adcp.types.core import ProductFilters as ProductFilters
 from adcp.types.core import ProductFormatDeclaration as LegacyProductFormatDeclaration
+from adcp.types.core import TaskSubmitted as BuildCreativeResponse6
+from adcp.types.core import TaskSubmitted as LegacyBuildCreativeResponse6
+from adcp.types.core import TaskSubmitted as LegacyBuildCreativeSubmittedResponse
+from adcp.types.core import TaskSubmitted as LegacyUpdateMediaBuyResponse3
+from adcp.types.core import TaskSubmitted as LegacyUpdateMediaBuySubmittedResponse
+from adcp.types.core import TaskSubmitted as UpdateMediaBuyResponse3
 from adcp.types.creative import GetCreativeDeliveryResponse as GetCreativeDeliveryResponse
 from adcp.types.creative import GetCreativeDeliveryResponse as LegacyGetCreativeDeliveryResponse
 from adcp.types.creative import ListCreativesRequest as LegacyListCreativesRequest
@@ -75,6 +81,7 @@ from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewC
 from adcp.types.creative import PreviewCreativeVariantResponse as PreviewCreativeResponse3
 from adcp.types.creative import SyncCreativesRequest as LegacySyncCreativesRequest
 from adcp.types.creative import SyncCreativesRequest as SyncCreativesRequest
+from adcp.types.creative import SyncCreativesResponse as LegacySyncCreativesResponse
 from adcp.types.media_buy import BuildCreativeError as BuildCreativeResponse2
 from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeErrorResponse
 from adcp.types.media_buy import BuildCreativeError as LegacyBuildCreativeResponse2
@@ -84,6 +91,7 @@ from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeRespo
 from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
@@ -122,6 +130,7 @@ from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResp
 from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as LegacyUpdateMediaBuyRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyRequest
+from adcp.types.media_buy import UpdateMediaBuyResponse as LegacyUpdateMediaBuyResponse
 from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuyResponse1
 from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuySuccessResponse
 from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
@@ -133,6 +142,7 @@ __all__ = [
     "BuildCreativeResponse3",
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
+    "BuildCreativeResponse6",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse1",
     "CreateMediaBuyResponse2",
@@ -147,11 +157,14 @@ __all__ = [
     "GetProductsResponse",
     "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
+    "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
     "LegacyBuildCreativeResponse2",
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
+    "LegacyBuildCreativeResponse6",
+    "LegacyBuildCreativeSubmittedResponse",
     "LegacyBuildCreativeSuccessResponse",
     "LegacyCreateMediaBuyErrorResponse",
     "LegacyCreateMediaBuyRequest",
@@ -192,10 +205,14 @@ __all__ = [
     "LegacyProductFilters",
     "LegacyProductFormatDeclaration",
     "LegacySyncCreativesRequest",
+    "LegacySyncCreativesResponse",
     "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyRequest",
+    "LegacyUpdateMediaBuyResponse",
     "LegacyUpdateMediaBuyResponse1",
     "LegacyUpdateMediaBuyResponse2",
+    "LegacyUpdateMediaBuyResponse3",
+    "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
     "ListCreativeFormatsRequest",
     "ListCreativeFormatsResponse",
@@ -216,6 +233,7 @@ __all__ = [
     "UpdateMediaBuyRequest",
     "UpdateMediaBuyResponse1",
     "UpdateMediaBuyResponse2",
+    "UpdateMediaBuyResponse3",
 ]
 
 

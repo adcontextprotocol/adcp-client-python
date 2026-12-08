@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, 
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 
 from .canonical_media_buy_action_fields import CanonicalMediaBuyActionFields
-from .sla_window import SLAWindow
+from .escalation_sla import EscalationSLA
 
 
 class CanonicalMediaBuyAction(BranchDispatchMixin, AdCPBaseModel):
@@ -48,7 +48,7 @@ class ReportMediaBuyIssueSellerManaged(CanonicalMediaBuyAction, CanonicalMediaBu
     task: Annotated[Literal['report_media_buy_issue'], PinnedDefault]
     action: ReportMediaBuyIssueSellerManagedAction
     mode: Annotated[Literal['seller_managed'], Field(description='How a seller honors a routed compact-lifecycle action.'), PinnedDefault]
-    sla: SLAWindow | None = None
+    sla: EscalationSLA | None = None
 
 
 class ControlMediaBuyAction(StrEnum):

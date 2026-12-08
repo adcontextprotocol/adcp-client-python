@@ -542,6 +542,9 @@ AppliesTo1 = Public
 AppliesTo2 = AppliesToAccount
 
 
+EventType = WholesaleFeedEventEventType
+
+
 Payload = ProductPricedProductPayload
 
 

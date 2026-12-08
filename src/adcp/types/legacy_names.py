@@ -242,6 +242,11 @@ from adcp.types._schemas.compliance.comply_test_controller_response import Compl
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse1 as ComplyListScenariosResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse1 as ComplyTestControllerResponse1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse1 as RecordedCalls2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse2 as ComplyStateTransitionResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse2 as ComplyTestControllerResponse2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse4 as ComplyErrorResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse4 as ComplyTestControllerResponse4  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse5 as ComplyTestControllerResponse5  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse6 as ComplyTestControllerResponse6  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse7 as ComplyTestControllerResponse7  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.compliance.comply_test_controller_response import Forced as Forced
@@ -829,6 +834,9 @@ from adcp.types._schemas.core.assets.daast_asset import DaastAsset3 as DaastAsse
 from adcp.types._schemas.core.assets.daast_asset import DaastAsset4 as DaastAsset4
 from adcp.types._schemas.core.assets.daast_asset import Location13 as Location13
 from adcp.types._schemas.core.assets.daast_tracker_asset import DaastTrackerAsset as DaastTrackerAsset  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.assets.display_tag_asset import DisplayTagAsset4 as DisplayTagAsset4
+from adcp.types._schemas.core.assets.display_tag_asset import DisplayTagAsset5 as DisplayTagAsset5
+from adcp.types._schemas.core.assets.display_tag_asset import DisplayTagAsset6 as DisplayTagAsset6
 from adcp.types._schemas.core.assets.display_tag_asset import MarkupType as MarkupType
 from adcp.types._schemas.core.assets.html_asset import HtmlAsset as HtmlAsset
 from adcp.types._schemas.core.assets.html_asset import HtmlAsset as HtmlContent
@@ -1077,7 +1085,9 @@ from adcp.types._schemas.core.demographic_targeting_intent import DemographicTar
 from adcp.types._schemas.core.demographic_targeting_resolution import DemographicTargetingResolution as DemographicTargetingResolution  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.deployment import Deployment as Deployment
 from adcp.types._schemas.core.deployment import Deployment1 as Deployment1
+from adcp.types._schemas.core.deployment import Deployment2 as Deployment2
 from adcp.types._schemas.core.destination import Destination1 as Destination1
+from adcp.types._schemas.core.destination import Destination2 as Destination2
 from adcp.types._schemas.core.destination_item import DestinationItem as DestinationItem
 from adcp.types._schemas.core.destination_item import DestinationType as DestinationType
 from adcp.types._schemas.core.diagnostic_issue import DiagnosticIssue as DiagnosticIssue
@@ -1544,6 +1554,7 @@ from adcp.types._schemas.core.registry_event import RegistryEvent as RegistryEve
 from adcp.types._schemas.core.registry_event import Storyboard as Storyboard
 from adcp.types._schemas.core.registry_event import StoryboardStatus as StoryboardStatus
 from adcp.types._schemas.core.registry_event import StringArray as StringArray
+from adcp.types._schemas.core.registry_event import Tracks as Tracks
 from adcp.types._schemas.core.registry_feed_response import Freshness as Freshness
 from adcp.types._schemas.core.registry_feed_response import RegistryFeedResponse as RegistryFeedResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_adjustment import ReportingAdjustment as ReportingAdjustment
@@ -1717,6 +1728,7 @@ from adcp.types._schemas.core.signal_definition import AiActRiskClass as AiActRi
 from adcp.types._schemas.core.signal_definition import AudienceScope as AudienceScope
 from adcp.types._schemas.core.signal_definition import Channel as Channel
 from adcp.types._schemas.core.signal_definition import DataSource as DataSource
+from adcp.types._schemas.core.signal_definition import MatchKey as MatchKey
 from adcp.types._schemas.core.signal_definition import ParentMatchBehavior as ParentMatchBehavior
 from adcp.types._schemas.core.signal_definition import PreOnboardingPrecisionLevel as PreOnboardingPrecisionLevel  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.signal_definition import SeedSource as SeedSource
@@ -1767,6 +1779,7 @@ from adcp.types._schemas.core.targeting_modification import TargetingModificatio
 from adcp.types._schemas.core.targeting_overlay_requirements import BrowserRequirement as BrowserRequirement  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.targeting_overlay_requirements import BrowserRequirement1 as BrowserRequirement1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.targeting_overlay_requirements import DaypartRequirement as DaypartRequirement  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.core.targeting_overlay_requirements import DaypartRequirement1 as DaypartRequirement1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.targeting_overlay_requirements import KeywordRequirement as KeywordRequirement  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.targeting_overlay_requirements import KeywordRequirement1 as KeywordRequirement1  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.targeting_overlay_requirements import MetroRequirement as MetroRequirement  # noqa: E501 -- upstream published this spelling
@@ -1777,6 +1790,7 @@ from adcp.types._schemas.core.targeting_overlay_support import BrowserSupport1 a
 from adcp.types._schemas.core.targeting_overlay_support import CountrySupport as CountrySupport
 from adcp.types._schemas.core.targeting_overlay_support import CountrySupport1 as CountrySupport1
 from adcp.types._schemas.core.targeting_overlay_support import DaypartSupport as DaypartSupport
+from adcp.types._schemas.core.targeting_overlay_support import DaypartSupport1 as DaypartSupport1
 from adcp.types._schemas.core.targeting_overlay_support import IanaTimezones as IanaTimezones
 from adcp.types._schemas.core.targeting_overlay_support import KeywordSupport as KeywordSupport
 from adcp.types._schemas.core.targeting_overlay_support import KeywordSupport1 as KeywordSupport1
@@ -1911,7 +1925,10 @@ from adcp.types._schemas.creative.list_creative_formats_response import ListCrea
 from adcp.types._schemas.creative.list_creatives_request import AssignmentProjection as AssignmentProjection  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.list_creatives_request import ListCreativesRequest as LegacyListCreativesRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.list_creatives_request import ListCreativesRequest as ListCreativesRequest  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.creative.list_creatives_response import AssignedPackage as AssignedPackage
 from adcp.types._schemas.creative.list_creatives_response import Assignments as Assignments
+from adcp.types._schemas.creative.list_creatives_response import Creatives as Creatives
+from adcp.types._schemas.creative.list_creatives_response import Creatives1 as Creatives1
 from adcp.types._schemas.creative.list_creatives_response import ListCreativesResponse as LegacyListCreativesResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.list_creatives_response import ListCreativesResponse as ListCreativesResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.creative.list_creatives_response import LocalizationUnavailable as LocalizationUnavailable  # noqa: E501 -- upstream published this spelling
@@ -2529,6 +2546,7 @@ from adcp.types._schemas.governance.reported_outcome_error import BoundedValueLe
 from adcp.types._schemas.governance.reported_outcome_error import ClassificationSource as ClassificationSource  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.governance.reported_outcome_error import ReportedOutcomeError as ReportedOutcomeError  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.governance.sync_plans_request import Allocations as Allocations
+from adcp.types._schemas.governance.sync_plans_request import Budget2 as Budget2
 from adcp.types._schemas.governance.sync_plans_request import BudgetLimit as BudgetLimit
 from adcp.types._schemas.governance.sync_plans_request import Channels as Channels
 from adcp.types._schemas.governance.sync_plans_request import Delegation as Delegation
@@ -2720,6 +2738,9 @@ from adcp.types._schemas.media_buy.commercial_terms import Money as Fee
 from adcp.types._schemas.media_buy.commercial_terms import ReportingCommitment as ReportingCommitment  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.control_media_buy_request import ControlMediaBuyRequest as ControlMediaBuyRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse as ControlMediaBuyResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse1 as ControlMediaBuyResponse1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse2 as ControlMediaBuyResponse2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse3 as ControlMediaBuyResponse3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.create_media_buy_request import ArtifactWebhook as ArtifactWebhook  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.create_media_buy_request import BatchFrequency as BatchFrequency
 from adcp.types._schemas.media_buy.create_media_buy_request import CreateMediaBuyRequest as CreateMediaBuyRequest  # noqa: E501 -- upstream published this spelling
@@ -2738,6 +2759,9 @@ from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaB
 from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse3 as LegacyCreateMediaBuySubmittedResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.decline_proposals_request import DeclineProposalsRequest as DeclineProposalsRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse as DeclineProposalsResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as DeclineProposalsResponse1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as DeclineProposalsResponse2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as Results2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buy_delivery_request import DeliveryBreakdownControls as CatalogItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Demographic as Demographic
 from adcp.types._schemas.media_buy.get_media_buy_delivery_request import GetMediaBuyDeliveryRequest as GetMediaBuyDeliveryRequest  # noqa: E501 -- upstream published this spelling
@@ -2756,6 +2780,7 @@ from adcp.types._schemas.media_buy.get_media_buy_delivery_response import GetMed
 from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ReportingRevisionBinding as ReportingRevisionBinding  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buy_delivery_response import Window as Window
 from adcp.types._schemas.media_buy.get_media_buys_request import GetMediaBuysRequest as GetMediaBuysRequest  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.get_media_buys_response import CreativeApproval as CreativeApproval  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buys_response import GetMediaBuysResponse as GetMediaBuysResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buys_response import GetMediaBuysResponse as LegacyGetMediaBuysResponse  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.get_media_buys_response import ObjCanceledAtCanceledByReason as Cancellation1  # noqa: E501 -- upstream published this spelling
@@ -2800,6 +2825,9 @@ from adcp.types._schemas.media_buy.log_event_response import LogEventResponse1 a
 from adcp.types._schemas.media_buy.log_event_response import LogEventResponse2 as LogEventResponse2
 from adcp.types._schemas.media_buy.log_event_response import PartialFailure as PartialFailure
 from adcp.types._schemas.media_buy.media_buy_commitment_response import MediaBuyCommitmentResponse as MediaBuyCommitmentResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.media_buy_commitment_response import MediaBuyCommitmentResponse1 as MediaBuyCommitmentResponse1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.media_buy_commitment_response import MediaBuyCommitmentResponse2 as MediaBuyCommitmentResponse2  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.media_buy_commitment_response import MediaBuyCommitmentResponse3 as MediaBuyCommitmentResponse3  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.media_buy_commitment_response import PurchaseBinding as PurchaseBinding  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.media_buy_delivery_webhook_result import MediaBuyDeliveryWebhookResult as MediaBuyDeliveryWebhookResult  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.outcome_target import Goal as Goal
@@ -2818,6 +2846,7 @@ from adcp.types._schemas.media_buy.package_update import PackageUpdate as Legacy
 from adcp.types._schemas.media_buy.package_update import PackageUpdate as PackageUpdate
 from adcp.types._schemas.media_buy.package_update import PackageUpdate as PublicPackageUpdate
 from adcp.types._schemas.media_buy.product_discovery_criteria import ProductDiscoveryCriteria as ProductDiscoveryCriteria  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.media_buy.product_fields import ProductResponseField as ProductResponseField  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.product_fields import ProductResponseFields as ProductResponseFields  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.media_buy.product_purchase import ProductPurchase as ProductPurchase
 from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput  # noqa: E501 -- upstream published this spelling
@@ -2994,6 +3023,7 @@ from adcp.types._schemas.protocol.get_adcp_capabilities_response import Creative
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreativeSpecs as CreativeSpecs  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Endpoint as Endpoint
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import ExtensionsSupportedItem as ExtensionsSupportedItem  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.protocol.get_adcp_capabilities_response import Features as Features
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import FrequencyCapping as FrequencyCapping  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import GeoMetros as GeoMetros
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdcpCapabilitiesResponse as GetAdcpCapabilitiesResponse  # noqa: E501 -- upstream published this spelling
@@ -3006,6 +3036,7 @@ from adcp.types._schemas.protocol.get_adcp_capabilities_response import Identity
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import KeyOrigins as KeyOrigins
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import KeywordTargets as KeywordTargets  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Language as Language
+from adcp.types._schemas.protocol.get_adcp_capabilities_response import LifecycleTool as LifecycleTool  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Localization as Localization
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import MatchingLatencyHours as MatchingLatencyHours  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Measurement as Measurement
@@ -3029,10 +3060,12 @@ from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalAc
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalsFeatures as SignalsFeatures  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SponsoredIntelligence as SponsoredIntelligence  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedChange as SupportedChange  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedDimension as SupportedDimension  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedFormat as SupportedFormat  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedIdentifierType as SupportedIdentifierType  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedProtocol as SupportedProtocol  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedScope as SupportedScope  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.protocol.get_adcp_capabilities_response import SupportedSection as SupportedSection  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Targeting as Targeting
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Tasks1 as Tasks1
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import Tasks2 as Tasks2
@@ -3051,8 +3084,12 @@ from adcp.types._schemas.protocol.get_adcp_capabilities_response import Wholesal
 from adcp.types._schemas.protocol.get_adcp_capabilities_response import WholesaleFeedWebhooks as WholesaleFeedWebhooks  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_principal_request import GetPrincipalRequest as GetPrincipalRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_principal_response import GetPrincipalResponse as GetPrincipalResponse  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.protocol.get_principal_response import PrincipalCurrentResult as PrincipalCurrentResult  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_principal_response import PrincipalReadFailedResult as PrincipalReadFailedResult  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.protocol.get_principal_response import PrincipalRecognizedResult as PrincipalRecognizedResult  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_principal_response import PrincipalUnconfiguredResult as PrincipalUnconfiguredResult  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.protocol.get_principal_response import Result2 as Result2
+from adcp.types._schemas.protocol.get_principal_response import Result3 as Result3
 from adcp.types._schemas.protocol.get_principal_response import Result5 as Result5
 from adcp.types._schemas.protocol.get_task_status_request import GetTaskStatusRequest as GetTaskStatusRequest  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.protocol.get_task_status_response import GetTaskStatusResponse as GetTaskStatusResponse  # noqa: E501 -- upstream published this spelling
@@ -3174,6 +3211,8 @@ from adcp.types._schemas.trusted_match.provider_context_match_response import Co
 from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as IdentityMatchResponseProviderRouter  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as ProviderIdentityMatchResponse  # noqa: E501 -- upstream published this spelling  ProviderIdentityMatchResponse: the subject this word now denotes (name_table.ASSERTED)
 from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration as TmpProviderRegistration  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration1 as TmpProviderRegistration1  # noqa: E501 -- upstream published this spelling
+from adcp.types._schemas.trusted_match.provider_registration import TmpProviderRegistration2 as TmpProviderRegistration2  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.publisher_targeting_kv_config import PublisherTargetingKvMapping as PublisherTargetingKvMapping  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.publisher_tmpx_config import PublisherTmpxMacroMapping as PublisherTmpxMacroMapping  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.trusted_match.tmpx_chunk import TmpxChunk as TmpxChunk
@@ -3239,10 +3278,13 @@ from adcp.types.aliases import SiSendTextMessageRequest as SiSendTextMessageRequ
 from adcp.types.aliases import SyncAccountsErrorResponse as SyncAccountsErrorResponse
 from adcp.types.aliases import SyncAccountsSuccessResponse as SyncAccountsSuccessResponse
 from adcp.types.aliases import SyncAudiencesErrorResponse as SyncAudiencesErrorResponse
+from adcp.types.aliases import SyncAudiencesSubmittedResponse as SyncAudiencesSubmittedResponse
 from adcp.types.aliases import SyncAudiencesSuccessResponse as SyncAudiencesSuccessResponse
 from adcp.types.aliases import SyncCatalogsErrorResponse as SyncCatalogsErrorResponse
+from adcp.types.aliases import SyncCatalogsSubmittedResponse as SyncCatalogsSubmittedResponse
 from adcp.types.aliases import SyncCatalogsSuccessResponse as SyncCatalogsSuccessResponse
 from adcp.types.aliases import SyncCreativesErrorResponse as SyncCreativesErrorResponse
+from adcp.types.aliases import SyncCreativesSubmittedResponse as SyncCreativesSubmittedResponse
 from adcp.types.aliases import SyncCreativesSuccessResponse as SyncCreativesSuccessResponse
 from adcp.types.aliases import SyncEventSourcesErrorResponse as SyncEventSourcesErrorResponse
 from adcp.types.aliases import SyncEventSourcesSuccessResponse as SyncEventSourcesSuccessResponse
@@ -3692,6 +3734,7 @@ __all__ = [
     "Assets51",
     "Assets9",
     "Assets94",
+    "AssignedPackage",
     "Assignment",
     "AssignmentOperations2",
     "AssignmentProjection",
@@ -3853,6 +3896,7 @@ __all__ = [
     "BrowserSupport1",
     "BucketCompleteness",
     "BucketSemantics",
+    "Budget2",
     "BudgetAllocation",
     "BudgetAllocation1",
     "BudgetAllocation2",
@@ -4066,11 +4110,16 @@ __all__ = [
     "ComplianceStepDiagnostic",
     "ComplianceTaskCompletionData",
     "ComplianceTesting",
+    "ComplyErrorResponse",
     "ComplyListScenariosResponse",
+    "ComplyStateTransitionResponse",
     "ComplyTestControllerRequest",
     "ComplyTestControllerResponse",
     "ComplyTestControllerResponse1",
+    "ComplyTestControllerResponse2",
     "ComplyTestControllerResponse3",
+    "ComplyTestControllerResponse4",
+    "ComplyTestControllerResponse5",
     "ComplyTestControllerResponse6",
     "ComplyTestControllerResponse7",
     "Component",
@@ -4122,6 +4171,9 @@ __all__ = [
     "ContextSignals",
     "ControlMediaBuyRequest",
     "ControlMediaBuyResponse",
+    "ControlMediaBuyResponse1",
+    "ControlMediaBuyResponse2",
+    "ControlMediaBuyResponse3",
     "CoreCreditLimit",
     "CoreSchema",
     "CostPer",
@@ -4166,6 +4218,7 @@ __all__ = [
     "CreativeAction",
     "CreativeActivationMethod",
     "CreativeAgentCapability",
+    "CreativeApproval",
     "CreativeApprovalMode",
     "CreativeApprovalRequest",
     "CreativeApprovalResponse",
@@ -4210,6 +4263,8 @@ __all__ = [
     "CreativeType",
     "CreativeVariable",
     "CreativeVariant",
+    "Creatives",
+    "Creatives1",
     "CredentialSaveValidationError",
     "Credit",
     "CssAsset",
@@ -4245,7 +4300,9 @@ __all__ = [
     "DatetimeRange",
     "DayOfWeek",
     "DaypartRequirement",
+    "DaypartRequirement1",
     "DaypartSupport",
+    "DaypartSupport1",
     "DaypartTarget",
     "DaypartTimezoneMode",
     "DeadlinePolicy",
@@ -4253,6 +4310,8 @@ __all__ = [
     "Decision",
     "DeclineProposalsRequest",
     "DeclineProposalsResponse",
+    "DeclineProposalsResponse1",
+    "DeclineProposalsResponse2",
     "DegreeType",
     "Delegation",
     "DelegationAuthority",
@@ -4285,9 +4344,11 @@ __all__ = [
     "DemographicTargetingResolution",
     "Deployment",
     "Deployment1",
+    "Deployment2",
     "DerivativeOf",
     "DerivativeType",
     "Destination1",
+    "Destination2",
     "DestinationItem",
     "DestinationMode",
     "DestinationType",
@@ -4310,6 +4371,9 @@ __all__ = [
     "DisplayTagAsset1",
     "DisplayTagAsset2",
     "DisplayTagAsset3",
+    "DisplayTagAsset4",
+    "DisplayTagAsset5",
+    "DisplayTagAsset6",
     "Disposition",
     "DistanceUnit",
     "DistributionIdentifierType",
@@ -4370,6 +4434,7 @@ __all__ = [
     "FanoutMode",
     "FeatureCheckStatus",
     "FeatureRequirement",
+    "Features",
     "FederatedAgentWithDetails",
     "FederatedPublisher",
     "Fee",
@@ -4692,6 +4757,7 @@ __all__ = [
     "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
     "Level",
+    "LifecycleTool",
     "LiftDimension",
     "Limitation",
     "LimitedSeries",
@@ -4779,6 +4845,7 @@ __all__ = [
     "MarkupType",
     "MatchBreakdown",
     "MatchIdType",
+    "MatchKey",
     "MatchType",
     "MatchingLatencyHours",
     "MatchingProduct",
@@ -4806,6 +4873,9 @@ __all__ = [
     "MediaBuyChangeTermConstraints4",
     "MediaBuyChangeTermId",
     "MediaBuyCommitmentResponse",
+    "MediaBuyCommitmentResponse1",
+    "MediaBuyCommitmentResponse2",
+    "MediaBuyCommitmentResponse3",
     "MediaBuyDeliveryWebhookResult",
     "MediaBuyFeatures",
     "MediaBuyFrequencyCap",
@@ -5084,9 +5154,11 @@ __all__ = [
     "PrincipalAppliedResult",
     "PrincipalChangedWebhook",
     "PrincipalConfiguration",
+    "PrincipalCurrentResult",
     "PrincipalDeclarationsState",
     "PrincipalKind",
     "PrincipalReadFailedResult",
+    "PrincipalRecognizedResult",
     "PrincipalState",
     "PrincipalSyncFailedResult",
     "PrincipalUnconfiguredResult",
@@ -5136,6 +5208,7 @@ __all__ = [
     "ProductPurchase",
     "ProductPurchaseInput",
     "ProductRefinementRequests",
+    "ProductResponseField",
     "ProductResponseFields",
     "ProductSignalTargetingOption",
     "ProductTargetingResolution",
@@ -5424,11 +5497,14 @@ __all__ = [
     "RestrictedAttribute",
     "Result13",
     "Result15",
+    "Result2",
+    "Result3",
     "Result5",
     "ResultEntry",
     "ResultEntry1",
     "ResultEntry2",
     "ResultKind",
+    "Results2",
     "Results20",
     "Results21",
     "Results22",
@@ -5610,11 +5686,13 @@ __all__ = [
     "SupportedChange",
     "SupportedDeliveryMethod",
     "SupportedDeliveryType",
+    "SupportedDimension",
     "SupportedFormat",
     "SupportedIdType",
     "SupportedIdentifierType",
     "SupportedProtocol",
     "SupportedScope",
+    "SupportedSection",
     "SupportedTagType",
     "SupportedTarget5",
     "SyncAccountsCreditLimit",
@@ -5632,6 +5710,7 @@ __all__ = [
     "SyncAudiencesResponse1",
     "SyncAudiencesResponse2",
     "SyncAudiencesResponse3",
+    "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
     "SyncCatalogsErrorResponse",
     "SyncCatalogsRequest",
@@ -5639,6 +5718,7 @@ __all__ = [
     "SyncCatalogsResponse1",
     "SyncCatalogsResponse2",
     "SyncCatalogsResponse3",
+    "SyncCatalogsSubmittedResponse",
     "SyncCatalogsSuccessResponse",
     "SyncCreativesErrorResponse",
     "SyncCreativesRequest",
@@ -5646,6 +5726,7 @@ __all__ = [
     "SyncCreativesResponse1",
     "SyncCreativesResponse2",
     "SyncCreativesResponse3",
+    "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccessResponse",
     "SyncEventSourcesErrorResponse",
     "SyncEventSourcesRequest",
@@ -5726,6 +5807,8 @@ __all__ = [
     "TmpError",
     "TmpOffer",
     "TmpProviderRegistration",
+    "TmpProviderRegistration1",
+    "TmpProviderRegistration2",
     "TmpResponseType",
     "TmpxChunk",
     "TmpxProviders",
@@ -5740,6 +5823,7 @@ __all__ = [
     "TrackerExecutionSelector2",
     "TrackerExecutionSelector3",
     "TrackerFiringPath",
+    "Tracks",
     "TransactionIntent",
     "TranscriptFormat",
     "TranscriptSource",

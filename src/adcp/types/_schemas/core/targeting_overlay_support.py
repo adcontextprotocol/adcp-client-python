@@ -260,6 +260,12 @@ BrowserSupport1 = BrowserSupportFamilies
 CountrySupport1 = MaxValuesPerPackage
 
 
+DaypartSupport1 = TimezoneModes
+
+
+Demographics = TargetingOverlaySupportDemographics
+
+
 GeoProximity = TargetingOverlaySupportGeoProximity
 
 

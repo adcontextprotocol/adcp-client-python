@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    AcceptancePolicyProfileRegionAliases,
+    AcceptancePolicyProfileRegionAliasesKey,
     AccountAuthorizationAllowedTasksItem,
     StrMediaBuyChangeTermID,
     StrMinLen1,
@@ -69,7 +69,7 @@ class AcceptancePolicyRule(AdCPBaseModel):
     subject_facets: Annotated[list[AccountAuthorizationAllowedTasksItem] | None, Field(description='Facet IDs defined by the selected policy category. Omission means the rule applies to every facet in the category.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     advertiser_roles: Annotated[list[AccountAuthorizationAllowedTasksItem] | None, Field(description='Registry-extensible roles such as political_actor, election_authority, government_entity, news_publisher, or commercial_advertiser.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     jurisdictions: Annotated[list[CountryCode] | None, Field(description='Delivery jurisdictions where this rule applies. Omission means every jurisdiction served by the seller.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    jurisdiction_groups: Annotated[list[AcceptancePolicyProfileRegionAliases] | None, Field(description="Named country groups declared by the containing profile's region_aliases. Unknown group IDs invalidate the profile; they never match permissively.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    jurisdiction_groups: Annotated[list[AcceptancePolicyProfileRegionAliasesKey] | None, Field(description="Named country groups declared by the containing profile's region_aliases. Unknown group IDs invalidate the profile; they never match permissively.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     applies_to: Annotated[list[Item], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     disposition: Disposition
     requirements: Annotated[list[AcceptancePolicyRequirement] | None, Field(min_length=1)] = None

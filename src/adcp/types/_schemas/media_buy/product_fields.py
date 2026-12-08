@@ -101,4 +101,7 @@ class ProductResponseFields(AdCPRootModel):
     )
 
 
+ProductResponseField = Item
+
+
 __all__ = ["Item", "ProductResponseFields"]

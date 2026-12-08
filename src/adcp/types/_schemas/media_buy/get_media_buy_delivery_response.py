@@ -433,6 +433,9 @@ class GetMediaBuyDeliveryResponse(ProtocolEnvelope, AdcpResponse):
     ext: ExtensionObject | None = None
 
 
+ByPackageItem = MediaBuyDeliveriesItemByPackageItem
+
+
 ByPackageItem1 = WindowsItemByPackageItem
 
 

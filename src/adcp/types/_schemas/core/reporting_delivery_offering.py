@@ -182,7 +182,4 @@ class ReportingDeliveryOffering(AdCPBaseModel):
 DestinationMode = Item
 
 
-Provider = MethodProvider
-
-
 __all__ = ["ReportingDeliveryOffering", "ReportingDeliveryPattern", "ReportingFeedPurpose"]

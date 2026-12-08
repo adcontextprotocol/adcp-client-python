@@ -123,4 +123,7 @@ class ListCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
     ext: ExtensionObject | None = None
 
 
+Field1 = Item
+
+
 __all__ = ["ListCreativesRequest"]

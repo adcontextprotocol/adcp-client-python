@@ -251,7 +251,4 @@ CreateMediaBuyRequest._branch_models = (ExplicitPackagesWithFixedAllocation, Exp
 CreateMediaBuyRequest.model_rebuild(force=True)
 
 
-Opportunity = CommittedProposalExecutionOpportunity
-
-
 __all__ = ["CreateMediaBuyRequest"]

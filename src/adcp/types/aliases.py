@@ -70,6 +70,9 @@ from adcp.types.brand import AcquireRightsRejected as AcquireRightsResponse3
 from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityErrorResponse
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityResponse2
+from adcp.types.brand import GetBrandIdentityRequestFieldsItem as Field1
+from adcp.types.brand import GetBrandIdentityRequestFieldsItem as GetBrandIdentityField
+from adcp.types.brand import GetBrandIdentityRequestFieldsItem as ListCreativesField
 from adcp.types.brand import GetBrandIdentitySuccess as GetBrandIdentityResponse1
 from adcp.types.brand import GetBrandIdentitySuccess as GetBrandIdentitySuccessResponse
 from adcp.types.brand import GetRightsError as GetRightsErrorResponse
@@ -85,7 +88,9 @@ from adcp.types.common import ErrorRecovery as Recovery
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as PreviewRenderingOrigin
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
+from adcp.types.common import PushNotificationConfigAuthentication as CreateMediaBuyAuthentication
 from adcp.types.common import PushNotificationConfigAuthentication as PushNotificationAuthentication
+from adcp.types.common import PushNotificationConfigAuthentication as ReportingWebhookAuthentication
 from adcp.types.common import TasksListRequestSort as ListTasksSort
 from adcp.types.common import TasksListRequestSort as Sort
 from adcp.types.common import TasksListRequestSort as TasksListSort
@@ -146,6 +151,7 @@ from adcp.types.core import CanonicalProjectionReference as CanonicalProjectionR
 from adcp.types.core import CanonicalProjectionSlotOverride as CanonicalProjectionSlotOverride
 from adcp.types.core import CanonicalProjectionSlotOverride as CanonicalSlotOverride
 from adcp.types.core import CanonicalProposalTotalBudgetGuidance as CanonicalProposalTotalBudgetGuidance
+from adcp.types.core import CanonicalProposalTotalBudgetGuidance as RefineProposalsTotalBudgetGuidance
 from adcp.types.core import CanonicalProposalTotalBudgetGuidance as TotalBudgetGuidance
 from adcp.types.core import CardAsset as CardAsset
 from adcp.types.core import CatalogAsset as CatalogAsset
@@ -233,6 +239,18 @@ from adcp.types.core import SegmentId as PropertyIdActivationKey
 from adcp.types.core import SegmentId as SegmentIdActivationKey
 from adcp.types.core import SignalCoverageForecast as SignalCoverageForecast
 from adcp.types.core import TargetingOverlayInput as TargetingOverlayInput
+from adcp.types.core import TaskSubmitted as BuildCreativeResponse6
+from adcp.types.core import TaskSubmitted as LegacyBuildCreativeResponse6
+from adcp.types.core import TaskSubmitted as LegacyBuildCreativeSubmittedResponse
+from adcp.types.core import TaskSubmitted as LegacyUpdateMediaBuyResponse3
+from adcp.types.core import TaskSubmitted as LegacyUpdateMediaBuySubmittedResponse
+from adcp.types.core import TaskSubmitted as SyncAudiencesResponse3
+from adcp.types.core import TaskSubmitted as SyncAudiencesSubmittedResponse
+from adcp.types.core import TaskSubmitted as SyncCatalogsResponse3
+from adcp.types.core import TaskSubmitted as SyncCatalogsSubmittedResponse
+from adcp.types.core import TaskSubmitted as SyncCreativesResponse3
+from adcp.types.core import TaskSubmitted as SyncCreativesSubmittedResponse
+from adcp.types.core import TaskSubmitted as UpdateMediaBuyResponse3
 from adcp.types.core import VASTAsset as VastAsset
 from adcp.types.core import VASTAssetInline as InlineVastAsset
 from adcp.types.core import VASTAssetUrl as UrlVastAsset
@@ -315,6 +333,7 @@ from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeRespo
 from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
+from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
@@ -510,6 +529,7 @@ __all__ = [
     "BuildCreativeResponse3",
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
+    "BuildCreativeResponse6",
     "CalibrateContentErrorResponse",
     "CalibrateContentResponse1",
     "CalibrateContentResponse2",
@@ -566,6 +586,7 @@ __all__ = [
     "CreateContentStandardsResponse1",
     "CreateContentStandardsResponse2",
     "CreateContentStandardsSuccessResponse",
+    "CreateMediaBuyAuthentication",
     "CreateMediaBuyErrorResponse",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse1",
@@ -593,6 +614,7 @@ __all__ = [
     "DownstreamConnectionRequiredForItem",
     "EffectiveTimingChangeConstraints",
     "FailureCode",
+    "Field1",
     "FieldModel",
     "FlatFeeVendorPricingOption",
     "FlightChangeConstraints",
@@ -601,6 +623,7 @@ __all__ = [
     "GetAccountFinancialsResponse2",
     "GetAccountFinancialsSuccessResponse",
     "GetBrandIdentityErrorResponse",
+    "GetBrandIdentityField",
     "GetBrandIdentityResponse1",
     "GetBrandIdentityResponse2",
     "GetBrandIdentitySuccessResponse",
@@ -661,11 +684,14 @@ __all__ = [
     "KeyValueActivationKey",
     "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
+    "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
     "LegacyBuildCreativeResponse2",
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
+    "LegacyBuildCreativeResponse6",
+    "LegacyBuildCreativeSubmittedResponse",
     "LegacyBuildCreativeSuccessResponse",
     "LegacyPackage",
     "LegacyPreviewCreativeBatchResponse",
@@ -680,6 +706,8 @@ __all__ = [
     "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyResponse1",
     "LegacyUpdateMediaBuyResponse2",
+    "LegacyUpdateMediaBuyResponse3",
+    "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
     "ListContentStandardsErrorResponse",
     "ListContentStandardsResponse1",
@@ -688,6 +716,7 @@ __all__ = [
     "ListCreativesCanonicalCreative",
     "ListCreativesCreative",
     "ListCreativesCreativeItem",
+    "ListCreativesField",
     "ListCreativesLegacyCreative",
     "ListCreativesSort",
     "ListTasksSort",
@@ -773,6 +802,7 @@ __all__ = [
     "RecommendedAction",
     "Recovery",
     "ReferenceRendererProvenance",
+    "RefineProposalsTotalBudgetGuidance",
     "RenderingOrigin",
     "ReportingAuthoritativeParty",
     "ReportingConsumerFailureCode",
@@ -782,6 +812,7 @@ __all__ = [
     "ReportingIssueState",
     "ReportingObligationCounts",
     "ReportingOperationsContact",
+    "ReportingWebhookAuthentication",
     "RequestProposalsProductId",
     "RequiredForItem",
     "Result",
@@ -812,16 +843,22 @@ __all__ = [
     "SyncAudiencesErrorResponse",
     "SyncAudiencesResponse1",
     "SyncAudiencesResponse2",
+    "SyncAudiencesResponse3",
+    "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
     "SyncCatalogResult",
     "SyncCatalogsErrorResponse",
     "SyncCatalogsResponse1",
+    "SyncCatalogsResponse3",
+    "SyncCatalogsSubmittedResponse",
     "SyncCatalogsSuccessResponse",
     "SyncCreativeResult",
     "SyncCreativesCreative",
     "SyncCreativesErrorResponse",
     "SyncCreativesResponse1",
     "SyncCreativesResponse2",
+    "SyncCreativesResponse3",
+    "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccessResponse",
     "SyncEventSourcesErrorResponse",
     "SyncEventSourcesResponse1",
@@ -843,6 +880,7 @@ __all__ = [
     "UpdateMediaBuyRequest",
     "UpdateMediaBuyResponse1",
     "UpdateMediaBuyResponse2",
+    "UpdateMediaBuyResponse3",
     "UrlDaastAsset",
     "UrlPreviewRender",
     "UrlVastAsset",

@@ -36,10 +36,6 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
-from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesResponseAsync as SyncCreativesResponse3
-from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponseAsync as BuildCreativeResponse6
-from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSubmitted as SyncAudiencesResponse3
-from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponseAsync as SyncCatalogsResponse3
 from adcp.types.core import CreativeManifest as CreativeManifest
 from adcp.types.core import DeploymentPlatform as Deployment1
 from adcp.types.core import DeploymentPlatform as Deployment2
@@ -47,6 +43,10 @@ from adcp.types.core import DestinationAgent as Destination2
 from adcp.types.core import DestinationPlatform as Destination1
 from adcp.types.core import PublisherPropertySelectorById as PublisherPropertySelector2
 from adcp.types.core import PublisherPropertySelectorByTag as PublisherPropertySelector3
+from adcp.types.core import TaskSubmitted as BuildCreativeResponse6
+from adcp.types.core import TaskSubmitted as SyncAudiencesResponse3
+from adcp.types.core import TaskSubmitted as SyncCatalogsResponse3
+from adcp.types.core import TaskSubmitted as SyncCreativesResponse3
 from adcp.types.creative import ListCreativesResponse as ListCreativesResponse
 from adcp.types.creative import PreviewCreativeBatchResponse as PreviewCreativeResponse2
 from adcp.types.creative import PreviewCreativeSingleResponse as PreviewCreativeResponse1

@@ -333,4 +333,16 @@ class ListCreativesResponse(ProtocolEnvelope, AdcpResponse):
     ext: ExtensionObject | None = None
 
 
+AssignedPackage = AssignedPackagesItem
+
+
+Creative = CreativesItem
+
+
+Creatives = CreativesItem
+
+
+Creatives1 = CreativesItem
+
+
 __all__ = ["ListCreativesResponse"]

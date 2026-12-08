@@ -132,4 +132,7 @@ class GetSignalsRequest(AdCPVersionEnvelope, AdcpRequest):
     ext: ExtensionObject | None = None
 
 
+Field1 = Item
+
+
 __all__ = ["GetSignalsRequest"]

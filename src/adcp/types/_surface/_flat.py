@@ -110,6 +110,15 @@ from .._schemas.compliance.comply_test_controller_response import (
     ComplyTestControllerResponse1 as ComplyTestControllerResponse1,
 )
 from .._schemas.compliance.comply_test_controller_response import (
+    ComplyTestControllerResponse2 as ComplyTestControllerResponse2,
+)
+from .._schemas.compliance.comply_test_controller_response import (
+    ComplyTestControllerResponse4 as ComplyTestControllerResponse4,
+)
+from .._schemas.compliance.comply_test_controller_response import (
+    ComplyTestControllerResponse5 as ComplyTestControllerResponse5,
+)
+from .._schemas.compliance.comply_test_controller_response import (
     ComplyTestControllerResponse6 as ComplyTestControllerResponse6,
 )
 from .._schemas.compliance.comply_test_controller_response import (
@@ -132,7 +141,6 @@ from .._schemas.content_standards.calibrate_content_response import (
 from .._schemas.content_standards.calibrate_content_response import (
     CalibrateContentResponse2 as CalibrateContentResponse2,
 )
-from .._schemas.content_standards.create_content_standards_request import CalibrationExemplars as CalibrationExemplars
 from .._schemas.content_standards.create_content_standards_response import (
     CreateContentStandardsResponse1 as CreateContentStandardsResponse1,
 )
@@ -198,6 +206,9 @@ from .._schemas.core.assets.daast_asset import DaastAsset3 as DaastAsset3
 from .._schemas.core.assets.daast_asset import DaastAsset4 as DaastAsset4
 from .._schemas.core.assets.daast_asset import Location13 as Location13
 from .._schemas.core.assets.daast_tracker_asset import DaastTrackerAsset as DaastTrackerAsset
+from .._schemas.core.assets.display_tag_asset import DisplayTagAsset4 as DisplayTagAsset4
+from .._schemas.core.assets.display_tag_asset import DisplayTagAsset5 as DisplayTagAsset5
+from .._schemas.core.assets.display_tag_asset import DisplayTagAsset6 as DisplayTagAsset6
 from .._schemas.core.assets.html_asset import HtmlAsset as HtmlAsset
 from .._schemas.core.assets.javascript_asset import JavascriptAsset as JavascriptAsset
 from .._schemas.core.assets.url_asset import UrlAsset as UrlAsset
@@ -282,13 +293,15 @@ from .._schemas.core.delivery_metrics import TimeBasedView as TimeBasedView
 from .._schemas.core.demographic_reporting_capability import ReportingMode as ReportingMode
 from .._schemas.core.demographic_targeting_capability import ExecutionMode as ExecutionMode
 from .._schemas.core.deployment import Deployment1 as Deployment1
+from .._schemas.core.deployment import Deployment2 as Deployment2
 from .._schemas.core.destination import Destination1 as Destination1
+from .._schemas.core.destination import Destination2 as Destination2
 from .._schemas.core.destination_item import Location as Location
 from .._schemas.core.dooh_inventory_summary import DoohInventorySummary as DoohInventorySummary
 from .._schemas.core.error import Issue as Issue
+from .._schemas.core.escalation_sla import EscalationSla as EscalationSla
 from .._schemas.core.evaluator_spec import EvaluatorSpec1 as EvaluatorSpec1
 from .._schemas.core.evaluator_spec import EvaluatorSpec3 as EvaluatorSpec3
-from .._schemas.core.evaluator_spec import Exemplars as Exemplars
 from .._schemas.core.event_custom_data import Content as Content
 from .._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId
 from .._schemas.core.format import Assets as Assets
@@ -436,6 +449,7 @@ from .._schemas.core.registry_event import Payload6 as Payload6
 from .._schemas.core.registry_event import Payload8 as Payload8
 from .._schemas.core.registry_event import Payload9 as Payload9
 from .._schemas.core.registry_event import Storyboard as Storyboard
+from .._schemas.core.registry_event import Tracks as Tracks
 from .._schemas.core.reporting_canonicalization_contract import AdditionalItem as AdditionalItem
 from .._schemas.core.reporting_consumer_status import Period as Period
 from .._schemas.core.reporting_control_total import ReportingControlTotal1 as ReportingControlTotal1
@@ -470,7 +484,6 @@ from .._schemas.core.requirements.javascript_asset_requirements import (
 )
 from .._schemas.core.requirements.url_asset_requirements import UrlAssetRequirements as UrlAssetRequirements
 from .._schemas.core.requirements.vast_asset_requirements import VastAssetRequirements as VastAssetRequirements
-from .._schemas.core.requirements.video_asset_requirements import Codec as Codec
 from .._schemas.core.response_payload_jws_envelope import ResponsePayloadJwsEnvelope as ResponsePayloadJwsEnvelope
 from .._schemas.core.signal_coverage_forecast import Point as Point
 from .._schemas.core.signal_definition import Channel as Channel
@@ -501,10 +514,12 @@ from .._schemas.core.targeting import StoreCatchment as StoreCatchment
 from .._schemas.core.targeting_modification import TargetingModification1 as TargetingModification1
 from .._schemas.core.targeting_modification import TargetingModification2 as TargetingModification2
 from .._schemas.core.targeting_overlay_requirements import BrowserRequirement1 as BrowserRequirement1
+from .._schemas.core.targeting_overlay_requirements import DaypartRequirement1 as DaypartRequirement1
 from .._schemas.core.targeting_overlay_requirements import KeywordRequirement1 as KeywordRequirement1
 from .._schemas.core.targeting_overlay_requirements import MetroRequirement1 as MetroRequirement1
 from .._schemas.core.targeting_overlay_support import BrowserSupport1 as BrowserSupport1
 from .._schemas.core.targeting_overlay_support import CountrySupport1 as CountrySupport1
+from .._schemas.core.targeting_overlay_support import DaypartSupport1 as DaypartSupport1
 from .._schemas.core.targeting_overlay_support import KeywordSupport1 as KeywordSupport1
 from .._schemas.core.targeting_overlay_support import MetroSupport1 as MetroSupport1
 from .._schemas.core.task_id import TaskId as TaskId
@@ -543,6 +558,8 @@ from .._schemas.creative.get_creative_features_response import (
     GetCreativeFeaturesResponse3 as GetCreativeFeaturesResponse3,
 )
 from .._schemas.creative.list_creative_formats_response import CreativeAgent as CreativeAgent
+from .._schemas.creative.list_creatives_response import AssignedPackage as AssignedPackage
+from .._schemas.creative.list_creatives_response import Creatives1 as Creatives1
 from .._schemas.creative.list_transformers_request import ExpandPaginationItem as ExpandPaginationItem
 from .._schemas.creative.preview_creative_request import Request as Request
 from .._schemas.creative.preview_creative_response import Preview3 as Preview3
@@ -644,6 +661,7 @@ from .._schemas.governance.get_plan_audit_logs_response import RuntimeAttestatio
 from .._schemas.governance.policy_category_definition import Facet as Facet
 from .._schemas.governance.policy_category_definition import RegulatoryFramework as RegulatoryFramework
 from .._schemas.governance.sync_plans_request import Allocations as Allocations
+from .._schemas.governance.sync_plans_request import Budget2 as Budget2
 from .._schemas.governance.sync_plans_request import Delegation as Delegation
 from .._schemas.governance.sync_plans_request import MixTargets as MixTargets
 from .._schemas.governance.sync_plans_response import ResolvedPolicy as ResolvedPolicy
@@ -725,12 +743,17 @@ from .._schemas.media_buy.change_term_constraints import (
     MediaBuyChangeTermConstraints4 as MediaBuyChangeTermConstraints4,
 )
 from .._schemas.media_buy.commercial_terms import ReportingCommitment as ReportingCommitment
-from .._schemas.media_buy.create_media_buy_request import Opportunity as Opportunity
+from .._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse1 as ControlMediaBuyResponse1
+from .._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse2 as ControlMediaBuyResponse2
+from .._schemas.media_buy.control_media_buy_response import ControlMediaBuyResponse3 as ControlMediaBuyResponse3
 from .._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse1 as CreateMediaBuyResponse1
 from .._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse2 as CreateMediaBuyResponse2
 from .._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse3 as CreateMediaBuyResponse3
+from .._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse1 as DeclineProposalsResponse1
+from .._schemas.media_buy.get_media_buy_delivery_response import ByPackageItem as ByPackageItem
 from .._schemas.media_buy.get_media_buy_delivery_response import ByPackageItem1 as ByPackageItem1
 from .._schemas.media_buy.get_media_buy_delivery_response import Window as Window
+from .._schemas.media_buy.get_media_buys_response import CreativeApproval as CreativeApproval
 from .._schemas.media_buy.get_products_request import Action9 as Action9
 from .._schemas.media_buy.get_products_request import Fields as Fields
 from .._schemas.media_buy.get_products_request import Refine1 as Refine1
@@ -745,11 +768,21 @@ from .._schemas.media_buy.get_reporting_status_response import DeliveryConfigGen
 from .._schemas.media_buy.log_event_response import LogEventResponse1 as LogEventResponse1
 from .._schemas.media_buy.log_event_response import LogEventResponse2 as LogEventResponse2
 from .._schemas.media_buy.log_event_response import PartialFailure as PartialFailure
+from .._schemas.media_buy.media_buy_commitment_response import (
+    MediaBuyCommitmentResponse1 as MediaBuyCommitmentResponse1,
+)
+from .._schemas.media_buy.media_buy_commitment_response import (
+    MediaBuyCommitmentResponse2 as MediaBuyCommitmentResponse2,
+)
+from .._schemas.media_buy.media_buy_commitment_response import (
+    MediaBuyCommitmentResponse3 as MediaBuyCommitmentResponse3,
+)
 from .._schemas.media_buy.media_buy_commitment_response import PurchaseBinding as PurchaseBinding
 from .._schemas.media_buy.media_buy_delivery_webhook_result import ReportingPeriod as ReportingPeriod
 from .._schemas.media_buy.outcome_target import Goal1 as Goal1
 from .._schemas.media_buy.package_request import CommittedMetrics1 as CommittedMetrics1
 from .._schemas.media_buy.package_request import CommittedMetrics2 as CommittedMetrics2
+from .._schemas.media_buy.product_fields import ProductResponseField as ProductResponseField
 from .._schemas.media_buy.product_refinement import Action11 as Action11
 from .._schemas.media_buy.product_refinement import ProductRefinementRequests2 as ProductRefinementRequests2
 from .._schemas.media_buy.product_refinement import ProductRefinementRequests3 as ProductRefinementRequests3
@@ -795,9 +828,11 @@ from .._schemas.property.base_property_source import BasePropertySource2 as Base
 from .._schemas.property.base_property_source import BasePropertySource3 as BasePropertySource3
 from .._schemas.protocol.get_adcp_capabilities_request import GetAdcpCapabilitiesRequest as GetAdcpCapabilitiesRequest
 from .._schemas.protocol.get_adcp_capabilities_response import Accreditation as Accreditation
+from .._schemas.protocol.get_adcp_capabilities_response import Features as Features
 from .._schemas.protocol.get_adcp_capabilities_response import (
     GetAdcpCapabilitiesResponse as GetAdcpCapabilitiesResponse,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import LifecycleTool as LifecycleTool
 from .._schemas.protocol.get_adcp_capabilities_response import Notifications as Notifications
 from .._schemas.protocol.get_adcp_capabilities_response import Notifications2 as Notifications2
 from .._schemas.protocol.get_adcp_capabilities_response import Operation as Operation
@@ -806,10 +841,12 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     ReportingDestinationOffering as ReportingDestinationOffering,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import SupportedChange as SupportedChange
+from .._schemas.protocol.get_adcp_capabilities_response import SupportedDimension as SupportedDimension
 from .._schemas.protocol.get_adcp_capabilities_response import SupportedFormat as SupportedFormat
 from .._schemas.protocol.get_adcp_capabilities_response import SupportedIdentifierType as SupportedIdentifierType
 from .._schemas.protocol.get_adcp_capabilities_response import SupportedProtocol as SupportedProtocol
 from .._schemas.protocol.get_adcp_capabilities_response import SupportedScope as SupportedScope
+from .._schemas.protocol.get_adcp_capabilities_response import SupportedSection as SupportedSection
 from .._schemas.protocol.get_adcp_capabilities_response import Tasks1 as Tasks1
 from .._schemas.protocol.get_adcp_capabilities_response import Tasks2 as Tasks2
 from .._schemas.protocol.get_adcp_capabilities_response import Tasks3 as Tasks3
@@ -821,8 +858,12 @@ from .._schemas.protocol.get_adcp_capabilities_response import Tasks8 as Tasks8
 from .._schemas.protocol.get_adcp_capabilities_response import Tasks9 as Tasks9
 from .._schemas.protocol.get_adcp_capabilities_response import Transport1 as Transport1
 from .._schemas.protocol.get_adcp_capabilities_response import Type6 as Type6
+from .._schemas.protocol.get_principal_response import PrincipalCurrentResult as PrincipalCurrentResult
 from .._schemas.protocol.get_principal_response import PrincipalReadFailedResult as PrincipalReadFailedResult
+from .._schemas.protocol.get_principal_response import PrincipalRecognizedResult as PrincipalRecognizedResult
 from .._schemas.protocol.get_principal_response import PrincipalUnconfiguredResult as PrincipalUnconfiguredResult
+from .._schemas.protocol.get_principal_response import Result2 as Result2
+from .._schemas.protocol.get_principal_response import Result3 as Result3
 from .._schemas.protocol.get_principal_response import Result5 as Result5
 from .._schemas.protocol.sync_principal_response import Action33 as Action33
 from .._schemas.protocol.sync_principal_response import PrincipalAppliedResult as PrincipalAppliedResult
@@ -872,6 +913,8 @@ from .._schemas.trusted_match.identity_match_request import SealedCredential as 
 from .._schemas.trusted_match.identity_match_response import IdentityMatchResponse as IdentityMatchResponse
 from .._schemas.trusted_match.identity_match_response import TmpxProviders as TmpxProviders
 from .._schemas.trusted_match.provider_registration import TmpProviderRegistration as TmpProviderRegistration
+from .._schemas.trusted_match.provider_registration import TmpProviderRegistration1 as TmpProviderRegistration1
+from .._schemas.trusted_match.provider_registration import TmpProviderRegistration2 as TmpProviderRegistration2
 from .._schemas.trusted_match.publisher_targeting_kv_config import (
     PublisherTargetingKvMapping as PublisherTargetingKvMapping,
 )
@@ -1004,7 +1047,6 @@ from .brand import AcquireRightsRequest as AcquireRightsRequest
 from .brand import AcquireRightsRequestCampaign as AcquireRightsRequestCampaign
 from .brand import AcquireRightsResponse as AcquireRightsResponse
 from .brand import Agents as Agents
-from .brand import AuthoritativeLocationRedirect as AuthoritativeLocationRedirect
 from .brand import BrandAgent as BrandAgent
 from .brand import BrandCanonicalDocument as BrandCanonicalDocument
 from .brand import BrandDiscovery as BrandDiscovery
@@ -2081,6 +2123,7 @@ from .core import ErrorBuyerReason as ErrorBuyerReason
 from .core import ErrorIssuesItem as ErrorIssuesItem
 from .core import ErrorIssuesItemDiscriminatorItem as ErrorIssuesItemDiscriminatorItem
 from .core import ErrorSource as ErrorSource
+from .core import EscalationSLA as EscalationSLA
 from .core import Estimate as Estimate
 from .core import EvaluatorSpec as EvaluatorSpec
 from .core import EvaluatorSpecEvalBudget as EvaluatorSpecEvalBudget
@@ -2949,6 +2992,7 @@ from .core import (
 )
 from .core import RequestProposalsResponseProposedCompleted as RequestProposalsResponseProposedCompleted
 from .core import RequestProposalsResponseRejectedCompleted as RequestProposalsResponseRejectedCompleted
+from .core import Require as Require
 from .core import ResolvedAssets as ResolvedAssets
 from .core import ResponseCollection as ResponseCollection
 from .core import ResponsePayloadJWSEnvelope as ResponsePayloadJWSEnvelope
@@ -3135,7 +3179,6 @@ from .core import TextAsset as TextAsset
 from .core import TextAssetRequirements as TextAssetRequirements
 from .core import ThresholdRate as ThresholdRate
 from .core import TimeForecastDimension as TimeForecastDimension
-from .core import TimeGranularityTimezoneModes as TimeGranularityTimezoneModes
 from .core import TimezoneModes as TimezoneModes
 from .core import TMPIdentityMatch as TMPIdentityMatch
 from .core import TmpIdentityMatch as TmpIdentityMatch
@@ -5065,6 +5108,30 @@ from .sponsored_intelligence import SITerminateSessionResponseFollowUpAction as 
 from .sponsored_intelligence import SIUIElement as SIUIElement
 from .sponsored_intelligence import SIUIElementType as SIUIElementType
 from .sponsored_intelligence import Voice as Voice
+from .trust import AdCPAgentType as AdCPAgentType
+from .trust import AdCPGrantSource as AdCPGrantSource
+from .trust import AdCPScope as AdCPScope
+from .trust import Domain as Domain
+from .trust import GrantSource as GrantSource
+from .trust import NamespacedToken as NamespacedToken
+from .trust import OpenProfiles as OpenProfiles
+from .trust import Role as Role
+from .trust import Scope as Scope
+from .trust import TrustJson as TrustJson
+from .trust import TrustJsonAcknowledgement as TrustJsonAcknowledgement
+from .trust import TrustJsonAcknowledgementProfiles as TrustJsonAcknowledgementProfiles
+from .trust import TrustJsonAcknowledgementProfilesAdcp as TrustJsonAcknowledgementProfilesAdcp
+from .trust import TrustJsonAcknowledgementsSubDocument as TrustJsonAcknowledgementsSubDocument
+from .trust import TrustJsonAgent as TrustJsonAgent
+from .trust import TrustJsonAgentProfiles as TrustJsonAgentProfiles
+from .trust import TrustJsonAgentProfilesAdcp as TrustJsonAgentProfilesAdcp
+from .trust import TrustJsonGrant as TrustJsonGrant
+from .trust import TrustJsonGrantedAgent as TrustJsonGrantedAgent
+from .trust import TrustJsonGrantProfiles as TrustJsonGrantProfiles
+from .trust import TrustJsonGrantProfilesAdcp as TrustJsonGrantProfilesAdcp
+from .trust import TrustJsonRecordProfiles as TrustJsonRecordProfiles
+from .trust import TrustJsonRecordProfilesAdcp as TrustJsonRecordProfilesAdcp
+from .trust import TrustRecord as TrustRecord
 from .trusted_match import AvailablePackage as AvailablePackage
 from .trusted_match import ContextMatch as ContextMatch
 from .trusted_match import ContextMatchRequest as ContextMatchRequest
@@ -5305,6 +5372,7 @@ __all__ = [
     'ActivationKey',
     'ActivationKey1',
     'ActivationKey2',
+    'AdCPAgentType',
     'AdCPAgentsAuthorization',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem',
     'AdCPAgentsAuthorizationCommunityFormatRegistryContact',
@@ -5323,8 +5391,10 @@ __all__ = [
     'AdCPExtensionFileSchema',
     'AdCPExtensionRegistry',
     'AdCPFormatShapeVocabularyRegistry',
+    'AdCPGrantSource',
     'AdCPOwnedExtensions',
     'AdCPProtocol',
+    'AdCPScope',
     'AdCPSpecialism',
     'AdCPVersionEnvelope',
     'AdInventoryConfiguration',
@@ -5514,6 +5584,7 @@ __all__ = [
     'Assets51',
     'Assets94',
     'AssignOrUpdate',
+    'AssignedPackage',
     'Assignment',
     'AssignmentErrorsValue',
     'AssignmentOperations2',
@@ -5624,7 +5695,6 @@ __all__ = [
     'AudioTranscriptFormat',
     'AuthenticationScheme',
     'AuthoritativeLocation',
-    'AuthoritativeLocationRedirect',
     'AuthorizationGrantedAuthorization',
     'AuthorizationModifiedAuthorization',
     'AuthorizationRequiredDetails',
@@ -5805,6 +5875,7 @@ __all__ = [
     'BrowserSupport',
     'BrowserSupport1',
     'BrowserSupportFamilies',
+    'Budget2',
     'BudgetAllocation',
     'BudgetAllocation1',
     'BudgetAllocation2',
@@ -5875,6 +5946,7 @@ __all__ = [
     'BuyProductsSubmitted',
     'BuyProductsWorking',
     'BuyerOnboardingPosture',
+    'ByPackageItem',
     'ByPackageItem1',
     'C2PAWatermarkAction',
     'C2PaWatermarkAction',
@@ -5895,7 +5967,6 @@ __all__ = [
     'CalibrateContentResponse2',
     'CalibrateContentResponseErrors',
     'CalibrateContentResponseVerdictFeaturesItem',
-    'CalibrationExemplars',
     'CanceledBy',
     'Cancellation',
     'CancellationPolicy',
@@ -6144,7 +6215,6 @@ __all__ = [
     'ClaimEntryTrademark',
     'CloudStorageProtocol',
     'CoBrandingRequirement',
-    'Codec',
     'Codes',
     'Collection',
     'CollectionCadence',
@@ -6226,6 +6296,9 @@ __all__ = [
     'ComplyTestControllerRequestParamsPurgeKind',
     'ComplyTestControllerResponse',
     'ComplyTestControllerResponse1',
+    'ComplyTestControllerResponse2',
+    'ComplyTestControllerResponse4',
+    'ComplyTestControllerResponse5',
     'ComplyTestControllerResponse6',
     'ComplyTestControllerResponse7',
     'Component',
@@ -6280,6 +6353,9 @@ __all__ = [
     'ControlMediaBuyInputRequired',
     'ControlMediaBuyRequest',
     'ControlMediaBuyResponse',
+    'ControlMediaBuyResponse1',
+    'ControlMediaBuyResponse2',
+    'ControlMediaBuyResponse3',
     'ControlMediaBuyResponseCompleted',
     'ControlMediaBuyResponseFailed',
     'ControlMediaBuyResponseSubmitted',
@@ -6350,6 +6426,7 @@ __all__ = [
     'CreativeActivationMethod',
     'CreativeAgent',
     'CreativeAgentCapability',
+    'CreativeApproval',
     'CreativeApprovalError',
     'CreativeApprovalRequest',
     'CreativeApprovalResponse',
@@ -6442,6 +6519,7 @@ __all__ = [
     'CreativeVariantGenerationContext',
     'CreativeVariantGenerationContextArtifact',
     'Creatives',
+    'Creatives1',
     'Criteria',
     'CssAsset',
     'CssAssetRequirements',
@@ -6497,7 +6575,9 @@ __all__ = [
     'DatetimeRange',
     'DayOfWeek',
     'DaypartRequirement',
+    'DaypartRequirement1',
     'DaypartSupport',
+    'DaypartSupport1',
     'DaypartTarget',
     'DaypartTargets',
     'DaypartTimeGranularity',
@@ -6508,6 +6588,7 @@ __all__ = [
     'DeclineProposalsInputRequired',
     'DeclineProposalsRequest',
     'DeclineProposalsResponse',
+    'DeclineProposalsResponse1',
     'DeclineProposalsResponseCompactTaskSubmitted',
     'DeclineProposalsResponseCompleted',
     'DeclineProposalsResponseResultsItem',
@@ -6594,12 +6675,14 @@ __all__ = [
     'DemographicTargetingResolutionExecutionPerDimensionGender',
     'Deployment',
     'Deployment1',
+    'Deployment2',
     'DeploymentAgent',
     'DeploymentPlatform',
     'DerivativeType',
     'Description',
     'Destination',
     'Destination1',
+    'Destination2',
     'DestinationAgent',
     'DestinationAgentDeliveryMethod',
     'DestinationAgentDeliveryMethodPattern',
@@ -6629,6 +6712,9 @@ __all__ = [
     'DisclosurePersistence',
     'DisclosurePosition',
     'DisplayTagAsset',
+    'DisplayTagAsset4',
+    'DisplayTagAsset5',
+    'DisplayTagAsset6',
     'DisplayTagFormatDeclaration',
     'DisplayTagInlineMarkup',
     'DisplayTagPairedRedirect',
@@ -6637,6 +6723,7 @@ __all__ = [
     'DistributionIDsSource',
     'DistributionIDsSourceIdentifiersItem',
     'DistributionIdentifierType',
+    'Domain',
     'DomainBreakdown',
     'DomainName',
     'DoohInventorySummary',
@@ -6670,7 +6757,9 @@ __all__ = [
     'ErrorScope',
     'ErrorSource',
     'Escalation',
+    'EscalationSLA',
     'EscalationSeverity',
+    'EscalationSla',
     'Estimate',
     'EvaluatorSpec',
     'EvaluatorSpec1',
@@ -6708,7 +6797,6 @@ __all__ = [
     'ExecutionRequirementUnmetDetailsUnmetRequirementsItem',
     'ExecutionRequirementUnmetDetailsUnmetRequirementsItemReason',
     'ExecutionSignals',
-    'Exemplars',
     'ExpandPaginationItem',
     'ExperimentalFeatureID',
     'ExperimentalFeatureId',
@@ -6731,6 +6819,7 @@ __all__ = [
     'FeatureCheckStatus',
     'FeatureRequirement',
     'FeatureRequirementIfNotCovered',
+    'Features',
     'FeedFormat',
     'FeedbackSource',
     'FieldTruncation',
@@ -7161,6 +7250,7 @@ __all__ = [
     'GovernanceMode',
     'GovernancePhase',
     'GovernedAction',
+    'GrantSource',
     'GroupAudioAsset',
     'GroupBriefAsset',
     'GroupCardAsset',
@@ -7384,6 +7474,7 @@ __all__ = [
     'LegacyFormatRendersItemDimensions',
     'LegacyFormatRendersItemDimensionsResponsive',
     'License',
+    'LifecycleTool',
     'LiftDimension',
     'Limitation',
     'LimitedSeries',
@@ -7552,6 +7643,9 @@ __all__ = [
     'MediaBuyChangeTermID',
     'MediaBuyChangeTermId',
     'MediaBuyCommitmentResponse',
+    'MediaBuyCommitmentResponse1',
+    'MediaBuyCommitmentResponse2',
+    'MediaBuyCommitmentResponse3',
     'MediaBuyCommitmentResponseCompleted',
     'MediaBuyCommitmentResponseFailed',
     'MediaBuyCommitmentResponseSubmitted',
@@ -7603,6 +7697,7 @@ __all__ = [
     'MultiSuccess',
     'Name',
     'NamedFormatManifest',
+    'NamespacedToken',
     'NativeInFeedFormatDeclaration',
     'NegativeKeyword',
     'NonblockingImpacts',
@@ -7634,11 +7729,11 @@ __all__ = [
     'OfferingGeoTargets',
     'OfferingGeoTargetsMetrosItem',
     'Opaque',
+    'OpenProfiles',
     'Operation',
     'OperationalFailure',
     'OperatorIdentity',
     'OperatorUnit',
-    'Opportunity',
     'OpportunityContext',
     'OpportunityContextCloseReason',
     'OpportunityContextIntent',
@@ -7911,11 +8006,13 @@ __all__ = [
     'PrincipalAppliedResult',
     'PrincipalChangedWebhook',
     'PrincipalChangedWebhookReason',
+    'PrincipalCurrentResult',
     'PrincipalDeclarationsState',
     'PrincipalDeclarationsStateExclusionsItem',
     'PrincipalDeclarationsStateExclusionsItemAxis',
     'PrincipalKind',
     'PrincipalReadFailedResult',
+    'PrincipalRecognizedResult',
     'PrincipalRelationship',
     'PrincipalRelationshipSetup',
     'PrincipalRelationshipStatus',
@@ -8030,6 +8127,7 @@ __all__ = [
     'ProductRefinementRequestsItemProposalAction',
     'ProductRefinementRequestsItemRequest',
     'ProductRemovedProduct',
+    'ProductResponseField',
     'ProductResponseFields',
     'ProductResponseFieldsItem',
     'ProductSignalTargetingOption',
@@ -8485,6 +8583,7 @@ __all__ = [
     'RequestProposalsWorking',
     'RequestSigningErrorCode',
     'RequestStatus',
+    'Require',
     'RequiredDisclosure',
     'RequiredPerformanceStandard',
     'RequoteRequiredDetails',
@@ -8498,6 +8597,8 @@ __all__ = [
     'ResponsePayloadJwsEnvelope',
     'ResponsiveCreativeFormatDeclaration',
     'RestrictedAttribute',
+    'Result2',
+    'Result3',
     'Result5',
     'Result13',
     'Result15',
@@ -8547,6 +8648,7 @@ __all__ = [
     'RightsScopeExclusivity',
     'RightsTerms',
     'RightsTermsExclusivity',
+    'Role',
     'RuntimeAttestation',
     'RuntimeAttestationEvaluation',
     'SHA256PhysicalChecksum',
@@ -8610,6 +8712,7 @@ __all__ = [
     'SLAWindow',
     'SalesAssisted',
     'ScanType',
+    'Scope',
     'ScopedCreativeApproval',
     'ScrollProgressScrollScrollLinked',
     'ScrollThresholdScroll',
@@ -8806,12 +8909,14 @@ __all__ = [
     'SupportedChange',
     'SupportedDeliveryMethod',
     'SupportedDeliveryType',
+    'SupportedDimension',
     'SupportedFormat',
     'SupportedHashedIdentifiersItem',
     'SupportedIdType',
     'SupportedIdentifierType',
     'SupportedProtocol',
     'SupportedScope',
+    'SupportedSection',
     'SupportedTagType',
     'SupportedTarget5',
     'SupportedVersionsCompatibilityDetails',
@@ -9041,7 +9146,6 @@ __all__ = [
     'TimeBasedPricingOptionParametersTimeUnit',
     'TimeBasedView',
     'TimeForecastDimension',
-    'TimeGranularityTimezoneModes',
     'TimeRestriction',
     'Timer',
     'TimerTransitionMode',
@@ -9049,6 +9153,8 @@ __all__ = [
     'TmpError',
     'TmpIdentityMatch',
     'TmpProviderRegistration',
+    'TmpProviderRegistration1',
+    'TmpProviderRegistration2',
     'TmpResponseType',
     'TmpxChunk',
     'TmpxMacroMappingValue',
@@ -9061,6 +9167,7 @@ __all__ = [
     'TrackerExecutionSelectorDaastTracker',
     'TrackerExecutionSelectorVastTracker',
     'TrackerFiringPath',
+    'Tracks',
     'TranscriptFormat',
     'TranscriptSource',
     'TranscriptSource1',
@@ -9081,6 +9188,21 @@ __all__ = [
     'TravelTimeUnit',
     'TruncationSentinel',
     'TruncationSentinelTruncation',
+    'TrustJson',
+    'TrustJsonAcknowledgement',
+    'TrustJsonAcknowledgementProfiles',
+    'TrustJsonAcknowledgementProfilesAdcp',
+    'TrustJsonAcknowledgementsSubDocument',
+    'TrustJsonAgent',
+    'TrustJsonAgentProfiles',
+    'TrustJsonAgentProfilesAdcp',
+    'TrustJsonGrant',
+    'TrustJsonGrantProfiles',
+    'TrustJsonGrantProfilesAdcp',
+    'TrustJsonGrantedAgent',
+    'TrustJsonRecordProfiles',
+    'TrustJsonRecordProfilesAdcp',
+    'TrustRecord',
     'Trusted',
     'TrustedMatch',
     'Type6',
@@ -9401,6 +9523,7 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'AudioDaast': ('adagents', 'core', 'formats'),
     'AudioHosted': ('adagents', 'core', 'formats'),
     'AudioVast': ('adagents', 'core'),
+    'AuthoritativeLocationRedirect': ('brand', 'trust'),
     'Completed': ('compliance', 'creative'),
     'ControlMediaBuy': ('core', 'protocol'),
     'CoordinatedPlacements': ('adagents', 'core'),
@@ -9451,12 +9574,14 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'Category': ('governance.sync_plans_response.CategoriesItem',),
     'ContentStandards': ('protocol.get_adcp_capabilities_response.MediaBuyContentStandards',),
     'Countries': ('core.geo_region_requirement.AllValues', 'core.geo_region_support.ObjAllValues'),
-    'Creative': ('creative.get_creative_delivery_response.Item', 'media_buy.build_creative_response.CreativesItem'),
-    'EventSource': ('core.canonical_optimization_goal.Item', 'core.optimization_goal.Item'),
-    'EventType': ('core.registry_event.RegistryEventEventType',),
+    'Creative': ('creative.get_creative_delivery_response.Item', 'creative.list_creatives_response.CreativesItem', 'creative.sync_creatives_response.CreativesItem', 'media_buy.build_creative_response.CreativesItem'),
+    'Creatives': ('creative.list_creatives_response.CreativesItem',),
+    'Demographics': ('core.targeting_overlay_requirements.TargetingOverlayRequirementsDemographics', 'core.targeting_overlay_support.TargetingOverlaySupportDemographics'),
+    'EventSource': ('core.canonical_optimization_goal.Item', 'core.optimization_goal.Item', 'media_buy.sync_event_sources_request.Item'),
+    'EventType': ('core.notification_config.Item', 'core.registry_event.RegistryEventEventType', 'core.wholesale_feed_event.WholesaleFeedEventEventType'),
     'Exclusivity': ('brand.rights_terms.RightsTermsExclusivity',),
     'Feature': ('content_standards.calibrate_content_response.Item', 'property.validation_result.Item'),
-    'Field1': ('core.macro_declaration.LocationField', 'core.tasks_list_request.SortField', 'media_buy.get_products_request.FieldsItem'),
+    'Field1': ('brand.get_brand_identity_request.Item', 'core.macro_declaration.LocationField', 'core.tasks_list_request.SortField', 'creative.list_creatives_request.Item', 'media_buy.get_products_request.FieldsItem', 'signals.get_signals_request.Item'),
     'Finding': ('governance.check_governance_response.FindingsItem', 'governance.report_plan_outcome_response.Item'),
     'Format': ('core.reporting_delivery_method.FileFormat', 'core.requirements.audio_asset_requirements.Item', 'core.requirements.image_asset_requirements.Item'),
     'GeoProximity': ('core.targeting_overlay_requirements.TargetingOverlayRequirementsGeoProximity', 'core.targeting_overlay_support.TargetingOverlaySupportGeoProximity'),
@@ -9465,14 +9590,16 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'ImageFormat': ('formats.canonical.image.ImageFormatsItem', 'formats.canonical.native_in_feed.ImageFormatsItem'),
     'Interval': ('core.demographic_reporting_capability.IntervalsItem', 'core.demographic_targeting_capability.IntervalsItem'),
     'Jurisdiction': ('core.provenance.JurisdictionsItem', 'core.signal_modeling_disclosure.Item', 'sponsored_intelligence.si_sponsored_context.Item'),
+    'MatchKey': ('core.signal_definition.MatchKeysItem',),
+    'MediaBuy': ('media_buy.get_media_buys_response.MediaBuysItem', 'protocol.get_adcp_capabilities_response.GetAdCPCapabilitiesResponseMediaBuy'),
     'MediaBuyDelivery': ('media_buy.get_media_buy_delivery_response.MediaBuyDeliveriesItem', 'media_buy.media_buy_delivery_webhook_result.MediaBuyDeliveriesItem'),
-    'Metric': ('compliance.comply_test_controller_request.MetricsItem', 'core.canonical_optimization_goal.MetricMetric', 'core.reporting_report_definition.MetricsItem'),
+    'Metric': ('compliance.comply_test_controller_request.MetricsItem', 'core.canonical_optimization_goal.MetricMetric', 'core.reporting_report_definition.MetricsItem', 'protocol.get_adcp_capabilities_response.MetricsItem'),
     'Metro': ('core.offering.Item', 'core.product_filters.ObjSystemCode'),
     'Mode': ('core.bidding_policy_capability.Item', 'protocol.get_adcp_capabilities_response.CreateMediaBuyModesItem'),
     'NotificationType': ('media_buy.media_buy_delivery_webhook_result.MediaBuyDeliveryWebhookResultNotificationType',),
     'Offering': ('sponsored_intelligence.si_get_offering_response.SIGetOfferingResponseOffering',),
     'Pacing': ('governance.check_governance_request.DeliveryMetricsPacing',),
-    'Package': ('governance.report_plan_outcome_request.Item',),
+    'Package': ('governance.report_plan_outcome_request.Item', 'media_buy.get_media_buys_response.PackagesItem'),
     'PaymentTerms': ('core.insertion_order.TermsPaymentTerms',),
     'PerformanceFeedback': ('protocol.get_adcp_capabilities_response.MediaBuyPerformanceFeedback',),
     'PlacementSelection': ('core.targeting_overlay_support.TargetingOverlaySupportPlacementSelection',),
@@ -9480,8 +9607,9 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'Price': ('sponsored_intelligence.si_send_message_response.IntentPrice',),
     'PropertyFeature': ('adagents.PropertyFeaturesItem',),
     'PropertyType': ('core.real_estate_item.RealEstateItemPropertyType',),
+    'ProposalRefinement': ('protocol.get_adcp_capabilities_response.MediaBuyProposalRefinement',),
     'Provenance': ('core.reference_renderer.ReferenceRendererProvenance',),
-    'Provider': ('core.product.ProvidersItem', 'core.product_filters.ProvidersItem', 'core.reporting_delivery_offering.MethodProvider'),
+    'Provider': ('core.product.ProvidersItem', 'core.product_filters.ProvidersItem'),
     'Range': ('core.signal_listing.ObjMinMax', 'protocol.get_adcp_capabilities_response.PropertyFeaturesItemRange'),
     'ReportingFrequency': ('core.reporting_webhook.ReportingWebhookReportingFrequency',),
     'RequiredVendorMetric': ('core.product_filters.RequiredVendorMetricsItem', 'core.product_offer_filters.RequiredVendorMetricsItem'),
@@ -9496,5 +9624,6 @@ __adcp_alias_declined__: dict[str, tuple[str, ...]] = {
     'Variant': ('media_buy.build_creative_response.VariantsItem',),
     'VariantDimension': ('core.transformer.VariantDimensionsItem', 'protocol.get_adcp_capabilities_response.VariantDimensionsItem'),
     'VendorMetric': ('core.canonical_reporting_capabilities.Item', 'core.reporting_capabilities.Item'),
+    'VendorMetricOptimization': ('protocol.get_adcp_capabilities_response.MediaBuyVendorMetricOptimization',),
     'Violation': ('creative.validate_input_result.ViolationsItem', 'error_details.accessibility_violation.Item'),
 }

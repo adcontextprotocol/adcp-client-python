@@ -11,7 +11,7 @@ from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Pre
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     CheckGovernanceRequestBudgetPeriodId,
-    CheckGovernanceRequestDeliveryMetricsAudienceDistributionCumulativeIndices,
+    CheckGovernanceRequestDeliveryMetricsAudienceDistributionCumulativeIndicesKey,
     ConsultationContext,
     FloatMin0Max100,
     GovernanceContext,
@@ -98,8 +98,8 @@ class AudienceDistribution(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-request.json', pointer='#/properties/delivery_metrics/properties/audience_distribution')
     baseline: Annotated[Baseline, Field(description="Population baseline used for index calculation. 'census': national census or equivalent population data. 'platform': the seller's active user base. 'custom': a custom baseline defined by the seller (describe in baseline_description).")]
     baseline_description: Annotated[StrMaxLen2000 | None, Field(description="Description of the baseline when baseline is 'custom' (e.g., 'US adults 18+ with broadband access').")] = None
-    indices: Annotated[dict[CheckGovernanceRequestDeliveryMetricsAudienceDistributionCumulativeIndices, NonNegativeFloat], Field(description="Audience index values for the current reporting period. Keys are seller-defined dimension:value strings (e.g., 'age:25-34', 'gender:female', 'income:high'). The protocol does not mandate a taxonomy — dimensions and value labels vary by seller. Values are index relative to the declared baseline (1.0 = at parity, >1.0 = over-indexed, <1.0 = under-indexed).")]
-    cumulative_indices: Annotated[dict[CheckGovernanceRequestDeliveryMetricsAudienceDistributionCumulativeIndices, NonNegativeFloat] | None, Field(description='Cumulative audience index values since the governed action started. Same key format as indices (dimension:value). Use for detecting sustained bias drift that may not appear in a single reporting period.')] = None
+    indices: Annotated[dict[CheckGovernanceRequestDeliveryMetricsAudienceDistributionCumulativeIndicesKey, NonNegativeFloat], Field(description="Audience index values for the current reporting period. Keys are seller-defined dimension:value strings (e.g., 'age:25-34', 'gender:female', 'income:high'). The protocol does not mandate a taxonomy — dimensions and value labels vary by seller. Values are index relative to the declared baseline (1.0 = at parity, >1.0 = over-indexed, <1.0 = under-indexed).")]
+    cumulative_indices: Annotated[dict[CheckGovernanceRequestDeliveryMetricsAudienceDistributionCumulativeIndicesKey, NonNegativeFloat] | None, Field(description='Cumulative audience index values since the governed action started. Same key format as indices (dimension:value). Use for detecting sustained bias drift that may not appear in a single reporting period.')] = None
 
 
 class CheckGovernanceRequestDeliveryMetrics(AdCPBaseModel):

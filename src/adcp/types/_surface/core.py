@@ -810,6 +810,7 @@ from .._schemas.core.error import DiscriminatorItem as ErrorIssuesItemDiscrimina
 from .._schemas.core.error import Error as Error
 from .._schemas.core.error import IssuesItem as ErrorIssuesItem
 from .._schemas.core.error import Source as ErrorSource
+from .._schemas.core.escalation_sla import EscalationSLA as EscalationSLA
 from .._schemas.core.evaluator_spec import AgentUrl as AgentUrl
 from .._schemas.core.evaluator_spec import Direction as EvaluatorSpecRankByItemDirection
 from .._schemas.core.evaluator_spec import EvalBudget as EvaluatorSpecEvalBudget
@@ -2017,6 +2018,7 @@ from .._schemas.core.targeting_overlay_requirements import (
 )
 from .._schemas.core.targeting_overlay_requirements import MetroRequirement as MetroRequirement
 from .._schemas.core.targeting_overlay_requirements import MetroRequirementSystems as MetroRequirementSystems
+from .._schemas.core.targeting_overlay_requirements import Require as Require
 from .._schemas.core.targeting_overlay_requirements import TargetingOverlayRequirements as TargetingOverlayRequirements
 from .._schemas.core.targeting_overlay_requirements import (
     TargetingOverlayRequirementsDemographics as TargetingOverlayRequirementsDemographics,
@@ -2027,7 +2029,6 @@ from .._schemas.core.targeting_overlay_requirements import (
 from .._schemas.core.targeting_overlay_requirements import (
     TargetingOverlayRequirementsRequired as TargetingOverlayRequirementsRequired,
 )
-from .._schemas.core.targeting_overlay_requirements import TimeGranularityTimezoneModes as TimeGranularityTimezoneModes
 from .._schemas.core.targeting_overlay_support import BrowserSupport as BrowserSupport
 from .._schemas.core.targeting_overlay_support import BrowserSupportFamilies as BrowserSupportFamilies
 from .._schemas.core.targeting_overlay_support import CollectionListsSupport as CollectionListsSupport
@@ -2800,6 +2801,7 @@ __all__ = [
     'ErrorIssuesItem',
     'ErrorIssuesItemDiscriminatorItem',
     'ErrorSource',
+    'EscalationSLA',
     'Estimate',
     'EvaluatorSpec',
     'EvaluatorSpecEvalBudget',
@@ -3621,6 +3623,7 @@ __all__ = [
     'RequestProposalsResponseProductsAvailableCompleted',
     'RequestProposalsResponseProposedCompleted',
     'RequestProposalsResponseRejectedCompleted',
+    'Require',
     'ResolvedAssets',
     'ResponseCollection',
     'ResponsePayloadJWSEnvelope',
@@ -3805,7 +3808,6 @@ __all__ = [
     'TextAssetRequirements',
     'ThresholdRate',
     'TimeForecastDimension',
-    'TimeGranularityTimezoneModes',
     'TimezoneModes',
     'TmpIdentityMatch',
     'TrackerExecutionContract',

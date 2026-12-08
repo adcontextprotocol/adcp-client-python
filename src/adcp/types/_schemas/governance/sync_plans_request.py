@@ -260,6 +260,9 @@ class SyncPlansRequest(AdCPVersionEnvelope, AdcpRequest):
 Allocations = AllocationsValue
 
 
+Budget2 = ReallocationUnlimited
+
+
 Delegation = DelegationsItem
 
 

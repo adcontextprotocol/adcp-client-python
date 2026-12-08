@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "description": "Bulk acknowledgements referenced from trust.json acknowledgements_url, for organizations (e.g. ad networks and SSPs) that accept thousands of grants. Kept off the signature-verification fetch path. Every entry follows the trust.json acknowledgement rules: agent_url MUST be an agents[] entry in the referencing trust.json, and terms come only from the grantor's document. Removing an entry withdraws the acknowledgement; verifiers SHOULD apply the grant source's retention rules (for adcp:adagents, the revoked-publisher-domain retention) before treating a removal as permanent. Normative-sounding language (MUST, SHOULD) in these descriptions records the intended design for a later release and is not enforced by anything in 3.3. Third parties, crawlers and registries MUST NOT treat a published trust.json as authority in 3.3. The v1 in the path is a namespace, not a stability promise: while x-status is experimental the schema may change in breaking ways. EXPERIMENTAL (x-status: experimental, feature id identity.trust_json): schemas only. Nothing in AdCP 3.3 reads, requires, or verifies this document, and brand.json behavior is unchanged. The document name and its /.well-known path may change before graduation (the JournalList trust.txt naming outreach is still open), so do not treat the file name as frozen. See RFC #7809.",
+  "properties": {
+    "$schema": {
+      "maxLength": 2048,
+      "type": "string"
+    },
+    "acknowledgements": {
+      "items": {
+        "additionalProperties": false,
+        "description": "This organization's acceptance of a grant another organization published: 'we accept the grant `grantor` gave to `agent_url`, as published via `via`.' Terms are read ONLY from the grantor's document and are never restated here. Not needed when the grantor has the same eTLD+1 as the host serving this document. In the AdCP profile with via 'adcp:adagents' this is intended to supersede brand.json properties[] entries whose relationship is direct, delegated, or ad_network in a future release; brand.json is unchanged in 3.3.",
+        "properties": {
+          "agent_url": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "The granted agent. MUST match an agents[] entry in this same document by canonical origin; an acknowledgement for an agent this organization does not run is invalid and MUST be ignored.",
+            "format": "uri",
+            "pattern": "^https://",
+            "title": "HTTPS URL",
+            "type": "string"
+          },
+          "grantor": {
+            "description": "The organization that published the grant.",
+            "maxLength": 253,
+            "pattern": "^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+            "type": "string"
+          },
+          "last_updated": {
+            "$ref": "#/definitions/Shared0"
+          },
+          "profiles": {
+            "allOf": [
+              {
+                "additionalProperties": {
+                  "type": "object"
+                },
+                "description": "Per-protocol data keyed by namespace. Consumers MUST ignore namespaces they do not implement. Nothing in profiles is key material or authority for another namespace.",
+                "propertyNames": {
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "adcp": {
+                    "additionalProperties": false,
+                    "description": "AdCP profile for an acknowledgement.",
+                    "properties": {
+                      "delegation_type": {
+                        "description": "Optional operator-side assertion of the commercial relationship, for sellers.json-style cross-checking. When present it MUST equal the publisher's delegation_type; a mismatch fails the acknowledgement (state 'mismatch'). Omit to defer entirely to the publisher.",
+                        "enum": [
+                          "direct",
+                          "delegated",
+                          "ad_network"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          },
+          "via": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "description": "A '<namespace>:<name>' token. Each namespace is defined by the protocol that owns it (e.g. 'adcp:' by AdCP). Consumers MUST ignore tokens in namespaces they do not implement.",
+                    "maxLength": 4096,
+                    "pattern": "^[a-z0-9-]+:[a-z0-9_.-]+$",
+                    "type": "string"
+                  },
+                  {
+                    "not": {
+                      "pattern": "^adcp:"
+                    }
+                  }
+                ]
+              },
+              {
+                "enum": [
+                  "adcp:adagents",
+                  "adcp:trust"
+                ],
+                "title": "AdCP Grant Source",
+                "type": "string"
+              }
+            ],
+            "description": "Where the grant is published. For 'adcp:adagents', verifiers resolve https://{grantor}/.well-known/adagents.json (following authoritative_location and managed-network rules) and require an authorized_agents[] entry whose canonical url equals agent_url and that reaches the grantor under the reachable-publisher rule. One acknowledgement covers every entry for that agent URL, whatever its authorization_type. The adagents.json comparison is by canonical URL, as that file defines (see docs/reference/url-canonicalization.mdx), not by origin."
+          }
+        },
+        "required": [
+          "grantor",
+          "agent_url",
+          "via"
+        ],
+        "type": "object"
+      },
+      "maxItems": 10000,
+      "type": "array"
+    },
+    "last_updated": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "next": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Optional same-host URL of the next shard (untrusted input; see trust.json https_url). Verifiers follow shards in order and stop at a configured limit.",
+      "format": "uri",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
+      "type": "string"
+    }
+  },
+  "required": [
+    "acknowledgements"
+  ],
+  "title": "trust.json acknowledgements sub-document",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

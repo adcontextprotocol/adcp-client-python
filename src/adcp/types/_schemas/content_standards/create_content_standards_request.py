@@ -109,7 +109,4 @@ class CreateContentStandardsRequest(AdCPVersionEnvelope, AdcpRequest):
     ext: ExtensionObject | None = None
 
 
-CalibrationExemplars = ObjPassFail
-
-
 __all__ = ["CreateContentStandardsRequest"]

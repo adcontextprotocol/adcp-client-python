@@ -133,7 +133,4 @@ EvaluatorSpec1 = EvaluatorSpecExemplars
 EvaluatorSpec3 = AgentUrl
 
 
-Exemplars = ExemplarsExemplars
-
-
 __all__ = ["EvaluatorSpec"]

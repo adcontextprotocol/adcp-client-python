@@ -387,6 +387,15 @@ ComplyTestControllerResponse.model_rebuild(force=True)
 ComplyTestControllerResponse1 = ListScenariosSuccess
 
 
+ComplyTestControllerResponse2 = StateTransitionSuccess
+
+
+ComplyTestControllerResponse4 = ForcedDirectiveSuccess
+
+
+ComplyTestControllerResponse5 = SeedSuccess
+
+
 ComplyTestControllerResponse6 = ProvenanceAuditObservationsSuccess
 
 

@@ -114,4 +114,7 @@ DeclineProposalsResponse._branch_models = (DeclineProposalsResponseCompleted, De
 DeclineProposalsResponse.model_rebuild(force=True)
 
 
+DeclineProposalsResponse1 = DeclineProposalsResponseCompleted
+
+
 __all__ = ["DeclineProposalsResponse"]

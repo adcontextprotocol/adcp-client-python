@@ -369,4 +369,13 @@ class GetMediaBuysResponse(ProtocolEnvelope, AdcpResponse):
     ext: ExtensionObject | None = None
 
 
+CreativeApproval = CreativeApprovalsItem
+
+
+MediaBuy = MediaBuysItem
+
+
+Package = PackagesItem
+
+
 __all__ = ["GetMediaBuysResponse"]

@@ -108,7 +108,4 @@ class VideoAssetRequirements(AdCPBaseModel):
 AudioCodec = AudioCodecsItem
 
 
-Codec = CodecsItem
-
-
 __all__ = ["VideoAssetRequirements"]

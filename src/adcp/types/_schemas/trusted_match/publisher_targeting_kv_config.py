@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types.constraints import ContextMatchResponseRouterPublisherSignalsByProvider, StrMinLen1MaxLen128
+from adcp.types.constraints import ContextMatchResponseRouterPublisherSignalsByProviderKey, StrMinLen1MaxLen128
 
 TargetingKvMappingValue = Annotated[dict[str, StrMinLen1MaxLen128], Field(description='Map from an exact provider-local targeting key to the publisher-local destination used on this surface.', min_length=1)]
 
@@ -19,7 +19,7 @@ class PublisherTargetingKVMapping(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/publisher-targeting-kv-config.json', pointer='#')
-    targeting_kv_mapping: Annotated[dict[ContextMatchResponseRouterPublisherSignalsByProvider, TargetingKvMappingValue], Field(description="Map from the publisher-assigned `provider_id` to that provider's key-to-destination mapping for this surface. Outer keys use the `provider_id` charset from provider-registration.json. Inner keys are exact provider-local targeting keys from `signals_by_provider[provider_id].targeting_kvs`; no separator, prefix, or case normalization is applied. Values are publisher-local ad-server targeting destinations. At serve time, the publisher applies a mapping only when both the provider and key are own properties of their respective maps. Missing providers and missing keys are dropped independently, without falling back to the provider-local key. Multiple tuples may intentionally map to one destination; each mapped tuple contributes its value and MUST NOT overwrite another value. Publishers SHOULD warn at startup when this map names a provider that is not registered.")]
+    targeting_kv_mapping: Annotated[dict[ContextMatchResponseRouterPublisherSignalsByProviderKey, TargetingKvMappingValue], Field(description="Map from the publisher-assigned `provider_id` to that provider's key-to-destination mapping for this surface. Outer keys use the `provider_id` charset from provider-registration.json. Inner keys are exact provider-local targeting keys from `signals_by_provider[provider_id].targeting_kvs`; no separator, prefix, or case normalization is applied. Values are publisher-local ad-server targeting destinations. At serve time, the publisher applies a mapping only when both the provider and key are own properties of their respective maps. Missing providers and missing keys are dropped independently, without falling back to the provider-local key. Multiple tuples may intentionally map to one destination; each mapped tuple contributes its value and MUST NOT overwrite another value. Publishers SHOULD warn at startup when this map names a provider that is not registered.")]
 
 
 PublisherTargetingKvMapping = PublisherTargetingKVMapping
