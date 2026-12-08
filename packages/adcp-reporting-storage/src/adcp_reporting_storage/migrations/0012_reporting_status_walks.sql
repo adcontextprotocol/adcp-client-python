@@ -1,5 +1,6 @@
 -- adcp-migration: 0012 reporting_status_walks
 -- adcp-upgrade: additive
+-- adcp-lock: new-relations
 -- Materialized get_reporting_status periods walks. Additive: earlier workers
 -- do not read or write these tables, and the ledger evidence remains unchanged.
 
