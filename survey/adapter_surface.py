@@ -4146,6 +4146,13 @@ def write_modules(
 TRANSITIONS = Path("test-results/adapter-transitions")
 
 
+#: Where :func:`upstream_delta` writes the two collections' populations.
+UPSTREAM_DELTA = Path("test-results/upstream-delta")
+
+#: Where :func:`union_rows` writes the second key's union and its subject conflicts.
+SECOND_KEY = Path("test-results/second-key")
+
+
 #: One row of the table, read back.  Every cell is a string because the table is a string:
 #: :func:`read_table`'s own rule is that nothing is parsed out of a cell.
 Row = dict[str, str]
@@ -4288,6 +4295,361 @@ def transitions(old: Path, new: Path, out: Path = TRANSITIONS) -> dict[str, obje
     return report
 
 
+# ------------------------------------------------------------------- the SECOND upstream key
+
+#: **WHY THERE ARE TWO KEYS AND NOT ONE, and it is the owner's own answer** (2026-12-08, asked
+#: which way to go: *"So that it is reachable from 9.x and from 10.x."*).
+#:
+#: Every generated compatibility artefact of this repository was collected against upstream
+#: ``adcp`` 9.6.1 (``4ed0bce87``), and the machinery the repository now SHIPS is upstream
+#: 10.2.1 (``5c78857d8``).  A word 10.2.1 uses and 9.6.1 never had was therefore never in the
+#: collection's population, so nothing downstream could bind it -- not because a key failed
+#: but because the ask was never made.  Measured on the integration branch: of the 912 reds
+#: reading "cannot import name X from Y", **12 had a row in the 9.6.1 table at the module the
+#: import names.**
+#:
+#: **AND 9.6.1 MUST KEEP BINDING, which is what makes this two collections joined rather than
+#: a replacement.**  9.6.1 is the version installed consumers have, and ``CLAUDE.md``'s
+#: mapping section is about never breaking a name that existed.  So a word is reachable if
+#: EITHER upstream states it, and the two halves are kept as two TABLES:
+#:
+#:   * a table is the faithful record of ONE collection against ONE release, which is what
+#:     :func:`transitions` needs -- a merged table changes its own population and every
+#:     verdict transition then reads as a row that moved;
+#:   * **the two keys do not need the same transport.**  Upstream 9.6.1 pins AdCP 3.2.7 and
+#:     this tree emits 3.3.0, so every content key of the 9.6.1 join compares two emissions
+#:     of two DIFFERENT documents and needs :meth:`Join.repin`'s hop through ``--ours-was``.
+#:     Upstream 10.2.1 pins **3.3.0, the bundle we emit** (both trees' ``src/adcp/ADCP_VERSION``
+#:     say so), so for the second key both sides already agree on the document and the hop has
+#:     nothing to transport.  One merged dump would force one ladder on both.
+#:
+#: The union is **ADDITIVE OVER THE SHIPPED SURFACE** (:func:`union_rows`): the second table
+#: adds pairs the primary's demand never held and fills primary rows that bind to nothing, and
+#: it never moves a target the primary already binds.  Where both bind the same word to
+#: DIFFERENT subjects, ``CLAUDE.md``'s four-shape table applies and picking a winner silently
+#: is the failure it forbids -- so the status quo is kept, the row is recorded in
+#: ``conflicts.json`` with both targets, and the decision is the owner's.
+SECOND_KEY_RULE = "additive over the primary; a subject conflict keeps the primary and is reported"
+
+
+def _from_table(row: Row) -> dict[str, object]:
+    """One table row, in the shape the WRITER consumes.
+
+    ``read_table``'s rule is that nothing is parsed out of a cell, which is right for a
+    transition diff and wrong for the writer: :func:`write_modules` indexes ``public`` and
+    ``target`` as LISTS (``zip(row["public"], row["target"])``), and on the string a table
+    holds that zip walks characters.  Measured: with the cells left as strings the first
+    unioned module came out holding ``from [ import '`` -- a file that does not parse.
+
+    So exactly two cells are parsed, both written by ``str()`` over a list, and a cell that
+    does not parse becomes the empty list rather than an exception: a malformed row must be
+    refused by the writer's own predicates, not take the run.
+    """
+    out: dict[str, object] = dict(row)
+    out["public"] = _public_pairs(row)
+    raw: object = row.get("target")
+    if isinstance(raw, str):
+        try:
+            parsed = ast.literal_eval(raw or "[]")
+        except (ValueError, SyntaxError):
+            parsed = []
+        out["target"] = list(parsed) if isinstance(parsed, (list, tuple)) else [parsed]
+    try:
+        out["pairs"] = int(row.get("pairs") or 0)
+    except ValueError:
+        out["pairs"] = 0
+    return out
+
+
+def _bound_cell(row: dict[str, object]) -> bool:
+    """Does this row BIND?  ``BOUND`` and ``BOUND-WITHOUT-A-KEY``, the writer's own pair.
+
+    ``BOUND-WITHOUT-A-KEY`` is counted as binding because the writer writes its statement
+    exactly as it writes ``BOUND``'s -- and it is never allowed to FILL a primary row here,
+    for ``CLAUDE.md``'s reason: no key reaches the word, the layer binds it on its own output,
+    and importing that circularity across a second collection would make a deferred failure
+    deferred twice.  :func:`union_rows` tests for it by name.
+    """
+    return str(row.get("verdict", "")).startswith("BOUND")
+
+
+def upstream_delta(dumps: list[Path], out: Path = UPSTREAM_DELTA) -> dict[str, object]:
+    """**THE TWO COLLECTIONS' POPULATIONS, and which release states each word.**
+
+    The question the second key exists to answer is "how many words does only 9.6.1 state,
+    how many only 10.2.1, and how many both" -- and of the BOTH, how many mean the same
+    subject.  This is the measurement before any join, so a row of the union can be read
+    against the population it came from.
+
+    The unit is the PAIR ``(module, name)``, because that is what the demand is keyed on and
+    what a table row is; the bare WORD is counted beside it, because the flat facade resolves
+    a word without a module and the two populations are not the same size.
+
+    **THE SUBJECT IS DECIDED BY THE DECLARATION AND CORROBORATED BY THE SIGNATURE, never by
+    the spelling** -- the same rule every key of this module follows.  For a pair both
+    collections state:
+
+    ``same-declaration``   the declaration keys the two dumps offer INTERSECT.  One subject,
+                           one row serves both, and nothing is decided.
+    ``moved-declaration``  the keys are disjoint and the SIGNATURES intersect: upstream moved
+                           the declaration between releases and the structure is the same
+                           subject.  Still one row.
+    ``declaration-differs``  keys disjoint, signatures disjoint, and BOTH sides carry a
+                           signature.
+    ``undecidable``        keys disjoint and at least one side carries no signature at all
+                           (upstream's ``method: none`` -- a module binding, not a type).
+                           Structure cannot answer, so it is reported rather than resolved.
+
+    **``declaration-differs`` IS A CANDIDATE AND NOT A VERDICT, which is why it is not called
+    a conflict here.**  Measured 2026-12-08: 75 pairs reach it and 68 of those are upstream's
+    own GENERATOR RENUMBERING -- ``AudioFormatGroupAsset`` denotes ``core.format.Assets33`` in
+    9.6.1 and ``Assets34`` in 10.2.1, which ``CLAUDE.md``'s "codegen variant numbering is
+    unstable" paragraph describes exactly: inserting one sibling shifts the whole window.  The
+    word is the same subject and only upstream's ordinal moved.  Whether a word is a SUBJECT
+    conflict is decided one layer down, by :func:`union_rows`, where both releases' tables
+    have resolved their declaration to a class of OURS and the disagreement is about the
+    target rather than about their own numbering.
+
+    **AND TWO OF THE 75 ARE A SWAP, which is the row worth reading.**
+    ``PrincipalReadFailedResult`` is ``get_principal_response.Result5`` in 9.6.1 and ``Result``
+    in 10.2.1, while ``PrincipalUnconfiguredResult`` is ``Result`` in 9.6.1 and ``Result4`` in
+    10.2.1 -- upstream's branch order itself moved, so a key that read the ordinal off one
+    release and applied it to the other would bind each of the two to the other's subject.
+    """
+    blobs = []
+    for path in dumps:
+        blob = json.loads(path.read_text())
+        assert blob.get("version") not in (None, "", "unknown"), (
+            f"{path} records no version, and every figure below is a claim about one"
+        )
+        blobs.append((blob["version"], str(path), blob))
+    assert len({v for v, _, _ in blobs}) == len(blobs), (
+        "two collections claiming the same version is the MISLABEL "
+        "structural_signature.dump's --version exists to stop: "
+        f"{[v for v, _, _ in blobs]}"
+    )
+
+    def index(
+        blob: dict[str, typing.Any],
+    ) -> tuple[dict[tuple[str, str], set[str]], dict[str, set[str]]]:
+        pairs: dict[tuple[str, str], set[str]] = collections.defaultdict(set)
+        sigs: dict[str, set[str]] = collections.defaultdict(set)
+        for key, row in blob["declarations"].items():
+            for mod in row["modules"]:
+                for word in row["names"]:
+                    pairs[(mod, word)].add(key)
+            if row["sig"]:
+                sigs[key].add(row["sig"])
+        return pairs, sigs
+
+    (va, _, ba), (vb, _, bb) = blobs[0], blobs[1]
+    pa, sa = index(ba)
+    pb, sb = index(bb)
+    both = pa.keys() & pb.keys()
+    #: Counted for every pair, LISTED only where the declaration disagrees: the
+    #: ``same-declaration`` arm is most of the population and a row of it says nothing a
+    #: reader has to read.
+    counted: collections.Counter[str] = collections.Counter()
+    kinds: dict[str, list[dict[str, object]]] = collections.defaultdict(list)
+    for pair in sorted(both):
+        ka, kb = pa[pair], pb[pair]
+        if ka & kb:
+            kind = "same-declaration"
+        else:
+            siga = {s for k in ka for s in sa.get(k, ())}
+            sigb = {s for k in kb for s in sb.get(k, ())}
+            if siga & sigb:
+                kind = "moved-declaration"
+            elif siga and sigb:
+                kind = "declaration-differs"
+            else:
+                kind = "undecidable"
+        counted[kind] += 1
+        if kind != "same-declaration":
+            kinds[kind].append({"at": list(pair), va: sorted(ka), vb: sorted(kb)})
+    counts = dict(sorted(counted.items()))
+    sizes = {va: len(pa), vb: len(pb)}
+    report: dict[str, object] = {
+        "collections": {
+            v: {"dump": p, "declarations": len(b["declarations"]), "pairs": sizes[v]}
+            for v, p, b in blobs
+        },
+        "pairs": {
+            f"only {va}": len(pa.keys() - pb.keys()),
+            f"only {vb}": len(pb.keys() - pa.keys()),
+            "both": len(both),
+        },
+        "words": {
+            f"only {va}": len({w for _, w in pa} - {w for _, w in pb}),
+            f"only {vb}": len({w for _, w in pb} - {w for _, w in pa}),
+            "both": len({w for _, w in pa} & {w for _, w in pb}),
+        },
+        "of the pairs both state": counts,
+        f"only {vb}, a sample": [list(p) for p in sorted(pb.keys() - pa.keys())[:40]],
+        f"only {va}, a sample": [list(p) for p in sorted(pa.keys() - pb.keys())[:40]],
+        "declaration_differs": kinds.get("declaration-differs", []),
+        "moved_declarations": kinds.get("moved-declaration", [])[:200],
+        "undecidable": kinds.get("undecidable", [])[:200],
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "delta.json").write_text(json.dumps(report, indent=1))
+    print(f"the two collections, {va} and {vb}:")
+    for v, p, b in blobs:
+        print(f"  {v:10} {len(b['declarations']):7} declarations  {p}")
+    for label, block in (("pairs (module, name)", "pairs"), ("bare words", "words")):
+        print(f"  {label}:")
+        counted_block = typing.cast("dict[str, int]", report[block])
+        for k, n in counted_block.items():
+            print(f"      {k:22} {n:7}")
+    print("  of the pairs BOTH state, by what the declaration says:")
+    for k, n in sorted(counts.items(), key=lambda kv: -kv[1]):
+        print(f"      {k:22} {n:7}")
+    print(f"  report -> {out / 'delta.json'}")
+    return report
+
+
+def union_rows(
+    rows: list[dict[str, object]], tables: list[Path], out: Path = SECOND_KEY
+) -> tuple[list[dict[str, object]], dict[str, object]]:
+    """**THE SECOND KEY'S UNION: a word is reachable if EITHER upstream states it.**
+
+    ``rows`` is the PRIMARY join's -- the collection whose bindings already ship -- and each
+    of ``tables`` is another upstream's table, read back as it was written.  The union is
+    additive and the three cases are the only three:
+
+    ``added``   the pair is not in the primary's demand at all, because the primary's
+                collection never stated it.  This is the whole population the first key could
+                not see, and it is the reason the second key exists.
+    ``filled``  the primary has the pair and binds it to nothing, and the other collection
+                binds it.  A gap closed by evidence the primary did not hold.
+    ``kept``    the primary binds it.  The other table changes nothing, whatever it says.
+
+    And one case that is not a case: both bind the word to DIFFERENT targets.  That is a
+    SUBJECT CONFLICT, ``CLAUDE.md``'s four-shape table applies, and *"uniqueness of a WORD is
+    not identity of a SUBJECT"* (the owner on ``Account``, 2026-12-08).  Resolving it by
+    precedence is what this function must not do, so the primary -- the status quo, the
+    binding a consumer has today -- is kept unchanged and the row is written out with both
+    targets for the owner to rule on.  Nothing is picked and nothing moves.
+
+    ``BOUND-WITHOUT-A-KEY`` never FILLS.  No key reaches such a word; the thing binding it is
+    the artifact this join generates, which ``CLAUDE.md`` records as a deferred failure -- and
+    importing it across a second collection would defer it twice.
+    """
+    index = {(r["module"], r["name"]): r for r in rows}
+    added: list[dict[str, object]] = []
+    filled: list[dict[str, object]] = []
+    keyed: list[dict[str, object]] = []
+    conflicts: list[dict[str, object]] = []
+    per_table: dict[str, dict[str, int]] = {}
+    for path in tables:
+        read = read_table(path)
+        stats: collections.Counter[str] = collections.Counter()
+        for key, raw in sorted(read.items()):
+            other = _from_table(raw)
+            mine = index.get(key)
+            if mine is None:
+                other["second_key"] = f"added from {path.name}"
+                index[key] = other
+                stats["added"] += 1
+                if _bound_cell(other):
+                    added.append(
+                        {"at": list(key), "verdict": other["verdict"], "target": other["target"]}
+                    )
+                continue
+            if not _bound_cell(other):
+                stats["other does not bind"] += 1
+                continue
+            if not _bound_cell(mine):
+                if other["verdict"] == "BOUND-WITHOUT-A-KEY":
+                    stats["refused: the other table binds it on its own output"] += 1
+                    continue
+                filled.append(
+                    {
+                        "at": list(key),
+                        "was": mine["verdict"],
+                        "now": other["verdict"],
+                        "how": other.get("how", ""),
+                        "target": other["target"],
+                    }
+                )
+                other["second_key"] = f"filled from {path.name}"
+                index[key] = other
+                stats["filled"] += 1
+                continue
+            if [*typing.cast("list[str]", mine.get("target") or [])] != [
+                *typing.cast("list[str]", other.get("target") or [])
+            ]:
+                conflicts.append(
+                    {
+                        "at": list(key),
+                        "primary": {
+                            "target": mine["target"],
+                            "how": mine.get("how", ""),
+                            "document": mine.get("document", ""),
+                        },
+                        str(path.name): {
+                            "target": other["target"],
+                            "how": other.get("how", ""),
+                            "document": other.get("document", ""),
+                        },
+                    }
+                )
+                stats["SUBJECT CONFLICT, primary kept"] += 1
+                continue
+            # **A CIRCULAR VERDICT THE OTHER COLLECTION HAS A KEY FOR, and the targets are
+            # the SAME word.**  ``BOUND-WITHOUT-A-KEY`` means no key reaches the name and the
+            # thing binding it is the artifact this join generates, which ``CLAUDE.md``
+            # records as a deferred failure: *"a circular verdict is a deferred failure, and
+            # the repair is evidence that outlives the layer"*.  Where the second collection
+            # reaches the same class by a real key, that evidence exists -- so the row is
+            # upgraded and the statement the writer emits does not move a byte, because the
+            # two verdicts write the same ``from ... import ... as ...`` line.
+            #
+            # **ONLY WHERE THE TARGET IS UNCHANGED**, which the branch above has already
+            # established.  An upgrade that also moved the target would be resolving a
+            # conflict by precedence under another name, and that is the one thing this
+            # function must not do.
+            if mine["verdict"] == "BOUND-WITHOUT-A-KEY" and other["verdict"] == "BOUND":
+                keyed.append(
+                    {"at": list(key), "how": other.get("how", ""), "target": other["target"]}
+                )
+                other["second_key"] = f"keyed from {path.name}"
+                index[key] = other
+                stats["a circular verdict given a key, same target"] += 1
+                continue
+            stats["kept, the two agree"] += 1
+        per_table[str(path)] = dict(stats)
+    united = sorted(index.values(), key=lambda r: (r["module"], r["name"]))
+    report: dict[str, object] = {
+        "rule": SECOND_KEY_RULE,
+        "primary_rows": len(rows),
+        "union_rows": len(united),
+        "per_table": per_table,
+        "added": added,
+        "filled": filled,
+        "given_a_key": keyed,
+        "subject_conflicts": conflicts,
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "union.json").write_text(json.dumps(report, indent=1))
+    print(f"  the second key: {len(rows)} primary rows -> {len(united)} after the union")
+    for shown, stats_ in per_table.items():
+        print(f"      {shown}")
+        for k, n in sorted(stats_.items(), key=lambda kv: -kv[1]):
+            print(f"          {k:52} {n:6}")
+    print(
+        f"      BOUND* after the union {sum(1 for r in united if _bound_cell(r)):6}  "
+        f"(newly reachable: {len(added)} added + {len(filled)} filled; "
+        f"{len(keyed)} circular verdicts given a key)"
+    )
+    print(f"      SUBJECT CONFLICTS, reported and NOT resolved: {len(conflicts)}")
+    for c in conflicts[:10]:
+        at = typing.cast("list[str]", c["at"])
+        print(f"          {at[0]}.{at[1]}")
+    print(f"  report -> {out / 'union.json'}")
+    return united, report
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -4308,6 +4670,46 @@ def main() -> None:
     )
     parser.add_argument(
         "--transitions-out", type=Path, default=TRANSITIONS, metavar="DIR"
+    )
+    #: **THE TWO COLLECTIONS' POPULATIONS, before any join** (:func:`upstream_delta`).  Two
+    #: ``structural_signature --dump`` artifacts in, one artifact out; no bundle and no
+    #: emission, because "which release states this word" is a fact about the two upstreams
+    #: and about nothing of ours.
+    parser.add_argument(
+        "--upstream-delta",
+        type=Path,
+        nargs=2,
+        metavar=("A.sig.json", "B.sig.json"),
+        help="which words each upstream collection states, and of the shared ones which "
+        "name the same subject",
+    )
+    parser.add_argument("--delta-out", type=Path, default=UPSTREAM_DELTA, metavar="DIR")
+    #: **THE SECOND KEY** (:data:`SECOND_KEY_RULE`, :func:`union_rows`).  Another upstream's
+    #: table, unioned into what the WRITER sees and never into ``--table``: the table this run
+    #: writes stays the faithful record of THIS collection, which is what
+    #: :func:`transitions` has to be able to diff.
+    parser.add_argument(
+        "--union-table",
+        type=Path,
+        nargs="*",
+        default=[],
+        metavar="TSV",
+        help="another upstream's table, unioned into the writer's rows -- additive, and a "
+        "subject conflict is reported rather than resolved",
+    )
+    parser.add_argument("--union-out", type=Path, default=SECOND_KEY, metavar="DIR")
+    #: **THE UNION, READ BACK OFF THE COMMITTED TABLES AND WITH NO JOIN AT ALL** -- the same
+    #: shape ``--transitions`` has, and for the same reason: two tables are inputs a reader
+    #: can check, and re-running the join to find out what the union says would consult the
+    #: LIVE TREE, which by then carries the previous run's own output.  Measured: re-joining
+    #: 9.6.1 after its own write turned 7 ``DOCUMENT-NO-WORD-NO-IDENTITY`` rows into
+    #: ``BOUND-WITHOUT-A-KEY`` and moved 3 targets, over byte-identical dumps -- the
+    #: circularity ``CLAUDE.md`` records, seen from the other side.
+    parser.add_argument(
+        "--union-only",
+        type=Path,
+        metavar="PRIMARY.tsv",
+        help="union --union-table into THIS table and report, reading tables only",
     )
     parser.add_argument("--src", type=Path, default=HERE.parent / "src")
     parser.add_argument("--census", action="store_true")
@@ -4363,6 +4765,15 @@ def main() -> None:
 
     if args.transitions:
         transitions(args.transitions[0], args.transitions[1], args.transitions_out)
+        return
+    if args.upstream_delta:
+        upstream_delta(list(args.upstream_delta), args.delta_out)
+        return
+    if args.union_only:
+        if not args.union_table:
+            parser.error("--union-only needs at least one --union-table")
+        primary = [_from_table(r) for r in read_table(args.union_only).values()]
+        union_rows(primary, list(args.union_table), args.union_out)
         return
     if args.dump_ours:
         dump_ours(args.dump_ours)
@@ -4583,11 +4994,19 @@ def main() -> None:
         print(f"  table -> {args.table}")
     if args.report:
         args.report.write_text(json.dumps({"version": join.version, "rows": rows}, indent=1))
+    #: **THE SECOND KEY IS APPLIED AFTER ``--table`` AND BEFORE ``--write``**, which is the
+    #: whole of its placement: the table is the record of THIS collection and the surface is
+    #: the union of both.  Swap the order and the committed table stops being diffable
+    #: against its own history, which is the one thing :func:`transitions` needs of it.
+    written_rows, served_versions = rows, [join.version]
+    if args.union_table:
+        written_rows, _union = union_rows(rows, list(args.union_table), args.union_out)
+        served_versions += [p.stem.rpartition("-")[2] or p.stem for p in args.union_table]
     if args.write:
         delegating = namespaces(oracle)
         print(f"  modules upstream publishes as a NAMESPACE, measured: {sorted(delegating)}")
         written, refused_paths, confined, retired = write_modules(
-            rows, args.write, join.version, delegating=delegating
+            written_rows, args.write, " + ".join(served_versions), delegating=delegating
         )
         for module, n in sorted(written.items()):
             print(f"  wrote {module:34} {n[0]:5} names, {n[1]:4} refused")
@@ -4608,7 +5027,9 @@ def main() -> None:
         for module, n in sorted(retired.items()):
             print(f"  RETIRED {module:32} {n:5} cross-domain bindings were its whole content")
     if getattr(args, "write_codemod", None):
-        symbols, keyed, unrewritable = write_codemod(rows, args.write_codemod)
+        # The codemod rewrites a CONSUMER'S import, so it owes every name either upstream
+        # published -- the same union the surface serves and not the primary's half of it.
+        symbols, keyed, unrewritable = write_codemod(written_rows, args.write_codemod)
         print(f"  codemod {args.write_codemod}")
         print(f"    rows it CAN rewrite, keyed (stem, symbol)  {keyed}")
         print(f"    of those, unambiguous by bare symbol       {symbols}")

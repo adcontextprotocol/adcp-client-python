@@ -481,8 +481,19 @@ def signature(obj: object) -> tuple[str, dict | None, str]:
 # --------------------------------------------------------------------------- phase 1
 
 
-def dump(out_path: Path, side: str, root: str) -> None:
+def dump(out_path: Path, side: str, root: str, version: str | None = None) -> None:
     """One tree's whole public type surface, keyed by DECLARATION, with its signatures.
+
+    **``version`` IS THE TREE'S AND NOT THE INTERPRETER'S, WHICH IS WHY IT CAN BE PASSED.**
+    The fallback reads ``importlib.metadata.version("adcp")`` -- the version of the
+    DISTRIBUTION installed in the environment -- and the tree being dumped arrives on
+    ``PYTHONPATH`` ahead of it, so the two are the same figure only by coincidence.  Measured
+    2026-12-08: the 9.6.1 collection recorded ``9.6.1`` because the shared venv's editable
+    metadata happened to say so, and the FIRST 10.2.1 collection recorded ``9.6.1`` too --
+    same label, 12,667 declarations against 11,350, and every row of a join over it would
+    have been a claim about the wrong release.  ``--version`` is derivable from the revision
+    being dumped (``git show <rev>:pyproject.toml``) and is recorded beside
+    ``version_source`` so a reader can tell a stated version from a guessed one.
 
     The surface predicates are ``survey/alias_surface.py``'s own -- ``_public_modules`` and
     ``_public_names`` -- and not a second reading of the public-name rule.
@@ -555,13 +566,17 @@ def dump(out_path: Path, side: str, root: str) -> None:
                 row["modules"].append(mod_name)
             if declared:
                 row["deliberate"] = True
-    version = alias_surface._version("adcp" if side == "upstream" else "adcp_emit")  # noqa: SLF001
+    version_source = "--version"
+    if not version:
+        version_source = "installed-metadata"
+        version = alias_surface._version("adcp" if side == "upstream" else "adcp_emit")  # noqa: SLF001
     out_path.write_text(
         json.dumps(
             {
                 "side": side,
                 "root": root,
                 "version": version,
+                "version_source": version_source,
                 "tree": importlib.import_module(root).__file__,
                 "normalisations": NORMALISATIONS,
                 "relaxations": {k: v for k, v in RELAX.items() if v},
@@ -578,7 +593,8 @@ def dump(out_path: Path, side: str, root: str) -> None:
     print(
         f"{side} {root} {version}: {len(declarations)} DECLARATIONS over "
         f"{sum(len(r['names']) for r in declarations.values())} names, "
-        f"{sum(1 for r in declarations.values() if r['deliberate'])} of them deliberate; "
+        f"{sum(1 for r in declarations.values() if r['deliberate'])} of them deliberate "
+        f"(version from {version_source}); "
         f"signatures by method {dict(kinds)}; {len(unreadable)} unreadable, "
         f"{len(restates)} skipped as restating upstream -> {out_path}"
     )
@@ -1097,6 +1113,17 @@ def main() -> None:
     )
     parser.add_argument("--dump", type=Path, metavar="PATH")
     parser.add_argument("--side", choices=("ours", "upstream"))
+    #: **THE VERSION OF THE TREE BEING DUMPED, which the interpreter cannot be asked for.**
+    #: See :func:`dump`: the fallback is the installed distribution's version, the tree comes
+    #: in on ``PYTHONPATH``, and a collection over upstream 10.2.1 therefore labelled itself
+    #: 9.6.1.  Derive it from the revision rather than typing it:
+    #: ``git show <rev>:pyproject.toml | sed -n 's/^version = "\\(.*\\)"/\\1/p'``.
+    parser.add_argument(
+        "--version",
+        metavar="X.Y.Z",
+        help="the version of the tree being dumped, recorded in place of the installed "
+        "distribution's.  Pass it whenever the tree is not the installed one",
+    )
     parser.add_argument("--root", default="adcp.types")
     parser.add_argument("--join", action="store_true")
     parser.add_argument("--ours", type=Path, metavar="PATH")
@@ -1143,7 +1170,7 @@ def main() -> None:
     if args.dump:
         if not args.side:
             parser.error("--dump needs --side, because the version recorded differs")
-        dump(args.dump, args.side, args.root)
+        dump(args.dump, args.side, args.root, args.version)
         return
     if not (args.ours and args.theirs):
         parser.error("--join needs --ours and --theirs")
