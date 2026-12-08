@@ -123,6 +123,24 @@ DOCUMENTS = "documents"
 #: many readers obey it, which is a count that only ever goes down.
 RECORD_SUFFIX = ".provenance.json"
 
+#: **AN ADDITION'S DECLARATION THAT ITS DOCUMENT IS NEWER THAN SOME BUNDLE THE BUILD IS
+#: APPLIED TO**, and the keyword that document states it with.
+#:
+#: ``BUILD`` is ONE table and this repository pins TWO bundles, so an entry against a
+#: document only the newer one holds has to say so or :func:`additions` reads it as a
+#: manifest naming a node that is not there.  The value is the DOCUMENT's own
+#: ``x-added-in`` -- the bundle version that introduced it -- so the declaration is a fact
+#: about the schema and not a switch about which bundles to skip, and it is COMPARED
+#: against the document at every bundle that holds it (:func:`additions`).
+#:
+#: ``trust/v1/trust.json`` is the first and the reason it exists: ``x-added-in: 3.3.0``,
+#: ``x-status: experimental``, held by ``schemas/cache/3.3`` and by no 3.2 release, while
+#: ``tests_emit/fresh.py``, ``./verify`` and ``./check`` all still read 3.2.  An entry
+#: declaring NOTHING is refused exactly as it always was, which is every entry of every set
+#: written before this one.
+ADDED_IN = "added_in"
+ADDED_IN_KEYWORD = "x-added-in"
+
 #: **THE PATCH SETS THE BUILD APPLIES, in the order they are applied** -- paths relative to
 #: the checkout, which is where a patch set lives.
 #:
@@ -205,6 +223,12 @@ BUILD = (
     "patches/9302",
     "patches/9354",
     "patches/reliability-evidence-example",
+    #: **THE ONE SET WHOSE DOCUMENT ONLY THE SECOND BUNDLE HOLDS** (:data:`ADDED_IN`).
+    #: ``trust/v1/trust.json`` is ``x-added-in: 3.3.0``, so its three entries APPLY against
+    #: ``schemas/cache/3.3`` and are SKIPPED against ``schemas/cache/3.2`` -- which is a
+    #: declaration each entry carries and not a position in this tuple.  Order costs it
+    #: nothing either way: no other set of the BUILD names this document.
+    "patches/trust-untitled-enum-branches",
 )
 
 
@@ -1365,6 +1389,22 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
     KIND**, which is ``docs/plan/rebuild-plan.md`` §8's new subsection and the one change
     here.  The annotation path is byte-for-byte what it was, because it has a cheaper proof
     and should keep using it.
+
+    **AND A DOCUMENT A LATER BUNDLE INTRODUCES IS A THIRD CASE THE FIRST REFUSAL USED TO
+    CONFLATE WITH "THE MANIFEST NAMES NOTHING"** (:data:`ADDED_IN`).  ``BUILD`` is one table
+    and this repository pins TWO bundles, so an entry against ``trust/v1/trust.json`` --
+    ``x-added-in: 3.3.0``, held by ``schemas/cache/3.3`` and by no 3.2 release -- made
+    ``for_build(schemas/cache/3.2)`` raise *"the published bundle holds no such document"*,
+    which is that clause's sentence about a manifest naming a node that is not there.  One
+    refusal with two meanings means neither, which is the lesson :func:`for_build`'s own
+    double-application paragraph already records.
+
+    So an entry may DECLARE the version its document states for itself, and the declaration
+    is checked wherever it can be: where the bundle holds the document the entry applies as
+    before AND ``x-added-in`` must EQUAL what the entry declares, so a stale or mistaken
+    claim raises instead of skipping forever; where the bundle does not hold it the entry is
+    SKIPPED.  An entry declaring nothing is refused exactly as it always was, which is every
+    entry of every set written before this one.
     """
     manifest = json.loads((patch_set / MANIFEST).read_text())
     held = set(bundle.portable(published))
@@ -1374,9 +1414,23 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
         keyword = entry["keyword"]
         at = f"{document}#{pointer or '/'}"
         defect, ask = _judged(entry, at)
+        declared = str(entry.get(ADDED_IN) or "").strip() or None
         if document not in held:
+            if declared is not None:
+                continue
             raise ValueError(f"{document}: the published bundle holds no such document")
         root = bundle.read(published, document)
+        #: **THE DECLARATION IS CHECKED AT EVERY BUNDLE THAT CAN CHECK IT**, which is what
+        #: keeps the skip above from being a way to misspell a document path quietly: the
+        #: entry states a fact about the document and the document states it too, so the
+        #: one bundle holding it is where the two are compared.  A stale claim raises here
+        #: rather than skipping in every bundle forever.
+        if declared is not None and root.get(ADDED_IN_KEYWORD) != declared:
+            raise ValueError(
+                f"{at}: the entry declares {ADDED_IN} {declared!r} and the document states "
+                f"{ADDED_IN_KEYWORD} {root.get(ADDED_IN_KEYWORD)!r}, so the declaration the "
+                f"skip rests on is not this document's own ({ask})"
+            )
         node = bundle.node_at(root, pointer)
         if not isinstance(node, dict):
             raise ValueError(f"{at} names no schema node")

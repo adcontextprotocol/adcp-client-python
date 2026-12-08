@@ -2693,17 +2693,37 @@ def collect_applied(
 # --------------------------------------------------------------------------- #
 #: The pointer segment that contributes a SUFFIX to the subject a named ancestor gives,
 #: which is §4's nested rule read one step at a time: ``<Property>Item`` for an array
-#: element, ``<Property>Value`` for a mapping value.
+#: element, ``<Property>Value`` for a mapping value, ``<Property>Key`` for a mapping key.
 #:
 #: **DERIVED from the descent column and never listed** (§3, §11: the table is the one
-#: place a keyword decision lives).  The two WORDS are §4's and are the two
-#: ``lower/names.py`` spells for the same two positions; which keywords reach them is the
-#: table's answer, so a keyword joining ``ELEM`` or ``MAPV`` joins this by its own cell.
-#: ``patternProperties`` lands here rather than in :data:`NAMING` because its key is a
-#: REGEX and not a name the bundle gives a subject.
+#: place a keyword decision lives).  The three WORDS are §4's; which keywords reach them is
+#: the table's answer, so a keyword joining ``ELEM``, ``MAPV`` or ``KEY`` joins this by its
+#: own cell.  ``patternProperties`` lands here rather than in :data:`NAMING` because its key
+#: is a REGEX and not a name the bundle gives a subject.
+#:
+#: **THE THREE POSITIONS ARE THE CONTAINER STEPS, AND A STEP WITH NO WORD IS A COLLISION
+#: AND NOT A TIDINESS QUESTION.**  ``PROP`` and ``DEF`` are reached THROUGH a name, so the
+#: key IS the subject's word (:data:`NAMING`); ``BRANCH``, ``CONJ`` and ``RULE`` keep the
+#: enclosing INSTANCE, so the subject is the enclosing one unchanged.  Everything else is a
+#: step to a different instance the document gives no name to -- and a step with no word
+#: here leaves :func:`_subject`'s walk with the name of the node ABOVE it, so §4's step 1
+#: hands the constraint a word the enclosing node's own declaration takes.
+#:
+#: ``KEY`` had no row until 2026-12-08 and ``propertyNames`` is the one keyword reaching it.
+#: Measured over both patched bundles, that was **16 positions in 3.2 and 19 in 3.3** whose
+#: subject came out as their MAPPING's -- and one of them, ``trust/v1/trust.json#/``
+#: ``definitions/open_profiles/propertyNames``, is a LOCAL ``definitions`` entry, which
+#: ``compiler.local_reference`` declares a module-level alias for.  So that module imported
+#: the key constraint as ``OpenProfiles`` and rebound the mapping's alias over the same
+#: word, four ``__pydantic_extra__: dict[OpenProfiles, dict[str, Any]]`` stores resolved the
+#: rebinding, and the class refused ``{"profiles": {"other": {"x": 1}}}``, which the document
+#: admits.  The other 34 declare no symbol for the word to land on and cost no narrowing;
+#: the word repairs all of them, and it also makes a key's name say that it is a key.
+#: ``tests_emit/test_a_constrained_key_is_named_for_the_key.py`` is the gate.
 SUFFIXED = {
     **{keyword: "Item" for keyword, at in bundle.DESCENDS.items() if at is keywords.Position.ELEM},
     **{keyword: "Value" for keyword, at in bundle.DESCENDS.items() if at is keywords.Position.MAPV},
+    **{keyword: "Key" for keyword, at in bundle.DESCENDS.items() if at is keywords.Position.KEY},
 }
 
 #: The keywords that hold a bag of named subschemas whose KEY is the name the bundle
@@ -2951,6 +2971,23 @@ def _subject(doc: Mapping[str, object], pointer: str, node: Mapping[str, object]
     at all otherwise, which is §4's branch candidates minus the index: a minted name may
     not contain a positional index, so a branch the bundle does not name is walked past
     rather than numbered.
+
+    **AND WHERE THE WALK ACCUMULATES NOTHING THE ANSWER IS ``None``, NEVER THE DOCUMENT'S
+    OWN ``title``.**  §1 exports the document's name for its ROOT and D5 fixes that symbol,
+    so the root's word is already taken: handing it to a constraint stated somewhere inside
+    the document gives step 1 a name the root's own declaration holds, and the emitted
+    module then imports the alias and rebinds the word over it.  Measured, that was
+    ``enums/universal-macro.json#/anyOf/1`` -- a ``pattern`` under an untitled ``anyOf``
+    whose only naming ancestor is the root -- and ``_schemas/enums/universal_macro.py`` both
+    imported and declared ``UniversalMacro``.
+
+    :func:`_home_name` ALREADY carried this guard for §4's step 3 (*"A NAME THAT CAME OUT AS
+    THE DOCUMENT'S OWN takes the type word in front"*), so the asymmetry was between two
+    steps of one rule rather than between two rules -- and **step 3's answer does not move**,
+    because its ``head`` is ``class_name`` of the same ``title`` and ``_run`` collapses a
+    shared leading run: a subject that WAS the document's word reduced to ``head``, which is
+    what a subject of ``None`` gives it, and both arms then take the type word in front.
+    ``tests_emit/test_a_constrained_key_is_named_for_the_key.py`` asserts both halves.
     """
     title = node.get("title")
     if isinstance(title, str) and title.strip():
@@ -2985,12 +3022,7 @@ def _subject(doc: Mapping[str, object], pointer: str, node: Mapping[str, object]
             at += 1
             continue
         at += 1
-    if out:
-        return out
-    root = doc.get("title")
-    if isinstance(root, str) and root.strip():
-        return names.class_name(root)
-    return None
+    return out or None
 
 
 def _home_name(bundle_dir: Path, at: Constrained) -> str:
