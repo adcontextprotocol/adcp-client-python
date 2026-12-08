@@ -427,6 +427,36 @@ def main(argv: list[str] | None = None) -> int:
         # that resolving one name imports one module instead of the 1,327 ``compat`` pulls.
         # It reads the same committed package this list does and is ordered after ``write``
         # for the same reason: the rows name the modules of the tree written one line up.
+        #
+        # **AND THE TEXT IS GATED BEFORE IT IS WRITTEN, WHICH THIS CALL USED TO NOT BE.**
+        # Measured 2026-12-02, twice in one session: ``facade.owners`` returned an EMPTY
+        # routing -- it skips every candidate whose consult raises ``ImportError``, so one
+        # stale alias layer refuses all of them at once -- and this line wrote the file
+        # anyway.  It printed ``4921 words as a literal __all__`` and ``0 words routed to 0
+        # owning modules``, and what it wrote did not parse::
+        #
+        #     File "src/adcp/types/__init__.py", line 5161
+        #         _RENAMED_COUNTERPARTS = {
+        #         ^^^^^^^^^^^^^^^^^^^^^
+        #     IndentationError: expected an indented block after 'if' statement on line 5152
+        #
+        # An empty ``_OWNED`` leaves the ``if TYPE_CHECKING:`` block at line 5152 with no
+        # body.  ``adcp.types`` then does not import AT ALL, so every downstream step failed
+        # as a different defect and the one bad line cost three diagnostic cycles.
+        # ``facade.module`` now refuses an empty routing and ``ast.parse``s whatever it
+        # renders, so this ``write_text`` cannot be reached with text Python would reject --
+        # which is why the gate is in the generator and not here: ``scripts/regenerate_facade.py``
+        # is the other writer and makes the same call.
+        #
+        # **THE ORDERING THE REFUSAL NAMES IS CIRCULAR AT THIS LINE, and it is worth saying
+        # here rather than only in the message.**  The documented order is emit ->
+        # ``survey/adapter_surface.py --write`` -> ``python -m survey emit_legacy_names`` ->
+        # ``scripts/regenerate_facade.py`` (``docs/adapter-surface-pipeline.md``).  A
+        # ``--package`` run performs the LAST step itself, here, from a reading of the
+        # committed package -- so it reads the alias layer built against the PREVIOUS tree,
+        # and the two steps that rebuild that layer have not run yet.  No ordering within
+        # one run resolves that; the last three steps have to be run again after a fresh
+        # emission, and this facade is the previous layer's answer until they are.
         advertised = facade.published(ns.package)
         routing = facade.owners()
         path = ns.package / facade.MODULE

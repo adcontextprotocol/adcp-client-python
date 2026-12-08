@@ -1004,6 +1004,31 @@ def literal_stub_imports(table: Table) -> str:
     another spelling, and the module itself where the word NAMES a module
     (:attr:`Table.names_a_module`) -- the same two readings ``__getattr__`` makes at runtime,
     so the checker and the runtime resolve a word to one object by construction.
+
+    **AND IT IS THE ONE RENDERED LITERAL THAT IS A SUITE BODY RATHER THAN A STATEMENT, WHICH
+    IS WHY IT HAS AN EMPTY FORM AND THE OTHER THREE DO NOT.**  :data:`SENTINEL`,
+    :data:`WHERE_SENTINEL` and :data:`COUNTERPARTS_SENTINEL` each stand where a module-level
+    ASSIGNMENT goes, and an empty one of those is still a statement -- ``{``/``}`` on two
+    lines, ``frozenset({``/``})``, and :func:`literal`'s own ``__all__: list[str] = []``
+    arm.  This one stands under ``if TYPE_CHECKING:`` in :data:`TEMPLATE`, so an empty
+    answer leaves a compound statement with NO body and the file does not parse at all.
+
+    **MEASURED, twice in one session (2026-12-02).**  ``codegen/__main__.py`` wrote a facade
+    from an empty routing -- ``4921 words as a literal __all__``, ``0 words routed to 0
+    owning modules`` -- and the file it wrote was::
+
+        File "src/adcp/types/__init__.py", line 5161
+            _RENAMED_COUNTERPARTS = {
+            ^^^^^^^^^^^^^^^^^^^^^
+        IndentationError: expected an indented block after 'if' statement on line 5152
+
+    After that the package cannot be imported AT ALL, so every downstream step fails as
+    something else: a stale-alias ``ImportError``, then a missing ``_searched``, then an
+    unparseable module.  It cost three diagnostic cycles before anyone read line 5152.
+    :func:`module` refuses an empty ROUTING outright and parses whatever it renders, which
+    is the gate; this ``pass`` is the renderer's own half of it, because a table can route
+    words through :attr:`Table.publisher_routed` alone and reach here with nothing to import
+    -- a shape the routing gate passes and only this arm makes parseable.
     """
     lines: list[str] = []
     for owner, found in table.owned.items():
@@ -1013,6 +1038,10 @@ def literal_stub_imports(table: Table) -> str:
     for word, named in table.names_a_module.items():
         parent, _, leaf = named.rpartition(".")
         lines.append(f"    from {parent} import {leaf} as {word}")
+    if not lines:
+        # A body and not a comment: a comment is not a statement, so a ``#:`` line here
+        # would leave the ``if`` exactly as empty as the blank line did.
+        return "    pass  # no word of this surface is routed to a module of ours"
     # Sorted so the block is a function of the table and not of dict order, which is what
     # lets a re-emission check say the committed facade IS this generator's output.
     return "\n".join(sorted(set(lines)))
@@ -1036,7 +1065,27 @@ def literal_counterparts() -> str:
 
 
 def module(names: Iterable[str], table: Table) -> str:
-    """The text of ``adcp/types/__init__.py``: :data:`TEMPLATE` with all four written in."""
+    """The text of ``adcp/types/__init__.py``: :data:`TEMPLATE` with all four written in.
+
+    **AND IT IS REFUSED RATHER THAN RETURNED WHERE IT WOULD NOT PARSE, WHICH IS TWO GATES
+    AND NOT ONE.**  :func:`_refuse_an_empty_routing` is asked BEFORE anything is rendered,
+    because the cause of the one measured failure is upstream of this module entirely and
+    the message can name it; :func:`_refuse_an_unparseable_facade` is asked of the rendered
+    TEXT, because a construct nobody thought of is exactly what the first gate cannot see.
+    Both are here and not in a caller so that ``codegen/__main__.py`` and
+    ``scripts/regenerate_facade.py`` -- the two writers, each of which does
+    ``path.write_text(module(...))`` -- are gated by the same reading, and so that neither
+    can write a file this function has not already parsed.
+
+    **A ``ValueError`` and not a ``codegen.refusal.BuildFailure``**, which is a deliberate
+    choice and not an oversight.  ``BuildFailure``'s own docstring enumerates the raise
+    sites §2 names ("the two instances §2 names are the two the compiler has"), so a third
+    would make that sentence false in a module this one may not edit; and the three
+    refusals already in this file -- :func:`owners`' missing ``_searched``, :func:`literal`'s
+    non-identifier word, the sentinel check below -- are all ``ValueError`` for the same
+    class of fault.  Nothing catches either type around either writer, so "the run stops on
+    it" holds the same way.
+    """
     for sentinel, what in (
         (SENTINEL, "list"),
         (WHERE_SENTINEL, "table"),
@@ -1050,12 +1099,101 @@ def module(names: Iterable[str], table: Table) -> str:
                 "emit a surface the lookup below cannot read, which is what this generator is "
                 "for"
             )
-    return (
-        TEMPLATE.replace(SENTINEL, literal(names))
+    advertised = sorted(names)
+    _refuse_an_empty_routing(advertised, table)
+    text = (
+        TEMPLATE.replace(SENTINEL, literal(advertised))
         .replace(WHERE_SENTINEL, literal_owners(table))
         .replace(STUB_SENTINEL, literal_stub_imports(table))
         .replace(COUNTERPARTS_SENTINEL, literal_counterparts())
     )
+    _refuse_an_unparseable_facade(text)
+    return text
+
+
+#: The documented order the facade is the LAST step of, quoted in both refusals below
+#: because the message is the only place an operator reads it at the moment it matters.
+#: ``docs/adapter-surface-pipeline.md`` is the runbook and
+#: ``scripts/regenerate_facade.py``'s docstring is the one-line form of it.
+PIPELINE = (
+    "emit the tree, then `survey/adapter_surface.py --write`, then "
+    "`python -m survey emit_legacy_names`, then `scripts/regenerate_facade.py` "
+    "(docs/adapter-surface-pipeline.md)"
+)
+
+
+def _refuse_an_empty_routing(advertised: list[str], table: Table) -> None:
+    """Refuse a table that routes NO word, and name the stale alias layer as the cause.
+
+    **THE FAILURE THIS GATE EXISTS FOR IS AN ORDERING ONE AND THE MESSAGE SAYS SO.**
+    :func:`owners` skips every candidate whose consult raises ``ImportError`` -- by design,
+    because "a consult that raises is one word's refusal and not the run's" -- so an alias
+    layer left stale against a freshly emitted tree (``_adapter.py``, ``legacy_names.py``)
+    refuses not one word but ALL of them, and the table comes back empty with no raise
+    anywhere.  Measured 2026-12-02: ``4921`` words advertised, ``0`` routed, and a written
+    file that does not parse (:func:`literal_stub_imports` carries the traceback).
+
+    **AND THE ORDER HAS A REAL CIRCULARITY, WHICH IS WHY THE MESSAGE NAMES THE STEPS AGAIN
+    AFTER THE EMISSION.**  A ``python -m codegen --package`` run performs the facade step
+    ITSELF, at the end of its own run, from a reading of the committed package -- so it
+    reads the alias layer that was built against the PREVIOUS tree, and the three steps that
+    rebuild that layer have not run yet.  There is no ordering of a single ``--package`` run
+    that resolves it; the three steps have to be run again after it.
+
+    The predicate is CATEGORICAL -- routes nothing at all -- and never a proportion.  A
+    threshold on how few rows are too few is the sum CLAUDE.md records as unable to see one
+    bad word, and ``owners`` refusing some words while routing others is its documented
+    behaviour rather than a fault.
+    """
+    routed = sum(len(found) for found in table.owned.values())
+    if routed or table.names_a_module or table.publisher_routed:
+        return
+    raise ValueError(
+        f"the facade's routing table routes NOTHING -- 0 of the {len(advertised)} words "
+        "`__all__` advertises reach an owning module, name a module of ours, or are routed "
+        "by a publisher -- so `_OWNED` would be written empty and the `if TYPE_CHECKING:` "
+        "block under it would have no body, which is an IndentationError and a package that "
+        f"does not import at all ({len(table.refused)} words were refused by name). "
+        "`codegen.facade.owners` skips every candidate whose consult raises ImportError, so "
+        "the likely cause is a STALE ALIAS LAYER -- `_adapter.py` or `legacy_names.py` "
+        "naming a symbol a freshly emitted tree does not bind -- which refuses every "
+        f"candidate at once rather than one. Rebuild in order: {PIPELINE}. Note that a "
+        "`python -m codegen --package` run performs this facade step itself, BEFORE the "
+        "alias layer it reads has been rebuilt, so the last three steps have to be run "
+        "again after a fresh emission"
+    )
+
+
+def _refuse_an_unparseable_facade(text: str) -> None:
+    """Refuse rendered text Python cannot parse, which is the gate on the ARTIFACT.
+
+    **THE SECOND GATE IS THE ONE THAT CATCHES A CONSTRUCT NOBODY THOUGHT OF.**  The first
+    gate knows one cause; this one knows the only property that actually matters, and it
+    knows it about the bytes that would be written.  It is the facade's own version of what
+    CLAUDE.md says about reading an artifact rather than a summary of it: the three
+    diagnostic cycles the empty routing cost were spent on the CONSEQUENCES of an
+    unparseable file -- a stale-alias ``ImportError``, then a missing ``_searched`` -- and
+    every one of them would have been one line here instead.
+
+    ``ast.parse`` and not ``compile``: a ``SyntaxError`` (``IndentationError`` is one) is
+    what an unwritable facade raises, and nothing further is learned by generating bytecode
+    for 5,000 imports.
+    """
+    try:
+        ast.parse(text)
+    except SyntaxError as raised:
+        offending = (text.splitlines()[raised.lineno - 1] if raised.lineno else "").strip()
+        raise ValueError(
+            f"the rendered facade does not parse: {type(raised).__name__} at line "
+            f"{raised.lineno}, {raised.msg} -- the line is {offending!r}. Nothing is "
+            "written, because a facade that does not parse makes `adcp.types` unimportable "
+            "and every downstream step then fails as a DIFFERENT defect (measured: a "
+            "stale-alias ImportError, then a missing `_searched`, then the unparseable "
+            "module -- three diagnostic cycles for one bad line). A rendered literal that "
+            "can come back EMPTY where the template puts it under a compound statement is "
+            "the shape to look for; `literal` and `literal_stub_imports` each carry an "
+            f"empty arm for that reason. If the table itself is empty, rebuild in order: {PIPELINE}"
+        ) from raised
 
 
 #: ``adcp/types/__init__.py``, verbatim but for :data:`SENTINEL`.  The facade's prose and its

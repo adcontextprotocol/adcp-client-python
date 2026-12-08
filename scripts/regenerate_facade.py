@@ -23,6 +23,17 @@ short ``__all__`` from it. Run this after ``survey/adapter_surface.py --write``,
 what moves ``_adapter.__all__``.
 
     PYTHONPATH=.:src ./.venv/bin/python scripts/regenerate_facade.py
+
+**AND IT IS THIS STEP THAT A ``--package`` RUN DOES OUT OF ORDER, which is why running it
+again after one is not belt-and-braces.** ``codegen/__main__.py`` performs the facade step
+at the end of its own run, from a reading of the committed package -- so it reads the alias
+layer built against the PREVIOUS tree, before ``survey/adapter_surface.py --write`` and
+``python -m survey emit_legacy_names`` have rebuilt it against the new one. Measured
+2026-12-02: a stale layer makes ``facade.owners`` skip every candidate on ``ImportError``
+and the routing comes back EMPTY, which used to be written out as a facade whose ``if
+TYPE_CHECKING:`` block had no body -- an ``IndentationError`` and a package that does not
+import at all. ``facade.module`` refuses that now and names this order in the refusal, so
+the failure arrives as one sentence rather than as three later defects.
 """
 
 from __future__ import annotations
