@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from contextlib import asynccontextmanager
 
@@ -9,6 +10,35 @@ import pytest
 
 from adcp.reporting._errors import ReliableReportingConfigurationError
 from tests.conformance.reporting._generation_support import isolated_reporting_pool
+
+
+@pytest.mark.asyncio
+async def test_status_walk_migration_does_not_wait_for_existing_status_writers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage import _schema_install
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+    from adcp_reporting_storage.migrations import migrate, pending_migrations
+    from adcp_reporting_storage.outbox.status_pg import PgStatusNotificationStore
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        await PgStatusNotificationStore(
+            PgReportingLedgerStore(pool=pool, notifications=True)
+        ).create_schema()
+        async with pool.connection() as connection:
+            await connection.execute("DROP TABLE reporting_status_walk_records")
+            await connection.execute("DROP TABLE reporting_status_walks")
+            await connection.execute("DELETE FROM adcp_schema_migrations WHERE version = '0012'")
+        assert [item.version for item in await pending_migrations(pool)] == ["0012"]
+
+        monkeypatch.setattr(_schema_install, "INSTALL_RETRY_SECONDS", 0.5)
+        async with pool.connection() as writer, writer.transaction():
+            await writer.execute("LOCK TABLE reporting_status_accounts IN ROW EXCLUSIVE MODE")
+            assert [item.version for item in await asyncio.wait_for(migrate(pool), 3)] == ["0012"]
+            assert await asyncio.wait_for(migrate(pool), 3) == []
+
+        assert await pending_migrations(pool) == []
 
 
 @pytest.mark.asyncio

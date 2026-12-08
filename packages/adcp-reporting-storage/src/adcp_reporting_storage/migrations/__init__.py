@@ -12,6 +12,9 @@ its metadata:
 * ``-- adcp-upgrade: additive`` marks a migration that only creates new
   objects and depends on nothing a contract step changes, so it is applied
   even while a contract step waits (below);
+* ``-- adcp-lock: new-relations`` marks DDL that only creates relations absent
+  from the preceding schema. It does not need locks on existing reporting
+  tables; the schema advisory lock still serializes migration runners.
 * ``-- include: <path>`` applies one of the package's idempotent DDL files, in
   order, so each statement lives in exactly one place. Any other SQL in the
   file runs after its includes.
@@ -165,6 +168,8 @@ class Migration:
     #: Creates only new objects and depends on no contract step: applied even
     #: while an earlier contract step waits for :data:`CONTRACT_COMMAND`.
     additive: bool = False
+    #: Creates relations that existing reporting workers never access.
+    new_relations: bool = False
 
     def statements(self) -> list[str]:
         """The SQL this migration runs, in order."""
@@ -196,6 +201,7 @@ def _parse(filename: str, text: str) -> Migration:
     body: list[str] = []
     description: list[str] = []
     upgrade = ""
+    lock_scope = ""
     declared: str | None = None
     for line in text.splitlines():
         stripped = line.strip()
@@ -203,6 +209,8 @@ def _parse(filename: str, text: str) -> Migration:
             declared = stripped.removeprefix("-- adcp-migration:").strip()
         elif stripped.startswith("-- adcp-upgrade:"):
             upgrade = stripped.removeprefix("-- adcp-upgrade:").strip()
+        elif stripped.startswith("-- adcp-lock:"):
+            lock_scope = stripped.removeprefix("-- adcp-lock:").strip()
         elif stripped.startswith("-- include:"):
             includes.append(stripped.removeprefix("-- include:").strip())
         elif stripped.startswith("--"):
@@ -213,6 +221,10 @@ def _parse(filename: str, text: str) -> Migration:
         raise ValueError(f"migration file {filename!r} must declare '{version} {name}'")
     if upgrade not in ("", "stopped-worker", "contract", "additive"):
         raise ValueError(f"migration file {filename!r} declares an unknown upgrade {upgrade!r}")
+    if lock_scope not in ("", "new-relations"):
+        raise ValueError(
+            f"migration file {filename!r} declares an unknown lock scope {lock_scope!r}"
+        )
     return Migration(
         version=version,
         name=name,
@@ -222,6 +234,7 @@ def _parse(filename: str, text: str) -> Migration:
         description=" ".join(item for item in description if item),
         contract=upgrade == "contract",
         additive=upgrade == "additive",
+        new_relations=lock_scope == "new-relations",
     )
 
 
@@ -324,7 +337,14 @@ async def _migrate(connection: Any, *, dry_run: bool, contract: bool) -> list[Mi
             if expanded:
                 return _past_held_contract(pending)
         return pending
-    from adcp_reporting_storage._schema_install import lock_reporting_tables, retry_contended
+    from psycopg.errors import LockNotAvailable
+
+    from adcp_reporting_storage._schema_install import (
+        InstallLocksContendedError,
+        cap_lock_timeout,
+        lock_reporting_tables,
+        retry_contended,
+    )
 
     applied: list[Migration] = []
     held = False
@@ -338,11 +358,17 @@ async def _migrate(connection: Any, *, dry_run: bool, contract: bool) -> list[Mi
                 # The operator asks for the contract step explicitly; what
                 # follows it is applied only when it is additive.
                 return "hold"
-            # Every table lock first, in the reporting lock order and bounded,
-            # so a migration run beside live workers never deadlocks with them:
-            # on contention it releases everything and retries.
-            await lock_reporting_tables(connection)
-            return "applied" if await _apply(connection, migration) else "skipped"
+            # DDL confined to new relations cannot conflict with workers on
+            # existing tables. Other migrations take every table lock first,
+            # in the reporting lock order and within the deadlock budget.
+            if migration.new_relations:
+                await cap_lock_timeout(connection)
+            else:
+                await lock_reporting_tables(connection)
+            try:
+                return "applied" if await _apply(connection, migration) else "skipped"
+            except LockNotAvailable as error:
+                raise InstallLocksContendedError(str(error)) from None
 
         outcome = await retry_contended(connection, step)
         if outcome == "stop":
