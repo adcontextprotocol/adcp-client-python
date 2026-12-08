@@ -10,10 +10,10 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRe
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
+    AccountRequestRequestId,
     AdCPWireUrl,
     IntMin1,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
-    ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
     ReportingReliabilityStatisticsAdjustmentMagnitudeItemP50AbsoluteDelta,
     StrMinLen1MaxLen32,
     StrMinLen1MaxLen128,
@@ -96,7 +96,7 @@ class ReportingReliabilityStatistics(AdCPBaseModel):
         Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-reliability-statistics.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'official_revisions_adjusted': {'minimum': 1}}, 'required': ['official_revisions_adjusted']}, reason='no-rule-carries-the-conditional'),
     )
-    offering_id: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
+    offering_id: AccountRequestRequestId
     measurement_period: ReportingReliabilityMeasurementPeriod
     obligations_due: Annotated[IntMin1, Field(description='Denominator for on-time performance.')]
     obligations_on_time: Annotated[NonNegativeInt, Field(description='Obligations whose required revision was published by expected_at. Divide by obligations_due for the on-time rate.')]

@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types._runtime import PropertyCount, Rule, UniqueItems
+from adcp.types._runtime import Dependencies, PropertyCount, Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1
 
 from ..core.catalog_selection import CatalogSelection
@@ -24,21 +24,23 @@ class ProductDiscoveryCriteria(AdCPBaseModel):
     Structured criteria shared by product listing and proposal requests. Offer filters decide which commercial offers may be returned; targeting_overlay constrains deliverable inventory; required_overlay_support requires package-level targeting capability; required_media_buy_support requires participation in shared MediaBuy controls; acceptance_context supplies facts for advisory seller-policy preflight.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-discovery-criteria.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('product_ids_exclusive', ('product_ids',)),
         PropertyCount(minimum=1, maximum=None),
         UniqueItems('product_ids'),
         UniqueItems('policy_ids'),
     )
     product_ids: Annotated[list[StrMinLen1] | None, Field(description='Exact seller-issued products to retrieve or use as proposal candidates.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    product_ids_exclusive: Annotated[StrictBool | None, Field(description="Experimental (media_buy.delegated_composition). On request_proposals and refine_proposals, when true, product_ids is the complete composable product universe for the request and its refinement lineage rather than a candidate hint: every proposal purchase, and every product echoed alongside proposals, MUST reference a listed product_id that resolves for the calling account, and every signal the seller selects in a purchase's targeting MUST resolve through a listed product's signal_targeting_options. A listed ID the seller cannot resolve is outside the universe; it is never substituted. A seller that cannot satisfy the brief within the universe returns the rejected outcome (request_proposals) or a partial/unable result with reason constraint_unsatisfiable (refine_proposals); it never returns off-universe products, purchases, or signals. A refinement inherits the source proposal's effective universe: criteria may narrow product_ids (restating product_ids_exclusive true is allowed) but MUST NOT widen them, set the flag on a lineage that did not set it, or set it false — such a refinement is rejected at task level with INVALID_REQUEST naming the field. A product_changes include of an off-universe product returns constraint_unsatisfiable for that entry. Widening requires a new request_proposals. Requires product_ids. Buyers MUST NOT send this flag unless the seller declares media_buy.supports_exclusive_product_ids, and SHOULD verify returned products are a subset of product_ids regardless. Sellers that do not declare the capability MUST NOT silently ignore the flag on request_proposals or refine_proposals — they reject the request at task level with UNSUPPORTED_FEATURE. On list_products the flag is ignorable: product_ids already selects exactly the listed products.")] = False
     offer_filters: Annotated[ProductOfferFilters | None, Field(description='Hard commercial and product-characteristic filters. Every returned product MUST satisfy them. These fields do not become package delivery targeting.')] = None
     targeting_overlay: Annotated[TargetingOverlay | None, Field(description='Concrete delivery constraints the buyer expects to carry into create_media_buy. Returned product pricing and forecasts MUST reflect the effective targeting. A product that cannot apply the request exactly is omitted or returned as a distinct configured product with sparse Product.targeting_resolution modifications; absence of that resolution means exact acceptance.')] = None
     media_buy_frequency_cap: Annotated[MediaBuyFrequencyCap | None, Field(description='Concrete aggregate max-impression cap expected at the MediaBuy root. Every returned product must participate in one shared counter for this exact value. Proposals carry it in commercial_terms.frequency_cap.')] = None
     required_overlay_support: Annotated[TargetingOverlayRequirements | None, Field(description='Minimum product-scoped targeting dimensions the buyer must be able to select independently on packages later. This requests capability, not current values, value-specific availability, a forecast for every later value, or one product per value.')] = None
     required_media_buy_support: Annotated[ProductMediaBuySupportRequirements | None, Field(description='Minimum product participation in shared MediaBuy-level controls. For frequency caps, every returned product is promising composability in one aggregate seller counter for each requested per unit.')] = None
-    outcome_target: Annotated[OutcomeTarget | None, Field(description='Reverse-forecast planning input for sellers declaring media_buy.outcome_target: a goal plus a volume, a cost target, or both, answered on proposals. Inert on list_products for every seller. See outcome-target.json.')] = None
+    outcome_target: Annotated[OutcomeTarget | None, Field(description='Reverse-forecast planning input for sellers declaring media_buy.outcome_target: a metric, event, or vendor_metric goal plus a volume, a cost target, or both, answered on proposals. Inert on list_products for every seller. See outcome-target.json.')] = None
     acceptance_context: Annotated[AcceptanceContext | None, Field(description='Structured campaign and advertiser facts for coarse acceptance-policy matching. A matching product is not a guarantee of final acceptance.')] = None
     catalog: CatalogSelection | None = None
     policy_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None

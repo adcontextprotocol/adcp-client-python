@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import GeoForecastDimensionCode, HostedWireUrl
+from adcp.types.constraints import DOOHInventorySummaryDoohVenueCountGeoCode, HostedWireUrl
 
 from ..enums.metro_system import MetroAreaSystem
 from .country_code import CountryCode
@@ -34,7 +34,7 @@ class GeoTargets(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering.json', pointer='#/properties/geo_targets')
     countries: Annotated[list[CountryCode] | None, Field(description="Countries where this offering is relevant. ISO 3166-1 alpha-2 codes (e.g., 'US', 'NL', 'DE').", min_length=1)] = None
-    regions: Annotated[list[GeoForecastDimensionCode] | None, Field(description="Regions or states where this offering is relevant. ISO 3166-2 subdivision codes (e.g., 'NL-NH', 'US-CA').", min_length=1)] = None
+    regions: Annotated[list[DOOHInventorySummaryDoohVenueCountGeoCode] | None, Field(description="Regions or states where this offering is relevant. ISO 3166-2 subdivision codes (e.g., 'NL-NH', 'US-CA').", min_length=1)] = None
     metros: Annotated[list[Item] | None, Field(description='Metro areas where this offering is relevant. Each entry specifies the classification system and target values.', min_length=1)] = None
     postal_areas: Annotated[list[PostalArea] | None, Field(description='Postal areas where this offering is relevant. Prefer the native country + postal system form. Deprecated legacy country-fused postal-system tokens remain accepted for compatibility.', min_length=1)] = None
 

@@ -8,10 +8,10 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import (
+    AccountRequestRequestId,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
-    ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
-    StrMinLen1,
     StrMinLen1MaxLen128,
+    StrMinLen1MaxLen1048576,
 )
 
 ReportingPrimaryKey = StrMinLen1MaxLen128
@@ -19,10 +19,10 @@ ReportingPrimaryKey = StrMinLen1MaxLen128
 
 class EmptyReport(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#/properties/golden_vectors/properties/empty_report')
-    name: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
+    name: AccountRequestRequestId
     purpose: Annotated[Literal['empty_report'], PinnedDefault]
     input_rows: Annotated[list[Any], Field(max_length=0)]
     canonical_utf8_base64: Annotated[Literal['W10='], Field(description='Base64 of the exact UTF-8 bytes for [].'), PinnedDefault]
@@ -31,25 +31,25 @@ class EmptyReport(AdCPBaseModel):
 
 class OrderingEncoding(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#/properties/golden_vectors/properties/ordering_encoding')
-    name: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
+    name: AccountRequestRequestId
     purpose: Annotated[Literal['ordering_encoding'], PinnedDefault]
-    input_rows: Annotated[list[dict[str, Any]], Field(min_length=2)]
-    canonical_utf8_base64: Annotated[StrMinLen1, Field(description='Base64 of the exact expected canonical UTF-8 bytes.')]
+    input_rows: Annotated[list[dict[str, Any]], Field(max_length=10000, min_length=2)]
+    canonical_utf8_base64: Annotated[StrMinLen1MaxLen1048576, Field(description='Base64 of the exact expected canonical UTF-8 bytes.')]
     sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256
 
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#/properties/golden_vectors/properties/additional/items')
-    name: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
+    name: AccountRequestRequestId
     purpose: Annotated[Literal['additional'], PinnedDefault]
-    input_rows: list[dict[str, Any]]
-    canonical_utf8_base64: Annotated[StrMinLen1, Field(description='Base64 of the exact expected canonical UTF-8 bytes.')]
+    input_rows: Annotated[list[dict[str, Any]], Field(max_length=10000)]
+    canonical_utf8_base64: Annotated[StrMinLen1MaxLen1048576, Field(description='Base64 of the exact expected canonical UTF-8 bytes.')]
     sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256
 
 
@@ -58,12 +58,12 @@ class GoldenVectors(AdCPBaseModel):
     Named cross-language conformance cases: exactly one empty_report vector, exactly one ordering_encoding vector, and an optional list of additional vectors.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#/properties/golden_vectors')
     empty_report: EmptyReport
     ordering_encoding: OrderingEncoding
-    additional: list[Item] | None = None
+    additional: Annotated[list[Item] | None, Field(max_length=100)] = None
 
 
 class ReportingCanonicalizationContract(AdCPBaseModel):
@@ -71,7 +71,7 @@ class ReportingCanonicalizationContract(AdCPBaseModel):
     Executable, immutable contract for producing the canonical logical-report bytes hashed by reporting-canonical-content-digest.json. The fetched document uses application/vnd.adcp.reporting-canonicalization+json and is verified by SHA-256 before parsing.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -81,7 +81,7 @@ class ReportingCanonicalizationContract(AdCPBaseModel):
     media_type: Annotated[Literal['application/vnd.adcp.reporting-canonicalization+json'], PinnedDefault]
     algorithm: Annotated[Literal['adcp_jcs_rows_v1'], PinnedDefault]
     schema_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest of the exact row schema to which this contract applies.')]
-    primary_keys: Annotated[list[ReportingPrimaryKey], Field(description="Ordered scalar fields used to sort rows and reject duplicate logical rows. This MUST equal the offering's primary_keys.", json_schema_extra={'uniqueItems': True}, min_length=1)]
+    primary_keys: Annotated[list[ReportingPrimaryKey], Field(description="Ordered scalar fields used to sort rows and reject duplicate logical rows. This MUST equal the offering's primary_keys.", json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)]
     golden_vectors: Annotated[GoldenVectors, Field(description='Named cross-language conformance cases: exactly one empty_report vector, exactly one ordering_encoding vector, and an optional list of additional vectors.')]
 
 

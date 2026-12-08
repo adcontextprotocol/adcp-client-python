@@ -17,7 +17,7 @@ class ForecastVendorMetricValue(AdCPBaseModel):
     A forecasted value for a vendor-defined metric, emitted on ForecastPoint.vendor_metric_values parallel to delivery-metrics vendor_metric_values. The envelope mirrors VendorMetricValue but uses ForecastRange for value and the coverage denominators (measurable_impressions, measurable_plays, measurable_play_seconds) because forecasts may carry low/mid/high bounds instead of actual delivered values.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/forecast-vendor-metric-value.json', pointer='#')
     vendor: Annotated[BrandReference, Field(description='Vendor that defines and forecasts this metric. Matches a reporting_capabilities.vendor_metrics declaration on the product.')]

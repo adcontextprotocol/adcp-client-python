@@ -22,7 +22,6 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
 class Kind(StrEnum):
@@ -65,7 +64,7 @@ class Item(AdCPBaseModel):
     resource_types: Annotated[list[ListAccountChangesRequestResourceTypesItem], Field(json_schema_extra={'uniqueItems': True}, max_length=50)]
 
 
-class ListAccountChangesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListAccountChangesResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Durable account change feed page. cursor is always present, including for an empty page at the tail; ordinary pagination-response semantics do not apply. Experimental in 3.2 (RFC #6810): sellers returning this response MUST list account.change_feed in experimental_features.
     """
@@ -85,12 +84,12 @@ class ListAccountChangesResponse(BranchDispatchMixin, AdCPVersionEnvelope, Proto
     available_since: Annotated[WireDatetime | None, Field(description='Oldest time for which the seller currently retains change records for this account and caller. The capability guarantees at least 90 days after adoption; pre-adoption history is not fabricated.')] = None
     generated_at: Annotated[WireDatetime | None, Field(description='Seller time when this page and its source-coverage watermarks were generated.')] = None
     source_coverage: Annotated[list[Item] | None, Field(description='Account-specific feed and connector coverage. Buyers use this to distinguish feed catch-up from upstream freshness. Omission means no additional connected-source coverage is declared.', max_length=50)] = None
-    errors: list[Error] | None = None
+    errors: Annotated[list[Error] | None, Field(max_length=100)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
 
-class Completed(ListAccountChangesResponse):
+class ListAccountChangesResponseCompleted(ListAccountChangesResponse):
     """
     Successful feed page.
     """
@@ -109,7 +108,7 @@ class Completed(ListAccountChangesResponse):
     has_more: Annotated[StrictBool, Field(description='True when more retained matching changes were available at generation time. False means caught up to seller ingestion, not necessarily to an unavailable or delayed connected source.')]
 
 
-class Failed(ListAccountChangesResponse):
+class ObjStatusErrors(ListAccountChangesResponse):
     """
     Fatal feed failure, including CURSOR_EXPIRED. Both envelope and payload error layers are present.
     """
@@ -118,11 +117,11 @@ class Failed(ListAccountChangesResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/list-account-changes-response.json', pointer='#/oneOf/1')
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
-    errors: Annotated[list[Error], Field(min_length=1)]
+    errors: Annotated[list[Error], Field(max_length=100, min_length=1)]
     adcp_error: Annotated[Error, Field(description="Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array — the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` — the envelope MUST NOT carry `adcp_error` for non-failures.")]
 
 
-ListAccountChangesResponse._branch_models = (Completed, Failed,)
+ListAccountChangesResponse._branch_models = (ListAccountChangesResponseCompleted, ObjStatusErrors,)
 ListAccountChangesResponse.model_rebuild(force=True)
 
 

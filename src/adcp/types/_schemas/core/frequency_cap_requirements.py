@@ -19,7 +19,7 @@ class FrequencyCapRequirements(AdCPBaseModel):
     Buyer minimums for structured product frequency-cap support. An empty object requests any positive support. Otherwise each array must be a subset of the product's resolved support, where a product field omitted from frequency_cap_support inherits the seller-wide media_buy.frequency_capping declaration (an omitted seller-wide list means every value). Duration units resolve the same way: a requested window or suppression unit matches when the product lists it in window_constraints or suppression_constraints, or, when the product omits that list, when the seller-wide supported_window_units includes it or is omitted. A legacy package declaration of frequency_cap: true satisfies every requirement because its broad meaning is unchanged. Exact count and interval values belong in a concrete cap supplied during discovery.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-requirements.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

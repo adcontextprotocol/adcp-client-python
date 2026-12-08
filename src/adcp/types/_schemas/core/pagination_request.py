@@ -14,7 +14,7 @@ class PaginationRequest(AdCPBaseModel):
     Standard cursor-based pagination parameters for list operations
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pagination-request.json', pointer='#')
     max_results: Annotated[IntMin1Max100 | None, Field(description='Maximum number of items to return per page')] = 50

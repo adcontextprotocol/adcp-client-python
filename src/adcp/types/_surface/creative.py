@@ -37,6 +37,12 @@ from .._schemas.creative.creative_assignment_changed_webhook import (
 from .._schemas.creative.creative_feature_result import CreativeFeatureResult as CreativeFeatureResult
 from .._schemas.creative.creative_purged_webhook import CreativePurgedWebhook as CreativePurgedWebhook
 from .._schemas.creative.creative_purged_webhook import Initiator as CreativePurgedWebhookInitiator
+from .._schemas.creative.creative_staged_update_changed_webhook import (
+    CreativeStagedUpdateChangedWebhook as CreativeStagedUpdateChangedWebhook,
+)
+from .._schemas.creative.creative_staged_update_changed_webhook import (
+    Outcome as CreativeStagedUpdateChangedWebhookOutcome,
+)
 from .._schemas.creative.creative_status_changed_webhook import (
     CreativeStatusChangedWebhook as CreativeStatusChangedWebhook,
 )
@@ -61,7 +67,7 @@ from .._schemas.creative.get_creative_features_response import (
     GetCreativeFeaturesResponse as GetCreativeFeaturesResponse,
 )
 from .._schemas.creative.get_creative_features_response import (
-    GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponseSubmitted,
+    GetCreativeFeaturesResponseAsync as GetCreativeFeaturesResponseAsync,
 )
 from .._schemas.creative.get_creative_features_terminal_success import (
     GetCreativeFeaturesSuccess as GetCreativeFeaturesSuccess,
@@ -162,14 +168,16 @@ from .._schemas.creative.sync_creatives_request import AssignOrUpdate as AssignO
 from .._schemas.creative.sync_creatives_request import CreativesItem as SyncCreativesRequestCreativesItem
 from .._schemas.creative.sync_creatives_request import FormatId as FormatId
 from .._schemas.creative.sync_creatives_request import FormatKind as FormatKind
+from .._schemas.creative.sync_creatives_request import MergeSellerCopy as MergeSellerCopy
 from .._schemas.creative.sync_creatives_request import ReplaceAssignment as ReplaceAssignment
 from .._schemas.creative.sync_creatives_request import SyncCreativesRequest as SyncCreativesRequest
 from .._schemas.creative.sync_creatives_request import Unassign as Unassign
 from .._schemas.creative.sync_creatives_response import AssignmentErrorsValue as AssignmentErrorsValue
-from .._schemas.creative.sync_creatives_response import Item as SyncCreativesSuccessCreativesItem
+from .._schemas.creative.sync_creatives_response import CreativesItem as SyncCreativesSuccessCreativesItem
+from .._schemas.creative.sync_creatives_response import MergesItem as SyncCreativesSuccessMergesItem
 from .._schemas.creative.sync_creatives_response import SyncCreativesError as SyncCreativesError
 from .._schemas.creative.sync_creatives_response import SyncCreativesResponse as SyncCreativesResponse
-from .._schemas.creative.sync_creatives_response import SyncCreativesResponseSubmitted as SyncCreativesResponseSubmitted
+from .._schemas.creative.sync_creatives_response import SyncCreativesResponseAsync as SyncCreativesResponseAsync
 from .._schemas.creative.sync_creatives_response import SyncCreativesSuccess as SyncCreativesSuccess
 from .._schemas.creative.validate_input_request import CanonicalFormatTarget as CanonicalFormatTarget
 from .._schemas.creative.validate_input_request import CreativeCapabilityTarget as CreativeCapabilityTarget
@@ -208,6 +216,8 @@ __all__ = [
     'CreativeFeatureResult',
     'CreativePurgedWebhook',
     'CreativePurgedWebhookInitiator',
+    'CreativeStagedUpdateChangedWebhook',
+    'CreativeStagedUpdateChangedWebhookOutcome',
     'CreativeStatusChangedWebhook',
     'CreativeStatusChangedWebhookTransition',
     'CreativeStatusChangedWebhookTransitionFrom',
@@ -222,7 +232,7 @@ __all__ = [
     'GetCreativeFeaturesError',
     'GetCreativeFeaturesRequest',
     'GetCreativeFeaturesResponse',
-    'GetCreativeFeaturesResponseSubmitted',
+    'GetCreativeFeaturesResponseAsync',
     'GetCreativeFeaturesSubmitted',
     'GetCreativeFeaturesSuccess',
     'Html',
@@ -249,6 +259,7 @@ __all__ = [
     'ListTransformersResponseCreativeAgent',
     'ListedCreativeCanonicalFormatKind',
     'ListedCreativeNamedFormatReference',
+    'MergeSellerCopy',
     'PreviewBatchResultError',
     'PreviewBatchResultSuccess',
     'PreviewCreativeBatchResponse',
@@ -278,10 +289,11 @@ __all__ = [
     'SyncCreativesRequestAssignmentsItem',
     'SyncCreativesRequestCreativesItem',
     'SyncCreativesResponse',
-    'SyncCreativesResponseSubmitted',
+    'SyncCreativesResponseAsync',
     'SyncCreativesSubmitted',
     'SyncCreativesSuccess',
     'SyncCreativesSuccessCreativesItem',
+    'SyncCreativesSuccessMergesItem',
     'SyncCreativesWorking',
     'ThirdPartyFormatTarget',
     'Unassign',

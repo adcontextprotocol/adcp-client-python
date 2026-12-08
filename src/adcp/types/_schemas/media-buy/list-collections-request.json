@@ -1,0 +1,589 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
+      "properties": {
+        "adcp_major_version": {
+          "$ref": "#/definitions/Shared1"
+        },
+        "adcp_version": {
+          "$ref": "#/definitions/Shared0"
+        }
+      },
+      "title": "AdCP Version Envelope",
+      "type": "object"
+    }
+  ],
+  "definitions": {
+    "Shared0": {
+      "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
+      "examples": [
+        "3.0",
+        "3.1",
+        "3.1-beta",
+        "3.1-rc.1"
+      ],
+      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
+      "type": "string",
+      "x-max-length-4.0": 32
+    },
+    "Shared1": {
+      "deprecated": true,
+      "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
+      "maximum": 99,
+      "minimum": 1,
+      "type": "integer",
+      "x-removed-in": "4.0.0"
+    },
+    "Shared2": {
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "description": "Experimental (media_buy.collection_catalog), added in AdCP 3.3. Read the selling agent's catalog of collection cards: look up specific collections by key, or browse with filters and pages. Returns the same core/response-collection.json copies, under the same authority rules, as include_collections on product and proposal reads, and never returns products. Not to be confused with list_collection_lists, which lists buyer-owned collection targeting lists on a governance agent. Side-effect free: the call never provisions an account. It is the bootstrap and repair read for collection_card.* and collection_catalog.bulk_change webhooks, which are registered only through sync_accounts notification_configs; the request takes no push_notification_config, so a call never creates a subscription. Sellers implementing it MUST list media_buy.collection_catalog and media_buy.collection_cards in experimental_features. A seller MUST NOT serve this task to a caller whose adcp_version is below 3.3; it fails the request with UNSUPPORTED_FEATURE.",
+  "examples": [
+    {
+      "data": {
+        "adcp_version": "3.3",
+        "collections": [
+          {
+            "collection_ids": [
+              "kitchen_lab"
+            ],
+            "publisher_domain": "novacreators.example"
+          },
+          {
+            "collection_ids": [
+              "founders_hour"
+            ],
+            "publisher_domain": "pinnaclepods.example"
+          }
+        ]
+      },
+      "description": "Key lookup to refresh two cards, passing product selectors through unchanged"
+    },
+    {
+      "data": {
+        "account": {
+          "account_id": "acct_nova_agency"
+        },
+        "adcp_version": "3.3",
+        "filters": {
+          "kinds": [
+            "series"
+          ],
+          "languages": [
+            "en"
+          ],
+          "platforms": [
+            "videoplatform.example"
+          ],
+          "statuses": [
+            "active"
+          ],
+          "talent": [
+            {
+              "domain": "jordanvega.example"
+            }
+          ]
+        },
+        "pagination": {
+          "max_results": 50
+        }
+      },
+      "description": "Browse active English series featuring one creator on one platform"
+    }
+  ],
+  "properties": {
+    "account": {
+      "allOf": [
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "brand"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "operator"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "operator_unit"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "currency"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "timezone"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "sandbox"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "account_id": {
+                  "minLength": 1,
+                  "type": "string",
+                  "x-entity": "account"
+                }
+              },
+              "required": [
+                "account_id"
+              ]
+            },
+            {
+              "additionalProperties": true,
+              "not": {
+                "required": [
+                  "account_id"
+                ]
+              },
+              "properties": {
+                "brand": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "additionalProperties": true,
+                  "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
+                  "properties": {
+                    "brand_id": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
+                      "examples": [
+                        "tide",
+                        "cheerios",
+                        "air_jordan",
+                        "nike",
+                        "pampers"
+                      ],
+                      "pattern": "^[a-z0-9_]+$",
+                      "title": "Brand ID",
+                      "type": "string",
+                      "x-entity": "advertiser_brand",
+                      "x-max-length-4.0": 64
+                    },
+                    "countries": {
+                      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
+                      "items": {
+                        "$schema": "http://json-schema.org/draft-07/schema#",
+                        "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+                        "pattern": "^[A-Z]{2}$",
+                        "title": "Country Code",
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array",
+                      "uniqueItems": true
+                    },
+                    "domain": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Domain that hosts /.well-known/brand.json or is registered for the brand.",
+                      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                      "title": "Domain Name",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "domain"
+                  ],
+                  "title": "Brand Key",
+                  "type": "object"
+                },
+                "currency": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "description": "ISO 4217 transaction currency when the advertiser object is currency-bound. An account attribute that acts as a lookup filter; all media buys on the account use it. Omit for per-media-buy currency selection.",
+                  "pattern": "^[A-Z]{3}$",
+                  "title": "Currency Code",
+                  "type": "string"
+                },
+                "operator": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, or the brand's domain when the brand operates directly, as in account-ref.json.",
+                  "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                  "title": "Domain Name",
+                  "type": "string",
+                  "x-entity": "operator"
+                },
+                "operator_unit": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "additionalProperties": true,
+                  "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.",
+                  "examples": [
+                    {
+                      "id": "234284238",
+                      "name": "Nova EMEA"
+                    },
+                    {
+                      "id": "benelux-seat",
+                      "name": "Nova Benelux"
+                    }
+                  ],
+                  "properties": {
+                    "id": {
+                      "description": "Stable identifier assigned by the operator. Numeric platform IDs and durable slugs are both valid. Scoped by the enclosing operator domain.",
+                      "maxLength": 255,
+                      "minLength": 1,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "title": "Operator Unit",
+                  "type": "object",
+                  "x-entity": "operator_unit"
+                },
+                "sandbox": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "timezone": {
+                  "description": "Account timezone. An account attribute that acts as a lookup filter, sent only for buyer-selected account_fixed accounts.",
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "brand",
+                "operator"
+              ]
+            }
+          ],
+          "description": "Compact advertiser-account reference for canonical 3.2 tools. Uses either the seller/storefront account_id, which is the account's identity, or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator; its optional brand.countries, operator_unit.id, currency, timezone, and sandbox fields are account attributes that act as lookup filters, matched as in account-ref.json. A natural key resolves only when exactly one of the caller's accounts matches; otherwise the seller returns ACCOUNT_AMBIGUOUS. brand.countries does not target delivery; operator_unit.name is display metadata and never filters. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
+          "examples": [
+            {
+              "account_id": "acc_nova_nl"
+            },
+            {
+              "brand": {
+                "countries": [
+                  "NL"
+                ],
+                "domain": "nova-athletics.example"
+              },
+              "currency": "EUR",
+              "operator": "nova-athletics.example",
+              "operator_unit": {
+                "id": "234284238",
+                "name": "Nova EMEA"
+              },
+              "timezone": "Europe/Amsterdam"
+            }
+          ],
+          "title": "Canonical Account Reference",
+          "type": "object"
+        }
+      ],
+      "description": "Optional account scope. Only the set of collections visible to the caller may vary by account; the content of a copy for a given (publisher_domain, collection_id) never does. Without account the response is cache_scope public."
+    },
+    "adcp_major_version": {
+      "$ref": "#/definitions/Shared1"
+    },
+    "adcp_version": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "collections": {
+      "description": "Optional selectors, the same shape as a product's collections, so a buyer can pass a product's selectors through unchanged. A selector with collection_ids is a key lookup; a selector with only publisher_domain means every collection of that publisher that this seller represents. At most 100 collection_ids in total across all selectors; sellers reject more with VALIDATION_ERROR. A key that is unknown or not visible to the caller is omitted from the response without a per-key error. Omit to browse the whole catalog.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "References collections declared in an adagents.json, keyed by (publisher_domain, collection_id). The publisher's adagents.json at the given domain is the authoritative declaration and the root of authorization. Buyers can also get a selling agent's copy of each referenced collection: in the top-level collections array of a product or proposal response requested with include_collections, or from list_collections (both experimental). Those copies follow core/response-collection.json: they win only on a closed list of display fields and are never authorization evidence, and any collection a seller omits resolves from adagents.json. When collection_ids is omitted, the selector references every collection declared in that adagents.json \u2014 the bulk-grant form for authorization scoping (e.g., a host authorizing a channel owner's sales agent for all of the owner's collections without tracking owner-assigned IDs).",
+        "properties": {
+          "collection_ids": {
+            "description": "Collection IDs from the adagents.json collections array. Each ID must match a collection_id declared in that file. Omit to reference all collections declared in that file.",
+            "items": {
+              "type": "string",
+              "x-entity": "collection"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "publisher_domain": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Domain where the adagents.json declaring these collections is hosted (e.g., 'mrbeast.com'). The collections array in that file contains the authoritative collection definitions.",
+            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+            "title": "Domain Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publisher_domain"
+        ],
+        "title": "Collection Selector",
+        "type": "object"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array"
+    },
+    "context": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Opaque correlation data that is echoed unchanged in responses. Used for internal tracking, UI session IDs, trace IDs, and other caller-specific identifiers that don't affect protocol behavior. Context data is never parsed by AdCP agents - it's simply preserved and returned.",
+      "title": "Context Object",
+      "type": "object"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "filters": {
+      "additionalProperties": true,
+      "description": "Optional filters, applied with the selectors before pagination. Values within one filter are alternatives (OR); different filters combine with AND. Filters run on the seller's copy, so a match on genre, status, talent or kind is a discovery hint: buyers confirm those fields against the publisher's adagents.json before relying on them for suitability. A seller that cannot apply a filter it receives fails the request with VALIDATION_ERROR and never returns a broader result.",
+      "properties": {
+        "genre_taxonomy": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Taxonomy for genre filter values. When present, genres_include and genres_exclude values are taxonomy IDs.",
+          "enum": [
+            "iab_content_3.0",
+            "iab_content_2.2",
+            "gracenote",
+            "eidr",
+            "apple_genres",
+            "google_genres",
+            "roku",
+            "amazon_genres",
+            "custom"
+          ],
+          "enumDescriptions": {
+            "amazon_genres": "Amazon Fire TV / Freevee genre taxonomy",
+            "apple_genres": "Apple App Store / Apple TV genre taxonomy",
+            "custom": "Publisher-defined genre taxonomy with free-form values. Buyer and seller must negotiate the vocabulary out of band.",
+            "eidr": "EIDR genre classification \u2014 ISO 10528 for audiovisual content identification",
+            "google_genres": "Google Play / Google TV genre taxonomy",
+            "gracenote": "Gracenote genre classification \u2014 entertainment metadata standard for TV, film, and music. Supports multi-level genre hierarchies; hierarchy-aware matching is the seller's responsibility.",
+            "iab_content_2.2": "IAB Tech Lab Content Taxonomy 2.2 \u2014 previous version, still widely used. Maps to OpenRTB/AdCOM cattax=6.",
+            "iab_content_3.0": "IAB Tech Lab Content Taxonomy 3.0 \u2014 industry standard for digital content classification. Maps to OpenRTB/AdCOM cattax=7.",
+            "roku": "Roku Channel Store / Roku TV genre taxonomy"
+          },
+          "title": "Genre Taxonomy",
+          "type": "string"
+        },
+        "genres_exclude": {
+          "description": "Exclude collections tagged with any of these genres, applied after genres_include. Values are interpreted against genre_taxonomy when present.",
+          "items": {
+            "$ref": "#/definitions/Shared2"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "genres_include": {
+          "description": "Include only collections with any of these genres; collections without genre metadata are excluded. Values are interpreted against genre_taxonomy when present. Same semantics as in collection/collection-list-filters.json.",
+          "items": {
+            "$ref": "#/definitions/Shared2"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "kinds": {
+          "description": "Include only collections of these kinds. Same semantics as kinds in collection/collection-list-filters.json.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "What kind of content program a collection represents. Determines how installments should be interpreted by buyer agents.",
+            "enum": [
+              "series",
+              "publication",
+              "event_series",
+              "rotation",
+              "channel"
+            ],
+            "enumDescriptions": {
+              "channel": "Continuously programmed audio or video stream, regardless of carriage or monetization model; installments are scheduled airings or programming blocks",
+              "event_series": "Live event program; installments are individual event airings",
+              "publication": "Print or newsletter title; installments are issues",
+              "rotation": "DOOH scheduling container; installments are scheduling periods",
+              "series": "TV or podcast program; installments are episodes"
+            },
+            "title": "Collection Kind",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "languages": {
+          "description": "Include only collections whose language matches any of these BCP 47 language ranges under RFC 4647 basic filtering, compared case-insensitively: 'en' matches 'en' and 'en-US', but 'en-US' does not match 'en'.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "A well-formed BCP 47 language tag used by AdCP only as language identity. Script and region may refine that identity; other valid BCP 47 subtags remain part of tag matching but do not make this a general locale-settings object. It does not determine currency, time zone, number/date formatting, market, or legal jurisdiction. The AdCP canonical wire profile requires lower-case language and variants, title-case script, and upper-case region (for example `en-US`, `zh-Hant-TW`, or `x-private`). RFC 5646 comparisons are case-insensitive and its case regularization is optional; AdCP intentionally requires this stricter single wire spelling and receivers MUST reject differently cased tags rather than silently normalizing them. The schema pattern enforces the AdCP casing profile and extension structure for commonly used tags; conforming receivers additionally validate the complete RFC 5646 grammar and registry rules. Every new AdCP field carrying BCP 47 language identity or a concrete language range MUST reference this schema instead of declaring independent string constraints.",
+            "examples": [
+              "en-US",
+              "es-ES",
+              "zh-Hant-TW",
+              "x-private"
+            ],
+            "maxLength": 63,
+            "minLength": 2,
+            "pattern": "^(?:[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|[0-9]{3}))?(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?|x(?:-[a-z0-9]{1,8})+)$",
+            "title": "Language Tag",
+            "type": "string",
+            "x-adcp-validation": {
+              "spec": "docs/protocol/language-and-localization.mdx#one-language-tag-primitive",
+              "verifier_constraints": {
+                "canonical_wire_profile": "adcp_bcp47_casing",
+                "non_profile": "reject",
+                "rfc5646_comparison": "case_insensitive",
+                "semantic_scope": "language_identity_only",
+                "well_formed": "rfc5646"
+              }
+            }
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "name_contains": {
+          "description": "Include only collections whose name contains this string, compared case-insensitively.",
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        },
+        "platforms": {
+          "description": "Include only collections with a distribution entry whose publisher_domain is any of these domains.",
+          "items": {
+            "maxLength": 255,
+            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "statuses": {
+          "description": "Include only collections with any of these statuses.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Lifecycle status of a collection",
+            "enum": [
+              "active",
+              "hiatus",
+              "ended",
+              "upcoming"
+            ],
+            "enumDescriptions": {
+              "active": "Currently producing and releasing installments",
+              "ended": "No longer producing new installments",
+              "hiatus": "Temporarily paused, expected to resume",
+              "upcoming": "Announced but not yet released"
+            },
+            "title": "Collection Status",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "talent": {
+          "description": "Include only collections with a talent entry whose brand_ref matches any of these brands. Only domain and brand_id are compared, as on talent; brand_id omitted matches any brand_ref at that domain.",
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "brand_id": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Identifier for a brand within a house portfolio. Must be lowercase alphanumeric with underscores only. The house chooses this identifier.",
+                "examples": [
+                  "tide",
+                  "cheerios",
+                  "air_jordan",
+                  "nike",
+                  "pampers"
+                ],
+                "pattern": "^[a-z0-9_]+$",
+                "title": "Brand ID",
+                "type": "string",
+                "x-entity": "advertiser_brand",
+                "x-max-length-4.0": 64
+              },
+              "domain": {
+                "maxLength": 253,
+                "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "domain"
+            ],
+            "type": "object"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "idempotency_key": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Optional replay key accepted uniformly on read calls.",
+      "maxLength": 255,
+      "minLength": 16,
+      "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "if_collections_version": {
+      "description": "Opaque collections_version from a prior list_collections response for the same scope: the canonicalized collections selectors and filters (arrays compared as sets, pagination.cursor excluded), plus account identity when that response's cache_scope was account. When it matches, the seller returns outcome unchanged without collections. A token from a different scope is a mismatch and gets a full listed response. Unrelated to feed_version and wholesale_feed_version. A webhook-fed mirror repairing after a gap sends its last applied version, never a newer webhook version.",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+    },
+    "pagination": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Cursor pagination (default 50, maximum 100 per page). The cursor is outside the collections_version scope. Order is seller-defined and stable within one collections_version; if a later page returns a different collections_version, restart from the first page.",
+      "properties": {
+        "cursor": {
+          "description": "Opaque cursor from a previous response to fetch the next page",
+          "type": "string"
+        },
+        "max_results": {
+          "default": 50,
+          "description": "Maximum number of items to return per page",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "title": "Pagination Request",
+      "type": "object"
+    }
+  },
+  "title": "List Collections Request",
+  "type": "object",
+  "x-status": "experimental",
+  "x-tool-summary": "List a seller's collection cards (shows, creators, podcasts) by key or with filters, without products."
+}

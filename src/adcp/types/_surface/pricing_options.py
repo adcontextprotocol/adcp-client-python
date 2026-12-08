@@ -29,6 +29,13 @@ from .._schemas.pricing_options.cpv_option import DurationSeconds as DurationSec
 from .._schemas.pricing_options.cpv_option import Parameters as CPVPricingOptionParameters
 from .._schemas.pricing_options.flat_rate_option import FlatRatePricingOption as FlatRatePricingOption
 from .._schemas.pricing_options.flat_rate_option import Parameters as FlatRatePricingOptionParameters
+from .._schemas.pricing_options.price_adjustments import Always as Always
+from .._schemas.pricing_options.price_adjustments import FormatOption as FormatOption
+from .._schemas.pricing_options.price_adjustments import FormatOptionKind as FormatOptionKind
+from .._schemas.pricing_options.price_adjustments import Item as PriceAdjustmentsItem
+from .._schemas.pricing_options.price_adjustments import ItemPlacementSelection as ItemPlacementSelection
+from .._schemas.pricing_options.price_adjustments import PlacementRef as PlacementRef
+from .._schemas.pricing_options.price_adjustments import PriceAdjustments as PriceAdjustments
 from .._schemas.pricing_options.price_breakdown import Item as PriceBreakdownAdjustmentsItem
 from .._schemas.pricing_options.price_breakdown import PriceBreakdown as PriceBreakdown
 from .._schemas.pricing_options.price_guidance import PriceGuidance as PriceGuidance
@@ -39,6 +46,7 @@ from .._schemas.pricing_options.time_option import TimeUnit as TimeBasedPricingO
 from .._schemas.pricing_options.vcpm_option import VCPMPricingOption as VCPMPricingOption
 
 __all__ = [
+    'Always',
     'CPAPricingOption',
     'CPCPricingOption',
     'CPCVPricingOption',
@@ -50,6 +58,12 @@ __all__ = [
     'DurationSeconds',
     'FlatRatePricingOption',
     'FlatRatePricingOptionParameters',
+    'FormatOption',
+    'FormatOptionKind',
+    'ItemPlacementSelection',
+    'PlacementRef',
+    'PriceAdjustments',
+    'PriceAdjustmentsItem',
     'PriceBreakdown',
     'PriceBreakdownAdjustmentsItem',
     'PriceGuidance',

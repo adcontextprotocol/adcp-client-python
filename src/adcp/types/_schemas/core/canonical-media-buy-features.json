@@ -8,12 +8,12 @@
       "type": "boolean"
     },
     "Shared1": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "cost_per_strengths": {
           "description": "cost_per strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared13"
+            "$ref": "#/definitions/Shared16"
           },
           "minItems": 1,
           "type": "array",
@@ -32,13 +32,18 @@
     },
     "Shared10": {
       "required": [
-        "supported_combinations"
+        "modes"
       ]
     },
     "Shared11": {
+      "required": [
+        "supported_combinations"
+      ]
+    },
+    "Shared12": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared15"
+          "$ref": "#/definitions/Shared14"
         }
       },
       "if": {
@@ -54,13 +59,13 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared15"
+        "$ref": "#/definitions/Shared14"
       }
     },
-    "Shared12": {
+    "Shared13": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared16"
+          "$ref": "#/definitions/Shared15"
         }
       },
       "if": {
@@ -76,35 +81,35 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared16"
+        "$ref": "#/definitions/Shared15"
       }
     },
-    "Shared13": {
+    "Shared14": {
+      "required": [
+        "cost_per_strengths"
+      ]
+    },
+    "Shared15": {
+      "required": [
+        "roas_strengths"
+      ]
+    },
+    "Shared16": {
       "enum": [
         "cap",
         "target"
       ],
       "type": "string"
     },
-    "Shared14": {
+    "Shared17": {
       "enum": [
         "floor",
         "target"
       ],
       "type": "string"
     },
-    "Shared15": {
-      "required": [
-        "cost_per_strengths"
-      ]
-    },
-    "Shared16": {
-      "required": [
-        "roas_strengths"
-      ]
-    },
     "Shared2": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "max_bid_with_roas",
@@ -113,7 +118,7 @@
         "roas_strengths": {
           "description": "roas strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared14"
+            "$ref": "#/definitions/Shared17"
           },
           "minItems": 1,
           "type": "array",
@@ -127,76 +132,92 @@
       "type": "object"
     },
     "Shared3": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared11"
+          "$ref": "#/definitions/Shared12"
         },
         {
-          "$ref": "#/definitions/Shared12"
+          "$ref": "#/definitions/Shared13"
         }
       ],
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared9"
+          "$ref": "#/definitions/Shared10"
         },
         {
-          "$ref": "#/definitions/Shared10"
+          "$ref": "#/definitions/Shared11"
         }
       ],
       "description": "Policies supported when budget allocation is fixed or omitted.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared6"
-        },
-        "modes": {
-          "$ref": "#/definitions/Shared5"
-        },
-        "roas_strengths": {
           "$ref": "#/definitions/Shared7"
         },
-        "supported_combinations": {
+        "modes": {
+          "$ref": "#/definitions/Shared6"
+        },
+        "roas_strengths": {
           "$ref": "#/definitions/Shared8"
+        },
+        "supported_combinations": {
+          "$ref": "#/definitions/Shared9"
         }
       },
       "type": "object"
     },
     "Shared4": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared11"
+          "$ref": "#/definitions/Shared12"
         },
         {
-          "$ref": "#/definitions/Shared12"
+          "$ref": "#/definitions/Shared13"
         }
       ],
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared9"
+          "$ref": "#/definitions/Shared10"
         },
         {
-          "$ref": "#/definitions/Shared10"
+          "$ref": "#/definitions/Shared11"
         }
       ],
       "description": "Policies supported when budget_allocation.mode is seller_optimized.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared6"
-        },
-        "modes": {
-          "$ref": "#/definitions/Shared5"
-        },
-        "roas_strengths": {
           "$ref": "#/definitions/Shared7"
         },
-        "supported_combinations": {
+        "modes": {
+          "$ref": "#/definitions/Shared6"
+        },
+        "roas_strengths": {
           "$ref": "#/definitions/Shared8"
+        },
+        "supported_combinations": {
+          "$ref": "#/definitions/Shared9"
         }
       },
       "type": "object"
     },
     "Shared5": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared10"
+        },
+        {
+          "$ref": "#/definitions/Shared14"
+        },
+        {
+          "$ref": "#/definitions/Shared15"
+        },
+        {
+          "$ref": "#/definitions/Shared11"
+        }
+      ]
+    },
+    "Shared6": {
       "description": "Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.",
       "items": {
         "enum": [
@@ -212,25 +233,25 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared6": {
+    "Shared7": {
       "description": "Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.",
       "items": {
-        "$ref": "#/definitions/Shared13"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared7": {
-      "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
-      "items": {
-        "$ref": "#/definitions/Shared14"
+        "$ref": "#/definitions/Shared16"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
     "Shared8": {
+      "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
+      "items": {
+        "$ref": "#/definitions/Shared17"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared9": {
       "description": "Multi-field policies supported in this exact scope and allocation context. Each entry independently qualifies the strengths supported in that combination; standalone strength support does not imply combination support. Absence means no multi-field combination is claimed.",
       "items": {
         "oneOf": [
@@ -243,19 +264,15 @@
         ]
       },
       "minItems": 1,
-      "type": "array"
-    },
-    "Shared9": {
-      "required": [
-        "modes"
-      ]
+      "type": "array",
+      "x-max-items-4.0": 32
     }
   },
   "description": "Compact seller features relevant to canonical product purchase. Legacy inline-creative capabilities are absent.",
   "properties": {
     "bidding_policy": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "definitions": {
         "max_bid_with_cost_per": {
           "$ref": "#/definitions/Shared1"
@@ -264,43 +281,46 @@
           "$ref": "#/definitions/Shared2"
         },
         "policy_profile": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
-              "$ref": "#/definitions/Shared11"
+              "$ref": "#/definitions/Shared12"
             },
             {
-              "$ref": "#/definitions/Shared12"
+              "$ref": "#/definitions/Shared13"
             }
           ],
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared9"
+              "$ref": "#/definitions/Shared10"
             },
             {
-              "$ref": "#/definitions/Shared10"
+              "$ref": "#/definitions/Shared11"
             }
           ],
           "properties": {
             "cost_per_strengths": {
-              "$ref": "#/definitions/Shared6"
-            },
-            "modes": {
-              "$ref": "#/definitions/Shared5"
-            },
-            "roas_strengths": {
               "$ref": "#/definitions/Shared7"
             },
-            "supported_combinations": {
+            "modes": {
+              "$ref": "#/definitions/Shared6"
+            },
+            "roas_strengths": {
               "$ref": "#/definitions/Shared8"
+            },
+            "supported_combinations": {
+              "$ref": "#/definitions/Shared9"
             }
           },
           "type": "object"
         },
         "scope_capability": {
-          "additionalProperties": false,
-          "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+          "additionalProperties": true,
+          "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
           "minProperties": 1,
+          "not": {
+            "$ref": "#/definitions/Shared5"
+          },
           "properties": {
             "fixed": {
               "$ref": "#/definitions/Shared3"
@@ -316,9 +336,12 @@
       "minProperties": 1,
       "properties": {
         "media_buy": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Policies accepted at media-buy scope and inherited by packages that omit a package override.",
           "minProperties": 1,
+          "not": {
+            "$ref": "#/definitions/Shared5"
+          },
           "properties": {
             "fixed": {
               "$ref": "#/definitions/Shared3"
@@ -330,9 +353,12 @@
           "type": "object"
         },
         "package": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Policies accepted as package-authored policies, including explicit automatic overrides.",
           "minProperties": 1,
+          "not": {
+            "$ref": "#/definitions/Shared5"
+          },
           "properties": {
             "fixed": {
               "$ref": "#/definitions/Shared3"

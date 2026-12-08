@@ -7,7 +7,7 @@
     },
     "oneOf": [
       {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "ask": {
             "description": "What the buyer is asking for at the request level.",
@@ -26,7 +26,7 @@
         ]
       },
       {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "action": {
             "default": "include",
@@ -60,7 +60,7 @@
         ]
       },
       {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "action": {
             "default": "include",

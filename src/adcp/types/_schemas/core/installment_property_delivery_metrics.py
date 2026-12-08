@@ -30,7 +30,6 @@ class InstallmentPropertyDeliveryMetrics(DeliveryMetrics):
     identifier: Annotated[Identifier, Field(description='Operational identity of the property that delivered the installment.')]
     property_ref: Annotated[PropertyReference | None, Field(description="Canonical publisher-scoped catalog identity when available. Its publisher_domain MUST equal the row's publisher_domain.")] = None
     property_name: Annotated[str | None, Field(description='Current human-readable property name. Convenience metadata only.')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

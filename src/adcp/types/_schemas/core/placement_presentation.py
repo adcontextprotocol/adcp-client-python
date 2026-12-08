@@ -11,8 +11,8 @@ from adcp.types.constraints import (
     BrandDiscoveryColorValue,
     IntMin0Max8192,
     IntMin1Max8192,
+    StrMaxLen4096,
     TextDecorationFontSize,
-    TextDecorationText,
     ZipAssetDigest,
 )
 
@@ -104,7 +104,7 @@ class TextDecoration(AdCPBaseModel):
     kind: Annotated[Literal['text'], PinnedDefault]
     layer: Layer
     bounds: Rectangle
-    text: TextDecorationText
+    text: StrMaxLen4096
     text_color: Color
     font_size: TextDecorationFontSize
 

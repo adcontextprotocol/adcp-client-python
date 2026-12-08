@@ -31,7 +31,7 @@ class PublisherTagsSource(BasePropertySource):
     Select properties from a publisher by tag membership
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/base-property-source.json', pointer='#/oneOf/0')
     selection_type: Annotated[Literal['publisher_tags'], Field(description='Discriminator indicating selection by property tags within a publisher'), PinnedDefault]
@@ -44,7 +44,7 @@ class PublisherPropertyIDsSource(BasePropertySource):
     Select specific properties from a publisher by ID
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/base-property-source.json', pointer='#/oneOf/1')
     selection_type: Annotated[Literal['publisher_ids'], Field(description='Discriminator indicating selection by specific property IDs within a publisher'), PinnedDefault]
@@ -57,7 +57,7 @@ class DirectIdentifiersSource(BasePropertySource):
     Select properties by direct identifiers (domains, app IDs, etc.) without publisher context
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/base-property-source.json', pointer='#/oneOf/2')
     selection_type: Annotated[Literal['identifiers'], Field(description='Discriminator indicating selection by direct identifiers'), PinnedDefault]

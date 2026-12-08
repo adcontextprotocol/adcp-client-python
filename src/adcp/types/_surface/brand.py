@@ -78,7 +78,6 @@ from .._schemas.brand import HouseRedirectRedirectReason as HouseRedirectRedirec
 from .._schemas.brand import Iconography as BrandDiscoveryIconography
 from .._schemas.brand import IconographyStyle as BrandDiscoveryIconographyStyle
 from .._schemas.brand import IconographyUsage as BrandDiscoveryIconographyUsage
-from .._schemas.brand import IdentityRelyingParty as BrandDiscoveryIdentityRelyingParty
 from .._schemas.brand import Intensity as BrandDiscoveryCompositionRulesTextureIntensity
 from .._schemas.brand import KellerType as BrandDiscoveryKellerType
 from .._schemas.brand import Kind as BrandDiscoveryColorRefKind
@@ -115,7 +114,6 @@ from .._schemas.brand import Realism as BrandDiscoveryPhotographyStyleRealism
 from .._schemas.brand import Relationship as BrandDiscoveryPropertyRelationship
 from .._schemas.brand import RightsAgent as BrandDiscoveryRightsAgent
 from .._schemas.brand import Scale as BrandDiscoverySpacingScale
-from .._schemas.brand import Scope as BrandDiscoveryIdentityRelyingPartyScope
 from .._schemas.brand import ScopesItem as BrandDiscoveryAuthorizedOperatorScopesItem
 from .._schemas.brand import Separator as BrandDiscoveryMarkLockupSeparator
 from .._schemas.brand import SeparatorType as BrandDiscoveryMarkLockupSeparatorType
@@ -156,9 +154,13 @@ from .._schemas.brand.creative_approval_response import CreativeApprovalResponse
 from .._schemas.brand.creative_approval_response import CreativeApproved as CreativeApproved
 from .._schemas.brand.creative_approval_response import CreativePendingReview as CreativePendingReview
 from .._schemas.brand.creative_approval_response import CreativeRejected as CreativeRejected
-from .._schemas.brand.get_brand_identity_request import BrandIdentityField as GetBrandIdentityRequestFieldsItem
 from .._schemas.brand.get_brand_identity_request import GetBrandIdentityRequest as GetBrandIdentityRequest
+from .._schemas.brand.get_brand_identity_request import Item as GetBrandIdentityRequestFieldsItem
 from .._schemas.brand.get_brand_identity_response import AssetsItem as GetBrandIdentitySuccessAssetsItem
+from .._schemas.brand.get_brand_identity_response import (
+    AvailableFieldsItem as GetBrandIdentitySuccessAvailableFieldsItem,
+)
+from .._schemas.brand.get_brand_identity_response import CollectionsItem as GetBrandIdentitySuccessCollectionsItem
 from .._schemas.brand.get_brand_identity_response import Colors as GetBrandIdentitySuccessColors
 from .._schemas.brand.get_brand_identity_response import Fonts as GetBrandIdentitySuccessFonts
 from .._schemas.brand.get_brand_identity_response import GetBrandIdentityError as GetBrandIdentityError
@@ -170,8 +172,8 @@ from .._schemas.brand.get_brand_identity_response import (
     GetBrandIdentityResponseFontRoleFamily as GetBrandIdentityResponseFontRoleFamily,
 )
 from .._schemas.brand.get_brand_identity_response import GetBrandIdentitySuccess as GetBrandIdentitySuccess
+from .._schemas.brand.get_brand_identity_response import House as GetBrandIdentitySuccessHouse
 from .._schemas.brand.get_brand_identity_response import LogosItem as GetBrandIdentitySuccessLogosItem
-from .._schemas.brand.get_brand_identity_response import ObjDomainName as GetBrandIdentitySuccessHouse
 from .._schemas.brand.get_brand_identity_response import Rights as GetBrandIdentitySuccessRights
 from .._schemas.brand.get_brand_identity_response import Tone as GetBrandIdentitySuccessTone
 from .._schemas.brand.get_brand_identity_response import VoiceSynthesis as GetBrandIdentitySuccessVoiceSynthesis
@@ -185,9 +187,12 @@ from .._schemas.brand.get_rights_response import PreviewAssetsItem as GetRightsS
 from .._schemas.brand.get_rights_response import RightsItem as GetRightsSuccessRightsItem
 from .._schemas.brand.revocation_notification import RevocationNotification as RevocationNotification
 from .._schemas.brand.rights_pricing_option import RightsPricingOption as RightsPricingOption
+from .._schemas.brand.rights_scope import RightsScope as RightsScope
+from .._schemas.brand.rights_scope import RightsScopeExclusivity as RightsScopeExclusivity
 from .._schemas.brand.rights_terms import RightsTerms as RightsTerms
 from .._schemas.brand.rights_terms import RightsTermsExclusivity as RightsTermsExclusivity
 from .._schemas.brand.search_brands_request import SearchBrandsRequest as SearchBrandsRequest
+from .._schemas.brand.search_brands_response import House as SearchBrandsResponseSearchBrandResultHouse
 from .._schemas.brand.search_brands_response import Item as SearchBrandsResponseSearchBrandResultLogosItem
 from .._schemas.brand.search_brands_response import (
     RelationshipTrust as SearchBrandsResponseSearchBrandResultRelationshipTrust,
@@ -322,8 +327,6 @@ __all__ = [
     'BrandDiscoveryIconographyCornerStyle',
     'BrandDiscoveryIconographyStyle',
     'BrandDiscoveryIconographyUsage',
-    'BrandDiscoveryIdentityRelyingParty',
-    'BrandDiscoveryIdentityRelyingPartyScope',
     'BrandDiscoveryKellerType',
     'BrandDiscoveryLogo',
     'BrandDiscoveryLogoBackground',
@@ -389,6 +392,8 @@ __all__ = [
     'GetBrandIdentityResponseFontRoleFamily',
     'GetBrandIdentitySuccess',
     'GetBrandIdentitySuccessAssetsItem',
+    'GetBrandIdentitySuccessAvailableFieldsItem',
+    'GetBrandIdentitySuccessCollectionsItem',
     'GetBrandIdentitySuccessColors',
     'GetBrandIdentitySuccessFonts',
     'GetBrandIdentitySuccessHouse',
@@ -417,12 +422,15 @@ __all__ = [
     'Name',
     'RevocationNotification',
     'RightsPricingOption',
+    'RightsScope',
+    'RightsScopeExclusivity',
     'RightsTerms',
     'RightsTermsExclusivity',
     'SearchBrandsError',
     'SearchBrandsRequest',
     'SearchBrandsResponse',
     'SearchBrandsResponseSearchBrandResult',
+    'SearchBrandsResponseSearchBrandResultHouse',
     'SearchBrandsResponseSearchBrandResultLogosItem',
     'SearchBrandsResponseSearchBrandResultRelationshipTrust',
     'SearchBrandsResponseSearchBrandResultRights',

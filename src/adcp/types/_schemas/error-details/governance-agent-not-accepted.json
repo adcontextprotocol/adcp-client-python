@@ -6,11 +6,11 @@
   },
   "oneOf": [
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "accepted_governance_agents": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Seller-wide advisory acceptance matchers for buyer-bound governance agents. The union is permissive: a candidate satisfying any matcher is accepted by this declaration. The sync_governance response remains authoritative per account.",
           "properties": {
             "any_of": {
@@ -20,7 +20,7 @@
                 },
                 "oneOf": [
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "agent_url": {
                         "description": "Exact canonical agent endpoint without userinfo, query, or fragment. Redirect targets, DNS aliases, and URLs asserted by the candidate do not satisfy this matcher.",
@@ -40,12 +40,13 @@
                     ]
                   },
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "adcp_version": {
                         "description": "Registry protocol version in canonical MAJOR.MINOR form.",
                         "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 32
                       },
                       "kind": {
                         "const": "verification",
@@ -66,7 +67,8 @@
                       "role": {
                         "description": "Role asserted by the trusted registry's verified record, never by candidate self-description.",
                         "pattern": "^[a-z][a-z0-9_-]*$",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 64
                       },
                       "verification_modes": {
                         "items": {
@@ -94,7 +96,8 @@
                 "type": "object"
               },
               "minItems": 1,
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 32
             }
           },
           "required": [
@@ -122,7 +125,7 @@
       ]
     },
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "disclosure": {
           "const": "opaque",

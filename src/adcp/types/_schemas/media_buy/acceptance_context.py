@@ -16,7 +16,7 @@ from ..enums.advertiser_industry import AdvertiserIndustry
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-context.json', pointer='#/properties/subjects/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -31,7 +31,7 @@ class AcceptanceContext(AdCPBaseModel):
     Buyer-declared facts used for coarse seller acceptance matching during product and proposal discovery. Sellers may infer omitted facts, but uncertainty never implies acceptance.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-context.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

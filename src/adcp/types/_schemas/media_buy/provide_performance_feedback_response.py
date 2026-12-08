@@ -9,17 +9,16 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, NegatedConditional, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMaxLen500, StrMinLen1
+from adcp.types.constraints import StrMaxLen500, StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ProvidePerformanceFeedbackResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ProvidePerformanceFeedbackResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload for provide_performance_feedback task. Returns either success confirmation OR error information, never both.
     """
@@ -62,7 +61,7 @@ class ProvidePerformanceFeedbackSuccess(ProvidePerformanceFeedbackResponse):
         ConditionalRequired((Match('application_status', True, ('not_applied',)),), require=('status_reason',), forbid=()),
     )
     success: Annotated[Literal[True], Field(description='Whether the performance feedback was successfully received'), PinnedDefault]
-    feedback_id: Annotated[StrMinLen1 | None, Field(description="Receiver-issued identifier for this immutable assertion. Orchestrator gateways and sellers declaring media_buy.performance_feedback MUST return it; legacy sellers may omit it. The identifier is local to the receiving hop. Use it in supersedes_feedback_id when revising that hop's assertion.")] = None
+    feedback_id: Annotated[StrMinLen1MaxLen255 | None, Field(description="Receiver-issued identifier for this immutable assertion. Orchestrator gateways and sellers declaring media_buy.performance_feedback MUST return it; legacy sellers may omit it. The identifier is local to the receiving hop. Use it in supersedes_feedback_id when revising that hop's assertion.")] = None
     application_status: Annotated[ApplicationStatus | None, Field(description="Optimizer disposition at response time, distinct from the protocol envelope's task status. accepted means stored and eligible for evaluation, not that optimizer use is guaranteed. applied means incorporated into the seller's optimization inputs. not_applied means evaluated but not incorporated. Sellers declaring reports_application_status MUST return this field.")] = None
     status_reason: Annotated[StrMaxLen500 | None, Field(description='Human-readable explanation when application_status is not_applied. May also explain material qualifications on accepted feedback.')] = None
     received_at: Annotated[WireDatetime | None, Field(description='When the receiving orchestrator gateway or seller stored the assertion.')] = None

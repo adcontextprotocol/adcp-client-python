@@ -11,5 +11,6 @@
   "pattern": "^[a-z0-9_]+$",
   "title": "Brand ID",
   "type": "string",
-  "x-entity": "advertiser_brand"
+  "x-entity": "advertiser_brand",
+  "x-max-length-4.0": 64
 }

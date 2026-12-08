@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule
-from adcp.types.constraints import FloatMin0Max100, UnpublishedDefault
+from adcp.types.constraints import FloatMin0Max100, StrMaxLen255, UnpublishedDefault
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -21,10 +21,11 @@ from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.signal_coverage_forecast import SignalCoverageForecast
 from ..core.signal_definition_enrichment import SignalDefinitionEnrichment
 from ..core.signal_listing import ObjMinMax, SignalListing
+from ..core.signal_pricing_group_rule import SignalPricingGroupRule
 from ..core.signal_ref import SignalRef
 from ..core.vendor_pricing_option import VendorPricingOption
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.signal_catalog_type import SignalAvailabilityType
+from ..enums.signal_status import SignalStatus
 from ..enums.signal_value_type import SignalValueType
 from ..media_buy.get_products_response import CacheScope
 
@@ -51,6 +52,8 @@ class SignalsItem(SignalListing, SignalDefinitionEnrichment):
     data_provider: Annotated[str | None, Field(description='Human-readable source name for the signal, when applicable. For data_provider-scoped signals this is the data provider name; for signal_source-scoped signals it may identify the signal source or proprietary origin.')] = None
     coverage_percentage: Annotated[FloatMin0Max100 | None, Field(deprecated=True, description='DEPRECATED for detailed planning. Optional legacy scalar percentage of audience coverage retained only as a fallback for clients that do not consume coverage_forecast. When coverage_forecast is present, coverage_forecast is authoritative for signal-level discovery and coverage_percentage is fallback-only. If coverage_forecast includes an absent bucket over the same denominator, coverage_percentage SHOULD align with 100 * (1 - absent coverage_rate.mid).')] = None
     coverage_forecast: Annotated[SignalCoverageForecast | None, Field(description='Optional forecast-shaped signal availability guidance. When present, this is authoritative for signal-level discovery coverage. Use this to disclose the denominator, bucket semantics, not-present bucket, aggregate present bucket, and per-value coverage distribution for the signal.')] = None
+    signal_status: Annotated[SignalStatus | None, Field(description="Construction readiness of this signal: 'processing' (still being built, for example a custom or lookalike segment derived from a seed audience), 'ready', or 'failed'. Absent means 'ready', so agents that do not build segments on demand are unchanged. Agents MUST NOT report is_live: true or return an activation_key for a signal that is not 'ready'. Buyers SHOULD NOT call activate_signal for, or target in create_media_buy, a signal whose signal_status is 'processing' or 'failed'. Agents that emit 'processing' or 'failed' and return wholesale_feed_version MUST change it when a signal's signal_status changes; the rule binds only agents that emit those values. Distinct from the response's top-level status discriminator. Experimental (x-status: experimental): part of the signals.signal_lifecycle surface — agents that emit signal_status MUST list signals.signal_lifecycle in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice. See docs/signals/tasks/get_signals for the re-read and Submitted-arm rules.")] = None
+    source_audience_id: Annotated[StrMaxLen255 | None, Field(description="Seed audience this signal was derived from, for example a lookalike or custom segment built from a first-party seed. When present, this is the audience_id the buyer synced with sync_audiences (typically audience_type 'lookalike_seed') on the same account, at the agent that holds the seed. Lineage only: AdCP does not transport seed membership through get_signals, and the audience remains governed by its sync_audiences consent and residency terms. Agents MUST NOT return it to a caller that did not supply an account, or in a response with cache_scope 'public', because the value is buyer-scoped. Experimental (x-status: experimental): part of the signals.signal_lifecycle surface. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice.")] = None
     deployments: Annotated[list[Deployment], Field(description='Array of deployment targets')]
     pricing_options: Annotated[list[VendorPricingOption] | None, Field(description='Pricing options available for this signal when it has an incremental price. The buyer selects one and passes its pricing_option_id in report_usage or package-level signal_targeting_groups for billing verification. Omit when pricing is unavailable to the caller, bundled into the destination product, or has no incremental cost.', min_length=1)] = None
 
@@ -69,7 +72,7 @@ class Scope(StrEnum):
 
 class IncompleteItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='signals/get-signals-response.json', pointer='#/properties/incomplete/items')
     scope: Annotated[Scope, Field(description="'signals': not all matching signals were returned. 'pricing': signals returned but pricing is absent or unconfirmed. 'wholesale_feed': in wholesale mode, full feed enumeration could not complete in the time budget.")]
@@ -77,7 +80,7 @@ class IncompleteItem(AdCPBaseModel):
     estimated_wait: Annotated[Duration | None, Field(description='How much additional time would resolve this scope. Allows the caller to decide whether to retry with a larger time_budget.')] = None
 
 
-class GetSignalsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetSignalsResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_signals task
     """
@@ -92,6 +95,7 @@ class GetSignalsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
         Approximation(document='signals/get-signals-response.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unchanged': {'const': True}}, 'required': ['unchanged']}, reason='no-rule-carries-the-conditional'),
     )
     signals: Annotated[list[SignalsItem] | None, Field(description='Array of matching signals')] = None
+    signal_pricing_group_rules: Annotated[list[SignalPricingGroupRule] | None, Field(description="Experimental (signals.pricing_groups). Signal-agent default rules for how fees of signals sharing a pricing_group combine. Product-scoped signal_targeting_rules.signal_pricing_group_rules override these for the same pricing_group. A group with no rule is charged 'each'.", max_length=1000, min_length=1)] = None
     errors: Annotated[list[Error] | None, Field(description='Task-specific errors and warnings (e.g., signal discovery or pricing issues)')] = None
     incomplete: Annotated[list[IncompleteItem] | None, Field(description="Declares what the agent could not finish within the caller's time_budget or due to internal limits. Each entry identifies a scope that is missing or partial. Absent when the response is fully complete.", min_length=1)] = None
     wholesale_feed_version: Annotated[str | None, Field(description="Opaque token representing the version of the wholesale signals feed state used to compose this response. Agents that implement conditional-fetch (if_wholesale_feed_version) MUST return this on every wholesale-mode response so callers can cache and probe later. Callers MUST treat the value as opaque — no format, no ordering, no inspection. The token is scope-keyed: it describes a version for the cache_scope declared on this response, NOT a global agent version. A caller caches `(cache_scope, wholesale_feed_version)` pairs and presents the matching token on the next request. Scoping dimensions: (agent, discovery_mode, filters, destinations, countries) for cache_scope: 'public'; that tuple plus account_id for cache_scope: 'account'. pagination.cursor is NOT part of the scoping tuple. See specs/wholesale-feed-webhooks.md for the full cache layering model.")] = None

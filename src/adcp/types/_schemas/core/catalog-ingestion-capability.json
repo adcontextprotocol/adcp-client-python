@@ -1,0 +1,162 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ingestion_modes": {
+            "contains": {
+              "const": "feed_url"
+            }
+          }
+        },
+        "required": [
+          "ingestion_modes"
+        ]
+      },
+      "then": {
+        "required": [
+          "supported_feed_formats"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "max_inline_items_per_request"
+        ]
+      },
+      "then": {
+        "properties": {
+          "ingestion_modes": {
+            "contains": {
+              "const": "inline_items"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "description": "Seller-wide ingestion contract for buyer-managed catalogs sent through sync_catalogs. Presence in media_buy.features requires catalog_management: true. A seller MUST reject an unlisted catalog type, ingestion mode, feed format, or explicitly supplied content_id_type outside a declared supported_content_id_types list with UNSUPPORTED_FEATURE before mutation, including on dry runs. A missing declaration means support is unknown, not unrestricted. Product catalog_types remains authoritative for serving eligibility.",
+  "properties": {
+    "accepted_catalog_types": {
+      "description": "Catalog types accepted by sync_catalogs. The agent-wide union of product catalog_types; accepting a type does not mean every product can serve it.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "The type of catalog feed. Determines the item schema and how the platform resolves catalog items. Multiple catalog types can be synced to the same account and referenced together in creatives.",
+        "enum": [
+          "offering",
+          "product",
+          "inventory",
+          "store",
+          "promotion",
+          "hotel",
+          "flight",
+          "job",
+          "vehicle",
+          "real_estate",
+          "education",
+          "destination",
+          "app"
+        ],
+        "title": "Catalog Type",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "ingestion_modes": {
+      "description": "Supported catalog sources: feed_url fetches Catalog.url; inline_items accepts Catalog.items. Catalog references without either field are not a new ingestion mode.",
+      "items": {
+        "enum": [
+          "feed_url",
+          "inline_items"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "item_status_reporting": {
+      "description": "per_item: terminal results for created, updated, or unchanged catalogs MUST include exactly one catalogs[].item_issues entry for every item in the resulting catalog, including approved and pending items, with its canonical item_id and catalog-item-status. This includes discovery-only reads of accessible buyer-managed catalogs, which MUST return current statuses without re-ingestion or restarting review. The number of unique item_id entries MUST equal item_count. Buyers use a fresh idempotency_key for each current read; replayed results are historical snapshots. feed_level: only catalog/feed registration is confirmed, without complete item outcomes. Neither mode guarantees that every item is approved; feed_level does not prove a fetched revision. Dry-run statuses are previews, not live eligibility.",
+      "enum": [
+        "per_item",
+        "feed_level"
+      ],
+      "type": "string"
+    },
+    "max_inline_items_per_request": {
+      "description": "Maximum total number of inline items across all catalogs in one sync_catalogs request. Applicable only with inline_items support. A seller MUST reject excess items with INVALID_REQUEST before mutation. Absence means the limit is unknown, not unlimited.",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "supported_content_id_types": {
+      "description": "Identifier types the seller can key catalog items by for conversion matching. When declared, an explicitly supplied Catalog.content_id_type MUST be listed. An empty list accepts none of the named types. Absence leaves identifier support unknown; buyers using custom identifiers continue to omit content_id_type.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "Identifier type used in content_ids on conversion events to match back to catalog items. Omit when the identifier type is custom or not listed here.",
+        "enum": [
+          "sku",
+          "gtin",
+          "offering_id",
+          "job_id",
+          "hotel_id",
+          "flight_id",
+          "vehicle_id",
+          "listing_id",
+          "store_id",
+          "program_id",
+          "destination_id",
+          "app_id"
+        ],
+        "title": "Content ID Type",
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "supported_feed_formats": {
+      "description": "External feed formats the seller parses. Required when feed_url is supported; an empty list means no external formats are accepted. Native AdCP offering feeds omit feed_format and are governed by accepted_catalog_types and ingestion_modes. custom uses the existing buyer-supplied feed_field_mappings contract.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "Catalog feed formats. Determines how the platform (seller) parses items from an external feed URL. Each named value is an externally-documented feed specification a seller parses natively without buyer-supplied feed_field_mappings; values are vendor spec names (proper nouns), not semantic categories. Use `custom` + feed_field_mappings for any feed whose shape is not one of the named formats.",
+        "enum": [
+          "google_merchant_center",
+          "facebook_catalog",
+          "shopify",
+          "linkedin_jobs",
+          "tiktok_shop",
+          "pinterest_catalog",
+          "openai_product_feed",
+          "custom"
+        ],
+        "enumDescriptions": {
+          "custom": "A feed whose shape is not one of the named formats above. The buyer MUST supply feed_field_mappings to normalize it to the AdCP catalog item schema.",
+          "facebook_catalog": "Meta (Facebook / Instagram) product catalog feed \u2014 a Google-Merchant-Center-derived dialect, the closest clone of the GMC field set.",
+          "google_merchant_center": "Google Merchant Center / Google Shopping product data specification \u2014 the de-facto e-commerce product-feed lingua franca that the other named commerce formats derive from.",
+          "linkedin_jobs": "LinkedIn job-posting feed (XML).",
+          "openai_product_feed": "OpenAI Commerce product feed for ChatGPT shopping \u2014 a GMC-derived dialect adding ChatGPT-specific eligibility flags (is_eligible_search / is_eligible_checkout / is_eligible_ads). Spec: https://developers.openai.com/commerce/specs/file-upload/products",
+          "pinterest_catalog": "Pinterest product catalog feed \u2014 a GMC-derived dialect with stricter serialization (composite-encoded price and shipping, a mandatory google_product_category, space-delimited availability enums) that a strict GMC parser would mis-handle.",
+          "shopify": "Shopify product feed export.",
+          "tiktok_shop": "TikTok Shop product catalog feed \u2014 a GMC-derived dialect with material deltas (sku_id as the primary identifier rather than id, and a first-class video_link) that a GMC parser keyed on id would mis-parse."
+        },
+        "title": "Feed Format",
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "accepted_catalog_types",
+    "ingestion_modes",
+    "item_status_reporting"
+  ],
+  "title": "Catalog Ingestion Capability",
+  "type": "object",
+  "x-adcp-hoist": true,
+  "x-added-in": "3.3.0"
+}

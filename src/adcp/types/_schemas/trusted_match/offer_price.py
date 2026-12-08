@@ -31,7 +31,7 @@ class OfferPrice(AdCPBaseModel):
     Lightweight price for a TMP offer. Used when the product supports variable pricing and the buyer specifies a price at match time.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/offer-price.json', pointer='#')
     amount: Annotated[NonNegativeFloat, Field(description='Price amount in the specified currency')]

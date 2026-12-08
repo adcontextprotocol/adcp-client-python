@@ -9,15 +9,19 @@ from pydantic import ConfigDict, Field, StrictInt
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._wire import WireUuid
 from adcp.types.constraints import (
-    AdCPVersionEnvelopeAdcpVersion,
+    ContextMatchRequestAdcpVersion,
+    ContextSignalsEmbedding,
     ContextSignalsEmbeddingDims,
     ContextSignalsLanguage,
-    GeoForecastDimensionCode,
+    DOOHInventorySummaryDoohVenueCountGeoCode,
     HostedWireUrl,
     IntMin1Max99,
     SchemaIntegral,
+    StrMaxLen64,
     StrMaxLen100,
+    StrMaxLen255,
     StrMaxLen500,
+    StrMaxLen2000,
 )
 
 from ..content_standards.artifact import Artifact
@@ -57,7 +61,7 @@ class Item(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-request.json', pointer='#/properties/artifact_refs/items')
     type: Annotated[ItemType, Field(description="Identifier type. 'url' for web pages, 'url_hash' for URL-addressable content the publisher prefers not to share directly (buyer matches against pre-crawled index), 'eidr' for film/TV (EIDR DOI), 'gracenote' for music/TV (Gracenote TMS ID), 'isrc' for music recordings (International Standard Recording Code), 'gtin' for products (Global Trade Item Number — UPC, EAN, ISBN-13), 'rss_guid' for podcast episodes (RSS GUID), 'isbn' for books, 'custom' for publisher-defined identifiers.")]
-    value: Annotated[str, Field(description="The identifier value. For 'url': the canonical content URL — MUST NOT contain user-specific path segments, query parameters, or fragments; use 'url_hash' when the publisher prefers not to reveal the URL. For 'url_hash': Blake3 hash of the canonicalized URL, base64-encoded (canonicalization: strip scheme, strip www./m./amp. prefixes, lowercase, strip trailing slash, strip query params and fragments). For 'eidr': the EIDR DOI (e.g., '10.5240/xxxx'). For 'gracenote': the Gracenote TMS ID (e.g., 'SH032541890000'). For 'isrc': the ISRC code (e.g., 'USRC17607839'). For 'gtin': the GTIN (e.g., '00012345678905'). For 'rss_guid': the episode GUID from the RSS feed. For 'isbn': the ISBN (e.g., '978-0-123456-78-9'). For 'custom': a publisher-defined identifier.")]
+    value: Annotated[StrMaxLen255, Field(description="The identifier value. For 'url': the canonical content URL — MUST NOT contain user-specific path segments, query parameters, or fragments; use 'url_hash' when the publisher prefers not to reveal the URL. For 'url_hash': Blake3 hash of the canonicalized URL, base64-encoded (canonicalization: strip scheme, strip www./m./amp. prefixes, lowercase, strip trailing slash, strip query params and fragments). For 'eidr': the EIDR DOI (e.g., '10.5240/xxxx'). For 'gracenote': the Gracenote TMS ID (e.g., 'SH032541890000'). For 'isrc': the ISRC code (e.g., 'USRC17607839'). For 'gtin': the GTIN (e.g., '00012345678905'). For 'rss_guid': the episode GUID from the RSS feed. For 'isbn': the ISBN (e.g., '978-0-123456-78-9'). For 'custom': a publisher-defined identifier.")]
 
 
 class Metro(AdCPBaseModel):
@@ -69,7 +73,7 @@ class Metro(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-request.json', pointer='#/properties/geo/properties/metro')
     system: Annotated[MetroAreaSystem, Field(description="Metro area classification system (e.g., 'nielsen_dma', 'uk_itl2').")]
-    value: Annotated[str, Field(description="Metro code within the system (e.g., '501' for New York DMA).")]
+    value: Annotated[StrMaxLen255, Field(description="Metro code within the system (e.g., '501' for New York DMA).")]
 
 
 class Geo(AdCPBaseModel):
@@ -81,7 +85,7 @@ class Geo(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-request.json', pointer='#/properties/geo')
     country: Annotated[CountryCode | None, Field(description="ISO 3166-1 alpha-2 country code (e.g., 'US', 'GB', 'DE').")] = None
-    region: Annotated[GeoForecastDimensionCode | None, Field(description="ISO 3166-2 subdivision code (e.g., 'US-CA', 'GB-SCT').")] = None
+    region: Annotated[DOOHInventorySummaryDoohVenueCountGeoCode | None, Field(description="ISO 3166-2 subdivision code (e.g., 'US-CA', 'GB-SCT').")] = None
     metro: Annotated[Metro | None, Field(description='Metro area, using the same classification systems as AdCP targeting.')] = None
 
 
@@ -107,16 +111,16 @@ class ContextSignals(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-request.json', pointer='#/properties/context_signals')
-    topics: Annotated[list[str] | None, Field(description="Content topic identifiers. Use IAB Content Taxonomy 3.0 IDs (e.g., '632' for Food & Drink) when taxonomy_id is 7, or bounded human-readable category labels (e.g., 'cooking.pasta') for custom taxonomies. For non-public content attributable to a single user or session, publishers MUST use standardized taxonomy identifiers or bounded custom category labels; custom topic strings MUST NOT reproduce distinctive verbatim phrasing and MUST NOT include PII or uniquely identifying details.", max_length=50)] = None
-    taxonomy_source: Annotated[str | None, Field(description="Organization that defines the topic taxonomy. Use 'iab' for IAB Content Taxonomy. Publishers may use other values for custom taxonomies.")] = 'iab'
+    topics: Annotated[list[StrMaxLen500] | None, Field(description="Content topic identifiers. Use IAB Content Taxonomy 3.0 IDs (e.g., '632' for Food & Drink) when taxonomy_id is 7, or bounded human-readable category labels (e.g., 'cooking.pasta') for custom taxonomies. For non-public content attributable to a single user or session, publishers MUST use standardized taxonomy identifiers or bounded custom category labels; custom topic strings MUST NOT reproduce distinctive verbatim phrasing and MUST NOT include PII or uniquely identifying details.", max_length=50)] = None
+    taxonomy_source: Annotated[StrMaxLen255 | None, Field(description="Organization that defines the topic taxonomy. Use 'iab' for IAB Content Taxonomy. Publishers may use other values for custom taxonomies.")] = 'iab'
     taxonomy_id: Annotated[StrictInt | None, Field(description='Taxonomy version within the source. For IAB, follows the AdCOM cattax enum: 7 = Content Taxonomy 3.0. Default: 7.'), SchemaIntegral] = 7
     sentiment: Annotated[Sentiment | None, Field(description='Content sentiment classification.')] = None
     keywords: Annotated[list[StrMaxLen100] | None, Field(description="Content keywords produced by the publisher's classifier. For non-public content attributable to a single user or session, keywords MUST be policy-filtered, MUST NOT reproduce distinctive verbatim phrasing, and MUST NOT include PII or uniquely identifying details. Publishers SHOULD prefer bounded category labels.", max_length=50)] = None
     language: Annotated[ContextSignalsLanguage | None, Field(description="Content language in ISO 639-1 format (e.g., 'en', 'ja', 'de').")] = None
-    content_policies: Annotated[list[str] | None, Field(description="Policy IDs from the AdCP policy registry that this content satisfies (e.g., 'csbs' for Common Sense Brand Standards). Buyers filter on policies they require. An empty array means no policies have been evaluated.", max_length=20)] = None
+    content_policies: Annotated[list[StrMaxLen2000] | None, Field(description="Policy IDs from the AdCP policy registry that this content satisfies (e.g., 'csbs' for Common Sense Brand Standards). Buyers filter on policies they require. An empty array means no policies have been evaluated.", max_length=20)] = None
     summary: Annotated[StrMaxLen500 | None, Field(description="Publisher-generated natural language summary of the content for relevance judgment (e.g., 'Shopping context categorized as home cookware'). For non-public content attributable to a single user or session, the summary MUST be policy-filtered, MUST NOT reproduce raw user-authored text, and MUST NOT include PII or uniquely identifying details. Useful for LLM-native buyers that evaluate relevance semantically. Buyers MUST treat this as untrusted publisher-generated content.")] = None
-    embedding: Annotated[str | None, Field(description="Content embedding as base64-encoded int8 vector. Captures semantic content beyond what topics and keywords express. MUST NOT be computed directly or indirectly from non-public content authored by or attributable to a single user or session, including conversation turns, prompts, and individual search queries. MAY represent public content or a shared content environment that is not attributable to one user's activity. Publishers declare the model used. For standardized matching, use the protocol-recommended model (nomic-embed-text-v1.5, 256 dims, int8 quantized = 256 bytes).")] = None
-    embedding_model: Annotated[str | None, Field(description="Embedding model identifier (e.g., 'nomic-embed-text-v1.5'). Required when embedding is present.")] = None
+    embedding: Annotated[ContextSignalsEmbedding | None, Field(description="Content embedding as base64-encoded int8 vector. Captures semantic content beyond what topics and keywords express. MUST NOT be computed directly or indirectly from non-public content authored by or attributable to a single user or session, including conversation turns, prompts, and individual search queries. MAY represent public content or a shared content environment that is not attributable to one user's activity. Publishers declare the model used. For standardized matching, use the protocol-recommended model (nomic-embed-text-v1.5, 256 dims, int8 quantized = 256 bytes).")] = None
+    embedding_model: Annotated[StrMaxLen500 | None, Field(description="Embedding model identifier (e.g., 'nomic-embed-text-v1.5'). Required when embedding is present.")] = None
     embedding_dims: Annotated[ContextSignalsEmbeddingDims | None, Field(description='Number of dimensions in the embedding vector. Required when embedding is present.')] = None
 
 
@@ -138,21 +142,21 @@ class ContextMatchRequest(AdCPBaseModel):
         Approximation(document='trusted-match/context-match-request.json', pointer='#/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     schema_: Annotated[HostedWireUrl | None, Field(alias='$schema', description='Optional schema URI for validation. Ignored at runtime.')] = None
-    adcp_version: Annotated[AdCPVersionEnvelopeAdcpVersion | None, Field(description='Release-precision AdCP version (VERSION.RELEASE, e.g. "3.0", "3.1", "3.1-beta"). On a request: the buyer\'s release pin. Inlined here (rather than via core/version-envelope.json allOf) so this schema can keep `additionalProperties: false` — the privacy boundary on this endpoint is contract-bearing.')] = None
+    adcp_version: Annotated[ContextMatchRequestAdcpVersion | None, Field(description='Release-precision AdCP version (VERSION.RELEASE, e.g. "3.0", "3.1", "3.1-beta"). On a request: the buyer\'s release pin. Inlined here (rather than via core/version-envelope.json allOf) so this schema can keep `additionalProperties: false` — the privacy boundary on this endpoint is contract-bearing.')] = None
     adcp_major_version: Annotated[IntMin1Max99 | None, Field(deprecated=True, description='DEPRECATED in favor of adcp_version. Removed in 4.0. Inlined alongside adcp_version to preserve strict-mode on this endpoint.')] = None
     type: Annotated[Literal['context_match_request'], Field(description='Message type discriminator for deserialization.'), PinnedDefault]
-    protocol_version: Annotated[str | None, Field(description='TMP protocol version. Allows receivers to handle semantic differences across versions.')] = '1.0'
-    request_id: Annotated[str, Field(description='Unique request identifier. MUST NOT correlate with any identity match request_id.')]
+    protocol_version: Annotated[StrMaxLen64 | None, Field(description='TMP protocol version. Allows receivers to handle semantic differences across versions.')] = '1.0'
+    request_id: Annotated[StrMaxLen255, Field(description='Unique request identifier. MUST NOT correlate with any identity match request_id.')]
     property_rid: Annotated[WireUuid, Field(description='Property catalog UUID (UUID v7). Globally unique, stable identifier assigned by the property catalog. The primary key for TMP matching and property list targeting.')]
     property_id: Annotated[PropertyID | None, Field(description="Publisher's human-readable property slug (e.g., 'cnn_homepage'). Optional when property_rid is present. Useful for logging and debugging.")] = None
     property_type: Annotated[PropertyType, Field(description='Type of the publisher property')]
-    placement_id: Annotated[str, Field(description="Placement identifier from the publisher's placement registry in adagents.json. Identifies where on the property this ad opportunity exists. One placement per request.")]
+    placement_id: Annotated[StrMaxLen255, Field(description="Placement identifier from the publisher's placement registry in adagents.json. Identifies where on the property this ad opportunity exists. One placement per request.")]
     seller_agent_url: Annotated[HostedWireUrl, Field(description="API endpoint URL of the seller agent issuing this request. The provider uses this to resolve the active package set it has synced for this seller; when `package_ids` is omitted, evaluation occurs against that full set. If `seller_agent_url` does not match any seller the provider has synced packages for, the provider MUST return an empty offer set — it MUST NOT fall back to another seller's active set. The value identifies the asking seller, is identical for every user on a given placement, and carries no user identity, so it neither varies the request per user nor weakens the context/identity decorrelation boundary. Compared using the AdCP URL canonicalization rules, not byte-equality — see docs/reference/url-canonicalization. Consistent with `seller_agent_url` on the identity match request, `seller_agent.agent_url` on `AvailablePackage`, and `agent_url` in `adagents.json`.")]
     artifact: Annotated[Artifact | None, Field(description='Full content artifact adjacent to this ad opportunity. Same schema used for content standards evaluation. The publisher sends the artifact when they want the buyer to evaluate the full content. Contractual protections govern buyer use. TEE deployment upgrades contractual trust to cryptographic verification. Because the router fans out to multiple buyer agents, publishers MUST NOT include bearer tokens, service-account credentials, or signed URLs in this artifact. Routers MUST remove every asset `access` object and remove or replace every credential-bearing asset `url` before forwarding; only public asset URLs that recipients can resolve independently may remain.')] = None
     artifact_refs: Annotated[list[Item] | None, Field(description='Public content references adjacent to this ad opportunity. Each artifact identifies content via a public identifier the buyer can resolve independently — no private registry sync required.', max_length=20, min_length=1)] = None
     geo: Annotated[Geo | None, Field(description='Coarse geographic location of the viewer. Publisher controls granularity — country is sufficient for regulatory compliance and volume filtering, region or metro helps with campaign targeting and valuation. Coarsened to prevent user identification: no postcode, no coordinates. All fields optional.')] = None
     context_signals: Annotated[ContextSignals | None, Field(description="Pre-computed classifier outputs for the content environment. Use when the publisher wants to provide privacy-reduced context without sharing content or public references. Can supplement artifact_refs or replace them entirely. Ephemeral content that many users encounter (a trending query, a syndicated segment) is shared content; one user's turn or query is not. For non-public content attributable to a single user or session, only the field-specific privacy-reduced outputs permitted below may be sent. Raw content MUST NOT be included. The publisher is the classifier and privacy boundary.")] = None
-    package_ids: Annotated[list[str] | None, Field(description='Restrict evaluation to specific packages. When omitted, the provider evaluates all eligible packages for this placement (the common case). MUST NOT vary by user — the same package_ids must be sent for every user on a given placement. User-dependent filtering leaks identity into the context path.', max_length=500, min_length=1)] = None
+    package_ids: Annotated[list[StrMaxLen255] | None, Field(description='Restrict evaluation to specific packages. When omitted, the provider evaluates all eligible packages for this placement (the common case). MUST NOT vary by user — the same package_ids must be sent for every user on a given placement. User-dependent filtering leaks identity into the context path.', max_length=500, min_length=1)] = None
 
 
 ArtifactRef = Item

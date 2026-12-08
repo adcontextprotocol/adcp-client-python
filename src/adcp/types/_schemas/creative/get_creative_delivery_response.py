@@ -20,7 +20,6 @@ from ..core.ext import ExtensionObject
 from ..core.format_id import FormatReferenceStructuredObject
 from ..core.format_option_ref import FormatOptionReference
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
 class ReportingPeriod(AdCPBaseModel):
@@ -48,7 +47,7 @@ class Item(AdCPBaseModel):
     format_option_ref: Annotated[FormatOptionReference | None, Field(description='Portable reference to the product or publisher format option used for delivery, when disambiguation is required.')] = None
     totals: Annotated[DeliveryMetrics | None, Field(description='Aggregate delivery metrics across all variants of this creative')] = None
     variant_count: Annotated[NonNegativeInt | None, Field(description='Total number of agent-unique variant_id rows for this creative. When max_variants was specified in the request, this may exceed the number of items in the variants array.')] = None
-    variants: Annotated[list[CreativeVariant], Field(description='Variant-level delivery breakdown. Each agent-unique variant_id identifies one immutable served execution and each row includes metrics from exactly one source revision and, for localized delivery, exactly one locale variant. A distinct revision, locale, or rendered manifest receives a distinct variant_id; metrics MUST NOT cross those boundaries. For standard creatives, contains one row per source revision and locale represented in the reporting period. For asset group optimization, one per combination, source revision, and locale. For generative creative, one per generated execution, source revision, and locale. Empty when a creative has no variants yet.')]
+    variants: Annotated[list[CreativeVariant], Field(description='Variant-level delivery breakdown. Each agent-unique variant_id identifies one immutable served execution and each row includes metrics from exactly one source revision and, for localized delivery, exactly one locale variant. A distinct revision, locale, or rendered manifest receives a distinct variant_id; metrics MUST NOT cross those boundaries. For fixed, single-size standard creatives, contains one row per source revision and locale represented in the reporting period; a multi-size source can produce distinct rendered-size executions within that revision and locale, with actual dimensions in each resolved manifest. For asset group optimization, one per combination, source revision, and locale. For generative creative, one per generated execution, source revision, and locale. Empty when a creative has no variants yet.')]
 
 
 class Pagination(AdCPBaseModel):
@@ -66,7 +65,7 @@ class Pagination(AdCPBaseModel):
     total: Annotated[NonNegativeInt | None, Field(deprecated=True, description='**Deprecated** — use `total_count` instead. Retained as a legacy alias for 3.x backward compatibility; removed in AdCP 4.0. Sellers populating this field MUST also populate `total_count` with the same value.')] = None
 
 
-class GetCreativeDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetCreativeDeliveryResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_creative_delivery task. Returns creative delivery data with variant-level breakdowns including manifests and metrics.
     """

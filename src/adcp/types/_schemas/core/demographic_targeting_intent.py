@@ -6,11 +6,12 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
+from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule, UniqueItems
 
 from ..enums.age_determination_basis import AgeDeterminationBasis
 from ..enums.age_verification_method import AgeVerificationMethod
 from .demographic_age_range import DemographicAgeRange
+from .demographic_gender import DemographicGender
 
 
 class Age(DemographicAgeRange):
@@ -35,16 +36,20 @@ class Age(DemographicAgeRange):
 
 class DemographicTargetingIntent(AdCPBaseModel):
     """
-    Portable demographic targeting intent plus buyer constraints on how the seller may determine user eligibility. The age predicate retains its canonical interval meaning; accepted_bases narrows execution provenance without changing which ages are requested.
+    Portable age and gender audience targeting. At least one named dimension is required; dimensions compose with AND. Age retains inclusive integer bounds and independent unknown-age membership. Gender uses an unordered set of selected values and independent unknown-gender membership. Optional age determination constraints remain age-specific and do not establish gender.
     """
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-intent.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        RequiredGroups((('age',), ('gender',)), 'anyOf'),
+    )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/demographic-targeting-intent.json', pointer='#/properties/age/allOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['accepted_verification_methods']}, reason='no-rule-carries-the-conditional'),
     )
-    age: Age
+    age: Age | None = None
+    gender: Annotated[DemographicGender | None, Field(description='Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.')] = None
 
 
 __all__ = ["DemographicTargetingIntent"]

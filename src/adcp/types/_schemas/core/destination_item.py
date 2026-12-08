@@ -20,7 +20,7 @@ class ObjLatLng(AdCPBaseModel):
     Geographic coordinates of the destination.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/destination-item.json', pointer='#/properties/location')
     lat: Annotated[FloatMinNeg90Max90, Field(description='Latitude in decimal degrees (WGS 84).')]

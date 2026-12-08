@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "$ref": "#/definitions/Shared2"
@@ -16,37 +16,37 @@
     },
     {
       "if": {
-        "$ref": "#/definitions/Shared14"
+        "$ref": "#/definitions/Shared16"
       },
       "then": {
         "not": {
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared31"
+              "$ref": "#/definitions/Shared33"
             },
             {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared25"
             },
             {
-              "$ref": "#/definitions/Shared13"
+              "$ref": "#/definitions/Shared15"
             }
           ]
         },
         "properties": {
           "encoding": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared21"
           },
           "mapping_status": {
             "const": "unresolved"
           },
           "operation": {
-            "$ref": "#/definitions/Shared18"
-          },
-          "required": {
             "$ref": "#/definitions/Shared20"
           },
+          "required": {
+            "$ref": "#/definitions/Shared22"
+          },
           "unavailable_behavior": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared20"
           }
         }
       }
@@ -65,10 +65,10 @@
       "then": {
         "properties": {
           "encoding": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared21"
           },
           "mapping_status": {
-            "$ref": "#/definitions/Shared21"
+            "$ref": "#/definitions/Shared23"
           }
         },
         "required": [
@@ -81,7 +81,7 @@
       "if": {
         "properties": {
           "operation": {
-            "$ref": "#/definitions/Shared22"
+            "$ref": "#/definitions/Shared24"
           }
         },
         "required": [
@@ -90,11 +90,11 @@
       },
       "then": {
         "not": {
-          "$ref": "#/definitions/Shared23"
+          "$ref": "#/definitions/Shared25"
         },
         "properties": {
           "mapping_status": {
-            "$ref": "#/definitions/Shared21"
+            "$ref": "#/definitions/Shared23"
           }
         },
         "required": [
@@ -106,10 +106,10 @@
       "if": {
         "properties": {
           "dialect": {
-            "$ref": "#/definitions/Shared24"
+            "$ref": "#/definitions/Shared26"
           },
           "operation": {
-            "$ref": "#/definitions/Shared22"
+            "$ref": "#/definitions/Shared24"
           }
         },
         "required": [
@@ -118,14 +118,14 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared15"
+        "$ref": "#/definitions/Shared17"
       }
     },
     {
       "if": {
         "properties": {
           "operation": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared20"
           }
         },
         "required": [
@@ -136,22 +136,22 @@
         "not": {
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared31"
+              "$ref": "#/definitions/Shared33"
             },
             {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared25"
             }
           ]
         },
         "properties": {
           "encoding": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared21"
           },
           "required": {
-            "$ref": "#/definitions/Shared20"
+            "$ref": "#/definitions/Shared22"
           },
           "unavailable_behavior": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared20"
           }
         }
       }
@@ -177,28 +177,28 @@
       "then": {
         "properties": {
           "encoding": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared21"
           },
           "operation": {
-            "$ref": "#/definitions/Shared18"
-          },
-          "required": {
             "$ref": "#/definitions/Shared20"
           },
+          "required": {
+            "$ref": "#/definitions/Shared22"
+          },
           "unavailable_behavior": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared20"
           }
         }
       }
     },
     {
       "if": {
-        "$ref": "#/definitions/Shared16"
+        "$ref": "#/definitions/Shared18"
       },
       "then": {
         "properties": {
           "encoding": {
-            "$ref": "#/definitions/Shared26"
+            "$ref": "#/definitions/Shared28"
           },
           "location": {
             "properties": {
@@ -211,10 +211,10 @@
             }
           },
           "operation": {
-            "$ref": "#/definitions/Shared22"
+            "$ref": "#/definitions/Shared24"
           },
           "performed_by": {
-            "$ref": "#/definitions/Shared25"
+            "$ref": "#/definitions/Shared27"
           }
         }
       }
@@ -259,7 +259,7 @@
             }
           },
           "operation": {
-            "$ref": "#/definitions/Shared22"
+            "$ref": "#/definitions/Shared24"
           }
         }
       }
@@ -268,7 +268,7 @@
       "if": {
         "properties": {
           "unavailable_behavior": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared20"
           }
         },
         "required": [
@@ -278,7 +278,7 @@
       "then": {
         "properties": {
           "operation": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared20"
           }
         }
       }
@@ -300,10 +300,10 @@
             "const": "iab_vast"
           },
           "operation": {
-            "$ref": "#/definitions/Shared22"
+            "$ref": "#/definitions/Shared24"
           },
           "required": {
-            "$ref": "#/definitions/Shared20"
+            "$ref": "#/definitions/Shared22"
           }
         }
       }
@@ -347,48 +347,22 @@
       "type": "string"
     },
     "Shared10": {
-      "if": {
-        "properties": {
-          "kind": {
-            "$ref": "#/definitions/Shared27"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "properties": {
-          "depth": {
-            "$ref": "#/definitions/Shared28"
-          }
-        }
-      }
+      "enum": [
+        "none",
+        "rfc3986",
+        "iab_vast_uri"
+      ],
+      "type": "string"
     },
     "Shared11": {
-      "if": {
-        "properties": {
-          "kind": {
-            "$ref": "#/definitions/Shared29"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "properties": {
-          "depth": {
-            "minimum": 1
-          }
-        }
-      }
+      "minimum": 0,
+      "type": "integer"
     },
     "Shared12": {
       "if": {
         "properties": {
           "kind": {
-            "const": "iab_vast_uri"
+            "$ref": "#/definitions/Shared29"
           }
         },
         "required": [
@@ -404,11 +378,49 @@
       }
     },
     "Shared13": {
+      "if": {
+        "properties": {
+          "kind": {
+            "$ref": "#/definitions/Shared31"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "depth": {
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "Shared14": {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "iab_vast_uri"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "depth": {
+            "$ref": "#/definitions/Shared32"
+          }
+        }
+      }
+    },
+    "Shared15": {
       "required": [
         "universal_semantic"
       ]
     },
-    "Shared14": {
+    "Shared16": {
       "properties": {
         "dialect": {
           "const": "unknown"
@@ -418,14 +430,14 @@
         "dialect"
       ]
     },
-    "Shared15": {
+    "Shared17": {
       "properties": {
         "performed_by": {
           "const": "request_executor"
         }
       }
     },
-    "Shared16": {
+    "Shared18": {
       "properties": {
         "universal_semantic": {
           "enum": [
@@ -453,21 +465,8 @@
         "universal_semantic"
       ]
     },
-    "Shared17": {
-      "const": "verified_universal"
-    },
-    "Shared18": {
-      "const": "preserve"
-    },
     "Shared19": {
-      "properties": {
-        "depth": {
-          "$ref": "#/definitions/Shared28"
-        },
-        "kind": {
-          "$ref": "#/definitions/Shared27"
-        }
-      }
+      "const": "verified_universal"
     },
     "Shared2": {
       "if": {
@@ -492,32 +491,9 @@
       }
     },
     "Shared20": {
-      "const": false
+      "const": "preserve"
     },
     "Shared21": {
-      "enum": [
-        "verified_universal",
-        "dialect_defined"
-      ]
-    },
-    "Shared22": {
-      "const": "resolve_value"
-    },
-    "Shared23": {
-      "required": [
-        "translation_target"
-      ]
-    },
-    "Shared24": {
-      "enum": [
-        "iab_vast",
-        "iab_daast"
-      ]
-    },
-    "Shared25": {
-      "const": "seller"
-    },
-    "Shared26": {
       "properties": {
         "depth": {
           "$ref": "#/definitions/Shared30"
@@ -527,14 +503,44 @@
         }
       }
     },
+    "Shared22": {
+      "const": false
+    },
+    "Shared23": {
+      "enum": [
+        "verified_universal",
+        "dialect_defined"
+      ]
+    },
+    "Shared24": {
+      "const": "resolve_value"
+    },
+    "Shared25": {
+      "required": [
+        "translation_target"
+      ]
+    },
+    "Shared26": {
+      "enum": [
+        "iab_vast",
+        "iab_daast"
+      ]
+    },
     "Shared27": {
-      "const": "none"
+      "const": "seller"
     },
     "Shared28": {
-      "const": 0
+      "properties": {
+        "depth": {
+          "$ref": "#/definitions/Shared32"
+        },
+        "kind": {
+          "$ref": "#/definitions/Shared31"
+        }
+      }
     },
     "Shared29": {
-      "const": "rfc3986"
+      "const": "none"
     },
     "Shared3": {
       "if": {
@@ -568,9 +574,15 @@
       }
     },
     "Shared30": {
-      "const": 1
+      "const": 0
     },
     "Shared31": {
+      "const": "rfc3986"
+    },
+    "Shared32": {
+      "const": 1
+    },
+    "Shared33": {
       "required": [
         "performed_by"
       ]
@@ -578,13 +590,13 @@
     "Shared4": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared13"
+          "$ref": "#/definitions/Shared15"
         }
       },
       "if": {
         "properties": {
           "mapping_status": {
-            "$ref": "#/definitions/Shared17"
+            "$ref": "#/definitions/Shared19"
           }
         },
         "required": [
@@ -592,7 +604,7 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared13"
+        "$ref": "#/definitions/Shared15"
       }
     },
     "Shared5": {
@@ -609,10 +621,10 @@
       "then": {
         "properties": {
           "dialect_semantic": {
-            "$ref": "#/definitions/Shared7"
+            "$ref": "#/definitions/Shared9"
           },
           "mapping_status": {
-            "$ref": "#/definitions/Shared17"
+            "$ref": "#/definitions/Shared19"
           }
         },
         "required": [
@@ -621,12 +633,6 @@
       }
     },
     "Shared6": {
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared7": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enum": [
         "MEDIA_BUY_ID",
         "PACKAGE_ID",
@@ -636,6 +642,7 @@
         "CLICK_URL",
         "GDPR",
         "GDPR_CONSENT",
+        "ADDTL_CONSENT",
         "US_PRIVACY",
         "GPP_STRING",
         "GPP_SID",
@@ -703,8 +710,30 @@
         "ITEM_TAGLINE",
         "ITEM_PRICE",
         "ITEM_PRICE_CURRENCY"
+      ]
+    },
+    "Shared7": {
+      "description": "IAB TCF consent string scoped to the receiving vendor. The suffix is its positive decimal IAB Global Vendor List ID, without leading zeros. Preserve this ID in tokens, declarations, capabilities, and translation targets; never collapse to GDPR_CONSENT or invent a vendor ID.",
+      "pattern": "^GDPR_CONSENT_[1-9][0-9]*$"
+    },
+    "Shared8": {
+      "minLength": 1,
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared9": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared6"
+        },
+        {
+          "$ref": "#/definitions/Shared7"
+        }
       ],
+      "description": "Standardized macro names for dynamic value substitution in creative tracking URLs, including the parameterized GDPR_CONSENT_<gvl_id> family. Names omit token delimiters. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
         "AD_BREAK_ID": "Unique ad break identifier",
         "AD_HEIGHT": "Ad slot height in pixels",
         "AD_WIDTH": "Ad slot width in pixels",
@@ -734,7 +763,7 @@
         "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
         "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
         "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
         "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
         "GPP_STRING": "Global Privacy Platform consent string",
         "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -782,19 +811,8 @@
         "ZIP": "Postal code"
       },
       "title": "Universal Macro",
-      "type": "string"
-    },
-    "Shared8": {
-      "enum": [
-        "none",
-        "rfc3986",
-        "iab_vast_uri"
-      ],
-      "type": "string"
-    },
-    "Shared9": {
-      "minimum": 0,
-      "type": "integer"
+      "type": "string",
+      "x-max-length-4.0": 128
     }
   },
   "description": "The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.",
@@ -826,25 +844,25 @@
     },
     "encoding": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared10"
-        },
-        {
-          "$ref": "#/definitions/Shared11"
-        },
-        {
           "$ref": "#/definitions/Shared12"
+        },
+        {
+          "$ref": "#/definitions/Shared13"
+        },
+        {
+          "$ref": "#/definitions/Shared14"
         }
       ],
       "description": "Encoding for the concrete value. Translation/preservation uses `none` at depth zero.",
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared9"
+          "$ref": "#/definitions/Shared11"
         },
         "kind": {
-          "$ref": "#/definitions/Shared8"
+          "$ref": "#/definitions/Shared10"
         }
       },
       "required": [
@@ -855,7 +873,7 @@
       "type": "object"
     },
     "location": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "context": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -942,7 +960,7 @@
     },
     "translation_target": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "$ref": "#/definitions/Shared2"
@@ -952,7 +970,7 @@
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared14"
+            "$ref": "#/definitions/Shared16"
           },
           "then": false
         },
@@ -963,7 +981,7 @@
           "if": {
             "properties": {
               "dialect": {
-                "$ref": "#/definitions/Shared24"
+                "$ref": "#/definitions/Shared26"
               }
             },
             "required": [
@@ -971,7 +989,7 @@
             ]
           },
           "then": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared17"
           }
         },
         {
@@ -979,15 +997,15 @@
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared18"
           },
           "then": {
             "properties": {
               "encoding": {
-                "$ref": "#/definitions/Shared26"
+                "$ref": "#/definitions/Shared28"
               },
               "performed_by": {
-                "$ref": "#/definitions/Shared25"
+                "$ref": "#/definitions/Shared27"
               }
             }
           }
@@ -1003,32 +1021,32 @@
           "type": "string"
         },
         "dialect_revision": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared8"
         },
         "dialect_semantic": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared8"
         },
         "encoding": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
-              "$ref": "#/definitions/Shared10"
-            },
-            {
-              "$ref": "#/definitions/Shared11"
-            },
-            {
               "$ref": "#/definitions/Shared12"
+            },
+            {
+              "$ref": "#/definitions/Shared13"
+            },
+            {
+              "$ref": "#/definitions/Shared14"
             }
           ],
           "description": "Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.",
           "properties": {
             "depth": {
-              "$ref": "#/definitions/Shared9"
+              "$ref": "#/definitions/Shared11"
             },
             "kind": {
-              "$ref": "#/definitions/Shared8"
+              "$ref": "#/definitions/Shared10"
             }
           },
           "required": [
@@ -1066,10 +1084,10 @@
           "type": "string"
         },
         "token": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared8"
         },
         "universal_semantic": {
-          "$ref": "#/definitions/Shared7"
+          "$ref": "#/definitions/Shared9"
         }
       },
       "required": [
@@ -1096,85 +1114,17 @@
     },
     "universal_semantic": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
-      "enum": [
-        "MEDIA_BUY_ID",
-        "PACKAGE_ID",
-        "CREATIVE_ID",
-        "CACHEBUSTER",
-        "TIMESTAMP",
-        "CLICK_URL",
-        "GDPR",
-        "GDPR_CONSENT",
-        "US_PRIVACY",
-        "GPP_STRING",
-        "GPP_SID",
-        "IP_ADDRESS",
-        "LIMIT_AD_TRACKING",
-        "DEVICE_TYPE",
-        "OS",
-        "OS_VERSION",
-        "DEVICE_MAKE",
-        "DEVICE_MODEL",
-        "USER_AGENT",
-        "APP_BUNDLE",
-        "APP_NAME",
-        "COUNTRY",
-        "REGION",
-        "CITY",
-        "ZIP",
-        "DMA",
-        "LAT",
-        "LONG",
-        "DEVICE_ID",
-        "DEVICE_ID_TYPE",
-        "DOMAIN",
-        "PAGE_URL",
-        "REFERRER",
-        "KEYWORDS",
-        "PLACEMENT_ID",
-        "FOLD_POSITION",
-        "AD_WIDTH",
-        "AD_HEIGHT",
-        "VIDEO_ID",
-        "VIDEO_TITLE",
-        "VIDEO_DURATION",
-        "VIDEO_CATEGORY",
-        "CONTENT_GENRE",
-        "CONTENT_RATING",
-        "PLAYER_WIDTH",
-        "PLAYER_HEIGHT",
-        "POD_POSITION",
-        "POD_SIZE",
-        "AD_BREAK_ID",
-        "STATION_ID",
-        "COLLECTION_NAME",
-        "INSTALLMENT_ID",
-        "AUDIO_DURATION",
-        "TMPX",
-        "IMPRESSION_ID",
-        "AXEM",
-        "CATALOG_ID",
-        "SKU",
-        "GTIN",
-        "OFFERING_ID",
-        "JOB_ID",
-        "HOTEL_ID",
-        "FLIGHT_ID",
-        "VEHICLE_ID",
-        "LISTING_ID",
-        "STORE_ID",
-        "PROGRAM_ID",
-        "DESTINATION_ID",
-        "CREATIVE_VARIANT_ID",
-        "APP_ITEM_ID",
-        "ITEM_NAME",
-        "ITEM_DESCRIPTION",
-        "ITEM_TAGLINE",
-        "ITEM_PRICE",
-        "ITEM_PRICE_CURRENCY"
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared6"
+        },
+        {
+          "$ref": "#/definitions/Shared7"
+        }
       ],
+      "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
       "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
         "AD_BREAK_ID": "Unique ad break identifier",
         "AD_HEIGHT": "Ad slot height in pixels",
         "AD_WIDTH": "Ad slot width in pixels",
@@ -1204,7 +1154,7 @@
         "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
         "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
         "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
         "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
         "GPP_STRING": "Global Privacy Platform consent string",
         "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -1252,7 +1202,8 @@
         "ZIP": "Postal code"
       },
       "title": "Universal Macro",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     }
   },
   "required": [

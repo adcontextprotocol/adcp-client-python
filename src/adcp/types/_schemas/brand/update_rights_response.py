@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import ZipAssetDigest
+from adcp.types.constraints import StrMaxLen255, ZipAssetDigest
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.brand_ref import BrandReference
@@ -18,11 +18,10 @@ from ..core.ext import ExtensionObject
 from ..core.generation_credential import GenerationCredential
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.rights_constraint import GrantStatus, Item, RightsConstraint
-from ..core.version_envelope import AdCPVersionEnvelope
 from .rights_terms import RightsTerms
 
 
-class UpdateRightsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class UpdateRightsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Result of a rights update request. Returns updated terms and re-issued credentials on success, or errors if the update cannot be applied.
     """
@@ -60,7 +59,7 @@ class UpdateRightsSuccess(UpdateRightsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('errors',),)),
     )
-    rights_id: Annotated[str, Field(description='Rights grant identifier')]
+    rights_id: Annotated[StrMaxLen255, Field(description='Rights grant identifier')]
     terms: Annotated[RightsTerms, Field(description='Updated contractual terms (same shape as acquire_rights acquired response)')]
     generation_credentials: Annotated[list[GenerationCredential], Field(description='Re-issued credentials reflecting updated terms (new expiration dates, adjusted caps)')]
     rights_constraint: Annotated[UpdateRightsSuccessRightsConstraint, Field(description='Updated rights constraint for re-embedding in creative manifests')]
@@ -78,7 +77,7 @@ class UpdateRightsError(UpdateRightsResponse, FailedResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('rights_id',), ('terms',))),
     )
-    errors: Annotated[list[Error], Field(min_length=1)]
+    errors: Annotated[list[Error], Field(max_length=100, min_length=1)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]

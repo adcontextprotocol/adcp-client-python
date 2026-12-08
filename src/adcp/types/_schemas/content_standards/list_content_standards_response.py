@@ -13,11 +13,10 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .content_standards import ContentStandards
 
 
-class ListContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListContentStandardsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload with list of content standards configurations
     """
@@ -32,7 +31,7 @@ class ListContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, Pro
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/list-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns array of content standards', 'properties': {'standards': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/content-standards/content-standards.json'}, 'description': 'Array of content standards configurations matching the filter criteria'}, 'pagination': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/pagination-response.json'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['standards']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='content-standards/list-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns array of content standards', 'properties': {'standards': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/content-standards/content-standards.json'}, 'description': 'Array of content standards configurations matching the filter criteria'}, 'pagination': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['standards']}, {'type': 'object', 'description': 'Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.', 'not': {'$ref': '#/oneOf/0'}, 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -52,7 +51,7 @@ class Standards(ListContentStandardsResponse):
 
 class ListContentStandardsResponseErrors(ListContentStandardsResponse, FailedResponse):
     """
-    Error response
+    Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -73,4 +72,4 @@ ListContentStandardsResponse1 = Standards
 ListContentStandardsResponse2 = ListContentStandardsResponseErrors
 
 
-__all__ = ["ListContentStandardsResponse"]
+__all__ = ["ListContentStandardsResponse", "Standards"]

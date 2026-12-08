@@ -5,30 +5,20 @@
       "type": "string"
     },
     "Shared1": {
-      "items": {
-        "$ref": "#/definitions/Shared0"
-      },
-      "type": "array"
-    },
-    "Shared10": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "Shared11": {
       "required": [
-        "brands"
+        "url"
       ]
     },
-    "Shared12": {
+    "Shared10": {
       "required": [
         "brand_refs"
       ]
     },
-    "Shared13": {
+    "Shared11": {
       "additionalProperties": true,
       "type": "object"
     },
-    "Shared14": {
+    "Shared12": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Types of rights usage that can be licensed through the brand protocol. Aligned with DDEX UseType direction for interoperability with music and media rights systems.",
       "enum": [
@@ -63,7 +53,7 @@
       "type": "string",
       "x-status": "experimental"
     },
-    "Shared15": {
+    "Shared13": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Categories of intellectual property rights that can be licensed through the brand protocol.",
       "enum": [
@@ -84,50 +74,45 @@
       "type": "string",
       "x-status": "experimental"
     },
-    "Shared16": {
+    "Shared14": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared17": {
+    "Shared15": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared16": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
     },
-    "Shared18": {
+    "Shared17": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
     "Shared2": {
-      "pattern": "^#[0-9A-Fa-f]{6}$",
-      "type": "string"
-    },
-    "Shared3": {
-      "required": [
-        "url"
-      ]
-    },
-    "Shared4": {
       "required": [
         "email"
       ]
     },
-    "Shared5": {
+    "Shared3": {
       "description": "Additional style descriptors",
       "items": {
         "$ref": "#/definitions/Shared0"
       },
       "type": "array"
     },
-    "Shared6": {
+    "Shared4": {
       "description": "Human-readable rationale or source-language summary for the rule.",
       "type": "string"
     },
-    "Shared7": {
+    "Shared5": {
       "description": "Optional structured signal indicating why this redirect was put in place. Consumers SHOULD use this to inform cache TTL decisions: 'acquisition' / 'divestiture' / 'rebrand' / 'consolidation' suggest the resolved target is in transition and consumers SHOULD shorten cache TTL until stable. 'regional' / 'legacy' suggest a stable redirect with no special cache handling needed. Free-text rationale belongs in 'note'.",
       "enum": [
         "acquisition",
@@ -140,14 +125,23 @@
       ],
       "type": "string"
     },
-    "Shared8": {
+    "Shared6": {
       "description": "Optional timestamp when this redirect became effective. Caches MUST treat any entry cached before this timestamp as stale and re-fetch through the redirect.",
       "format": "date-time",
       "type": "string"
     },
-    "Shared9": {
+    "Shared7": {
       "description": "Optional human-readable rationale for the redirect.",
       "type": "string"
+    },
+    "Shared8": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "Shared9": {
+      "required": [
+        "brands"
+      ]
     },
     "agents": {
       "description": "Agents declared by this brand or house. Multiple entries with the same type are permitted when they have distinct url values, such as one endpoint URL per tenant or property scope. Agent url values MUST be unique within this array; duplicate urls are invalid because signature verifiers resolve a signing key by matching one agent url to one agents[] entry and reject ambiguous matches.",
@@ -182,6 +176,7 @@
             "url",
             "webhook",
             "brief",
+            "video_brief",
             "catalog",
             "published_post"
           ],
@@ -331,13 +326,13 @@
         "countries": {
           "description": "ISO 3166-1 alpha-2 country codes where this authorization applies. Omit for global authorization.",
           "items": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared14"
           },
           "type": "array"
         },
         "domain": {
           "$ref": "#/definitions/domain",
-          "description": "Domain of the authorized operator (e.g., 'groupm.com')"
+          "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the authorized operator, such as 'pinnacle-media.com', not a subdomain of it. It names the same organization as an account's operator."
         },
         "scopes": {
           "description": "Activities this operator is authorized to perform for the listed brands and countries. Omit for backwards-compatible broad authorization. Use ['all'] only when every listed scope is delegated.",
@@ -429,7 +424,7 @@
               "$ref": "#/definitions/Shared0"
             },
             "settings": {
-              "$ref": "#/definitions/Shared13"
+              "$ref": "#/definitions/Shared11"
             }
           },
           "type": "object"
@@ -440,17 +435,25 @@
           "description": "Deprecated: use agents array with type 'brand' instead. Brand agent that provides dynamic brand data via MCP."
         },
         "collections": {
-          "description": "Collections this person or brand is associated with. Enables bidirectional linking: a collection's talent references brand.json via brand_url, and brand.json links back to collections.",
+          "description": "Collections this person or brand is associated with. Enables bidirectional linking: a collection's talent references this brand via brand_ref (or the older brand_url), and brand.json links back to collections. A brand agent can serve the same links through get_brand_identity. The links are the brand's own claims, and seller_agent_url is a routing hint, not authorization evidence: which agent may sell the collection is answered only by the publisher's adagents.json.",
           "items": {
             "additionalProperties": true,
             "properties": {
               "collection_id": {
-                "description": "Collection identifier as used in the seller's get_products responses",
+                "description": "Collection identifier as used in the seller's get_products responses. Scoped to publisher_domain when present.",
                 "type": "string"
               },
               "name": {
                 "description": "Human-readable collection name",
                 "type": "string"
+              },
+              "publisher_domain": {
+                "description": "Experimental (brand.collection_links). Publisher namespace that declares the collection in its adagents.json. collection_id is unique only within this namespace, so together they form the {publisher_domain, collection_ids} selector that products use.",
+                "maxLength": 253,
+                "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
               },
               "role": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -481,7 +484,7 @@
                 "type": "string"
               },
               "seller_agent_url": {
-                "description": "URL of the sales agent that sells inventory for this collection. Buyer agents can query this agent for collection products.",
+                "description": "URL of the sales agent that sells inventory for this collection. Buyer agents can query this agent for collection products. A routing hint, not authorization evidence: which agent may sell the collection is answered only by the publisher's adagents.json.",
                 "format": "uri",
                 "type": "string"
               }
@@ -592,6 +595,17 @@
         "product_catalog": {
           "$ref": "#/definitions/product_catalog"
         },
+        "prohibited_terms": {
+          "description": "Words or phrases the brand never uses in copy, across all formats and sellers (e.g., 'binge', a competitor's name). Plain strings that apply regardless of copy language; case-insensitive whole-term matching is the receiver's choice, and enforcement is advisory. For a text slot the effective list is the union of this list and the slot's `text-asset-requirements.prohibited_terms`; neither weakens the other. Distinct from a creative brief's `compliance.prohibited_claims`, which restricts statements judged by meaning. Not overridable per call through `brand_kit_override`.",
+          "items": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "type": "array",
+          "x-added-in": "3.3.0"
+        },
         "properties": {
           "description": "Digital properties associated with this brand \u2014 owned, managed, or represented",
           "items": {
@@ -680,7 +694,7 @@
               "$ref": "#/definitions/Shared0"
             },
             "settings": {
-              "$ref": "#/definitions/Shared13"
+              "$ref": "#/definitions/Shared11"
             },
             "voice_id": {
               "$ref": "#/definitions/Shared0"
@@ -726,7 +740,7 @@
         "available_uses": {
           "description": "For rights agents: rights uses available for licensing",
           "items": {
-            "$ref": "#/definitions/Shared14"
+            "$ref": "#/definitions/Shared12"
           },
           "minItems": 1,
           "type": "array"
@@ -734,7 +748,7 @@
         "countries": {
           "description": "ISO 3166-1 alpha-2 country codes where this agent operates. Omit for global scope.",
           "items": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared14"
           },
           "type": "array"
         },
@@ -760,7 +774,7 @@
         "right_types": {
           "description": "For rights agents: types of rights available",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared13"
           },
           "minItems": 1,
           "type": "array"
@@ -886,7 +900,7 @@
           "type": "array"
         },
         "description": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared4"
         },
         "forbidden_on": {
           "description": "Backgrounds, surfaces, or color roles where this color is forbidden.",
@@ -912,7 +926,7 @@
       "type": "object"
     },
     "color_ref": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Reference to a brand color or usage surface for machine-readable guideline constraints. Use kind=name for palette lookup keys in colors, kind=value for a literal hex color, and kind=surface for layout surfaces such as background or text.",
       "oneOf": [
         {
@@ -988,11 +1002,17 @@
     "color_value": {
       "oneOf": [
         {
-          "$ref": "#/definitions/Shared2"
+          "deprecated": true,
+          "description": "Deprecated in 3.3. The single-value form: send a one-item array instead. brand.json is read without version negotiation, so readers accept this form until 5.0.",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string",
+          "x-deprecated-in": "3.3.0",
+          "x-removed-in": "5.0.0"
         },
         {
           "items": {
-            "$ref": "#/definitions/Shared2"
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
           },
           "minItems": 1,
           "type": "array"
@@ -1194,13 +1214,13 @@
       "type": "object"
     },
     "data_subject_contestation": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared1"
         },
         {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared2"
         }
       ],
       "description": "Contact point where a data subject can request human intervention, express their view, or contest an automated decision \u2014 satisfying GDPR Article 22(3) and EU AI Act Article 26(11) transparency obligations. This is a contact reference (URL, email, or both), not a machine-callable API. AdCP surfaces the pointer; the deployer runs the contestation workflow.",
@@ -1492,7 +1512,7 @@
           "type": "string"
         },
         "tags": {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared3"
         }
       },
       "type": "object"
@@ -1609,12 +1629,13 @@
       "type": "object"
     },
     "identity_relying_party": {
-      "additionalProperties": false,
-      "description": "A verified-identity relying party an entity or brand operates. Used for attestation provenance in TMP Identity Match (the buyer checks a forwarded attestation's relying_party_id against the owner's published list). Issuer-agnostic; World ID is the first issuer.",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Alias for the shared core identity relying party schema, kept so existing references to brand.json#/definitions/identity_relying_party keep resolving.",
       "properties": {
         "issuer": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Identity issuer / attestation authority, referenced as a vendor BrandRef (e.g. {\"domain\": \"world.org\"}) \u2014 the same vendor-reference shape AdCP uses for measurement and signals vendors. The issuer's canonical domain is the anchor; it need not host a brand.json, but if it does, that is where its verifier metadata (scheme versions, verify endpoint, JWKs) lives. Issuer-agnostic: World ID, ISO 18013-5 mDL, and W3C-VC issuers all reference by domain. The relying party is namespaced by the issuer \u2014 identity is the tuple (issuer.domain, issuer.brand_id, relying_party_id), mirroring (vendor.domain, vendor.brand_id, metric_id).",
           "examples": [
             {
@@ -1638,7 +1659,7 @@
           "properties": {
             "brand_id": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+              "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
               "examples": [
                 "tide",
                 "cheerios",
@@ -1649,24 +1670,25 @@
               "pattern": "^[a-z0-9_]+$",
               "title": "Brand ID",
               "type": "string",
-              "x-entity": "advertiser_brand"
+              "x-entity": "advertiser_brand",
+              "x-max-length-4.0": 64
             },
             "brand_kit_override": {
               "additionalProperties": true,
-              "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+              "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
               "properties": {
                 "colors": {
                   "additionalProperties": true,
                   "description": "Override brand colors (hex strings).",
                   "properties": {
                     "accent": {
-                      "$ref": "#/definitions/Shared17"
+                      "$ref": "#/definitions/Shared16"
                     },
                     "primary": {
-                      "$ref": "#/definitions/Shared17"
+                      "$ref": "#/definitions/Shared16"
                     },
                     "secondary": {
-                      "$ref": "#/definitions/Shared17"
+                      "$ref": "#/definitions/Shared16"
                     }
                   },
                   "type": "object"
@@ -1679,7 +1701,8 @@
                     "alt_text": {
                       "description": "Alternative text for accessibility",
                       "type": "string",
-                      "x-accessibility": true
+                      "x-accessibility": true,
+                      "x-max-length-4.0": 512
                     },
                     "asset_type": {
                       "const": "image",
@@ -1688,7 +1711,8 @@
                     },
                     "breakpoint_id": {
                       "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "file_size_bytes": {
                       "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -1708,7 +1732,8 @@
                     },
                     "format": {
                       "description": "Image file format (jpg, png, gif, webp, etc.)",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "height": {
                       "description": "Height in pixels",
@@ -1729,15 +1754,18 @@
                           "properties": {
                             "name": {
                               "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                              "type": "string"
+                              "type": "string",
+                              "x-max-length-4.0": 128
                             },
                             "provider": {
                               "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                              "type": "string"
+                              "type": "string",
+                              "x-max-length-4.0": 128
                             },
                             "version": {
                               "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                              "type": "string"
+                              "type": "string",
+                              "x-max-length-4.0": 32
                             }
                           },
                           "required": [
@@ -1838,26 +1866,30 @@
                                 "properties": {
                                   "country": {
                                     "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "label_text": {
                                     "description": "Required disclosure label text for this jurisdiction, in the local language",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 256
                                   },
                                   "region": {
                                     "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "regulation": {
                                     "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "render_guidance": {
                                     "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
                                     "minProperties": 1,
                                     "properties": {
                                       "ext": {
-                                        "$ref": "#/definitions/Shared18"
+                                        "$ref": "#/definitions/Shared17"
                                       },
                                       "min_duration_ms": {
                                         "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
@@ -1913,7 +1945,8 @@
                                 "type": "object"
                               },
                               "minItems": 1,
-                              "type": "array"
+                              "type": "array",
+                              "x-max-items-4.0": 8
                             },
                             "required": {
                               "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -1950,14 +1983,16 @@
                               },
                               "provider": {
                                 "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "standard": {
                                 "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "verify_agent": {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                                 "properties": {
                                   "agent_url": {
@@ -1970,7 +2005,8 @@
                                   },
                                   "feature_id": {
                                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   }
                                 },
                                 "required": [
@@ -1986,10 +2022,11 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 4
                         },
                         "ext": {
-                          "$ref": "#/definitions/Shared18"
+                          "$ref": "#/definitions/Shared17"
                         },
                         "human_oversight": {
                           "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
@@ -2040,7 +2077,8 @@
                               },
                               "verified_by": {
                                 "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "verified_time": {
                                 "description": "When the verification was performed (ISO 8601)",
@@ -2055,7 +2093,8 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 4
                         },
                         "watermarks": {
                           "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -2100,10 +2139,11 @@
                               },
                               "provider": {
                                 "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "verify_agent": {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                                 "properties": {
                                   "agent_url": {
@@ -2116,7 +2156,8 @@
                                   },
                                   "feature_id": {
                                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   }
                                 },
                                 "required": [
@@ -2132,7 +2173,8 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 4
                         }
                       },
                       "title": "Provenance",
@@ -2140,7 +2182,8 @@
                     },
                     "state_id": {
                       "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "url": {
                       "description": "URL to the image asset",
@@ -2164,32 +2207,35 @@
                 },
                 "tagline": {
                   "description": "Override tagline.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 256
                 },
                 "voice": {
                   "description": "Override brand-voice description for surface-composed text/audio output.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 512
                 }
               },
               "type": "object"
             },
             "countries": {
-              "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+              "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
               "items": {
-                "$ref": "#/definitions/Shared16"
+                "$ref": "#/definitions/Shared14"
               },
               "minItems": 1,
               "type": "array",
-              "uniqueItems": true
+              "uniqueItems": true,
+              "x-max-items-4.0": 256
             },
             "data_subject_contestation": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared1"
                 },
                 {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared2"
                 }
               ],
               "description": "Inline override for the brand's contestation contact point. Useful when the operator does not control brand.json but needs to discharge Art 22(3) for this plan. brand.json is canonical; when omitted, governance agents resolve brand \u2192 house \u2192 missing.",
@@ -2199,7 +2245,11 @@
                   "type": "string"
                 },
                 "languages": {
-                  "$ref": "#/definitions/Shared1"
+                  "items": {
+                    "$ref": "#/definitions/Shared15"
+                  },
+                  "type": "array",
+                  "x-max-items-4.0": 32
                 },
                 "url": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2217,14 +2267,16 @@
               "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
               "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "title": "Domain Name",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 253
             },
             "industries": {
               "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
               "items": {
-                "$ref": "#/definitions/Shared0"
+                "$ref": "#/definitions/Shared15"
               },
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 32
             }
           },
           "required": [
@@ -2255,7 +2307,9 @@
         "issuer",
         "relying_party_id"
       ],
-      "type": "object"
+      "title": "Identity Relying Party",
+      "type": "object",
+      "x-added-in": "3.3.0"
     },
     "keller_type": {
       "description": "Brand architecture type from Keller's theory. master: primary brand of house. sub_brand: carries parent name (Nike SB). endorsed: independent identity backed by parent (Air Jordan 'by Nike'). independent: operates separately (Converse under Nike, Inc.)",
@@ -2296,7 +2350,10 @@
       "description": "A legacy plain string list or an ordered set of one-locale maps whose values are complete string lists. Producers MUST NOT repeat a locale after replacing '_' with '-' and applying the AdCP locale-tag canonicalization profile.",
       "oneOf": [
         {
-          "$ref": "#/definitions/Shared1"
+          "items": {
+            "$ref": "#/definitions/Shared0"
+          },
+          "type": "array"
         },
         {
           "items": {
@@ -2524,7 +2581,7 @@
           "type": "array"
         },
         "description": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared4"
         },
         "forbidden_backgrounds": {
           "description": "Background color roles, values, or surfaces where this logo must not be placed.",
@@ -2569,7 +2626,7 @@
           "type": "string"
         },
         "minimum_size": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Minimum rendered size needed for legibility.",
           "properties": {
             "height": {
@@ -2878,13 +2935,13 @@
           "type": "object"
         },
         "tags": {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared3"
         }
       },
       "type": "object"
     },
     "portfolio_entry": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "A house's ownership entry for a brand that publishes its own canonical brand.json elsewhere. The publisher (the house) asserts 'I own this brand, hosted at this domain, effective on this date.' Mutual-assertion trust requires the child's house_domain to reciprocate. Distinct from core/brand-ref.json (which identifies brands in media-buy plans). See docs/brand-protocol/brand-json.mdx",
       "properties": {
         "brand_id": {
@@ -3087,7 +3144,7 @@
         "available_uses": {
           "description": "Rights uses available for licensing through this agent",
           "items": {
-            "$ref": "#/definitions/Shared14"
+            "$ref": "#/definitions/Shared12"
           },
           "minItems": 1,
           "type": "array"
@@ -3095,7 +3152,7 @@
         "countries": {
           "description": "Countries where rights are available (ISO 3166-1 alpha-2)",
           "items": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared14"
           },
           "type": "array"
         },
@@ -3107,7 +3164,7 @@
         "right_types": {
           "description": "Types of rights available",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared13"
           },
           "minItems": 1,
           "type": "array"
@@ -3129,7 +3186,7 @@
       "type": "object"
     },
     "spacing": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Spacing system for consistent layout rhythm. Most design systems use an 8px base grid.",
       "properties": {
         "scale": {
@@ -3393,16 +3450,16 @@
   "description": "Brand identity and discovery file. Hosted at /.well-known/brand.json on house domains. Contains the full brand portfolio with identity, creative assets, and digital properties. Brands are identified by house + brand_id (like properties are identified by publisher + property_id). Supports variants: house portfolio (full brand data), brand agent (agent provides brand info via MCP), house redirect (pointer to house domain), or authoritative location redirect.",
   "examples": [
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "authoritative_location": "https://adcontextprotocol.org/brand/abc123/brand.json"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "house": "nikeinc.com",
       "note": "Redirect to house domain for full brand portfolio"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "agents": [
         {
           "id": "acme_brand",
@@ -3413,7 +3470,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "brands": [
         {
           "colors": {
@@ -3714,7 +3771,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "authorized_operators": [
         {
           "brands": [
@@ -3898,7 +3955,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "brands": [
         {
           "agents": [
@@ -3949,7 +4006,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "brand_refs": [
         {
           "brand_id": "converse",
@@ -3986,7 +4043,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "brand_refs": [
         {
           "brand_id": "bbh_sport",
@@ -4011,7 +4068,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "house_domain": "nikeinc.com",
       "id": "converse",
       "keller_type": "sub_brand",
@@ -4031,7 +4088,7 @@
       "version": "1.0"
     },
     {
-      "$schema": "https://adcontextprotocol.org/schemas/3.2.7/brand.json",
+      "$schema": "https://adcontextprotocol.org/schemas/3.3.0/brand.json",
       "id": "patagonia",
       "keller_type": "independent",
       "last_updated": "2026-01-15T10:00:00Z",
@@ -4067,16 +4124,16 @@
           "type": "string"
         },
         "last_updated": {
-          "$ref": "#/definitions/Shared10"
-        },
-        "note": {
-          "$ref": "#/definitions/Shared9"
-        },
-        "redirect_effective_at": {
           "$ref": "#/definitions/Shared8"
         },
-        "redirect_reason": {
+        "note": {
           "$ref": "#/definitions/Shared7"
+        },
+        "redirect_effective_at": {
+          "$ref": "#/definitions/Shared6"
+        },
+        "redirect_reason": {
+          "$ref": "#/definitions/Shared5"
         }
       },
       "required": [
@@ -4097,16 +4154,16 @@
           "description": "House domain to fetch brand portfolio from"
         },
         "last_updated": {
-          "$ref": "#/definitions/Shared10"
-        },
-        "note": {
-          "$ref": "#/definitions/Shared9"
-        },
-        "redirect_effective_at": {
           "$ref": "#/definitions/Shared8"
         },
-        "redirect_reason": {
+        "note": {
           "$ref": "#/definitions/Shared7"
+        },
+        "redirect_effective_at": {
+          "$ref": "#/definitions/Shared6"
+        },
+        "redirect_reason": {
+          "$ref": "#/definitions/Shared5"
         },
         "region": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -4155,7 +4212,7 @@
           "$ref": "#/definitions/data_subject_contestation"
         },
         "last_updated": {
-          "$ref": "#/definitions/Shared10"
+          "$ref": "#/definitions/Shared8"
         },
         "version": {
           "$ref": "#/definitions/Shared0"
@@ -4168,10 +4225,10 @@
       "additionalProperties": false,
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared11"
+          "$ref": "#/definitions/Shared9"
         },
         {
-          "$ref": "#/definitions/Shared12"
+          "$ref": "#/definitions/Shared10"
         }
       ],
       "description": "Full house/brand portfolio with hierarchy, creative assets, and properties. May carry inline brands (parent-owned, brands[]) and/or pointer brands (child-owned canonical documents, brand_refs[]). At least one of brands[] or brand_refs[] is required. A brand_id MUST NOT appear in both. See docs/brand-protocol/brand-json.mdx",
@@ -4180,7 +4237,7 @@
           "$ref": "#/definitions/Shared0"
         },
         "authorized_operators": {
-          "description": "Entities authorized to represent brands from this house. Third parties (sellers, platforms) can verify an operator's authorization by checking this list. Operators are identified by domain.",
+          "description": "Entities authorized to represent brands from this house. Third parties (sellers, platforms) can verify an operator's authorization by checking this list. Operators are identified by registrable domain.",
           "items": {
             "$ref": "#/definitions/authorized_operator"
           },
@@ -4212,7 +4269,7 @@
           "$ref": "#/definitions/house"
         },
         "last_updated": {
-          "$ref": "#/definitions/Shared10"
+          "$ref": "#/definitions/Shared8"
         },
         "trademarks": {
           "description": "House-level (corporate) registered trademarks. Brand-level marks live on individual brand entries; resolution is union.",
@@ -4242,10 +4299,10 @@
                 ]
               },
               {
-                "$ref": "#/definitions/Shared11"
+                "$ref": "#/definitions/Shared9"
               },
               {
-                "$ref": "#/definitions/Shared12"
+                "$ref": "#/definitions/Shared10"
               },
               {
                 "required": [
@@ -4291,7 +4348,7 @@
               "description": "Optional pointer to the corporate house this brand belongs to. The named house's brand_refs[] MUST reciprocate for mutual-assertion trust. Single-hop only \u2014 a brand cannot itself declare brand_refs[]. Omit for standalone brands (no house)."
             },
             "last_updated": {
-              "$ref": "#/definitions/Shared10"
+              "$ref": "#/definitions/Shared8"
             },
             "version": {
               "$ref": "#/definitions/Shared0"

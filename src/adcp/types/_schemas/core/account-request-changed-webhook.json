@@ -1,0 +1,135 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "Caller-anchored webhook payload fired when one of the caller's account requests changes state or pending action (experimental, account.requests). Not fired for the response to the caller's own request_account call, which already reports the result. Registered through the caller-scoped notification_configs (sync_principal or sync_agent_notification_configs) with event_types containing account_request.changed. The payload is an invalidation signal, not request state: receivers repair by calling list_accounts with request_ids. Sellers MUST make the new state observable on that read before firing.",
+  "examples": [
+    {
+      "data": {
+        "agent_url": "https://sales.streamhaus.example/adcp",
+        "changed_at": "2026-10-19T14:30:00Z",
+        "fired_at": "2026-10-19T14:30:05Z",
+        "idempotency_key": "6d1f0b7e-2c4a-4e8f-9b3d-5a7c1e9f2b40",
+        "notification_id": "areq_01K4F8M2Q7:resolved",
+        "notification_type": "account_request.changed",
+        "previous_state": "in_review",
+        "request_id": "areq_01K4F8M2Q7",
+        "state": "resolved",
+        "subscriber_id": "buyer-events"
+      },
+      "description": "Seller review finished and matched an existing account"
+    }
+  ],
+  "properties": {
+    "agent_url": {
+      "description": "Canonical seller agent URL that holds the request. Receivers connected to several sellers use this to pick where to re-read.",
+      "format": "uri",
+      "type": "string"
+    },
+    "changed_at": {
+      "description": "When the seller recorded the transition.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "fired_at": {
+      "description": "When the seller initiated this fire. Distinct from changed_at.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Sender-generated key stable across retries of the same fire. Sellers MUST generate a cryptographically random value (UUID v4 recommended) per distinct fire and reuse it on every retry of the same fire. Receivers MUST dedupe by this key, scoped to the authenticated sender identity.",
+      "maxLength": 255,
+      "minLength": 16,
+      "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "notification_id": {
+      "description": "Stable identifier for this logical request transition. Re-emissions of the same transition reuse this value under a new idempotency_key; a later transition receives a new id.",
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+      "type": "string"
+    },
+    "notification_type": {
+      "const": "account_request.changed",
+      "description": "Fixed notification type discriminator. Matches the value registered on the subscriber's event_types.",
+      "type": "string"
+    },
+    "previous_state": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "State before this transition. Advisory.",
+      "enum": [
+        "in_review",
+        "resolved",
+        "ambiguous",
+        "rejected"
+      ],
+      "enumDescriptions": {
+        "ambiguous": "The request matches more than one account the caller is already granted. candidates lists them; the buyer re-requests with the chosen account_id.",
+        "in_review": "Someone has to act before the request can resolve. pending_action.waiting_on says whether that is the seller (review, matching against existing records) or the buyer (a human completes pending_action.url).",
+        "rejected": "The seller declined, or a buyer action expired. Terminal for this request; errors explain why. A new request for the same key opens a new request.",
+        "resolved": "The request produced an account the caller can use. account_id and resolution are present."
+      },
+      "title": "Account Request State",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "request_id": {
+      "description": "The request that changed.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "state": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "State after this transition. Advisory: receivers MUST re-read list_accounts (include_requests) for the authoritative request.",
+      "enum": [
+        "in_review",
+        "resolved",
+        "ambiguous",
+        "rejected"
+      ],
+      "enumDescriptions": {
+        "ambiguous": "The request matches more than one account the caller is already granted. candidates lists them; the buyer re-requests with the chosen account_id.",
+        "in_review": "Someone has to act before the request can resolve. pending_action.waiting_on says whether that is the seller (review, matching against existing records) or the buyer (a human completes pending_action.url).",
+        "rejected": "The seller declined, or a buyer action expired. Terminal for this request; errors explain why. A new request for the same key opens a new request.",
+        "resolved": "The request produced an account the caller can use. account_id and resolution are present."
+      },
+      "title": "Account Request State",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "subscriber_id": {
+      "description": "Identifies which caller-scoped notification_configs[] entry is receiving this fire. Echoed verbatim from the entry's subscriber_id.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "notification_id",
+    "notification_type",
+    "fired_at",
+    "subscriber_id",
+    "agent_url",
+    "request_id",
+    "state",
+    "changed_at"
+  ],
+  "title": "Account Request Changed Webhook",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

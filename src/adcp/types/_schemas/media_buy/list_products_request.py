@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import Approximation, SchemaRef
 from adcp.types._runtime import Dependencies, Rule
@@ -25,7 +25,7 @@ class ListProductsRequest(AdCPVersionEnvelope, AdcpRequest):
     Read seller offers with structured discovery criteria. When criteria includes catalog, provide exactly one brand source: top-level brand or a natural-key account containing brand and operator. Each invocation completes synchronously, while durable wholesale product-feed webhooks registered through sync_accounts keep buyer mirrors current without polling. list_products is the authoritative bootstrap and repair read for those subscriptions; proposal creation is handled by request_proposals.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-request.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -45,9 +45,11 @@ class ListProductsRequest(AdCPVersionEnvelope, AdcpRequest):
     brand: BrandKey | None = None
     criteria: ProductDiscoveryCriteria | None = None
     fields: ProductResponseFields | None = None
+    include_collections: Annotated[StrictBool | None, Field(description="Experimental (media_buy.collection_cards). When true, asks the seller to return the response-level collections array: the full object for each collection referenced by the collections selectors of products on the page. Sellers MUST NOT return collections unless this is true, and when it is true they SHOULD include every referenced collection. The 3.2 schema of this request rejects unknown fields, so a seller validating against it rejects the flag; send it only to a seller that lists media_buy.collection_cards in experimental_features. Part of the feed_version scope: without it collection copies are outside the version, and with it the version also changes when any returned collection copy changes. Buyers detect omitted collections by comparing product selectors with the returned array and resolve those from the publisher's adagents.json.")] = False
+    include_execution_readiness: Annotated[StrictBool | None, Field(description="Experimental (`media_buy.execution_readiness`). With `account`, asks for the response-level `execution_readiness` map for the page's products. Ignored without `account`; an unresolved `account` still returns `ACCOUNT_NOT_FOUND`. Outside the `feed_version`, `pricing_version` and `cache_scope` selection. Schemas before 3.2.8 reject unknown fields here, so send it only to a seller listing `media_buy.execution_readiness` in `experimental_features`.")] = None
     cursor: StrMinLen1 | None = None
     max_results: IntMin1Max100 | None = 25
-    if_feed_version: Annotated[str | None, Field(description='Opaque feed version returned by a prior list_products response or wholesale product-feed webhook for the same cache scope and canonicalized selection. Used for repair and conditional reconciliation, not routine polling when webhooks are active.')] = None
+    if_feed_version: Annotated[str | None, Field(description='Opaque feed version returned by a prior list_products response or wholesale product-feed webhook for the same cache scope and canonicalized selection. include_collections is part of the selection (absent and false are the same scope; webhook versions belong to the scope without it), so a token issued under the other include_collections setting is a mismatch and gets a full listed response. Used for repair and conditional reconciliation, not routine polling when webhooks are active.')] = None
     if_pricing_version: Annotated[str | None, Field(description='Opaque pricing version returned by a prior list_products response. Valid only with if_feed_version.')] = None
 
 

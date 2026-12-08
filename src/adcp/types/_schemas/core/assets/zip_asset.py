@@ -6,10 +6,13 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl, ZipAssetDigest
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
+from adcp.types.constraints import HostedWireUrl, IntMin1, ZipAssetDigest
 
 from ..provenance import Provenance
-from .html_asset import Accessibility
+from .html_asset import Accessibility, ObjWidthHeight
+
+Item = Annotated[ObjWidthHeight, Field(description='Rejects `unit`: sizes are in pixels, and a unit would change what they mean.')]
 
 
 class ZipAsset(AdCPBaseModel):
@@ -20,6 +23,11 @@ class ZipAsset(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/zip-asset.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('height', ('width',)),
+        Dependencies('width', ('height',)),
+        ForbiddenGroups((('width', 'sizes'), ('height', 'sizes'))),
+    )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/assets/zip-asset.json', pointer='#/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/assets/zip-asset.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -36,6 +44,9 @@ class ZipAsset(AdCPBaseModel):
     backup_image_url: Annotated[HostedWireUrl | None, Field(description='Fallback image URL for environments that cannot render the bundled creative (e.g., non-HTML5 endpoints, ad blockers). Recommended for HTML5 banners.')] = None
     digest: Annotated[ZipAssetDigest | None, Field(description='Optional SHA-256 content digest of the zip archive (sha256:<hex>) for integrity verification. Lets receivers detect tampered or stale archives.')] = None
     accessibility: Annotated[Accessibility | None, Field(description='Self-declared accessibility properties for this opaque creative')] = None
+    width: Annotated[IntMin1 | None, Field(description='Rendered width in logical pixels of the entry canvas, independent of target placement and embedded image density. For expandable units, this is the initial width. When set, height must also be set. Mutually exclusive with sizes.')] = None
+    height: Annotated[IntMin1 | None, Field(description='Rendered height in logical pixels of the entry canvas. For expandable units, this is the initial height. When set, width must also be set. Mutually exclusive with sizes.')] = None
+    sizes: Annotated[list[Item] | None, Field(description='Selectable entry-canvas sizes in logical pixels at which the same representation can render, rather than placement constraints or expanded states. Mutually exclusive with width/height. Omit all size fields for an unsized or responsive asset; absence does not establish compatibility with a size-constrained option.', max_length=32, min_length=1)] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
 
 

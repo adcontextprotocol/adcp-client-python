@@ -5,6 +5,7 @@
   "properties": {
     "anonymous_session_id": {
       "description": "Session ID for anonymous users (when consent_granted is false)",
+      "maxLength": 255,
       "type": "string",
       "x-entity": "si_session"
     },
@@ -24,6 +25,7 @@
         ],
         "type": "string"
       },
+      "maxItems": 32,
       "type": "array"
     },
     "consent_timestamp": {
@@ -42,6 +44,7 @@
         },
         "brand_policy_version": {
           "description": "Version of policy acknowledged",
+          "maxLength": 64,
           "type": "string"
         }
       },
@@ -58,14 +61,17 @@
         },
         "locale": {
           "description": "User's locale (e.g., en-US)",
+          "maxLength": 64,
           "type": "string"
         },
         "name": {
           "description": "User's display name",
+          "maxLength": 255,
           "type": "string"
         },
         "phone": {
           "description": "User's phone number",
+          "maxLength": 30,
           "type": "string"
         },
         "shipping_address": {
@@ -73,18 +79,23 @@
           "description": "User's shipping address for accurate pricing",
           "properties": {
             "city": {
+              "maxLength": 100,
               "type": "string"
             },
             "country": {
+              "maxLength": 64,
               "type": "string"
             },
             "postal_code": {
+              "maxLength": 64,
               "type": "string"
             },
             "state": {
+              "maxLength": 100,
               "type": "string"
             },
             "street": {
+              "maxLength": 200,
               "type": "string"
             }
           },

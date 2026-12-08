@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMinLen1
+from adcp.types.constraints import StrMinLen1MaxLen500
 
 
 class Status(StrEnum):
@@ -23,10 +23,10 @@ class Status(StrEnum):
     unknown = MemberAlias('UNKNOWN')
 
 
-ReportingMediaBuyId = StrMinLen1
+ReportingMediaBuyId = StrMinLen1MaxLen500
 
 
-ReportingPackageId = StrMinLen1
+ReportingPackageId = StrMinLen1MaxLen500
 
 
 class ItemReason(StrEnum):
@@ -44,7 +44,7 @@ class ItemReason(StrEnum):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-coverage.json', pointer='#/properties/limitations/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -52,7 +52,7 @@ class Item(AdCPBaseModel):
     )
     reason: ItemReason
     media_buy_id: ReportingMediaBuyId
-    package_ids: Annotated[list[ReportingPackageId] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    package_ids: Annotated[list[ReportingPackageId] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)] = None
 
 
 class ReportingCoverage(AdCPBaseModel):
@@ -60,7 +60,7 @@ class ReportingCoverage(AdCPBaseModel):
     Exact reporting-support denominator for one offering at one evaluation boundary. Coverage is independent of freshness, finality, and delivery health. It prevents a covered subset from being represented as a complete media-buy or campaign total.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-coverage.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -76,16 +76,16 @@ class ReportingCoverage(AdCPBaseModel):
     )
     status: Status
     evaluated_at: WireDatetime
-    media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(description='Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope.', json_schema_extra={'uniqueItems': True})]
-    fully_covered_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True})]
-    partially_covered_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True})]
-    unsupported_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True})]
-    unknown_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True})]
-    package_ids: Annotated[list[ReportingPackageId], Field(description='Exact package denominator for the evaluated media buys.', json_schema_extra={'uniqueItems': True})]
-    covered_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True})]
-    unsupported_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True})]
-    unknown_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True})]
-    limitations: Annotated[list[Item], Field(description='Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.')]
+    media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(description='Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope.', json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    fully_covered_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    partially_covered_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    unsupported_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    unknown_media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    package_ids: Annotated[list[ReportingPackageId], Field(description='Exact package denominator for the evaluated media buys.', json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    covered_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    unsupported_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    unknown_package_ids: Annotated[list[ReportingPackageId], Field(json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    limitations: Annotated[list[Item], Field(description='Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.', max_length=100)]
 
 
 Limitation = Item

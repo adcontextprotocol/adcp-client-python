@@ -97,7 +97,7 @@ class AdCPSpecialism(StrEnum):
 
     property_lists = MemberAlias('PROPERTY_LISTS')
     SALES_BROADCAST_TV = 'sales-broadcast-tv'
-    """Broadcast linear TV seller with guaranteed inventory and FCC cancellation rules"""
+    """Broadcast linear TV seller: :15/:30 spots sold either guaranteed on a demo or at a fixed price without a guarantee or bid, under agreed measurement terms, reconciled on the agreed window; completing one path earns the claim"""
 
 
     sales_broadcast_tv = MemberAlias('SALES_BROADCAST_TV')
@@ -116,6 +116,11 @@ class AdCPSpecialism(StrEnum):
 
 
     sales_exchange = MemberAlias('SALES_EXCHANGE')
+    SALES_FIXED_RATE = 'sales-fixed-rate'
+    """Non-guaranteed, fixed-price sales: no reserved inventory and no delivery commitment; the seller publishes a fixed price (a pricing option with fixed_price and no bid ever sent; CPM and CPP are pricing units, not bids) and MAY hold a buy for seller review before committing to it. A held buy exists immediately (media_buy_id issued) with confirmed_at null until the seller commits. Claim this when you sell at a published fixed rate in any medium, digital or linear TV, without guaranteeing delivery; claim sales-guaranteed instead when the seller commits to delivery under an IO, and sales-non-guaranteed when pricing is auction-based."""
+
+
+    sales_fixed_rate = MemberAlias('SALES_FIXED_RATE')
     SALES_GUARANTEED = 'sales-guaranteed'
     """Guaranteed media buys with human IO approval"""
 

@@ -16,11 +16,10 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.response_payload_jws_envelope import ResponsePayload, ResponsePayloadJWSEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .verification_status import VerificationStatus
 
 
-class VerifyBrandClaimResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class VerifyBrandClaimResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     The brand-agent's authoritative answer to a verification claim. Always returns claim_type + verification_status; richer per-claim-type fields ride on the `details` object (shape varies by claim_type — see the task page).
     """

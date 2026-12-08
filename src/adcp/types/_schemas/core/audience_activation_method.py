@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import Dependencies, Rule, UniqueItems
-from adcp.types.constraints import HostedWireUrl, IntMin1, StrMinLen1, StrMinLen1MaxLen256
+from adcp.types.constraints import HostedWireUrl, IntMin1, StrMaxLen128, StrMinLen1MaxLen128, StrMinLen1MaxLen256
 
 from ..enums.cloud_storage_protocol import CloudStorageProtocol
 from ..enums.delivery_recipient_cloud import DeliveryRecipientCloud
@@ -33,20 +33,20 @@ class AudienceActivationMethod(BranchDispatchMixin, AdCPBaseModel):
     )
 
 
-class AdCPAudienceSync(AudienceActivationMethod):
+class AudienceActivationMethodSyncAudiences(AudienceActivationMethod):
     """
     The seller accepts inline audience member pushes via the AdCP sync_audiences task. Any AdCP-speaking buyer can use this path with no additional integration. This pattern declares inline push only; grant- and distribution-based paths carry their own declarations.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/0')
     pattern: Annotated[Literal['sync_audiences'], PinnedDefault]
 
 
-class ObjAgentUrl(AdCPBaseModel):
+class BuyerAgent(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -62,7 +62,7 @@ class TMPIdentityMatch(AudienceActivationMethod):
     The seller has configured Trusted Match Protocol identity-match calls to a specific buyer agent. Declarations are per buyer agent because the integration is not generic. Entries MUST be consistent with trusted_match.providers[] where both are present on the product.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -71,7 +71,7 @@ class TMPIdentityMatch(AudienceActivationMethod):
         Approximation(document='core/audience-activation-method.json', pointer='#/oneOf/1/properties/buyer_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     pattern: Annotated[Literal['tmp_identity_match'], PinnedDefault]
-    buyer_agent: ObjAgentUrl
+    buyer_agent: BuyerAgent
 
 
 class DirectionsItem(StrEnum):
@@ -86,7 +86,7 @@ class AudienceActivationMethodFileTransfer(AudienceActivationMethod):
     Bucket-addressed file exchange over a cloud storage protocol. The buyer moves the bytes; direction declares who hosts the bucket.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -100,7 +100,7 @@ class AudienceActivationMethodFileTransfer(AudienceActivationMethod):
 
 class ConsumerIdentitiesItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/3/properties/consumer_identities/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -108,8 +108,8 @@ class ConsumerIdentitiesItem(AdCPBaseModel):
         Dependencies('region', ('cloud',)),
     )
     cloud: Annotated[DeliveryRecipientCloud | None, Field(description="Cloud family hosting this identity's account.")] = None
-    region: Annotated[str | None, Field(description="Vendor/cloud region identifier. Format follows the cloud family's region naming; not constrained by this schema.")] = None
-    identity: Annotated[StrMinLen1, Field(description="Principal to grant, interpreted relative to the enclosing entry's vendor.domain. Format is vendor-specific and opaque — Snowflake: orgname.accountname; Databricks: sharing recipient identifier; BigQuery: IAM principal.")]
+    region: Annotated[StrMaxLen128 | None, Field(description="Vendor/cloud region identifier. Format follows the cloud family's region naming; not constrained by this schema.")] = None
+    identity: Annotated[StrMinLen1MaxLen128, Field(description="Principal to grant, interpreted relative to the enclosing entry's vendor.domain. Format is vendor-specific and opaque — Snowflake: orgname.accountname; Databricks: sharing recipient identifier; BigQuery: IAM principal.")]
 
 
 class AudienceActivationMethodDatasetQuery(AudienceActivationMethod):
@@ -117,12 +117,12 @@ class AudienceActivationMethodDatasetQuery(AudienceActivationMethod):
     Vendor-mediated query access: the seller reads a dataset the buyer shares through the vendor's grantee-identified sharing mechanism (e.g., Snowflake Secure Data Sharing, Databricks Delta Sharing, BigQuery authorized views). Admissible only when the grant names a principal and no secret is conveyed; token-bearer flows remain out-of-band.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/3')
     pattern: Annotated[Literal['dataset_query'], PinnedDefault]
     vendor: Annotated[BrandReference, Field(description='Data-sharing platform the seller can consume from.')]
-    consumer_identities: Annotated[list[ConsumerIdentitiesItem] | None, Field(description="Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific — they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.", min_length=1)] = None
+    consumer_identities: Annotated[list[ConsumerIdentitiesItem] | None, Field(description="Principals the buyer grants access to in the vendor's system. identity is always required. cloud and region are optional, paired deployment metadata: omit both for global principals (for example, an IAM principal or federated identity). Their operational meaning is vendor-specific — they may constrain direct-share reachability or select a fulfillment route, or may be routing and cost hints only. They are not compliance boundaries; data-transfer assessments key on the recipient entity's jurisdiction, not the grantee account's region. Optional: sellers MAY instead communicate identities during account setup.", max_length=32, min_length=1)] = None
 
 
 class AudienceActivationMethodCleanRoom(AudienceActivationMethod):
@@ -130,7 +130,7 @@ class AudienceActivationMethodCleanRoom(AudienceActivationMethod):
     Privacy-preserving match in the named vendor's clean room; neither party sees the other's raw rows. A seller MUST declare this audience-activation pattern only when the collaboration can produce an audience targetable on this product; analytics-only or measurement-only room access does not qualify. The declaration does not imply that output is portable. Room setup is bilateral onboarding. Platform-native or partner-distributed output pairs with platform_distribution; queryable output pairs with dataset_query. The resulting audience binds through a dataset or platform_segment source reference on sync_audiences (core/audience-source.json).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/4')
     pattern: Annotated[Literal['clean_room'], PinnedDefault]
@@ -142,7 +142,7 @@ class AudienceActivationMethodPlatformDistribution(AudienceActivationMethod):
     The vendor's rails deliver segments to the seller's destination; the buyer initiates distribution in the vendor's system and binds the arriving segment with a platform_segment source reference on sync_audiences (core/audience-source.json). destination_ref is optional because many vendors create or reveal the account-scoped destination only during bilateral account setup.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-activation-method.json', pointer='#/oneOf/5')
     pattern: Annotated[Literal['platform_distribution'], PinnedDefault]
@@ -151,11 +151,11 @@ class AudienceActivationMethodPlatformDistribution(AudienceActivationMethod):
     bind_expiry_days: Annotated[IntMin1 | None, Field(description="Window after which the seller MAY expire an unfulfilled platform_segment bind (per-audience action: failed on sync_audiences). Initial vendor distribution is days-scale; windows shorter than the vendor's documented distribution latency are non-conformant.")] = None
 
 
-AudienceActivationMethod._branch_models = (AdCPAudienceSync, TMPIdentityMatch, AudienceActivationMethodFileTransfer, AudienceActivationMethodDatasetQuery, AudienceActivationMethodCleanRoom, AudienceActivationMethodPlatformDistribution,)
+AudienceActivationMethod._branch_models = (AudienceActivationMethodSyncAudiences, TMPIdentityMatch, AudienceActivationMethodFileTransfer, AudienceActivationMethodDatasetQuery, AudienceActivationMethodCleanRoom, AudienceActivationMethodPlatformDistribution,)
 AudienceActivationMethod.model_rebuild(force=True)
 
 
-AudienceActivationMethod1 = AdCPAudienceSync
+AudienceActivationMethod1 = AudienceActivationMethodSyncAudiences
 
 
 AudienceActivationMethod2 = TMPIdentityMatch
@@ -171,9 +171,6 @@ AudienceActivationMethod5 = AudienceActivationMethodCleanRoom
 
 
 AudienceActivationMethod6 = AudienceActivationMethodPlatformDistribution
-
-
-BuyerAgent = ObjAgentUrl
 
 
 ConsumerIdentity = ConsumerIdentitiesItem

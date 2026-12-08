@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "allOf": [
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -139,6 +139,8 @@
                 "time_based_views",
                 "dooh_metrics",
                 "ooh_metrics",
+                "print_metrics",
+                "publication",
                 "cost_per_click",
                 "cost_per_completed_view",
                 "cpm",
@@ -163,7 +165,9 @@
                   "viewed_seconds_histogram",
                   "quartile_data",
                   "time_based_views",
-                  "dooh_metrics"
+                  "dooh_metrics",
+                  "print_metrics",
+                  "publication"
                 ]
               }
             }
@@ -172,7 +176,7 @@
         },
         "qualifier": {
           "additionalProperties": false,
-          "description": "Qualifier keys disambiguating this row from sibling rows under the same `metric_id`. Symmetric with `committed_metrics.qualifier` today; expected to diverge in future minors as transparency disclosures buyers don't commit to ship delivery-only. Closed (`additionalProperties: false`) \u2014 new qualifier keys ship explicitly.",
+          "description": "Qualifier keys disambiguating this row from sibling rows under the same `metric_id`. Symmetric with `committed_metrics.qualifier` today; expected to diverge as transparency disclosures buyers don't commit to ship delivery-only. Closed (`additionalProperties: false`), because consumers join on the key set; new qualifier keys ship in a major release.",
           "properties": {
             "attribution_methodology": {
               "$schema": "http://json-schema.org/draft-07/schema#",
@@ -194,7 +198,7 @@
             },
             "attribution_window": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Attribution window for this outcome row. Object-valued duration (`{interval, unit}`), not a shorthand string. Outcome metrics measured over different windows represent the same metric over different time periods; the partition keeps them as separate rows so buyers don't accidentally aggregate.",
               "properties": {
                 "interval": {

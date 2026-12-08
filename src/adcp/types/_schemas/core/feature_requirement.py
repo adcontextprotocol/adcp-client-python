@@ -24,7 +24,7 @@ class FeatureRequirement(AdCPBaseModel):
     A feature-based requirement — a reusable predicate over a feature value. Used by property list filters today; designed for reuse in other surfaces (audience filters, creative gates) in future versions. Use min_value/max_value for quantitative features, allowed_values for binary/categorical features.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/feature-requirement.json', pointer='#')
     feature_id: Annotated[str, Field(description='Feature to evaluate (discovered via get_adcp_capabilities)')]

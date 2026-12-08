@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Result of validating sales agent authorization for a property. Checks if the sales agent is listed in the property's adagents.json.",
   "properties": {
     "publisher_domain": {
@@ -22,7 +22,7 @@
       "type": "string"
     },
     "violation": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Details about the authorization failure (only present for unauthorized status)",
       "properties": {
         "code": {

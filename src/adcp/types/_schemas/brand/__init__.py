@@ -13,6 +13,7 @@ from adcp.types.constraints import (
     AuthorizedOperatorBrandsItem,
     BrandAgentEntryId,
     BrandDiscoveryAgentId,
+    BrandDiscoveryCollectionsItemPublisherDomain,
     BrandDiscoveryColorValue,
     BrandDiscoveryFontRoleOpentypeFeaturesItem,
     BrandDiscoveryLogoId,
@@ -28,14 +29,15 @@ from adcp.types.constraints import (
     StrMaxLen500,
     StrMinLen1,
     StrMinLen1MaxLen255,
+    StrMinLen1MaxLen2000,
     StrMinLen2MaxLen2,
     TrademarkNiceClassesItem,
 )
 
-from ..core.brand_ref import BrandReference
 from ..core.country_code import CountryCode
 from ..core.domain_name import DomainName
 from ..core.https_url import HTTPSURL
+from ..core.identity_relying_party import IdentityRelyingParty
 from ..core.locale_tag import LanguageTag
 from ..enums.asset_content_type import AssetContentType
 from ..enums.brand_agent_type import BrandAgentType
@@ -60,7 +62,7 @@ class BrandDiscovery(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='brand.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'title': 'Authoritative Location Redirect', 'description': 'Redirects to a hosted brand.json file at another URL', 'properties': {'$schema': {'type': 'string'}, 'authoritative_location': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/https-url.json', 'description': 'HTTPS URL of the authoritative brand.json file'}, 'redirect_reason': {'type': 'string', 'enum': ['acquisition', 'divestiture', 'rebrand', 'regional', 'legacy', 'consolidation', 'other'], 'description': "Optional structured signal indicating why this redirect was put in place. Consumers SHOULD use this to inform cache TTL decisions: 'acquisition' / 'divestiture' / 'rebrand' / 'consolidation' suggest the resolved target is in transition and consumers SHOULD shorten cache TTL until stable. 'regional' / 'legacy' suggest a stable redirect with no special cache handling needed. Free-text rationale belongs in 'note'."}, 'redirect_effective_at': {'type': 'string', 'format': 'date-time', 'description': 'Optional timestamp when this redirect became effective. Caches MUST treat any entry cached before this timestamp as stale and re-fetch through the redirect.'}, 'note': {'type': 'string', 'description': 'Optional human-readable rationale for the redirect.'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'required': ['authoritative_location'], 'additionalProperties': False}, {'type': 'object', 'title': 'House Redirect', 'description': 'Redirects to the house domain that contains the full brand portfolio', 'properties': {'$schema': {'type': 'string'}, 'house': {'$ref': '#/definitions/domain', 'description': 'House domain to fetch brand portfolio from'}, 'region': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/country-code.json', 'description': 'ISO 3166-1 alpha-2 country code if this is a regional domain'}, 'redirect_reason': {'type': 'string', 'enum': ['acquisition', 'divestiture', 'rebrand', 'regional', 'legacy', 'consolidation', 'other'], 'description': "Optional structured signal indicating why this redirect was put in place. Consumers SHOULD use this to inform cache TTL decisions: 'acquisition' / 'divestiture' / 'rebrand' / 'consolidation' suggest the resolved target is in transition and consumers SHOULD shorten cache TTL until stable. 'regional' / 'legacy' suggest a stable redirect with no special cache handling needed. Free-text rationale belongs in 'note'."}, 'redirect_effective_at': {'type': 'string', 'format': 'date-time', 'description': 'Optional timestamp when this redirect became effective. Caches MUST treat any entry cached before this timestamp as stale and re-fetch through the redirect.'}, 'note': {'type': 'string', 'description': 'Optional human-readable rationale for the redirect.'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'required': ['house'], 'additionalProperties': False}, {'type': 'object', 'title': 'Brand Agent', 'description': 'Brand represented by agents that provide brand info via MCP', 'properties': {'$schema': {'type': 'string'}, 'version': {'type': 'string'}, 'agents': {'$ref': '#/definitions/agents'}, 'brand_agent': {'$ref': '#/definitions/brand_agent', 'deprecated': True}, 'contact': {'$ref': '#/definitions/contact'}, 'data_subject_contestation': {'$ref': '#/definitions/data_subject_contestation'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'anyOf': [{'required': ['agents']}, {'required': ['brand_agent']}], 'additionalProperties': False}, {'type': 'object', 'title': 'House Portfolio', 'description': 'Full house/brand portfolio with hierarchy, creative assets, and properties. May carry inline brands (parent-owned, brands[]) and/or pointer brands (child-owned canonical documents, brand_refs[]). At least one of brands[] or brand_refs[] is required. A brand_id MUST NOT appear in both. See docs/brand-protocol/brand-json.mdx', 'properties': {'$schema': {'type': 'string'}, 'version': {'type': 'string'}, 'default_language': {'$ref': '#/definitions/default_language'}, 'house': {'$ref': '#/definitions/house'}, 'brands': {'type': 'array', 'description': 'Inline brands owned by this house (parent-owned data). Use for sub-brands without their own canonical document — typically those without a dedicated domain or that the holdco wants to manage centrally. A brand_id MUST NOT appear in both brands[] and brand_refs[].', 'items': {'$ref': '#/definitions/brand'}, 'minItems': 1}, 'brand_refs': {'type': 'array', 'description': "Portfolio entries for brands owned by this house that publish their own canonical brand.json elsewhere (child-owned data). Each entry asserts ownership plus where the child's document lives. Mutual-assertion trust: the pointed-to document's house_domain must equal this house's domain. Invariants: a brand_id MUST NOT appear in both brands[] and brand_refs[]; brand_id and domain MUST each be unique within brand_refs[]. See docs/brand-protocol/brand-json.mdx", 'items': {'$ref': '#/definitions/portfolio_entry'}, 'minItems': 1}, 'contact': {'$ref': '#/definitions/contact'}, 'authorized_operators': {'type': 'array', 'description': "Entities authorized to represent brands from this house. Third parties (sellers, platforms) can verify an operator's authorization by checking this list. Operators are identified by domain.", 'items': {'$ref': '#/definitions/authorized_operator'}}, 'trademarks': {'type': 'array', 'items': {'$ref': '#/definitions/trademark'}, 'description': 'House-level (corporate) registered trademarks. Brand-level marks live on individual brand entries; resolution is union.'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'required': ['house'], 'anyOf': [{'required': ['brands']}, {'required': ['brand_refs']}], 'additionalProperties': False}, {'type': 'object', 'title': 'Brand Canonical Document', 'description': "Self-published brand document where the brand owns its own identity attributes. Optionally declares its house via house_domain; for trust, the named house's brand_refs[] must reciprocate (mutual assertion). Standalone brands (no parent house) omit house_domain. Hosted at the brand's own /.well-known/brand.json (or via authoritative_location indirection). See docs/brand-protocol/brand-json.mdx", 'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}, 'version': {'type': 'string'}, 'default_language': {'$ref': '#/definitions/default_language'}, 'house_domain': {'$ref': '#/definitions/domain', 'description': "Optional pointer to the corporate house this brand belongs to. The named house's brand_refs[] MUST reciprocate for mutual-assertion trust. Single-hop only — a brand cannot itself declare brand_refs[]. Omit for standalone brands (no house)."}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'not': {'anyOf': [{'required': ['house']}, {'required': ['brands']}, {'required': ['brand_refs']}, {'required': ['authorized_operators']}, {'required': ['authoritative_location']}, {'required': ['redirect_reason']}, {'required': ['redirect_effective_at']}, {'required': ['region']}, {'required': ['note']}]}}, {'$ref': '#/definitions/brand'}]}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='brand.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'title': 'Authoritative Location Redirect', 'description': 'Redirects to a hosted brand.json file at another URL', 'properties': {'$schema': {'type': 'string'}, 'authoritative_location': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/https-url.json', 'description': 'HTTPS URL of the authoritative brand.json file'}, 'redirect_reason': {'type': 'string', 'enum': ['acquisition', 'divestiture', 'rebrand', 'regional', 'legacy', 'consolidation', 'other'], 'description': "Optional structured signal indicating why this redirect was put in place. Consumers SHOULD use this to inform cache TTL decisions: 'acquisition' / 'divestiture' / 'rebrand' / 'consolidation' suggest the resolved target is in transition and consumers SHOULD shorten cache TTL until stable. 'regional' / 'legacy' suggest a stable redirect with no special cache handling needed. Free-text rationale belongs in 'note'."}, 'redirect_effective_at': {'type': 'string', 'format': 'date-time', 'description': 'Optional timestamp when this redirect became effective. Caches MUST treat any entry cached before this timestamp as stale and re-fetch through the redirect.'}, 'note': {'type': 'string', 'description': 'Optional human-readable rationale for the redirect.'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'required': ['authoritative_location'], 'additionalProperties': False}, {'type': 'object', 'title': 'House Redirect', 'description': 'Redirects to the house domain that contains the full brand portfolio', 'properties': {'$schema': {'type': 'string'}, 'house': {'$ref': '#/definitions/domain', 'description': 'House domain to fetch brand portfolio from'}, 'region': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/country-code.json', 'description': 'ISO 3166-1 alpha-2 country code if this is a regional domain'}, 'redirect_reason': {'type': 'string', 'enum': ['acquisition', 'divestiture', 'rebrand', 'regional', 'legacy', 'consolidation', 'other'], 'description': "Optional structured signal indicating why this redirect was put in place. Consumers SHOULD use this to inform cache TTL decisions: 'acquisition' / 'divestiture' / 'rebrand' / 'consolidation' suggest the resolved target is in transition and consumers SHOULD shorten cache TTL until stable. 'regional' / 'legacy' suggest a stable redirect with no special cache handling needed. Free-text rationale belongs in 'note'."}, 'redirect_effective_at': {'type': 'string', 'format': 'date-time', 'description': 'Optional timestamp when this redirect became effective. Caches MUST treat any entry cached before this timestamp as stale and re-fetch through the redirect.'}, 'note': {'type': 'string', 'description': 'Optional human-readable rationale for the redirect.'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'required': ['house'], 'additionalProperties': False}, {'type': 'object', 'title': 'Brand Agent', 'description': 'Brand represented by agents that provide brand info via MCP', 'properties': {'$schema': {'type': 'string'}, 'version': {'type': 'string'}, 'agents': {'$ref': '#/definitions/agents'}, 'brand_agent': {'$ref': '#/definitions/brand_agent', 'deprecated': True}, 'contact': {'$ref': '#/definitions/contact'}, 'data_subject_contestation': {'$ref': '#/definitions/data_subject_contestation'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'anyOf': [{'required': ['agents']}, {'required': ['brand_agent']}], 'additionalProperties': False}, {'type': 'object', 'title': 'House Portfolio', 'description': 'Full house/brand portfolio with hierarchy, creative assets, and properties. May carry inline brands (parent-owned, brands[]) and/or pointer brands (child-owned canonical documents, brand_refs[]). At least one of brands[] or brand_refs[] is required. A brand_id MUST NOT appear in both. See docs/brand-protocol/brand-json.mdx', 'properties': {'$schema': {'type': 'string'}, 'version': {'type': 'string'}, 'default_language': {'$ref': '#/definitions/default_language'}, 'house': {'$ref': '#/definitions/house'}, 'brands': {'type': 'array', 'description': 'Inline brands owned by this house (parent-owned data). Use for sub-brands without their own canonical document — typically those without a dedicated domain or that the holdco wants to manage centrally. A brand_id MUST NOT appear in both brands[] and brand_refs[].', 'items': {'$ref': '#/definitions/brand'}, 'minItems': 1}, 'brand_refs': {'type': 'array', 'description': "Portfolio entries for brands owned by this house that publish their own canonical brand.json elsewhere (child-owned data). Each entry asserts ownership plus where the child's document lives. Mutual-assertion trust: the pointed-to document's house_domain must equal this house's domain. Invariants: a brand_id MUST NOT appear in both brands[] and brand_refs[]; brand_id and domain MUST each be unique within brand_refs[]. See docs/brand-protocol/brand-json.mdx", 'items': {'$ref': '#/definitions/portfolio_entry'}, 'minItems': 1}, 'contact': {'$ref': '#/definitions/contact'}, 'authorized_operators': {'type': 'array', 'description': "Entities authorized to represent brands from this house. Third parties (sellers, platforms) can verify an operator's authorization by checking this list. Operators are identified by registrable domain.", 'items': {'$ref': '#/definitions/authorized_operator'}}, 'trademarks': {'type': 'array', 'items': {'$ref': '#/definitions/trademark'}, 'description': 'House-level (corporate) registered trademarks. Brand-level marks live on individual brand entries; resolution is union.'}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'required': ['house'], 'anyOf': [{'required': ['brands']}, {'required': ['brand_refs']}], 'additionalProperties': False}, {'type': 'object', 'title': 'Brand Canonical Document', 'description': "Self-published brand document where the brand owns its own identity attributes. Optionally declares its house via house_domain; for trust, the named house's brand_refs[] must reciprocate (mutual assertion). Standalone brands (no parent house) omit house_domain. Hosted at the brand's own /.well-known/brand.json (or via authoritative_location indirection). See docs/brand-protocol/brand-json.mdx", 'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}, 'version': {'type': 'string'}, 'default_language': {'$ref': '#/definitions/default_language'}, 'house_domain': {'$ref': '#/definitions/domain', 'description': "Optional pointer to the corporate house this brand belongs to. The named house's brand_refs[] MUST reciprocate for mutual-assertion trust. Single-hop only — a brand cannot itself declare brand_refs[]. Omit for standalone brands (no house)."}, 'last_updated': {'type': 'string', 'format': 'date-time'}}, 'not': {'anyOf': [{'required': ['house']}, {'required': ['brands']}, {'required': ['brand_refs']}, {'required': ['authorized_operators']}, {'required': ['authoritative_location']}, {'required': ['redirect_reason']}, {'required': ['redirect_effective_at']}, {'required': ['region']}, {'required': ['note']}]}}, {'$ref': '#/definitions/brand'}]}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -171,7 +173,7 @@ class DataSubjectContestation(AdCPBaseModel):
     Contact point where a data subject can request human intervention, express their view, or contest an automated decision — satisfying GDPR Article 22(3) and EU AI Act Article 26(11) transparency obligations. This is a contact reference (URL, email, or both), not a machine-callable API. AdCP surfaces the pointer; the deployer runs the contestation workflow.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/data_subject_contestation')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -215,30 +217,6 @@ class Architecture(StrEnum):
     house_of_brands = MemberAlias('HOUSE_OF_BRANDS')
     HYBRID = 'hybrid'
     hybrid = MemberAlias('HYBRID')
-
-
-class Scope(StrEnum):
-    """
-    Whether this relying_party_id is shared across the entity's properties (entity → a within-entity unique-human graph) or scoped to a single property (property → per-property pseudonyms, unlinkable across the entity).
-    """
-    ENTITY = 'entity'
-    entity = MemberAlias('ENTITY')
-    PROPERTY = 'property'
-    property = MemberAlias('PROPERTY')
-
-
-class IdentityRelyingParty(AdCPBaseModel):
-    """
-    A verified-identity relying party an entity or brand operates. Used for attestation provenance in TMP Identity Match (the buyer checks a forwarded attestation's relying_party_id against the owner's published list). Issuer-agnostic; World ID is the first issuer.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/identity_relying_party')
-    issuer: Annotated[BrandReference, Field(description='Identity issuer / attestation authority, referenced as a vendor BrandRef (e.g. {"domain": "world.org"}) — the same vendor-reference shape AdCP uses for measurement and signals vendors. The issuer\'s canonical domain is the anchor; it need not host a brand.json, but if it does, that is where its verifier metadata (scheme versions, verify endpoint, JWKs) lives. Issuer-agnostic: World ID, ISO 18013-5 mDL, and W3C-VC issuers all reference by domain. The relying party is namespaced by the issuer — identity is the tuple (issuer.domain, issuer.brand_id, relying_party_id), mirroring (vendor.domain, vendor.brand_id, metric_id).')]
-    scheme: Annotated[str | None, Field(description='Proof scheme and version, e.g. "world_id_v4".')] = None
-    relying_party_id: Annotated[str, Field(description="The relying-party id registered with the issuer (and, for on-chain issuers like World ID, with the issuer's registry). One entity may operate many relying parties (scope=entity vs scope=property); this is the attestation's audience / linkability boundary, not an entity identifier.")]
-    scope: Annotated[Scope | None, Field(description="Whether this relying_party_id is shared across the entity's properties (entity → a within-entity unique-human graph) or scoped to a single property (property → per-property pseudonyms, unlinkable across the entity).")] = None
 
 
 class House(AdCPBaseModel):
@@ -1074,7 +1052,7 @@ class Spacing(AdCPBaseModel):
     Spacing system for consistent layout rhythm. Most design systems use an 8px base grid.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/spacing')
     unit: Annotated[str | None, Field(description="Base grid unit this scale was designed from (e.g., '8px', '4px'). Informational — agents should use the named scale values, not compute from this.")] = None
@@ -1324,7 +1302,7 @@ class ColorRef(BranchDispatchMixin, AdCPBaseModel):
     Reference to a brand color or usage surface for machine-readable guideline constraints. Use kind=name for palette lookup keys in colors, kind=value for a literal hex color, and kind=surface for layout surfaces such as background or text.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/color_ref')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -1341,7 +1319,7 @@ class ColorRef(BranchDispatchMixin, AdCPBaseModel):
 
 class Name(ColorRef):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/color_ref/oneOf/0')
     kind: Annotated[Literal[Kind.NAME], Field(description='Discriminator for the color reference variant.'), PinnedDefault]
@@ -1350,7 +1328,7 @@ class Name(ColorRef):
 
 class Value(ColorRef):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/color_ref/oneOf/1')
     kind: Annotated[Literal[Kind.VALUE], Field(description='Discriminator for the color reference variant.'), PinnedDefault]
@@ -1359,7 +1337,7 @@ class Value(ColorRef):
 
 class KindSurface(ColorRef):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/color_ref/oneOf/2')
     kind: Annotated[Literal[Kind.SURFACE], Field(description='Discriminator for the color reference variant.'), PinnedDefault]
@@ -1424,7 +1402,7 @@ class MinimumSize(AdCPBaseModel):
     Minimum rendered size needed for legibility.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/logo_usage_rule/properties/minimum_size')
     width: Annotated[str | None, Field(description='Minimum width, such as 48px or 12mm.')] = None
@@ -1713,10 +1691,11 @@ class CollectionsItem(AdCPBaseModel):
         Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand.json', pointer='#/definitions/brand/properties/collections/items/properties/seller_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    collection_id: Annotated[str | None, Field(description="Collection identifier as used in the seller's get_products responses")] = None
+    publisher_domain: Annotated[BrandDiscoveryCollectionsItemPublisherDomain | None, Field(description='Experimental (brand.collection_links). Publisher namespace that declares the collection in its adagents.json. collection_id is unique only within this namespace, so together they form the {publisher_domain, collection_ids} selector that products use.')] = None
+    collection_id: Annotated[str | None, Field(description="Collection identifier as used in the seller's get_products responses. Scoped to publisher_domain when present.")] = None
     name: Annotated[str, Field(description='Human-readable collection name')]
     role: Annotated[TalentRole | None, Field(description="This person's role on the collection")] = None
-    seller_agent_url: Annotated[HostedWireUrl | None, Field(description='URL of the sales agent that sells inventory for this collection. Buyer agents can query this agent for collection products.')] = None
+    seller_agent_url: Annotated[HostedWireUrl | None, Field(description="URL of the sales agent that sells inventory for this collection. Buyer agents can query this agent for collection products. A routing hint, not authorization evidence: which agent may sell the collection is answered only by the publisher's adagents.json.")] = None
 
 
 class Brand(AdCPBaseModel):
@@ -1751,6 +1730,7 @@ class Brand(AdCPBaseModel):
     colors: Colors | None = None
     fonts: Fonts | None = None
     tone: Annotated[str | Tone | None, Field(description='Brand voice and messaging tone guidelines')] = None
+    prohibited_terms: Annotated[list[StrMinLen1MaxLen2000] | None, Field(description="Words or phrases the brand never uses in copy, across all formats and sellers (e.g., 'binge', a competitor's name). Plain strings that apply regardless of copy language; case-insensitive whole-term matching is the receiver's choice, and enforcement is advisory. For a text slot the effective list is the union of this list and the slot's `text-asset-requirements.prohibited_terms`; neither weakens the other. Distinct from a creative brief's `compliance.prohibited_claims`, which restricts statements judged by meaning. Not overridable per call through `brand_kit_override`.", max_length=100)] = None
     tagline: Annotated[str | NonEmptyList[LocalizedName] | None, Field(description='Brand tagline or slogan. Accepts a plain string or a localized array matching the names pattern.')] = None
     assets: Annotated[list[Asset] | None, Field(description='Brand asset library')] = None
     properties: Annotated[list[BrandDiscoveryProperty] | None, Field(description='Digital properties associated with this brand — owned, managed, or represented')] = None
@@ -1766,7 +1746,7 @@ class Brand(AdCPBaseModel):
     brand_agent: Annotated[BrandDiscoveryBrandAgent | None, Field(deprecated=True, description="Deprecated: use agents array with type 'brand' instead. Brand agent that provides dynamic brand data via MCP.")] = None
     rights_agent: Annotated[RightsAgent | None, Field(deprecated=True, description="Deprecated: use agents array with type 'rights' instead. Rights licensing agent for this brand.")] = None
     contact: Annotated[BrandContact | None, Field(description='Brand-level contact information')] = None
-    collections: Annotated[list[CollectionsItem] | None, Field(description="Collections this person or brand is associated with. Enables bidirectional linking: a collection's talent references brand.json via brand_url, and brand.json links back to collections.")] = None
+    collections: Annotated[list[CollectionsItem] | None, Field(description="Collections this person or brand is associated with. Enables bidirectional linking: a collection's talent references this brand via brand_ref (or the older brand_url), and brand.json links back to collections. A brand agent can serve the same links through get_brand_identity. The links are the brand's own claims, and seller_agent_url is a routing hint, not authorization evidence: which agent may sell the collection is answered only by the publisher's adagents.json.")] = None
 
 
 class PortfolioEntry(AdCPBaseModel):
@@ -1774,7 +1754,7 @@ class PortfolioEntry(AdCPBaseModel):
     A house's ownership entry for a brand that publishes its own canonical brand.json elsewhere. The publisher (the house) asserts 'I own this brand, hosted at this domain, effective on this date.' Mutual-assertion trust requires the child's house_domain to reciprocate. Distinct from core/brand-ref.json (which identifies brands in media-buy plans). See docs/brand-protocol/brand-json.mdx
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand.json', pointer='#/definitions/portfolio_entry')
     domain: Annotated[DomainName, Field(description="Domain where the child's canonical brand.json lives")]
@@ -1811,7 +1791,7 @@ class AuthorizedOperator(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('scopes'),
     )
-    domain: Annotated[DomainName, Field(description="Domain of the authorized operator (e.g., 'groupm.com')")]
+    domain: Annotated[DomainName, Field(description="Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the authorized operator, such as 'pinnacle-media.com', not a subdomain of it. It names the same organization as an account's operator.")]
     brands: Annotated[list[AuthorizedOperatorBrandsItem], Field(description="Brand IDs this operator is authorized for. Use ['*'] for all brands in the portfolio.", min_length=1)]
     countries: Annotated[list[CountryCode] | None, Field(description='ISO 3166-1 alpha-2 country codes where this authorization applies. Omit for global authorization.')] = None
     scopes: Annotated[list[ScopesItem] | None, Field(description="Activities this operator is authorized to perform for the listed brands and countries. Omit for backwards-compatible broad authorization. Use ['all'] only when every listed scope is delegated.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
@@ -1837,7 +1817,7 @@ class HousePortfolio(BrandDiscovery):
     brands: Annotated[list[Brand] | None, Field(description='Inline brands owned by this house (parent-owned data). Use for sub-brands without their own canonical document — typically those without a dedicated domain or that the holdco wants to manage centrally. A brand_id MUST NOT appear in both brands[] and brand_refs[].', min_length=1)] = None
     brand_refs: Annotated[list[PortfolioEntry] | None, Field(description="Portfolio entries for brands owned by this house that publish their own canonical brand.json elsewhere (child-owned data). Each entry asserts ownership plus where the child's document lives. Mutual-assertion trust: the pointed-to document's house_domain must equal this house's domain. Invariants: a brand_id MUST NOT appear in both brands[] and brand_refs[]; brand_id and domain MUST each be unique within brand_refs[]. See docs/brand-protocol/brand-json.mdx", min_length=1)] = None
     contact: BrandDiscoveryContact | None = None
-    authorized_operators: Annotated[list[AuthorizedOperator] | None, Field(description="Entities authorized to represent brands from this house. Third parties (sellers, platforms) can verify an operator's authorization by checking this list. Operators are identified by domain.")] = None
+    authorized_operators: Annotated[list[AuthorizedOperator] | None, Field(description="Entities authorized to represent brands from this house. Third parties (sellers, platforms) can verify an operator's authorization by checking this list. Operators are identified by registrable domain.")] = None
     trademarks: Annotated[list[Trademark] | None, Field(description='House-level (corporate) registered trademarks. Brand-level marks live on individual brand entries; resolution is union.')] = None
     last_updated: WireDatetime | None = None
 
@@ -1864,4 +1844,4 @@ BrandDiscovery._branch_models = (AuthoritativeLocationRedirect, HouseRedirect, B
 BrandDiscovery.model_rebuild(force=True)
 
 
-__all__ = ["Agents", "Asset", "AssetLibrary", "AuthorizedOperator", "BorderRadius", "Brand", "BrandAgentEntry", "BrandDiscovery", "BrandDiscoveryBrandAgent", "BrandDiscoveryContact", "BrandDiscoveryFontRole", "BrandDiscoveryProperty", "BrandId", "BrandShapes", "ColorConstraint", "ColorRef", "ColorValue", "Colors", "Colorway", "CompositionRules", "DataSubjectContestation", "Elevation", "Fonts", "GraphicElement", "GraphicStyle", "GuidelineSeverity", "HexColor", "House", "Iconography", "IdentityRelyingParty", "KellerType", "LocalizedName", "LocalizedScalar", "LocalizedStringList", "LocalizedStringListEntry", "Logo", "LogoId", "LogoPlacement", "LogoUsageRule", "MarkLockup", "MotionGuidelines", "ObjUrlWeightWeightRangeStyle", "PhotographyStyle", "PortfolioEntry", "ProductCatalog", "RightsAgent", "Spacing", "Trademark", "TypeScaleEntry", "VisualGuidelines"]
+__all__ = ["Agents", "Asset", "AssetLibrary", "AuthorizedOperator", "BorderRadius", "Brand", "BrandAgentEntry", "BrandDiscovery", "BrandDiscoveryBrandAgent", "BrandDiscoveryContact", "BrandDiscoveryFontRole", "BrandDiscoveryProperty", "BrandId", "BrandShapes", "ColorConstraint", "ColorRef", "ColorValue", "Colors", "Colorway", "CompositionRules", "DataSubjectContestation", "Elevation", "Fonts", "GraphicElement", "GraphicStyle", "GuidelineSeverity", "HexColor", "House", "Iconography", "KellerType", "LocalizedName", "LocalizedScalar", "LocalizedStringList", "LocalizedStringListEntry", "Logo", "LogoId", "LogoPlacement", "LogoUsageRule", "MarkLockup", "MotionGuidelines", "ObjUrlWeightWeightRangeStyle", "PhotographyStyle", "PortfolioEntry", "ProductCatalog", "RightsAgent", "Spacing", "Trademark", "TypeScaleEntry", "VisualGuidelines"]

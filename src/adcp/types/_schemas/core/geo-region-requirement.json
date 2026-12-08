@@ -1,13 +1,32 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
-  "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead.",
+  "additionalProperties": true,
+  "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "max_values_per_package"
+        ]
+      },
+      {
+        "required": [
+          "max_packages"
+        ]
+      }
+    ]
+  },
   "properties": {
     "countries": {
       "additionalProperties": {
         "anyOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "values"
+              ]
+            },
             "properties": {
               "all_values": {
                 "const": true,
@@ -21,7 +40,12 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "all_values"
+              ]
+            },
             "properties": {
               "values": {
                 "description": "Exact finite set of ISO 3166-2 identifiers the buyer may select later.",
@@ -39,7 +63,8 @@
             ],
             "type": "object"
           }
-        ]
+        ],
+        "description": "`all_values` and `values` exclude each other."
       },
       "description": "Required ISO subdivision support keyed by ISO 3166-1 alpha-2 country.",
       "minProperties": 1,

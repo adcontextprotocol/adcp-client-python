@@ -1,6 +1,18 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": true,
+  "anyOf": [
+    {
+      "required": [
+        "age"
+      ]
+    },
+    {
+      "required": [
+        "gender"
+      ]
+    }
+  ],
   "definitions": {
     "Shared0": {
       "required": [
@@ -236,11 +248,66 @@
         "unknown_handling"
       ],
       "type": "object"
+    },
+    "gender": {
+      "additionalProperties": true,
+      "description": "Product-scoped exact gender targeting. Missing capability makes no gender execution commitment. Every nonempty subset of values is executable with compatible unknown handling, subject to policy and commercial checks. Native age and gender modes MUST compose as AND when both dimensions are advertised; signal-backed combinations require authoritative predicates proving the complete intersection. Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+      "properties": {
+        "execution_modes": {
+          "description": "native compiles gender values into seller controls; signals uses authoritative demographic_predicate metadata, never labels or approximate mappings.",
+          "items": {
+            "enum": [
+              "native",
+              "signals"
+            ],
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "unknown_handling": {
+          "description": "Unstated/unknown gender: selectable allows either include_unknown value; always_excluded only false; always_included only true. MUST reject incompatible requests.",
+          "enum": [
+            "selectable",
+            "always_excluded",
+            "always_included"
+          ],
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "values": {
+          "description": "Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.",
+          "items": {
+            "enum": [
+              "female",
+              "male",
+              "non_binary"
+            ],
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "execution_modes",
+        "values",
+        "unknown_handling"
+      ],
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
     }
   },
-  "required": [
-    "age"
-  ],
   "title": "Demographic Targeting Capability",
   "type": "object"
 }

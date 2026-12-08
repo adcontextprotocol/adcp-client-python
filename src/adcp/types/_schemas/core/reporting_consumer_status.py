@@ -11,12 +11,13 @@ from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, 
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    AccountRequestRequestId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ConsumerCommitRef,
     IntMin1,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
     StrIdempotencyKey,
-    StrMinLen1,
+    StrMinLen1MaxLen64,
     StrMinLen1MaxLen255,
 )
 
@@ -26,12 +27,12 @@ class ObjStartEndSourceTimezone(AdCPBaseModel):
     Expected half-open reporting period derived from the accepted configuration generation. This identity works even when the seller omitted the corresponding obligation.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-consumer-status.json', pointer='#/properties/period')
     start: WireDatetime
     end: WireDatetime
-    source_timezone: StrMinLen1
+    source_timezone: StrMinLen1MaxLen64
 
 
 class ConsumerStatus(StrEnum):
@@ -86,10 +87,10 @@ class FailureCode(StrEnum):
 
 class ReportingConsumerStatus(AdCPBaseModel):
     """
-    One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, and period while preserving append-only history.
+    One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, offering_id when present, and period while preserving append-only history.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-consumer-status.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -102,13 +103,14 @@ class ReportingConsumerStatus(AdCPBaseModel):
         NegatedConditional((Match('seller_ledger_snapshot_id', True, None),), require=(), forbid=('seller_ledger_as_of',)),
     )
     reporting_status_id: Annotated[StrIdempotencyKey, Field(description='Consumer-issued immutable identity for this status statement. Exact retries reuse the ID and content; changed status uses a new ID and supersedes_reporting_status_id.')]
-    supersedes_reporting_status_id: Annotated[StrIdempotencyKey | None, Field(description="The authenticated consumer's current status leaf replaced by this statement. It must identify the same account, configuration generation, report definition, and period.")] = None
+    supersedes_reporting_status_id: Annotated[StrIdempotencyKey | None, Field(description="The authenticated consumer's current status leaf replaced by this statement. It must identify the same account, configuration generation, report definition, offering_id when present, and period.")] = None
     delivery_config_id: AccountChangeRecordedWebhookSubscriberId
     delivery_config_version: IntMin1
-    report_definition_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Exact immutable report definition accepted with the configuration generation, preventing unlike reporting promises from sharing a status chain.')]
+    report_definition_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Exact immutable report definition accepted with the configuration generation, preventing unlike reporting promises from sharing a status chain.')]
+    offering_id: Annotated[AccountRequestRequestId | None, Field(description="The resolved offering, for a generation derived from a reporting subscription (media_buy.reporting_subscriptions). Part of the chain identity there, because one subscription version can resolve several offerings that share a report definition and period. Required when the period's obligation carries offering_id, or would carry one when the consumer reports obligation_missing; absent otherwise.")] = None
     period: Annotated[ObjStartEndSourceTimezone, Field(description='Expected half-open reporting period derived from the accepted configuration generation. This identity works even when the seller omitted the corresponding obligation.')]
-    reporting_obligation_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Seller-issued obligation identity when one was visible. Omitted when the consumer is reporting a missing obligation.')] = None
-    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Exact revision successfully consumed or found unreadable. Omitted when no required revision was available.')] = None
+    reporting_obligation_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Seller-issued obligation identity when one was visible. Omitted when the consumer is reporting a missing obligation.')] = None
+    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Exact revision successfully consumed or found unreadable. Omitted when no required revision was available.')] = None
     observed_revision_content_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256 | None, Field(description='revision_content_sha256 independently recomputed from the exact consumed Core revision binding. Required for received and content_mismatch, where it proves which exact revision content the consumer read; unlike a Reconciled Billing receipt it carries no materialization evidence, row totals, canonical digest, or billing acceptance.')] = None
     consumer_status: Annotated[ConsumerStatus, Field(description='received means the exact revision content was successfully consumed; obligation_missing means the independently expected period was absent from the seller ledger; revision_missing means the obligation existed but no required revision was available after expected_at; unreadable means a named revision was advertised but its exact content could not be consumed; content_mismatch means the exact revision content was read but contradicts a fact the accepted configuration generation already fixed, named by the closed mismatch_code. None of these values reconciles billing evidence, and content_mismatch in particular is not a measurement dispute.')]
     status_as_of: Annotated[WireDatetime, Field(description='When the consumer established this status. For received, this is when the named revision first became consumable to this consumer; sellers use it as buyer-attributed arrival evidence rather than silently substituting publication time.')]

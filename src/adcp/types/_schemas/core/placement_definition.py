@@ -7,7 +7,14 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, RequiredGroups, Rule, UniqueItems
-from adcp.types.constraints import IntMin1
+from adcp.types.constraints import (
+    FloatMinNeg90Max90,
+    FloatMinNeg180Max180,
+    IntMin1,
+    StrMaxLen64,
+    StrMaxLen100,
+    StrMaxLen200,
+)
 
 from ..enums.audio_distribution_type import AudioDistributionType
 from ..enums.channels import MediaChannel
@@ -16,6 +23,7 @@ from ..enums.identifier_types import PropertyIdentifierTypes
 from ..enums.social_placement_surface import SocialPlacementSurface
 from ..enums.sponsored_placement_type import SponsoredPlacementType
 from ..enums.video_placement_type import VideoPlacementType
+from .country_code import CountryCode
 from .creative_locale_policy import CreativeLocalePolicy
 from .ext import ExtensionObject
 from .presentation_ref import PlacementPresentationReference
@@ -51,11 +59,39 @@ class PublisherDoohScreenResolution(AdCPBaseModel):
     Physical screen resolution in pixels. Canonical format dimensions remain authoritative for creative acceptance and may describe a smaller content region within the physical screen.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-definition.json', pointer='#/definitions/PublisherDoohScreenResolution')
     width: Annotated[IntMin1, Field(description='Screen width in pixels.')]
     height: Annotated[IntMin1, Field(description='Screen height in pixels.')]
+
+
+class PublisherDoohAddress(AdCPBaseModel):
+    """
+    Structured street address for a DOOH/OOH placement, for display and geocoding fallback when coordinates are absent or imprecise.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-definition.json', pointer='#/definitions/PublisherDoohAddress')
+    line1: Annotated[StrMaxLen200 | None, Field(description="Street address line (e.g., '89 E 42nd St').")] = None
+    city: Annotated[StrMaxLen100 | None, Field(description='City name.')] = None
+    region: Annotated[StrMaxLen64 | None, Field(description="State, province, or region. ISO 3166-2 subdivision code preferred (e.g., 'US-NY').")] = None
+    postal_code: Annotated[StrMaxLen64 | None, Field(description='Postal or ZIP code.')] = None
+    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code.')] = None
+
+
+class PublisherDoohLocation(AdCPBaseModel):
+    """
+    Disclosed geographic location of an installed DOOH/OOH placement, for buyer planning, mapping, and verification. Location metadata only: missing, imprecise, or later-corrected coordinates MUST NOT change placement_id or identifiers[]. All fields optional; disclose what the seller actually knows.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-definition.json', pointer='#/definitions/PublisherDoohLocation')
+    lat: Annotated[FloatMinNeg90Max90 | None, Field(description='Latitude in decimal degrees (WGS 84).')] = None
+    lon: Annotated[FloatMinNeg180Max180 | None, Field(description="Longitude in decimal degrees (WGS 84). Uses `lon`, matching OpenRTB 2.6 and OpenOOH geo field naming used by DOOH data partners and measurement currencies, rather than this spec's general targeting.json `lng` convention.")] = None
+    address: PublisherDoohAddress | None = None
 
 
 class PublisherDoohPlacementAttributes(AdCPBaseModel):
@@ -70,6 +106,7 @@ class PublisherDoohPlacementAttributes(AdCPBaseModel):
     loop_duration_seconds: Annotated[IntMin1 | None, Field(description='Duration of the full ad loop rotation in seconds and the canonical source for loop duration.')] = None
     screen_resolution: PublisherDoohScreenResolution | None = None
     motion: Annotated[DOOHMotionType | None, Field(description='Physical motion capability of a visual DOOH screen, not an accepted-format declaration. Omit for audio-only placements.')] = None
+    location: PublisherDoohLocation | None = None
 
 
 class PlacementDefinition(AdCPBaseModel):
@@ -117,4 +154,4 @@ FormatOptions = FormatOptionId
 Identifier = Item
 
 
-__all__ = ["PlacementDefinition", "PublisherDoohPlacementAttributes", "PublisherDoohScreenResolution"]
+__all__ = ["PlacementDefinition", "PublisherDoohAddress", "PublisherDoohLocation", "PublisherDoohPlacementAttributes", "PublisherDoohScreenResolution"]

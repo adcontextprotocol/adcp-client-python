@@ -10,9 +10,9 @@ declarations does not move.
 
 The triple, read off this module's own table::
 
-    adcp.types.capabilities.A2ui is adcp.types.sponsored_intelligence.SICapabilitiesA2ui
+    adcp.types.capabilities.A2ui is adcp.types._schemas.sponsored_intelligence.si_capabilities.A2ui
 
-so `from adcp.types.capabilities import A2ui` and `from adcp.types.sponsored_intelligence import SICapabilitiesA2ui` are two spellings of one
+so `from adcp.types.capabilities import A2ui` and `from adcp.types._schemas.sponsored_intelligence.si_capabilities import A2ui` are two spellings of one
 object, and `isinstance` holds against either.
 
 **WHY THIS MODULE EXISTS AT UPSTREAM'S OWN PATH.**  The flat namespace at `adcp.types`
@@ -36,6 +36,14 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
+from adcp.types._schemas.protocol.get_adcp_capabilities_response import LifecycleToolsItem as LifecycleTool
+from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalsFeatures as SignalsFeatures
+from adcp.types._schemas.sponsored_intelligence.si_capabilities import A2ui as A2ui
+from adcp.types._schemas.sponsored_intelligence.si_capabilities import Avatar as Avatar
+from adcp.types._schemas.sponsored_intelligence.si_capabilities import Components as Components
+from adcp.types._schemas.sponsored_intelligence.si_capabilities import Modalities as Modalities
+from adcp.types._schemas.sponsored_intelligence.si_capabilities import Video as Video
+from adcp.types._schemas.sponsored_intelligence.si_capabilities import Voice as Voice
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
 from adcp.types.core import ExperimentalFeatureID as ExperimentalFeature
@@ -80,11 +88,9 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyExecutionTarg
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingNegativeKeywords as NegativeKeywords
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyExecutionTrustedMatch as TrustedMatch
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyFeatures as Features
-from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyLifecycleToolsItem as LifecycleTool
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuyPortfolio as Portfolio
 from adcp.types.protocol import GetAdCPCapabilitiesResponseRequestSigning as RequestSigning
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSignals as Signals
-from adcp.types.protocol import GetAdCPCapabilitiesResponseSignalsFeatures as SignalsFeatures
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSponsoredIntelligence as SponsoredIntelligence
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpoint as Endpoint
 from adcp.types.protocol import GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointTransportsItem as Transport
@@ -93,15 +99,9 @@ from adcp.types.protocol import GetAdCPCapabilitiesResponseSupportedProtocolsIte
 from adcp.types.protocol import GetAdCPCapabilitiesResponseWebhookSigning as WebhookSigning
 from adcp.types.protocol import IdempotencyUnsupported as Idempotency3
 from adcp.types.protocol import IdempotencyUnsupported as IdempotencyUnsupported
-from adcp.types.sponsored_intelligence import Avatar as Avatar
 from adcp.types.sponsored_intelligence import SICapabilities as Capabilities
 from adcp.types.sponsored_intelligence import SICapabilities as SiCapabilities
-from adcp.types.sponsored_intelligence import SICapabilitiesA2ui as A2ui
 from adcp.types.sponsored_intelligence import SICapabilitiesCommerce as Commerce
-from adcp.types.sponsored_intelligence import SICapabilitiesComponents as Components
-from adcp.types.sponsored_intelligence import SICapabilitiesModalities as Modalities
-from adcp.types.sponsored_intelligence import Video as Video
-from adcp.types.sponsored_intelligence import Voice as Voice
 
 __all__ = [
     "A2ui",

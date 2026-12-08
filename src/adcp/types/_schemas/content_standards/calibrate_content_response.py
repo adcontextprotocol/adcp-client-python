@@ -13,12 +13,11 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.binary_verdict import BinaryVerdict
 from ..enums.feature_check_status import FeatureCheckStatus
 
 
-class CalibrateContentResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class CalibrateContentResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload with verdict and detailed explanations for collaborative calibration
     """
@@ -33,7 +32,7 @@ class CalibrateContentResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/calibrate-content-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response with detailed calibration feedback', 'properties': {'verdict': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/binary-verdict.json'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Model confidence in the verdict (0-1)'}, 'explanation': {'type': 'string', 'description': 'Detailed natural language explanation of the decision'}, 'features': {'type': 'array', 'description': 'Per-feature breakdown with explanations. Mirrors validate_content_delivery feature shape so calibration loops can correlate against production verdicts by policy_id.', 'items': {'type': 'object', 'properties': {'feature_id': {'type': 'string', 'description': "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'competitor_adjacency'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact'. Reserved prefixes: 'record:', 'delivery:'."}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/enums/feature-check-status.json'}, 'policy_id': {'type': 'string', 'description': 'Policy ID that triggered this result. Enables the calibration loop to iterate on specific policies by correlating sample outcomes to policy ids.', 'x-entity': 'governance_registry_policy'}, 'explanation': {'type': 'string', 'description': 'Human-readable explanation of why this feature passed or failed'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'}}, 'required': ['feature_id', 'status']}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['verdict']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='content-standards/calibrate-content-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response with detailed calibration feedback', 'properties': {'verdict': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/enums/binary-verdict.json'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Model confidence in the verdict (0-1)'}, 'explanation': {'type': 'string', 'description': 'Detailed natural language explanation of the decision'}, 'features': {'type': 'array', 'description': 'Per-feature breakdown with explanations. Mirrors validate_content_delivery feature shape so calibration loops can correlate against production verdicts by policy_id.', 'items': {'type': 'object', 'properties': {'feature_id': {'type': 'string', 'description': "Which feature was evaluated. Data features come from the content-standards feature catalog (e.g., 'brand_safety', 'brand_suitability', 'competitor_adjacency'). Record-level structural checks use reserved namespaces: 'record:malformed_artifact'. Reserved prefixes: 'record:', 'delivery:'."}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/enums/feature-check-status.json'}, 'policy_id': {'type': 'string', 'description': 'Policy ID that triggered this result. Enables the calibration loop to iterate on specific policies by correlating sample outcomes to policy ids.', 'x-entity': 'governance_registry_policy'}, 'explanation': {'type': 'string', 'description': 'Human-readable explanation of why this feature passed or failed'}, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1, 'description': 'Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.'}}, 'required': ['feature_id', 'status']}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['verdict']}, {'type': 'object', 'description': 'Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.', 'not': {'$ref': '#/oneOf/0'}, 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -62,9 +61,9 @@ class Verdict(CalibrateContentResponse):
     ext: ExtensionObject | None = None
 
 
-class ObjErrorsContextExt(CalibrateContentResponse, FailedResponse):
+class CalibrateContentResponseErrors(CalibrateContentResponse, FailedResponse):
     """
-    Error response
+    Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -75,17 +74,17 @@ class ObjErrorsContextExt(CalibrateContentResponse, FailedResponse):
     ext: ExtensionObject | None = None
 
 
-CalibrateContentResponse._branch_models = (Verdict, ObjErrorsContextExt,)
+CalibrateContentResponse._branch_models = (Verdict, CalibrateContentResponseErrors,)
 CalibrateContentResponse.model_rebuild(force=True)
 
 
 CalibrateContentResponse1 = Verdict
 
 
-CalibrateContentResponse2 = ObjErrorsContextExt
+CalibrateContentResponse2 = CalibrateContentResponseErrors
 
 
 Feature = Item
 
 
-__all__ = ["CalibrateContentResponse"]
+__all__ = ["CalibrateContentResponse", "Verdict"]

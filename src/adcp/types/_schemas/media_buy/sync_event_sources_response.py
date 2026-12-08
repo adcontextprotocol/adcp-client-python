@@ -8,8 +8,10 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
+from adcp.types.constraints import StrMaxLen255
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
+from ..common._vocabularies import _VALUES_BUYER_SELLER
 from ..core.context import ContextObject
 from ..core.currency_code import CurrencyCode
 from ..core.error import Error
@@ -17,14 +19,11 @@ from ..core.event_source_health import EventSourceHealth
 from ..core.event_surface import EventSurface
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.action_source import ActionSource
-from ..enums.canceled_by import CanceledBy
 from ..enums.event_type import EventType
-from .sync_audiences_response import Action
 
 
-class SyncEventSourcesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncEventSourcesResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from event source sync operation. Returns either per-source results OR operation-level errors.
     """
@@ -38,6 +37,16 @@ class SyncEventSourcesResponse(BranchDispatchMixin, AdCPVersionEnvelope, Protoco
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
+
+
+class ManagedBy(StrEnum):
+    """
+    Who manages this event source. 'buyer' = configured via this sync. 'seller' = always-on, managed by the seller (e.g. Amazon sales attribution for Amazon advertisers).
+    """
+    BUYER = _VALUES_BUYER_SELLER[0]
+    buyer = MemberAlias('BUYER')
+    SELLER = _VALUES_BUYER_SELLER[1]
+    seller = MemberAlias('SELLER')
 
 
 class SnippetType(StrEnum):
@@ -67,6 +76,24 @@ class Setup(AdCPBaseModel):
     instructions: Annotated[str | None, Field(description='Human/agent-readable setup instructions')] = None
 
 
+class Action(StrEnum):
+    """
+    Action taken for this event source. `archived` reports a source newly archived by an `archived: true` request item. Undoing an archive reports `updated`. Archiving an already archived source, or undoing an archive on an active one, reports `unchanged`. Sellers return `archived` only to callers that sent `archived`. An archived source that this call did not change, such as in a discovery-only call, reports `unchanged`.
+    """
+    CREATED = 'created'
+    created = MemberAlias('CREATED')
+    UPDATED = 'updated'
+    updated = MemberAlias('UPDATED')
+    UNCHANGED = 'unchanged'
+    unchanged = MemberAlias('UNCHANGED')
+    DELETED = 'deleted'
+    deleted = MemberAlias('DELETED')
+    ARCHIVED = 'archived'
+    archived = MemberAlias('ARCHIVED')
+    FAILED = 'failed'
+    failed = MemberAlias('FAILED')
+
+
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
@@ -77,14 +104,16 @@ class Item(AdCPBaseModel):
     )
     event_source_id: Annotated[str, Field(description='Event source ID from the request')]
     name: Annotated[str | None, Field(description='Name of the event source')] = None
-    seller_id: Annotated[str | None, Field(description="Seller-assigned identifier for this event source (the ID in the seller's ad platform)")] = None
+    platform_id: Annotated[StrMaxLen255 | None, Field(description="Platform-specific ID assigned to the event source by the seller's ad platform. Introduced in AdCP 3.3. When reporting a platform identifier in 3.3 and later 3.x responses, sellers MUST emit both platform_id and the deprecated seller_id alias with identical values. Buyers MUST prefer platform_id and fall back to seller_id only when platform_id is absent. This identifies the object on the platform, not the seller.")] = None
+    seller_id: Annotated[str | None, Field(deprecated=True, description="Deprecated in AdCP 3.3. Alias for platform_id, retained throughout 3.x; removal is no earlier than AdCP 4.0 and subject to the deprecation policy. When both fields are present, their values MUST be identical. Buyers MUST prefer platform_id and fall back to this field only when platform_id is absent. This remains the object's platform identifier, never the seller's identity.")] = None
     event_types: Annotated[list[EventType] | None, Field(description='Event types this source handles')] = None
     value_currencies: Annotated[list[CurrencyCode] | None, Field(description='ISO 4217 currencies accepted for monetary event values from this source. Canonical ROAS buys require their media-buy currency in this list.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     action_source: Annotated[ActionSource | None, Field(description='Type of event source (website pixel, app SDK, in-store, etc.)')] = None
     surface: Annotated[EventSurface | None, Field(description='Optional structured surface this source represents, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements `action_source`; use it when optimization-relevant source meaning would otherwise live only in platform-specific `ext` metadata.')] = None
-    managed_by: Annotated[CanceledBy | None, Field(description="Who manages this event source. 'buyer' = configured via this sync. 'seller' = always-on, managed by the seller (e.g. Amazon sales attribution for Amazon advertisers).")] = None
+    managed_by: Annotated[ManagedBy | None, Field(description="Who manages this event source. 'buyer' = configured via this sync. 'seller' = always-on, managed by the seller (e.g. Amazon sales attribution for Amazon advertisers).")] = None
     setup: Annotated[Setup | None, Field(description='Implementation details for activating this event source (e.g. JavaScript tag, pixel URL)')] = None
-    action: Annotated[Action, Field(description='Action taken for this event source')]
+    action: Annotated[Action, Field(description='Action taken for this event source. `archived` reports a source newly archived by an `archived: true` request item. Undoing an archive reports `updated`. Archiving an already archived source, or undoing an archive on an active one, reports `unchanged`. Sellers return `archived` only to callers that sent `archived`. An archived source that this call did not change, such as in a discovery-only call, reports `unchanged`.')]
+    archived: Annotated[StrictBool | None, Field(description='Whether the source is archived. Archived sources keep their configuration but stop accepting events and stop resolving for new optimization goals. Sellers MAY omit it for sources that are not archived.')] = None
     health: Annotated[EventSourceHealth | None, Field(description='Health assessment for this event source. Reflects event volume, data quality, and parameter completeness. Sellers that support health scoring include this on every source (buyer-managed and seller-managed). Absent when the seller does not evaluate event source health.')] = None
     errors: Annotated[list[Error] | None, Field(description="Errors for this event source (only present when action='failed')")] = None
     ext: Annotated[ExtensionObject | None, Field(description='Per-source extension metadata that travels with this event source result, such as platform-native conversion IDs, attribution-window handles, raw origin strings, or implementation details not yet standardized. Semantic fields such as `event_types`, `action_source`, and `surface` remain authoritative; `ext` complements them and is not a substitute.')] = None
@@ -101,7 +130,7 @@ class SyncEventSourcesSuccess(SyncEventSourcesResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('errors',),)),
     )
-    event_sources: Annotated[list[Item], Field(description='Results for each event source, including both synced and seller-managed sources on the account')]
+    event_sources: Annotated[list[Item], Field(description='Results for each event source, including both synced and seller-managed sources on the account. Archived sources are included, flagged `archived: true`.')]
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

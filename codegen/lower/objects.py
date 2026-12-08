@@ -787,7 +787,17 @@ def declare_object(
         # what validates them.
         extra=resolved_extra,
         extras=extra_type,
-        bases=bases,
+        # **REDUCED TO THE ANTICHAIN OF THE INHERITANCE ORDER**, and here because this is
+        # the one place every class's base list is written: six rows build one -- a
+        # composition, a union base, a union BRANCH, a reference, a distributed branch --
+        # and a reduction at any of them leaves the others naming a base one of their own
+        # bases already inherits (:func:`compiler.the_bases_nothing_inherits`, which
+        # carries the measurement).
+        #
+        # The SLOT only, so ``_typed_by_a_base`` above still searches the full list: it
+        # asks which base declares a key's type, a subsumed base is still an ancestor, and
+        # narrowing its search would lose a type the class legitimately inherits.
+        bases=compiler.the_bases_nothing_inherits(bases, mod),
         rules=stated.rules,
         root_required=root_required,
         discriminator=discriminator,

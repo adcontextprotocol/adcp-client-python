@@ -14,7 +14,7 @@ class DeliveryProvider(AdCPBaseModel):
     Provider namespace for an external delivery or data-sharing service. This identifies a platform; it is not a credential, trust root, or authorization statement.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-provider.json', pointer='#')
     domain: Annotated[Domain, Field(description="Lowercase dotted provider domain, such as a provider's operating domain. Single-label and localhost-style names are invalid.")]

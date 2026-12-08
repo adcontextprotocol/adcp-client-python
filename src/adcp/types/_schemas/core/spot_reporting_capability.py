@@ -3,26 +3,30 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 
 from ..enums.available_metric import AvailableMetric
+from ..enums.spot_status import SpotStatus
 
 
 class SpotReportingCapability(AdCPBaseModel):
     """
-    Product-scoped spot-level as-run reporting capability. Presence means the seller can report stable spot identities and actual airing timestamps. available_metrics declares which delivery metrics may eventually be populated at spot grain; an empty array means the product provides airing evidence only.
+    Product-scoped spot-level as-run reporting capability. Presence means the seller can report stable spot identities and actual airing timestamps. available_metrics declares which delivery metrics may eventually be populated at spot grain; an empty array means the product provides airing evidence only. available_statuses and supports_break_position are experimental in AdCP 3.3 and tell the buyer which spot lifecycle and break-position fields the seller populates, so a missing row or field is not mistaken for non-delivery.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/spot-reporting-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('available_metrics'),
+        UniqueItems('available_statuses'),
     )
     available_metrics: Annotated[list[AvailableMetric], Field(description='Metrics available at spot grain. A declared metric may be absent from a provisional measurement window and appear when a later window supersedes it. A metric omitted from this declaration is not promised at spot grain even when it is available at package grain.', json_schema_extra={'uniqueItems': True})]
+    available_statuses: Annotated[list[SpotStatus] | None, Field(description="Spot lifecycle statuses this product reports in by_spot. Absent, or an empty array, means the seller reports only aired rows without a spot_status, the AdCP 3.2 behavior. When present, a status that is not listed is not reported: the absence of scheduled, preempted, or makegood rows then proves nothing about whether any such spots exist, and a buyer MUST NOT read it as nothing scheduled, nothing preempted, or no makegoods. 'aired' is always reported and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.", json_schema_extra={'uniqueItems': True}, max_length=32)] = None
+    supports_break_position: Annotated[StrictBool | None, Field(description='Whether the seller populates break_position on by_spot rows. When false or absent, a row without break_position means the position is not reported, not that the spot ran outside a commercial break. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.')] = None
 
 
 __all__ = ["SpotReportingCapability"]

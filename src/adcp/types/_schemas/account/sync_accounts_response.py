@@ -8,10 +8,10 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Dependencies, ForbiddenGroups, Match, NegatedConditional, Rule
-from adcp.types.constraints import IntMin1, StrMinLen1
+from adcp.types.constraints import IntMin1, StrMinLen1, StrMinLen1MaxLen128
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
-from ..core.account import CreditLimit, ObjUrlMessageExpiresAt
+from ..core.account import CreditLimit, Setup
 from ..core.account_authorization import AccountAuthorization
 from ..core.account_identity_change import AccountIdentityChange
 from ..core.account_identity_change_preview import AccountIdentityChangePreview
@@ -26,14 +26,14 @@ from ..core.notification_config import NotificationConfig
 from ..core.operator_unit import OperatorUnit
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.reporting_delivery_config_state import ReportingDeliveryConfigurationState
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..enums.account_request_resolution import AccountRequestResolution
 from ..enums.account_scope import AccountScope
 from ..enums.account_status import AccountStatus
 from ..enums.billing_party import BillingParty
 from ..enums.payment_terms import PaymentTerms
 
 
-class SyncAccountsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncAccountsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from account sync operation. Returns per-account results with status and billing, or operation-level errors on complete failure.
     """
@@ -48,6 +48,7 @@ class SyncAccountsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnv
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['request_id']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dry_run': {'const': True}}, 'required': ['dry_run']}, reason='no-rule-carries-the-conditional'),
     )
 
@@ -79,24 +80,31 @@ class Item(AdCPBaseModel):
         NegatedConditional((Match('account', True, None),), require=('brand', 'operator'), forbid=()),
         ConditionalRequired((Match('action', True, ('failed',)),), require=('errors',), forbid=()),
         NegatedConditional((Match('action', True, ('failed',)),), require=('status',), forbid=()),
+        ConditionalRequired((Match('request_id', True, None),), require=('status',), forbid=('account_id',)),
+        ConditionalRequired((Match('resolution', True, None),), require=('account_id',), forbid=()),
     )
-    account_id: Annotated[str | None, Field(description="Seller-assigned account identifier. Use this in subsequent create_media_buy and other account-scoped operations when the seller's account model uses account_id references. For buyer-declared accounts, this may be echoed as the seller's internal handle for correlation and support, but the seller MUST continue accepting the natural-key AccountRef for subsequent calls. Buyers keep sending the natural key and MUST NOT assume the seller accepts the echoed account_id as an AccountRef.")] = None
-    account: Annotated[AccountReference | None, Field(description='Account reference, echoed from the request\'s settings-update-mode entry. Present only for settings-update-mode results (an account-id-namespace or previously-provisioned natural-key account targeted via the request\'s `account` field, per sync_accounts request schema) — not for provisioning-mode results, which use the flat `brand` + `operator` fields instead. When present, this is the row\'s identity anchor in place of brand/operator, including on action: "failed" rows where the account cannot be resolved to a brand/operator tuple at all (e.g. an unreachable account_id in an upstream-managed namespace).')] = None
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['request_id']}, reason='no-rule-carries-the-conditional'),
+    )
+    account_id: Annotated[str | None, Field(description="Seller-assigned account identifier and the account's identity. A seller never issues an account_id it might later change. Sellers MUST return it on every non-failed provisioning result, except a pending_approval row that may still resolve to a different account: that row carries request_id (experimental, account.requests) and no account_id. Sellers MUST accept account_id as an AccountRef on every account-scoped task and MUST NOT change it for the life of the account. Buyers store it and send it on subsequent create_media_buy and other account-scoped operations.")] = None
+    request_id: Annotated[StrMinLen1MaxLen128 | None, Field(description="Experimental (account.requests). Identifier of the seller's account request behind a pending_approval row. On a provisioning row, it stands in for the account_id the seller has not issued. On a settings-update row whose change the seller is reviewing, it names the request for that change, and a seller that supports account.requests MUST include it; the request resolves as updated or matched, or is rejected, as a request_account change request without allow_separate_account does. It never resolves as created; a seller that would accept the change only as a separate account rejects it with ACCOUNT_CHANGE_REQUIRES_NEW_ACCOUNT. Read it with list_accounts (request_ids) or wait for account_request.changed. It is not an account_id and is never accepted as an AccountRef.")] = None
+    resolution: Annotated[AccountRequestResolution | None, Field(description='Experimental (account.requests). On a resolved row, whether the seller matched an existing account (action: unchanged, since no seller object was created) or created one (action: created).')] = None
+    account: Annotated[AccountReference | None, Field(description='Account reference, echoed from the request\'s settings-update-mode entry. Present only for settings-update-mode results (an existing account targeted via the request\'s `account` field, per sync_accounts request schema) — not for provisioning-mode results, which use the flat `brand` + `operator` fields instead. When present, this is the row\'s identity anchor in place of brand/operator, including on action: "failed" rows where the account cannot be resolved to a brand/operator tuple at all (e.g. an unreachable account_id in an upstream-managed namespace).')] = None
     brand: Annotated[BrandReference | None, Field(description='Current canonical brand reference for the account.')] = None
     operator: Annotated[str | None, Field(description='Current canonical operator domain. When an identity change is pending or rejected, this remains the current value rather than echoing the requested value.')] = None
-    operator_unit: Annotated[OperatorUnit | None, Field(description='Current canonical operator-owned business unit, agency seat, or platform account. The stable id participates in the natural key; name is mutable display metadata. This is distinct from the seller/storefront account_id. When an identity change is pending or rejected, this remains the current value rather than echoing the requested value.')] = None
+    operator_unit: Annotated[OperatorUnit | None, Field(description='Current operator-owned business unit, agency seat, or platform account. An account attribute; name is display metadata. This is distinct from the seller/storefront account_id. When a deprecated identity change is pending or rejected, this remains the current value rather than echoing the requested value.')] = None
     revision: Annotated[IntMin1 | None, Field(description='Current account revision after this operation. Incremented by each persisted settings change, identity-change request, or identity-change disposition; not incremented by dry runs, validation failures, or exact idempotency replays. Pass this value in the next settings-update entry to prevent lost updates.')] = None
-    identity_change: Annotated[AccountIdentityChange | None, Field(description='Pending or rejected desired operator identity. The top-level operator and operator_unit remain canonical until an approved change is applied.')] = None
-    identity_change_preview: Annotated[AccountIdentityChangePreview | None, Field(description='Dry-run-only preview of whether the requested identity would apply, require approval, or be blocked, plus evaluated resource impacts. This value is not persisted; canonical fields and revision remain current.')] = None
-    currency: Annotated[CurrencyCode | None, Field(description='Immutable account currency, echoed when the advertiser object is currency-bound.')] = None
-    timezone: Annotated[StrMinLen1 | None, Field(description='Immutable operational timezone for this account. AdCP 3.2 sellers echo it on created, updated, and unchanged results. For buyer-selected account_fixed provisioning it participates in the natural key.')] = None
+    identity_change: Annotated[AccountIdentityChange | None, Field(deprecated=True, description='Deprecated in 3.3 with operator_identity. Pending or rejected desired operator identity. The top-level operator and operator_unit remain canonical until an approved change is applied.')] = None
+    identity_change_preview: Annotated[AccountIdentityChangePreview | None, Field(deprecated=True, description='Deprecated in 3.3 with operator_identity. Dry-run-only preview of whether the requested identity would apply, require approval, or be blocked, plus evaluated resource impacts. This value is not persisted; canonical fields and revision remain current.')] = None
+    currency: Annotated[CurrencyCode | None, Field(description='Account currency, echoed when the advertiser object is currency-bound.')] = None
+    timezone: Annotated[StrMinLen1 | None, Field(description='Operational timezone for this account. AdCP 3.2 sellers echo it on created, updated, and unchanged results.')] = None
     name: Annotated[str | None, Field(description='Human-readable account name assigned by the seller')] = None
     action: Annotated[Action, Field(description='Action taken for this account. created: new account provisioned. updated: existing account modified. unchanged: no changes needed. failed: could not process (see errors).')]
-    status: Annotated[AccountStatus | None, Field(description='Account status. active: ready for use. pending_approval: seller reviewing (credit, legal). rejected: seller declined the account request. payment_required: credit limit reached or funds depleted. suspended: was active, now paused. closed: was active, now terminated. Required for every non-failed action; omitted on failed results where the seller could not reach or resolve the account far enough to know a lifecycle state (see errors).')] = None
+    status: Annotated[AccountStatus | None, Field(description="Account status. active: ready for use. pending_approval: seller reviewing (credit, legal); on a settings-update row, the seller is reviewing the entry's countries change, and the account keeps its current countries until the seller approves. rejected: seller declined the account request. payment_required: credit limit reached or funds depleted. suspended: was active, now paused. closed: was active, now terminated. Required for every non-failed action; omitted on failed results where the seller could not reach or resolve the account far enough to know a lifecycle state (see errors).")] = None
     billing: Annotated[BillingParty | None, Field(description='Who is invoiced on this account. Matches the requested billing model.')] = None
     billing_entity: Annotated[BusinessEntity | None, Field(description='Current canonical business entity for the party responsible for payment. Sellers MAY add verified fields, but MUST NOT return data from a different entity. During an operator-domain handoff this remains the current entity until approval applies atomically; destination_billing_entity is staged and write-only. Bank details are omitted (write-only).')] = None
     account_scope: AccountScope | None = None
-    setup: Annotated[ObjUrlMessageExpiresAt | None, Field(description='Setup information for pending accounts. Provides the agent (or human) with next steps to complete account activation.')] = None
+    setup: Annotated[Setup | None, Field(description='Setup information for pending accounts. Provides the agent (or human) with next steps to complete account activation.')] = None
     rate_card: Annotated[str | None, Field(description='Rate card applied to this account')] = None
     payment_terms: Annotated[PaymentTerms | None, Field(description='Payment terms agreed for this account. When the account is active, these are the binding terms for all invoices on this account.')] = None
     credit_limit: CreditLimit | None = None
@@ -120,6 +128,7 @@ class SyncAccountsSuccess(SyncAccountsResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['request_id']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dry_run': {'const': True}}, 'required': ['dry_run']}, reason='no-rule-carries-the-conditional'),
     )
     dry_run: Annotated[StrictBool | None, Field(description='Whether this was a dry run (no actual changes made)')] = None

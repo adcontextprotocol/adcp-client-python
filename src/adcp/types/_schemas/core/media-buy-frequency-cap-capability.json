@@ -3,7 +3,7 @@
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -41,7 +41,7 @@
         },
         "max_impressions_constraints": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Exact supported max_impressions presets or range.",
           "oneOf": [
             {
@@ -77,7 +77,13 @@
           ],
           "properties": {
             "allowed_values": {
-              "$ref": "#/definitions/Shared3"
+              "items": {
+                "$ref": "#/definitions/Shared2"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true,
+              "x-max-items-4.0": 128
             },
             "ext": {
               "$ref": "#/definitions/Shared0"
@@ -160,20 +166,22 @@
         "suppression_constraints": {
           "description": "Exact supported suppress cooldown intervals, one entry per duration unit.",
           "items": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared3"
           },
           "minItems": 1,
           "type": "array",
-          "uniqueItems": true
+          "uniqueItems": true,
+          "x-max-items-4.0": 32
         },
         "window_constraints": {
           "description": "Exact supported max_impressions.window intervals, one entry per duration unit.",
           "items": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared3"
           },
           "minItems": 1,
           "type": "array",
-          "uniqueItems": true
+          "uniqueItems": true,
+          "x-max-items-4.0": 32
         }
       },
       "title": "Frequency Cap Constraints",
@@ -217,7 +225,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -231,16 +239,8 @@
       "type": "integer"
     },
     "Shared3": {
-      "items": {
-        "$ref": "#/definitions/Shared2"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Exact supported intervals for one duration unit, declared as either an exhaustive preset list or an inclusive integer range. The two forms are mutually exclusive.",
       "if": {
         "properties": {
@@ -286,7 +286,13 @@
       ],
       "properties": {
         "allowed_intervals": {
-          "$ref": "#/definitions/Shared3"
+          "items": {
+            "$ref": "#/definitions/Shared2"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-max-items-4.0": 64
         },
         "ext": {
           "$ref": "#/definitions/Shared0"
@@ -318,14 +324,14 @@
         "properties": {
           "allowed_intervals": {
             "items": {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared4"
             }
           },
           "maximum_interval": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared4"
           },
           "minimum_interval": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared4"
           }
         }
       },
@@ -336,7 +342,7 @@
         "ordered_bounds": "minimum_interval MUST be less than or equal to maximum_interval."
       }
     },
-    "Shared5": {
+    "Shared4": {
       "const": 1
     }
   },

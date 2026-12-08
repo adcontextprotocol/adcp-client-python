@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "type": "string"
@@ -11,40 +11,52 @@
     },
     "Shared10": {
       "required": [
-        "signal_source_url"
+        "data_provider_domain"
       ]
     },
     "Shared11": {
       "required": [
-        "agent_url"
+        "signal_source_url"
       ]
     },
     "Shared12": {
       "required": [
-        "source"
+        "agent_url"
       ]
     },
     "Shared13": {
+      "required": [
+        "source"
+      ]
+    },
+    "Shared14": {
       "required": [
         "id"
       ]
     },
     "Shared2": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "Shared3": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "allOf": [
         {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         {
           "properties": {
             "high": {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             },
             "low": {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             },
             "mid": {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             }
           }
         }
@@ -52,7 +64,7 @@
       "description": "A forecast range whose low, midpoint, and high values are rates in the inclusive interval from 0 to 1.",
       "title": "Forecast Rate Range"
     },
-    "Shared3": {
+    "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "anyOf": [
@@ -89,14 +101,14 @@
       "title": "Forecast Range",
       "type": "object"
     },
-    "Shared4": {
+    "Shared5": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+      "additionalProperties": true,
+      "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
       "properties": {
         "brand_id": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
+          "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
           "examples": [
             "tide",
             "cheerios",
@@ -107,10 +119,11 @@
           "pattern": "^[a-z0-9_]+$",
           "title": "Brand ID",
           "type": "string",
-          "x-entity": "advertiser_brand"
+          "x-entity": "advertiser_brand",
+          "x-max-length-4.0": 64
         },
         "countries": {
-          "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
+          "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
             "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -136,17 +149,17 @@
       "title": "Brand Key",
       "type": "object"
     },
-    "Shared5": {
+    "Shared6": {
       "maximum": 1
     },
-    "Shared6": {
+    "Shared7": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared7": {
+    "Shared8": {
       "anyOf": [
         {
           "required": [
@@ -154,18 +167,13 @@
           ]
         },
         {
-          "$ref": "#/definitions/Shared8"
+          "$ref": "#/definitions/Shared9"
         }
-      ]
-    },
-    "Shared8": {
-      "required": [
-        "country"
       ]
     },
     "Shared9": {
       "required": [
-        "data_provider_domain"
+        "country"
       ]
     }
   },
@@ -183,7 +191,7 @@
     },
     "demographic_system": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers \u2014 provider identity is measurement_source.",
+      "description": "Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers \u2014 provider identity is measurement_source. The `nmo` and `videoamp` values were added in AdCP 3.3.",
       "enum": [
         "nielsen",
         "nielsen_audio",
@@ -191,6 +199,8 @@
         "agf",
         "oztam",
         "mediametrie",
+        "nmo",
+        "videoamp",
         "custom"
       ],
       "enumDescriptions": {
@@ -200,17 +210,15 @@
         "mediametrie": "Mediametrie (France). Named segments + age bands",
         "nielsen": "Nielsen notation. Prefix: P(ersons), M(en), W(omen), A(dults), C(hildren), T(eens) + age range. Examples: P18-49, M25-54, W35+",
         "nielsen_audio": "Nielsen Audio (US radio, formerly Arbitron). Same P/M/W/A prefix + age-range notation as Nielsen TV, measured on the PPM/diary radio panel. Examples: P25-54, A18+, W25-54",
-        "oztam": "OzTAM (Australia). Age/gender bands, 4+ measurement universe"
+        "nmo": "NMO (Nationaal Media Onderzoek, Netherlands). Age bands, optionally prefixed with a gender letter. Illustrative examples: 25-67, 20-54, M25-54, V25-54 (V = vrouwen, women). Exact notation to be confirmed with NMO members",
+        "oztam": "OzTAM (Australia). Age/gender bands, 4+ measurement universe",
+        "videoamp": "VideoAmp (US). Age bands with an optional gender prefix. Illustrative examples: P25-54, F18-49. Exact notation to be confirmed with VideoAmp"
       },
       "title": "Demographic System",
       "type": "string"
     },
     "ext": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
-      "title": "Extension Object",
-      "type": "object"
+      "$ref": "#/definitions/Shared2"
     },
     "forecast_range_unit": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -265,9 +273,25 @@
     "points": {
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
+        "dependencies": {
+          "impression_basis_breakdown": {
+            "not": {
+              "required": [
+                "impression_basis"
+              ]
+            }
+          }
+        },
         "description": "Compact forecast row with numeric ranges and identity-only measurement-vendor references.",
         "properties": {
+          "audience_multiplier": {
+            "description": "Experimental (media_buy.dooh_impression_basis). The planning multiplier of a single-tier DOOH point: `metrics.impressions.mid / metrics.plays.mid`, rounded. The impressions are authoritative: a receiver MUST NOT reject a multiplier that differs from that ratio only by rounding. A point that reports `impression_basis_breakdown` SHOULD omit it and give each entry's planning multiplier instead: a multiplier blended across tiers mixes different units and misleads. A declaration, not a forecastable metric, so it sits outside `metrics`.",
+            "minimum": 0,
+            "type": "number",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
           "availability_status": {
             "$schema": "http://json-schema.org/draft-07/schema#",
             "description": "Bookability of the inventory a forecast row describes, as of the forecast's generated_at. A snapshot, never a hold: valid_until bounds freshness, and proposal finalization or purchase remains the commitment boundary.",
@@ -308,11 +332,11 @@
                       },
                       "then": {
                         "not": {
-                          "$ref": "#/definitions/Shared7"
+                          "$ref": "#/definitions/Shared8"
                         },
                         "properties": {
                           "geo_code": {
-                            "$ref": "#/definitions/Shared6"
+                            "$ref": "#/definitions/Shared7"
                           }
                         }
                       }
@@ -330,7 +354,7 @@
                       },
                       "then": {
                         "not": {
-                          "$ref": "#/definitions/Shared7"
+                          "$ref": "#/definitions/Shared8"
                         },
                         "properties": {
                           "geo_code": {
@@ -354,7 +378,7 @@
                       },
                       "then": {
                         "not": {
-                          "$ref": "#/definitions/Shared8"
+                          "$ref": "#/definitions/Shared9"
                         },
                         "properties": {
                           "system": {
@@ -526,7 +550,7 @@
                             "description": "Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.",
                             "properties": {
                               "country": {
-                                "$ref": "#/definitions/Shared6"
+                                "$ref": "#/definitions/Shared7"
                               },
                               "system": {
                                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -569,7 +593,7 @@
                           },
                           {
                             "not": {
-                              "$ref": "#/definitions/Shared8"
+                              "$ref": "#/definitions/Shared9"
                             },
                             "properties": {
                               "system": {
@@ -906,9 +930,6 @@
                           "not": {
                             "anyOf": [
                               {
-                                "$ref": "#/definitions/Shared9"
-                              },
-                              {
                                 "$ref": "#/definitions/Shared10"
                               },
                               {
@@ -919,6 +940,9 @@
                               },
                               {
                                 "$ref": "#/definitions/Shared13"
+                              },
+                              {
+                                "$ref": "#/definitions/Shared14"
                               }
                             ]
                           },
@@ -946,16 +970,16 @@
                           "not": {
                             "anyOf": [
                               {
-                                "$ref": "#/definitions/Shared11"
-                              },
-                              {
-                                "$ref": "#/definitions/Shared10"
-                              },
-                              {
                                 "$ref": "#/definitions/Shared12"
                               },
                               {
+                                "$ref": "#/definitions/Shared11"
+                              },
+                              {
                                 "$ref": "#/definitions/Shared13"
+                              },
+                              {
+                                "$ref": "#/definitions/Shared14"
                               }
                             ]
                           },
@@ -991,16 +1015,16 @@
                           "not": {
                             "anyOf": [
                               {
-                                "$ref": "#/definitions/Shared9"
-                              },
-                              {
-                                "$ref": "#/definitions/Shared11"
+                                "$ref": "#/definitions/Shared10"
                               },
                               {
                                 "$ref": "#/definitions/Shared12"
                               },
                               {
                                 "$ref": "#/definitions/Shared13"
+                              },
+                              {
+                                "$ref": "#/definitions/Shared14"
                               }
                             ]
                           },
@@ -1095,17 +1119,113 @@
               ]
             }
           },
+          "impression_basis": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Experimental (media_buy.dooh_impression_basis). On a DOOH point that forecasts `impressions` from `plays`, the methodology tier the forecast uses, when it is the same for every expected play. When the point covers plays expected on different tiers, including the fallback plays a sensor-equipped screen is expected to estimate on `seller_modeled` while its sensor is not reporting, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a point never carries both. Lets forecast and delivery reconcile on the same declaration. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
+            "enum": [
+              "currency_measured",
+              "seller_modeled",
+              "sensor_measured",
+              "hybrid"
+            ],
+            "enumDescriptions": {
+              "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+              "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+              "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+              "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+            },
+            "title": "Impression Estimation Basis",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "impression_basis_breakdown": {
+            "description": "Experimental (media_buy.dooh_impression_basis). For a DOOH point covering plays expected on different tiers, one entry per tier with the expected plays and impressions behind the point's midpoints: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to `metrics.plays.mid` and `metrics.impressions.mid`, which a point carrying a breakdown therefore carries. It SHOULD include the fallback the seller expects: the plays sensor-equipped screens are expected to estimate on `seller_modeled` while their sensor is not reporting. A point never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same metric), and plays and spend across tiers.",
+            "items": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": true,
+              "description": "Experimental (media_buy.dooh_impression_basis). The plays of a DOOH row, or of a forecast point, whose audience was estimated on one tier, and the impressions they produced. A row that aggregates plays estimated on different tiers (sensor-equipped screens and screens without a sensor, or one screen whose sensor stopped reporting for part of the flight) lists one entry per tier instead of a row-level `impression_basis`: at least two entries, at most one per tier. In a delivery row the entries' `plays` and `impressions` sum exactly to the row's `plays` and `impressions`; in a forecast point they are the expected values behind the point's midpoints. Entries of different tiers are different units with no exchange rate.",
+              "examples": [
+                {
+                  "audience_multiplier": 18.64,
+                  "impression_basis": "sensor_measured",
+                  "impressions": 397808,
+                  "plays": 21340
+                },
+                {
+                  "audience_multiplier": 14.7,
+                  "impression_basis": "seller_modeled",
+                  "impressions": 951545,
+                  "plays": 64732
+                }
+              ],
+              "properties": {
+                "audience_multiplier": {
+                  "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries.",
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "ext": {
+                  "$ref": "#/definitions/Shared2"
+                },
+                "impression_basis": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "description": "Tier the audience of these plays was estimated on.",
+                  "enum": [
+                    "currency_measured",
+                    "seller_modeled",
+                    "sensor_measured",
+                    "hybrid"
+                  ],
+                  "enumDescriptions": {
+                    "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+                    "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+                    "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+                    "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+                  },
+                  "title": "Impression Estimation Basis",
+                  "type": "string",
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                },
+                "impressions": {
+                  "description": "Impressions those plays produced. Authoritative: `audience_multiplier` is derived from it, not the other way round.",
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "plays": {
+                  "description": "Plays whose audience was estimated on this tier. A number like the row's `plays`, so that a forecast's fractional expected values can sum exactly.",
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "impression_basis",
+                "plays",
+                "impressions"
+              ],
+              "title": "Impression Basis Breakdown Entry",
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
+            "maxItems": 100,
+            "minItems": 2,
+            "type": "array",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
           "label": {
             "maxLength": 128,
             "type": "string"
           },
           "metrics": {
             "additionalProperties": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "properties": {
               "coverage_rate": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               }
             },
             "type": "object"
@@ -1117,7 +1237,7 @@
           "vendor_metric_values": {
             "items": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Compact forecasted vendor metric with a BrandKey vendor pointer and no embedded brand assets.",
               "properties": {
                 "breakdown": {
@@ -1125,7 +1245,7 @@
                   "type": "object"
                 },
                 "measurable_impressions": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared4"
                 },
                 "metric_id": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1148,10 +1268,10 @@
                   "$ref": "#/definitions/Shared0"
                 },
                 "value": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared4"
                 },
                 "vendor": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared5"
                 }
               },
               "required": [
@@ -1165,7 +1285,7 @@
             "type": "array"
           },
           "viewability": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "anyOf": [
               {
                 "not": {
@@ -1201,7 +1321,7 @@
             ],
             "properties": {
               "measurable_impressions": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "standard": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1218,16 +1338,16 @@
                 "type": "string"
               },
               "vendor": {
-                "$ref": "#/definitions/Shared4"
+                "$ref": "#/definitions/Shared5"
               },
               "viewable_impressions": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "viewable_rate": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               },
               "viewed_seconds": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               }
             },
             "type": "object"

@@ -31,7 +31,7 @@ class Coverage(AdCPBaseModel):
     What this feature covers (empty arrays = all)
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-feature-definition.json', pointer='#/properties/coverage')
     property_types: Annotated[list[str] | None, Field(description='Property types this feature applies to')] = None
@@ -43,7 +43,7 @@ class PropertyFeatureDefinition(AdCPBaseModel):
     Defines a feature that a governance agent can evaluate for properties. Used in get_adcp_capabilities to advertise agent capabilities.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-feature-definition.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

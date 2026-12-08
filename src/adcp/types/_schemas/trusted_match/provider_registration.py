@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool, TypeAdapter
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
 from adcp.types._wire import WireUuid
 from adcp.types.constraints import (
     ContextMatchResponseRouterPublisherSignalsByProvider,
@@ -17,7 +17,24 @@ from adcp.types.constraints import (
 )
 
 from ..core.country_code import CountryCode
+from ..core.match_key import MatchKey
 from ..enums.uid_type import UIDType
+
+UsesItem = Annotated[Literal['identity_match'], Field(description='Purpose for which a declared match key resolves. Values name the existing protocol surfaces that consume the key. Retargeting is audience_include with a crm audience; it has no separate value.'), PinnedDefault]
+
+
+class MatchKeysItem(MatchKey):
+    """
+    One identifier a party can resolve, the entity scopes it resolves at, and the uses it supports. Capability only: MUST NOT carry match rates, audience sizes, coverage, or per-user or per-graph data. Two keys are compatible at scope S when they share uid_type, both list S in scopes, and their vendor domains are equal when both declare vendor. Sellers using this shape list media_buy.match_keys in experimental_features.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/provider-registration.json', pointer='#/properties/match_keys/items')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('property_types',),)),
+    )
+    uses: Annotated[list[UsesItem], Field(description='Purposes this key supports at the declared scopes.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
 class Status(StrEnum):
@@ -37,7 +54,7 @@ class TMPProviderRegistration(BranchDispatchMixin, AdCPBaseModel):
     Declares a TMP provider's endpoint, capabilities, and operational parameters. Used in router configuration (static YAML or dynamic API) and referenced by product-level provider entries. The publisher controls which providers participate in their ad decisioning. Endpoint URLs MUST be validated against SSRF, and dynamic registration endpoints MUST authenticate callers — see docs/trusted-match/specification#provider-registration-security.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/provider-registration.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -60,8 +77,9 @@ class TMPProviderRegistration(BranchDispatchMixin, AdCPBaseModel):
     endpoint: Annotated[HostedWireUrl, Field(description='Base URL the router calls. The router appends /context for Context Match and /identity for Identity Match. MUST be HTTPS in production, validated against the canonical reserved IPv4 and IPv6 ranges, with the TCP connection pinned to the validated IP (DNS re-resolution alone is insufficient against rebinding). Publishers comparing two provider registrations for the same `endpoint` MUST canonicalize both per the AdCP URL canonicalization rules; two registrations differing only in case, default port, or path-slash collapsing are the same provider. See docs/trusted-match/specification#provider-registration-security, docs/building/by-layer/L1/security#webhook-url-validation-ssrf, and docs/reference/url-canonicalization.')]
     context_match: Annotated[StrictBool | None, Field(description='Provider handles Context Match requests (POST /context).')] = None
     identity_match: Annotated[StrictBool | None, Field(description='Provider handles Identity Match requests (POST /identity).')] = None
-    countries: Annotated[list[CountryCode] | None, Field(description="ISO 3166-1 alpha-2 country codes this provider serves. The router filters Identity Match providers by the request's country field. MUST be present and non-empty when identity_match is true.", min_length=1)] = None
-    uid_types: Annotated[list[UIDType] | None, Field(description="Identity types this provider can resolve. The router selects Identity Match providers whose uid_types overlaps with any uid_type in the request's identities array. MUST be present and non-empty when identity_match is true.", min_length=1)] = None
+    countries: Annotated[list[CountryCode] | None, Field(description="ISO 3166-1 alpha-2 country codes this provider serves. The router filters Identity Match providers by the request's country field. MUST be present and non-empty when identity_match is true.", max_length=256, min_length=1)] = None
+    uid_types: Annotated[list[UIDType] | None, Field(description="Identity types this provider can resolve. The router selects Identity Match providers whose uid_types overlaps with any uid_type in the request's identities array. MUST be present and non-empty when identity_match is true.", max_length=32, min_length=1)] = None
+    match_keys: Annotated[list[MatchKeysItem] | None, Field(description='The same keys as uid_types in the match-key shape, adding the scopes and vendor each resolves at. Uses the shape of Product.identity.match_keys so the serve-time declaration and the buy-time declaration are compared with one rule. Every uid_type here MUST appear in uid_types, which remains the routing and filtering input. uses is always ["identity_match"].', max_length=64, min_length=1)] = None
     properties: Annotated[list[WireUuid] | None, Field(description='Property RIDs (UUID v7) this provider serves. When present, the router only sends requests from these properties to this provider. When absent, the provider serves all properties.', min_length=1)] = None
     timeout_ms: Annotated[IntMin5Max5000 | None, Field(description="Per-provider timeout in milliseconds. The router skips this provider if it does not respond within this budget. Must be less than or equal to the router's overall latency_budget_ms. The router may further reduce this based on adaptive timeout allocation.")] = 50
     priority: Annotated[NonNegativeInt | None, Field(description='Provider ordering for Context Match offer conflict resolution. Lower values have higher priority. When two providers return offers for the same package_id (a configuration error), the router keeps the offer from the higher-priority provider; equal priorities are broken by first response received. Identity Match eligibility remains a responder-scoped union because silent omission is not a negative vote. Also used for adaptive timeout allocation — higher-priority providers receive a larger share of the latency budget.')] = 0
@@ -71,7 +89,7 @@ class TMPProviderRegistration(BranchDispatchMixin, AdCPBaseModel):
 
 class ContextMatch(TMPProviderRegistration):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/provider-registration.json', pointer='#/anyOf/0')
     context_match: Annotated[Literal[True], Field(description='Provider handles Context Match requests (POST /context).'), PinnedDefault]
@@ -79,7 +97,7 @@ class ContextMatch(TMPProviderRegistration):
 
 class IdentityMatch(TMPProviderRegistration):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/provider-registration.json', pointer='#/anyOf/1')
     identity_match: Annotated[Literal[True], Field(description='Provider handles Identity Match requests (POST /identity).'), PinnedDefault]
@@ -90,12 +108,6 @@ TMPProviderRegistration.model_rebuild(force=True)
 
 
 TmpProviderRegistration = TMPProviderRegistration
-
-
-TmpProviderRegistration1 = ContextMatch
-
-
-TmpProviderRegistration2 = IdentityMatch
 
 
 __all__ = ["TMPProviderRegistration"]

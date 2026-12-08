@@ -5,7 +5,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     }
@@ -166,7 +166,7 @@
               },
               {
                 "additionalProperties": true,
-                "description": "Each package needs a catalog. Satisfied by a `packages[].catalogs[]` entry whose `type` is in `catalog_types`. App promotion uses `[\"app\"]`; app items carry `app_id`, `bundle_id`, `apple_id`, and `store_url`. Every listed type MUST also appear in the product's `catalog_types`.",
+                "description": "Each purchase or package needs a catalog. Satisfied on `buy_products` by a `purchases[].catalog_ids[]` entry naming a synced catalog whose `type` is in `catalog_types`, and on the legacy `create_media_buy` by a `packages[].catalogs[]` entry of such a type. App promotion uses `[\"app\"]`; app items carry `app_id`, `bundle_id`, `apple_id`, and `store_url`. Every listed type MUST also appear in the product's `catalog_types`.",
                 "properties": {
                   "catalog_types": {
                     "description": "Catalog types that satisfy the requirement (any-of). One catalog of any listed type satisfies it.",

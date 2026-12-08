@@ -21,7 +21,7 @@ class Address(AdCPBaseModel):
     Structured address for display and geocoding.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/hotel-item.json', pointer='#/properties/address')
     street: Annotated[str | None, Field(description='Street address.')] = None

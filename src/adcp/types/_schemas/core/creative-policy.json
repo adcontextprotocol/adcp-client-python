@@ -1,12 +1,17 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "pattern": "^P(?!$)(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$"
+    }
+  },
   "description": "Creative requirements and restrictions for a product",
   "properties": {
     "accepted_verifiers": {
       "description": "Governance agents the seller operates, has allowlisted, or otherwise trusts to verify provenance claims via `get_creative_features`. Buyers attaching a `verify_agent` pointer on `embedded_provenance[]` or `watermarks[]` MUST select an `agent_url` that appears in this list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments) - the buyer is *representing* that they used a verifier the seller will recognize, not asserting unilateral routing. Sellers MUST reject `sync_creatives` submissions whose `verify_agent.agent_url` does not match any entry here with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. The seller is the verifier-of-record: it is the seller, not the buyer, that decides which agent it will call. Publishing the list lets buyers pre-flight their creative shape against `get_products` and lets multiple buyers converge on the same verifier without coordinating with each other.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "agent_url": {
             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -86,6 +91,96 @@
         }
       },
       "type": "object"
+    },
+    "review_sla": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "else": {
+            "not": {
+              "required": [
+                "business_calendar_id"
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "clock": {
+                "const": "business"
+              }
+            },
+            "required": [
+              "clock"
+            ]
+          },
+          "then": {
+            "properties": {
+              "completion_max": {
+                "$ref": "#/definitions/Shared0"
+              },
+              "response_max": {
+                "$ref": "#/definitions/Shared0"
+              }
+            },
+            "required": [
+              "business_calendar_id"
+            ]
+          }
+        }
+      ],
+      "description": "Product-scoped time to an approved or rejected decision for accepted formats. Separate from the sync_creatives action SLA, which covers ingestion. Current buy actions resolve review_sla for applicable packages; absence means no review commitment.",
+      "properties": {
+        "business_calendar_id": {
+          "description": "Immutable seller-local ID in get_adcp_capabilities.business_calendars; required only for business time.",
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string",
+          "x-entity": "business_calendar"
+        },
+        "clock": {
+          "default": "elapsed",
+          "description": "Business time starts at seller receipt, advancing to the next working period when outside working time.",
+          "enum": [
+            "elapsed",
+            "business"
+          ],
+          "type": "string"
+        },
+        "completion_max": {
+          "description": "ISO 8601 bound from seller receipt of the review submission to an approved or rejected decision.",
+          "examples": [
+            "PT24H",
+            "P1D",
+            "P2D"
+          ],
+          "maxLength": 255,
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "type": "string"
+        },
+        "response_max": {
+          "description": "ISO 8601 bound from seller receipt of the review submission to the seller acknowledging it for review.",
+          "examples": [
+            "PT5M",
+            "PT4H"
+          ],
+          "maxLength": 255,
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "completion_max"
+      ],
+      "title": "Creative Review SLA",
+      "type": "object",
+      "x-adcp-validation": {
+        "verifier_constraints": {
+          "calendar_reference": "A business_calendar_id resolves to exactly one immutable get_adcp_capabilities.business_calendars declaration whose coverage includes receipt and the computed deadline. Invalid or unresolved calendars never fall back to elapsed time.",
+          "request_snapshot": "Pending reviews retain the SLA and calendar resolved at receipt. Maxima are independent upper bounds; a completion maximum shorter than the response maximum does not invalidate either commitment."
+        }
+      },
+      "x-added-in": "3.3.0"
     },
     "templates_available": {
       "description": "Whether creative templates are provided",

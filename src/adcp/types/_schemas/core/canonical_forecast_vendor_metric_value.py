@@ -17,7 +17,7 @@ class CanonicalForecastVendorMetricValue(AdCPBaseModel):
     Compact forecasted vendor metric with a BrandKey vendor pointer and no embedded brand assets.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-forecast-vendor-metric-value.json', pointer='#')
     vendor: BrandKey

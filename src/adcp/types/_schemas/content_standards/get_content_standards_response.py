@@ -12,11 +12,10 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .content_standards import ContentStandards
 
 
-class GetContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetContentStandardsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload with content safety policies
     """
@@ -31,7 +30,7 @@ class GetContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, Prot
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/get-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns the content standards configuration', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/content-standards/content-standards.json'}], 'properties': {'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='content-standards/get-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns the content standards configuration', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/content-standards/content-standards.json'}], 'properties': {'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}}, {'type': 'object', 'description': 'Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.', 'not': {'$ref': '#/oneOf/0'}, 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -48,7 +47,7 @@ class Success(GetContentStandardsResponse, ContentStandards):
 
 class GetContentStandardsResponseErrors(GetContentStandardsResponse, FailedResponse):
     """
-    Error response
+    Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -69,4 +68,4 @@ GetContentStandardsResponse1 = Success
 GetContentStandardsResponse2 = GetContentStandardsResponseErrors
 
 
-__all__ = ["GetContentStandardsResponse"]
+__all__ = ["GetContentStandardsResponse", "Success"]

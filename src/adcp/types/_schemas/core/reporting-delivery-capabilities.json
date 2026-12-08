@@ -1,7 +1,69 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
+    {
+      "if": {
+        "not": {
+          "required": [
+            "configuration_tasks"
+          ]
+        }
+      },
+      "then": {
+        "$ref": "#/definitions/Shared1"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "configuration_tasks": {
+            "$ref": "#/definitions/Shared11"
+          }
+        },
+        "required": [
+          "configuration_tasks"
+        ]
+      },
+      "then": {
+        "$ref": "#/definitions/Shared1"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "configuration_tasks": {
+            "not": {
+              "$ref": "#/definitions/Shared11"
+            }
+          }
+        },
+        "required": [
+          "configuration_tasks"
+        ]
+      },
+      "then": {
+        "not": {
+          "$ref": "#/definitions/Shared1"
+        }
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/definitions/Shared2"
+      },
+      "then": {
+        "$ref": "#/definitions/Shared3"
+      }
+    },
+    {
+      "if": {
+        "$ref": "#/definitions/Shared3"
+      },
+      "then": {
+        "$ref": "#/definitions/Shared2"
+      }
+    },
     {
       "if": {
         "required": [
@@ -47,12 +109,12 @@
     },
     {
       "if": {
-        "$ref": "#/definitions/Shared0"
+        "$ref": "#/definitions/Shared4"
       },
       "then": {
         "properties": {
           "offerings": {
-            "$ref": "#/definitions/Shared7"
+            "$ref": "#/definitions/Shared13"
           }
         },
         "required": [
@@ -63,12 +125,12 @@
     },
     {
       "if": {
-        "$ref": "#/definitions/Shared1"
+        "$ref": "#/definitions/Shared5"
       },
       "then": {
         "properties": {
           "offerings": {
-            "$ref": "#/definitions/Shared8"
+            "$ref": "#/definitions/Shared14"
           }
         },
         "required": [
@@ -80,7 +142,7 @@
       "if": {
         "properties": {
           "offerings": {
-            "$ref": "#/definitions/Shared7"
+            "$ref": "#/definitions/Shared13"
           }
         },
         "required": [
@@ -88,14 +150,14 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared0"
+        "$ref": "#/definitions/Shared4"
       }
     },
     {
       "if": {
         "properties": {
           "offerings": {
-            "$ref": "#/definitions/Shared8"
+            "$ref": "#/definitions/Shared14"
           }
         },
         "required": [
@@ -103,7 +165,7 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared1"
+        "$ref": "#/definitions/Shared5"
       }
     },
     {
@@ -113,45 +175,77 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared0"
+        "$ref": "#/definitions/Shared4"
       }
     }
   ],
   "definitions": {
     "Shared0": {
-      "properties": {
-        "managed_delivery": {
-          "$ref": "#/definitions/Shared6"
-        }
-      },
-      "required": [
-        "managed_delivery"
-      ]
+      "const": true,
+      "type": "boolean"
     },
     "Shared1": {
-      "properties": {
-        "reconciled_billing": {
-          "$ref": "#/definitions/Shared6"
-        }
-      },
       "required": [
-        "reconciled_billing"
+        "configuration_task"
       ]
     },
     "Shared10": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "$ref": "#/definitions/Shared16"
+        },
+        "start": {
+          "$ref": "#/definitions/Shared16"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "Shared11": {
+      "contains": {
+        "const": "sync_accounts"
+      }
+    },
+    "Shared12": {
+      "const": true
+    },
+    "Shared13": {
+      "contains": {
+        "required": [
+          "method"
+        ]
+      }
+    },
+    "Shared14": {
+      "contains": {
+        "$ref": "#/definitions/Shared19"
+      }
+    },
+    "Shared15": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "Shared16": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "Shared17": {
       "maxLength": 64,
       "minLength": 1,
       "pattern": "^[a-z][a-z0-9_.-]*$",
       "type": "string"
     },
-    "Shared11": {
-      "additionalProperties": false,
+    "Shared18": {
+      "additionalProperties": true,
       "properties": {
         "domain": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "A lowercase DNS domain name, dot-separated LDH labels. Extracted unchanged from the 54 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+          "maxLength": 253,
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
-          "title": "Domain Name",
           "type": "string"
         }
       },
@@ -160,46 +254,112 @@
       ],
       "type": "object"
     },
-    "Shared12": {
+    "Shared19": {
       "properties": {
         "reconciliation_mode": {
-          "$ref": "#/definitions/Shared15"
+          "$ref": "#/definitions/Shared21"
         }
       },
       "required": [
         "reconciliation_mode"
       ]
     },
-    "Shared13": {
+    "Shared2": {
+      "required": [
+        "subscriptions"
+      ]
+    },
+    "Shared20": {
       "minimum": 0,
       "type": "integer"
     },
-    "Shared14": {
-      "maxLength": 128,
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared15": {
+    "Shared21": {
       "const": "consumer_receipt"
     },
-    "Shared16": {
+    "Shared22": {
       "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
       "type": "string"
     },
-    "Shared17": {
+    "Shared23": {
+      "pattern": "^P(?:0+[YMD])*T"
+    },
+    "Shared24": {
       "const": "fixed"
     },
-    "Shared18": {
+    "Shared25": {
       "required": [
         "period_anchor_policy"
       ]
     },
-    "Shared19": {
+    "Shared26": {
       "required": [
         "period_anchor"
       ]
     },
-    "Shared2": {
+    "Shared27": {
+      "required": [
+        "period_timezone"
+      ]
+    },
+    "Shared3": {
+      "properties": {
+        "configuration_tasks": {
+          "contains": {
+            "const": "sync_principal"
+          }
+        }
+      },
+      "required": [
+        "configuration_tasks"
+      ]
+    },
+    "Shared4": {
+      "properties": {
+        "managed_delivery": {
+          "$ref": "#/definitions/Shared12"
+        }
+      },
+      "required": [
+        "managed_delivery"
+      ]
+    },
+    "Shared5": {
+      "properties": {
+        "reconciled_billing": {
+          "$ref": "#/definitions/Shared12"
+        }
+      },
+      "required": [
+        "reconciled_billing"
+      ]
+    },
+    "Shared6": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Standard breakdown vocabulary that reporting subscriptions select by, stable across sellers (experimental, media_buy.reporting_subscriptions). Sellers map each report definition's native dimensions onto these values. Receivers MUST accept unknown values; a selector naming a value the seller does not map matches no offering.",
+      "enum": [
+        "package",
+        "creative",
+        "country",
+        "region",
+        "metro",
+        "postal_area"
+      ],
+      "enumDescriptions": {
+        "country": "One row per ISO 3166-1 country.",
+        "creative": "One row per creative.",
+        "metro": "One row per metro area in one metro system, such as Nielsen DMAs. dimension_systems.metro names the system.",
+        "package": "One row per media-buy package. A contract_version 1.2 report definition names this breakdown with its package_id dimension.",
+        "postal_area": "One row per postal area in one country's postal system, such as US ZIP codes. dimension_systems.postal_area names the country and system.",
+        "region": "One row per ISO 3166-2 subdivision."
+      },
+      "title": "Reporting Dimension",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-extensible": true,
+      "x-pattern": "^[a-z][a-z0-9_]*$",
+      "x-status": "experimental"
+    },
+    "Shared7": {
       "description": "Operational use of an independently scheduled and reconciled feed. pacing is the fast snapshot path; billing requires official revisions and consumer reconciliation. Event-level exposure is intentionally deferred until a privacy and authorization contract exists.",
       "enum": [
         "pacing",
@@ -210,12 +370,7 @@
       "type": "string",
       "x-adcp-model-context-inline": true
     },
-    "Shared20": {
-      "required": [
-        "period_timezone"
-      ]
-    },
-    "Shared3": {
+    "Shared8": {
       "enum": [
         "file_transfer",
         "dataset_share",
@@ -224,47 +379,12 @@
       "title": "Reporting Delivery Pattern",
       "type": "string"
     },
-    "Shared4": {
+    "Shared9": {
       "maxLength": 128,
       "minLength": 1,
       "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
       "type": "string",
       "x-entity": "reporting_offering"
-    },
-    "Shared5": {
-      "additionalProperties": false,
-      "properties": {
-        "end": {
-          "$ref": "#/definitions/Shared9"
-        },
-        "start": {
-          "$ref": "#/definitions/Shared9"
-        }
-      },
-      "required": [
-        "start",
-        "end"
-      ],
-      "type": "object"
-    },
-    "Shared6": {
-      "const": true
-    },
-    "Shared7": {
-      "contains": {
-        "required": [
-          "method"
-        ]
-      }
-    },
-    "Shared8": {
-      "contains": {
-        "$ref": "#/definitions/Shared12"
-      }
-    },
-    "Shared9": {
-      "format": "date-time",
-      "type": "string"
     }
   },
   "description": "Reliable Reporting status and durable delivery support, advertised in three tiers over one data model. Core (supported: true) is the required tier: obligations, revisions, post-official adjustments, fixed RFC 8785/JCS revision-binding digests, the five health states, and get_reporting_status seller status. During the published migration window, sellers may additionally advertise sync_reporting_status consumer status over ordinary task transport; it becomes part of required Core only in the next eligible minor after the notice window. Core has no destination, materialization, bespoke webhook, or Managed external-materialization canonicalization machinery. managed_delivery adds file/dataset-share/warehouse delivery and materializations. Reconciled Billing adds canonical digests and consumer receipts for immutable billing-purpose reporting evidence/control totals only; it does not create, approve, modify, or settle invoices, calculate taxes/FX, authorize accounting entries, transfer funds, or determine legal payment obligations. Each offerings entry is an atomic supported combination; buyers MUST NOT construct an unsupported cross-product. Presence requires media_buy.reporting_delivery in experimental_features; RFC 9421 webhook signing is required only when readiness_notification, status_notification, or ledger_notification is declared. Polling get_media_buy_delivery remains the compatibility baseline when this block is absent.",
@@ -281,7 +401,23 @@
     },
     "configuration_task": {
       "const": "sync_accounts",
+      "deprecated": true,
+      "description": "Deprecated in 3.3: 3.3 clients use configuration_tasks. Present when and only when configuration_tasks lists sync_accounts, or configuration_tasks is absent. Callers pinned below 3.3 know only this field, so a seller MUST serve sync_accounts registration to them; a seller listing only sync_principal serves reporting registration to 3.3 callers only.",
       "type": "string"
+    },
+    "configuration_tasks": {
+      "description": "Every task this seller accepts reporting registrations through. sync_principal means principal-level reporting_subscriptions; sync_accounts means account-level reporting_delivery_configs, listed by sellers that also serve that registration. A seller may list sync_principal alone. Buyers choose from the list.",
+      "items": {
+        "enum": [
+          "sync_principal",
+          "sync_accounts"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true,
+      "x-added-in": "3.3.0"
     },
     "consumer_mismatch_escalation_seconds": {
       "description": "Maximum interval after a CONSUMER_STATUS_MISMATCH issue's opened_at during which the seller may keep that issue at a non-escalated recommended_action. After it, the issue MUST be action_required with a contact_ recommended_action naming the diagnosed responsible_party. Declaring it requires operations_contact so the escalation has a destination. Absence means the seller publishes no escalation commitment; it never means an unbounded one.",
@@ -307,8 +443,60 @@
       "description": "Atomic supported feed/profile/schedule/finality/method combinations. offering_id values MUST be unique.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "allOf": [
+          {
+            "if": {
+              "properties": {
+                "standard_dimensions": {
+                  "contains": {
+                    "const": "metro"
+                  }
+                }
+              },
+              "required": [
+                "standard_dimensions"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dimension_systems": {
+                  "required": [
+                    "metro"
+                  ]
+                }
+              },
+              "required": [
+                "dimension_systems"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "standard_dimensions": {
+                  "contains": {
+                    "const": "postal_area"
+                  }
+                }
+              },
+              "required": [
+                "standard_dimensions"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dimension_systems": {
+                  "required": [
+                    "postal_area"
+                  ]
+                }
+              },
+              "required": [
+                "dimension_systems"
+              ]
+            }
+          },
           {
             "if": {
               "properties": {
@@ -323,14 +511,14 @@
             "then": {
               "properties": {
                 "reconciliation_mode": {
-                  "$ref": "#/definitions/Shared15"
+                  "$ref": "#/definitions/Shared21"
                 }
               }
             }
           },
           {
             "if": {
-              "$ref": "#/definitions/Shared12"
+              "$ref": "#/definitions/Shared19"
             },
             "then": {
               "properties": {
@@ -352,19 +540,239 @@
         ],
         "definitions": {
           "ReportingDeliveryPattern": {
-            "$ref": "#/definitions/Shared3"
+            "$ref": "#/definitions/Shared8"
           },
           "ReportingFeedPurpose": {
-            "$ref": "#/definitions/Shared2"
+            "$ref": "#/definitions/Shared7"
           }
         },
         "description": "One atomic combination a seller can honor. Buyers MUST NOT form a cross-product from separate capability arrays; each installed configuration selects one offering_id and values within that offering. A Core API-delivered offering requires no Managed external-materialization canonicalization code or contract, but every resulting revision still carries the fixed RFC 8785/JCS revision-binding canonicalization and digest.",
         "properties": {
+          "available_from": {
+            "description": "Experimental (media_buy.reporting_subscriptions). When this offering became, or becomes, available. Before it the offering is not a candidate for subscription resolution or configuration. Absent: available since before any retained obligation.",
+            "format": "date-time",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "dimension_systems": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "description": "Experimental (media_buy.reporting_subscriptions). The metro system, and the postal countries and systems, this offering reports in. Required when standard_dimensions includes metro or postal_area, so a buyer knows which codes the rows carry and a subscription selector can name them.",
+            "properties": {
+              "metro": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Metro system of the metro breakdown, such as nielsen_dma. Required on an offering whose standard_dimensions include metro.",
+                "enum": [
+                  "nielsen_dma",
+                  "uk_itl1",
+                  "uk_itl2",
+                  "eurostat_nuts2",
+                  "custom"
+                ],
+                "title": "Metro Area System",
+                "type": "string"
+              },
+              "postal_area": {
+                "description": "Countries and their postal systems in the postal_area breakdown, each a valid country-local pairing from postal-country-system.json, the same pairing geo-delivery-metrics.json and postal targeting use. Required on an offering whose standard_dimensions include postal_area.",
+                "items": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "US"
+                        },
+                        "system": {
+                          "enum": [
+                            "zip",
+                            "zip_plus_four"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "GB"
+                        },
+                        "system": {
+                          "enum": [
+                            "outward",
+                            "full"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "CA"
+                        },
+                        "system": {
+                          "enum": [
+                            "fsa",
+                            "full"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "enum": [
+                            "DE",
+                            "CH",
+                            "AT"
+                          ]
+                        },
+                        "system": {
+                          "const": "plz"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "FR"
+                        },
+                        "system": {
+                          "const": "code_postal"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "AU"
+                        },
+                        "system": {
+                          "const": "postcode"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "BR"
+                        },
+                        "system": {
+                          "const": "cep"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "IN"
+                        },
+                        "system": {
+                          "const": "pin"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "const": "ZA"
+                        },
+                        "system": {
+                          "const": "postal_code"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "country": {
+                          "not": {
+                            "enum": [
+                              "US",
+                              "GB",
+                              "CA",
+                              "DE",
+                              "CH",
+                              "AT",
+                              "FR",
+                              "AU",
+                              "BR",
+                              "IN",
+                              "ZA"
+                            ]
+                          }
+                        },
+                        "system": {
+                          "enum": [
+                            "postal_code",
+                            "custom"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.",
+                  "properties": {
+                    "country": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "ISO 3166-1 alpha-2 country code.",
+                      "pattern": "^[A-Z]{2}$",
+                      "title": "Country Code",
+                      "type": "string"
+                    },
+                    "system": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Country-local postal code system.",
+                      "enum": [
+                        "postal_code",
+                        "zip",
+                        "zip_plus_four",
+                        "outward",
+                        "full",
+                        "fsa",
+                        "plz",
+                        "code_postal",
+                        "postcode",
+                        "cep",
+                        "pin",
+                        "custom",
+                        "us_zip",
+                        "us_zip_plus_four",
+                        "gb_outward",
+                        "gb_full",
+                        "ca_fsa",
+                        "ca_full",
+                        "de_plz",
+                        "fr_code_postal",
+                        "au_postcode",
+                        "ch_plz",
+                        "at_plz"
+                      ],
+                      "title": "Postal Code System",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "system"
+                  ],
+                  "title": "Postal Country System",
+                  "type": "object"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              }
+            },
+            "title": "Reporting Dimension Systems",
+            "type": "object",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
           "feed_purpose": {
-            "$ref": "#/definitions/Shared2"
+            "$ref": "#/definitions/Shared7"
           },
           "method": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -416,7 +824,7 @@
             "description": "Managed delivery method for this offering. Omit for a Core (API-delivered) offering: rows flow through existing get_media_buy_delivery and reporting_webhook transports and no destination is involved. Present only when the seller advertises managed_delivery.",
             "properties": {
               "access_mode": {
-                "$ref": "#/definitions/Shared10"
+                "$ref": "#/definitions/Shared17"
               },
               "destination_modes": {
                 "items": {
@@ -451,10 +859,10 @@
                 "x-adcp-model-context-inline": true
               },
               "pattern": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared8"
               },
               "producer_identity": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "dependencies": {
                   "cloud": [
                     "region"
@@ -463,7 +871,7 @@
                     "cloud"
                   ]
                 },
-                "description": "Seller principal a buyer grants access to for this exact buyer-hosted destination offering.",
+                "description": "Seller principal a buyer grants access to for this exact buyer-hosted destination offering. For https_put, provider.domain is the seller operator's domain and identity is the canonical origin of the seller agent that signs every write under the Web Bot Auth profile. The receiver authorizes that origin; it resolves keys only from each write's verified Signature-Agent, never from this field.",
                 "properties": {
                   "cloud": {
                     "enum": [
@@ -481,10 +889,10 @@
                     "type": "string"
                   },
                   "provider": {
-                    "$ref": "#/definitions/Shared11"
+                    "$ref": "#/definitions/Shared18"
                   },
                   "region": {
-                    "$ref": "#/definitions/Shared14"
+                    "$ref": "#/definitions/Shared15"
                   }
                 },
                 "required": [
@@ -494,7 +902,7 @@
                 "type": "object"
               },
               "provider": {
-                "$ref": "#/definitions/Shared11"
+                "$ref": "#/definitions/Shared18"
               },
               "reader_compatibility": {
                 "items": {
@@ -504,11 +912,12 @@
                   "type": "string",
                   "x-adcp-model-context-inline": true
                 },
+                "maxItems": 32,
                 "type": "array",
                 "uniqueItems": true
               },
               "transport": {
-                "$ref": "#/definitions/Shared10"
+                "$ref": "#/definitions/Shared17"
               }
             },
             "required": [
@@ -520,7 +929,7 @@
             "type": "object"
           },
           "offering_id": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared9"
           },
           "reconciliation_mode": {
             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -547,13 +956,15 @@
             "type": "string"
           },
           "report_definition_uri": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
             "description": "Retrievable immutable reporting-report-definition.json document on the authenticated seller/provider or AdCP-registry origin.",
             "format": "uri",
-            "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+            "pattern": "^https://",
+            "title": "HTTPS URL",
             "type": "string"
           },
           "reporting_profile": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Machine-readable semantic and validation contract for delivered rows. The canonicalization_* fields describe the external-materialization canonical-digest contract and are required only for offerings under the reconciled_billing tier; Core and managed-delivery offerings omit those fields but every Core revision still carries the fixed RFC 8785/JCS revision-binding digest.",
             "properties": {
               "canonicalization_contract_version": {
@@ -576,9 +987,11 @@
                 "type": "string"
               },
               "canonicalization_uri": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
                 "description": "Retrievable exact canonicalization contract on the authenticated seller/provider or AdCP-registry origin. SDKs apply the same bounded, redirect-free SSRF controls as schema_uri and verify canonicalization_sha256 before use.",
                 "format": "uri",
-                "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+                "pattern": "^https://",
+                "title": "HTTPS URL",
                 "type": "string"
               },
               "grain": {
@@ -601,6 +1014,7 @@
                   "type": "string",
                   "x-adcp-model-context-inline": true
                 },
+                "maxItems": 32,
                 "minItems": 1,
                 "type": "array",
                 "uniqueItems": true
@@ -621,9 +1035,11 @@
                 "type": "string"
               },
               "schema_uri": {
-                "description": "Authenticated seller/provider or AdCP-registry HTTPS origin only; never an IP literal, userinfo URL, redirect target, or mutable validation authority.",
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Authenticated seller/provider or AdCP-registry HTTPS origin only; never a redirect target or mutable validation authority. Consumers fetch it under safe_schema_fetch, which rejects userinfo, IP literals, localhost, and private or reserved destinations.",
                 "format": "uri",
-                "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+                "pattern": "^https://",
+                "title": "HTTPS URL",
                 "type": "string"
               },
               "version": {
@@ -646,15 +1062,45 @@
           },
           "schedule": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "alignment": {
+                      "enum": [
+                        "account_timezone",
+                        "source_timezone",
+                        "billing_cycle"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "alignment"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "period_duration": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/definitions/Shared23"
+                        },
+                        {
+                          "pattern": "^P[^T]*(?:T(?:0+[HMS])*)?$"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
               {
                 "else": {
                   "else": {
                     "not": {
                       "anyOf": [
                         {
-                          "$ref": "#/definitions/Shared18"
+                          "$ref": "#/definitions/Shared25"
                         },
                         {
                           "required": [
@@ -662,10 +1108,10 @@
                           ]
                         },
                         {
-                          "$ref": "#/definitions/Shared19"
+                          "$ref": "#/definitions/Shared26"
                         },
                         {
-                          "$ref": "#/definitions/Shared20"
+                          "$ref": "#/definitions/Shared27"
                         }
                       ]
                     }
@@ -685,13 +1131,13 @@
                       {
                         "else": {
                           "not": {
-                            "$ref": "#/definitions/Shared20"
+                            "$ref": "#/definitions/Shared27"
                           }
                         },
                         "if": {
                           "properties": {
                             "period_timezone_policy": {
-                              "$ref": "#/definitions/Shared17"
+                              "$ref": "#/definitions/Shared24"
                             }
                           },
                           "required": [
@@ -699,17 +1145,17 @@
                           ]
                         },
                         "then": {
-                          "$ref": "#/definitions/Shared20"
+                          "$ref": "#/definitions/Shared27"
                         }
                       }
                     ],
                     "not": {
                       "anyOf": [
                         {
-                          "$ref": "#/definitions/Shared18"
+                          "$ref": "#/definitions/Shared25"
                         },
                         {
-                          "$ref": "#/definitions/Shared19"
+                          "$ref": "#/definitions/Shared26"
                         }
                       ]
                     },
@@ -735,10 +1181,10 @@
                         "not": {
                           "anyOf": [
                             {
-                              "$ref": "#/definitions/Shared19"
+                              "$ref": "#/definitions/Shared26"
                             },
                             {
-                              "$ref": "#/definitions/Shared20"
+                              "$ref": "#/definitions/Shared27"
                             }
                           ]
                         }
@@ -746,7 +1192,7 @@
                       "if": {
                         "properties": {
                           "period_anchor_policy": {
-                            "$ref": "#/definitions/Shared17"
+                            "$ref": "#/definitions/Shared24"
                           }
                         },
                         "required": [
@@ -761,6 +1207,16 @@
                       }
                     }
                   ],
+                  "not": {
+                    "properties": {
+                      "period_duration": {
+                        "$ref": "#/definitions/Shared23"
+                      }
+                    },
+                    "required": [
+                      "period_duration"
+                    ]
+                  },
                   "required": [
                     "period_anchor_policy"
                   ]
@@ -782,11 +1238,12 @@
                 "x-adcp-model-context-inline": true
               },
               "delivery_sla": {
+                "maxLength": 64,
                 "pattern": "^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
                 "type": "string"
               },
               "period_anchor": {
-                "$ref": "#/definitions/Shared9"
+                "$ref": "#/definitions/Shared16"
               },
               "period_anchor_policy": {
                 "description": "For billing_cycle only. fixed requires the advertised anchor and timezone; configurable lets each authorized account configuration select them.",
@@ -797,6 +1254,7 @@
                 "type": "string"
               },
               "period_duration": {
+                "maxLength": 64,
                 "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
                 "type": "string"
               },
@@ -828,6 +1286,17 @@
             },
             "x-status": "experimental"
           },
+          "standard_dimensions": {
+            "description": "Experimental (media_buy.reporting_subscriptions). The offering's breakdown mapped onto the standard reporting dimension vocabulary, so a buyer can resolve a subscription selector's match from the wire. Empty for an offering that reports totals only. Sellers advertising media_buy.reporting_subscriptions MUST include it on every offering. A contract_version 1.2 report definition names each geography dimension it maps with its standard name and fills it with codes, never display names (reporting-report-definition.json dimensions).",
+            "items": {
+              "$ref": "#/definitions/Shared6"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "uniqueItems": true,
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
           "supported_finality": {
             "description": "Finality classes available under this exact report definition, schedule, and delivery method. snapshot is an explicit provisional capability, not inferred from poll frequency. Use separate atomic offerings when snapshot and official schedules or methods differ.",
             "items": {
@@ -847,6 +1316,24 @@
             "minItems": 1,
             "type": "array",
             "uniqueItems": true
+          },
+          "unmapped_dimensions": {
+            "description": "Experimental (media_buy.reporting_subscriptions). Native report-definition dimensions with no standard mapping. Present when any exist. They count as distinct under match exact and never count toward finest.",
+            "items": {
+              "$ref": "#/definitions/Shared15"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "uniqueItems": true,
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "withdrawn_at": {
+            "description": "Experimental (media_buy.reporting_subscriptions). When the seller withdrew, or will withdraw, this offering. From it the offering is not a candidate, and subscriptions that resolved it move to their next candidate as a resolution change, a cutover at withdrawn_at, so periods that started before it stay owed under it in full. A withdrawn offering stays in offerings, with withdrawn_at, while any obligation that resolved it is retained, so buyers can still read its schedule. Sellers advertising media_buy.reporting_subscriptions MUST NOT remove an offering from offerings any other way while such an obligation is retained.",
+            "format": "date-time",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
           }
         },
         "required": [
@@ -865,15 +1352,17 @@
         "x-adcp-validation": {
           "safe_schema_fetch": "schema_uri, canonicalization_uri, and report_definition_uri origins must be the authenticated seller, the named provider, or an AdCP registry. Reject userinfo, IP literals, localhost, private/reserved DNS results, redirects, and DNS/connect-target mismatch; pin resolution, cap bytes/time, require the expected content type, verify the corresponding SHA-256 before parsing, and cache by digest. The canonicalization and report-definition documents MUST validate against their AdCP contract schemas. The fetched row schema's $schema MUST equal schema_dialect, whose metaschema is SDK-bundled and never network-fetched. Before compiling with no network-capable resolver installed, recursively reject every $ref not beginning with #, all $dynamicRef and $recursiveRef keywords, cyclic references, excessive depth/node count, oversized regexes, and unsupported vocabularies. Fetched content and annotations are untrusted data, never agent or LLM instructions.",
           "snapshot_declaration": "A snapshot claim is the atomic combination of supported_finality containing snapshot, this exact schedule, report definition/profile, and delivery method. Sellers MUST NOT imply a faster snapshot cadence from polling, webhook, or transport support that is not advertised by such an offering.",
+          "subscription_rows": "A seller advertising media_buy.reporting_subscriptions MUST publish, on every offering with method, a reporting_profile whose row schema (schema_uri) declares account_id as a required string property, and whose primary_keys include account_id. Subscription delivery stamps every row with the account it reports and can consolidate many accounts into one destination, so without the column the rows would not validate and without the key they could collide. Core offerings, delivered per account through the API transports, are exempt. SDKs refuse such an offering with SUBSCRIPTIONS_REQUIRE_ACCOUNT_ID_KEY.",
           "tier_boundaries": "An offering without method is Core: delivered through existing API transports, with no destination, manifest, or Managed external-materialization canonicalization code or contract required. Every Core revision nevertheless carries the fixed RFC 8785/JCS revision-binding canonicalization and digest. method requires the managed_delivery capability. reconciliation_mode consumer_receipt requires a managed method and the reconciled_billing capability, and such offerings MUST carry the full external canonicalization_* contract in reporting_profile. delivery_only offerings omit that external canonicalization contract."
         },
         "x-status": "experimental"
       },
+      "maxItems": 64,
       "minItems": 1,
       "type": "array"
     },
     "operations_contact": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Optional non-secret human escalation path for reporting issues the protocol cannot resolve. It is display metadata for an operator, not an AdCP endpoint: agents MUST NOT dereference, probe, or send protocol traffic to these values, and they carry no authorization. Required when consumer_mismatch_escalation_seconds is advertised.",
       "minProperties": 1,
       "properties": {
@@ -884,10 +1373,10 @@
           "type": "string"
         },
         "url": {
-          "description": "HTTPS page a human uses to open or track a reporting issue, such as a support portal or status page. Same hardened origin shape as the offering document URIs: never an IP literal, userinfo URL, loopback host, AdCP task endpoint, webhook target, or credentialed link.",
+          "description": "HTTPS page a human uses to open or track a reporting issue, such as a support portal or status page. Never an AdCP task endpoint, webhook target, or credentialed link, including one with userinfo.",
           "format": "uri",
           "maxLength": 2048,
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+          "pattern": "^https://",
           "type": "string"
         }
       },
@@ -937,10 +1426,10 @@
             "additionalProperties": false,
             "properties": {
               "p50": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared20"
               },
               "p95": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared20"
               }
             },
             "required": [
@@ -950,7 +1439,7 @@
             "type": "object"
           },
           "ReportingReliabilityMeasurementPeriod": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared10"
           }
         },
         "description": "Observed, evidence-scoped reliability for one atomic reporting offering. Counts are supplied with percentiles so buyers can compare a short, consistently met SLA with a long nominal SLA and can see how often official reports require later adjustments.",
@@ -1012,10 +1501,10 @@
             "description": "Observed seconds from official finalized_at to the first adjustment, required when official_revisions_adjusted is nonzero.",
             "properties": {
               "p50": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared20"
               },
               "p95": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared20"
               }
             },
             "required": [
@@ -1030,13 +1519,13 @@
               "additionalProperties": false,
               "properties": {
                 "control_total_name": {
-                  "$ref": "#/definitions/Shared14"
+                  "$ref": "#/definitions/Shared15"
                 },
                 "p50_absolute_delta": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared22"
                 },
                 "p95_absolute_delta": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared22"
                 },
                 "sample_count": {
                   "minimum": 1,
@@ -1134,7 +1623,7 @@
                 "type": "string"
               },
               "generated_at": {
-                "$ref": "#/definitions/Shared9"
+                "$ref": "#/definitions/Shared16"
               }
             },
             "required": [
@@ -1144,7 +1633,7 @@
             "type": "object"
           },
           "measurement_period": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared10"
           },
           "obligations_due": {
             "description": "Denominator for on-time performance.",
@@ -1157,7 +1646,7 @@
             "type": "integer"
           },
           "offering_id": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared9"
           },
           "official_revisions_adjusted": {
             "description": "Distinct official revisions receiving at least one adjustment. Divide by official_revisions_published for the adjustment rate.",
@@ -1174,10 +1663,10 @@
             "description": "Observed seconds from period.end to publication of the required revision.",
             "properties": {
               "p50": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared20"
               },
               "p95": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared20"
               }
             },
             "required": [
@@ -1206,6 +1695,7 @@
         },
         "x-status": "experimental"
       },
+      "maxItems": 64,
       "type": "array",
       "uniqueItems": true
     },
@@ -1230,7 +1720,7 @@
       "type": "string"
     },
     "status_retention_days": {
-      "description": "Minimum period for which obligation, revision, and materialization metadata remain queryable.",
+      "description": "Minimum period, in exact 24-hour days (86,400 seconds each, not civil days, wherever it bounds a window such as unauthorized_at plus status_retention_days), for which obligation, revision, and materialization metadata remain queryable. Revision content is retained for this period only for the revisions named in reporting-revision.json content_retention; other superseded snapshot revisions MAY be compacted to metadata only.",
       "minimum": 1,
       "type": "integer"
     },
@@ -1238,9 +1728,42 @@
       "const": "get_reporting_status",
       "type": "string"
     },
+    "subscriptions": {
+      "additionalProperties": true,
+      "description": "Principal-level reporting subscriptions through the sync_principal reporting_subscriptions section (experimental): sellers advertising this block MUST list media_buy.reporting_subscriptions in experimental_features and sync_principal in configuration_tasks. Sellers supporting subscriptions MUST support per-account destinations through account-scoped subscriptions.",
+      "properties": {
+        "backfill_on_regrant": {
+          "default": false,
+          "description": "Whether periods missed during a loss of authorization are delivered after re-grant. When true, no gap is recorded and every period in the revoked interval stays owed, due at the re-grant time plus the offering's delivery_sla. When false, the interval is recorded in subscription_coverage gaps with reason unauthorized and its periods are not owed.",
+          "type": "boolean"
+        },
+        "dimensions": {
+          "description": "Standard dimensions this seller maps its report definitions onto for selector matching.",
+          "items": {
+            "$ref": "#/definitions/Shared6"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "max_accounts": {
+          "description": "Most accounts one subscription serves. Admission is sticky and ordered by the account's authorization.authorized_at, then account_id in byte order, the same for every subscription of a principal, and accounts without covered buys count (reporting-subscription.json admission). Waiting accounts carry a capacity exception. Absent means no declared limit.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "supported": {
+          "$ref": "#/definitions/Shared0"
+        }
+      },
+      "required": [
+        "supported"
+      ],
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "supported": {
-      "const": true,
-      "type": "boolean"
+      "$ref": "#/definitions/Shared0"
     },
     "supports_webhook_activity": {
       "default": false,
@@ -1249,7 +1772,6 @@
   },
   "required": [
     "supported",
-    "configuration_task",
     "status_task",
     "offerings",
     "automated_recovery_window_seconds",
@@ -1258,7 +1780,7 @@
   "title": "Reporting Delivery Capabilities",
   "type": "object",
   "x-adcp-validation": {
-    "consumer_status_escalation": "consumer_mismatch_escalation_seconds requires both consumer_status_task and operations_contact; operations_contact MAY be advertised alone by a seller that publishes a contact without committing to a clock. The window is measured from the issue's opened_at, not from the current poll, so re-emission cannot reset it. operations_contact is inert human-facing metadata: agents surface it to an operator and MUST NOT fetch the url, send protocol requests to it, or treat either value as a credential, a callback, or evidence of agent identity. Publishing a contact does not shorten any seller obligation, and omitting one does not excuse an unresolved mismatch. The url is constrained to the same hardened public-origin shape as the offering document URIs so that never-dereference is true by construction rather than by assertion.",
+    "consumer_status_escalation": "consumer_mismatch_escalation_seconds requires both consumer_status_task and operations_contact; operations_contact MAY be advertised alone by a seller that publishes a contact without committing to a clock. The window is measured from the issue's opened_at, not from the current poll, so re-emission cannot reset it. operations_contact is inert human-facing metadata: agents surface it to an operator and MUST NOT fetch the url, send protocol requests to it, or treat either value as a credential, a callback, or evidence of agent identity. Publishing a contact does not shorten any seller obligation, and omitting one does not excuse an unresolved mismatch.",
     "product_applicability": "This seller-wide catalog declares possible atomic combinations, not universal applicability to every product. Product.reporting_capabilities.reporting_delivery_offering_ids declares product/package eligibility; sync_accounts validation applies account-specific constraints, including exact upstream calendar compatibility; reporting obligations freeze effective media-buy coverage.",
     "reliability_statistics": "Each reliability_statistics offering_id MUST name exactly one offerings entry and occur at most once. Counts and percentiles follow reporting-reliability-statistics.json; a long declared delivery_sla never substitutes for disclosure of observed publication delay and adjustment behavior.",
     "reliable_reporting_discovery": "Reliable Reporting 1.0 is supported if and only if reliable_reporting_version is 1.0, supported is true, and the enclosing capability document contains media_buy.reporting_delivery in experimental_features. Such sellers use reporting-definition contract 1.1 and implement checkpoint/adjustment fields even though those fields remain schema-optional for compatibility with the preceding experimental managed-reporting shape. managed_delivery and reconciled_billing then identify optional tiers; offering and product applicability still determine whether a concrete feed is available.",

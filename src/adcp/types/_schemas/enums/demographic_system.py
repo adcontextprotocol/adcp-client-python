@@ -9,7 +9,7 @@ __adcp_schema__ = SchemaRef(document='enums/demographic-system.json', pointer='#
 
 class DemographicSystem(StrEnum):
     """
-    Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers — provider identity is measurement_source.
+    Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers — provider identity is measurement_source. The `nmo` and `videoamp` values were added in AdCP 3.3.
     """
     NIELSEN = 'nielsen'
     """Nielsen notation. Prefix: P(ersons), M(en), W(omen), A(dults), C(hildren), T(eens) + age range. Examples: P18-49, M25-54, W35+"""
@@ -41,6 +41,16 @@ class DemographicSystem(StrEnum):
 
 
     mediametrie = MemberAlias('MEDIAMETRIE')
+    NMO = 'nmo'
+    """NMO (Nationaal Media Onderzoek, Netherlands). Age bands, optionally prefixed with a gender letter. Illustrative examples: 25-67, 20-54, M25-54, V25-54 (V = vrouwen, women). Exact notation to be confirmed with NMO members"""
+
+
+    nmo = MemberAlias('NMO')
+    VIDEOAMP = 'videoamp'
+    """VideoAmp (US). Age bands with an optional gender prefix. Illustrative examples: P25-54, F18-49. Exact notation to be confirmed with VideoAmp"""
+
+
+    videoamp = MemberAlias('VIDEOAMP')
     CUSTOM = 'custom'
     """Publisher-defined demographic notation"""
 

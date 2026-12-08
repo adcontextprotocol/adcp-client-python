@@ -21,7 +21,7 @@ class PropertyList(AdCPBaseModel):
     A managed property list with optional filters for dynamic evaluation. Lists are resolved at setup time and cached by orchestrators/sellers for real-time use.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-list.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

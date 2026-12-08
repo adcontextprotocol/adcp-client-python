@@ -27,7 +27,7 @@ class BaseCollectionSource(BranchDispatchMixin, AdCPBaseModel):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/base-collection-source.json', pointer='#/oneOf/0/properties/identifiers/items')
     type: Annotated[DistributionIdentifierType, Field(description='Type of distribution identifier')]
@@ -39,7 +39,7 @@ class DistributionIDsSource(BaseCollectionSource):
     Select collections by platform-independent distribution identifiers. The primary mechanism for cross-publisher collection matching.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/base-collection-source.json', pointer='#/oneOf/0')
     selection_type: Annotated[Literal['distribution_ids'], Field(description='Discriminator indicating selection by platform-independent distribution identifiers'), PinnedDefault]
@@ -51,7 +51,7 @@ class PublisherCollectionsSource(BaseCollectionSource):
     Select specific collections within a publisher's adagents.json by collection ID
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/base-collection-source.json', pointer='#/oneOf/1')
     selection_type: Annotated[Literal['publisher_collections'], Field(description='Discriminator indicating selection by specific collection IDs within a publisher'), PinnedDefault]
@@ -64,7 +64,7 @@ class PublisherGenresSource(BaseCollectionSource):
     Select all collections from a publisher matching genre criteria. Use when excluding entire content categories from a specific publisher.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/base-collection-source.json', pointer='#/oneOf/2')
     selection_type: Annotated[Literal['publisher_genres'], Field(description='Discriminator indicating selection by genre within a publisher'), PinnedDefault]

@@ -3,13 +3,10 @@
   "additionalProperties": true,
   "definitions": {
     "Shared0": {
-      "type": "string"
-    },
-    "Shared1": {
       "minimum": 0,
       "type": "number"
     },
-    "Shared2": {
+    "Shared1": {
       "format": "date",
       "type": "string"
     }
@@ -17,7 +14,7 @@
   "description": "Contractual terms for a rights grant. Shared between acquire_rights and update_rights responses.",
   "properties": {
     "amount": {
-      "$ref": "#/definitions/Shared1"
+      "$ref": "#/definitions/Shared0"
     },
     "currency": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -27,7 +24,7 @@
       "type": "string"
     },
     "end_date": {
-      "$ref": "#/definitions/Shared2"
+      "$ref": "#/definitions/Shared1"
     },
     "exclusivity": {
       "additionalProperties": true,
@@ -41,10 +38,12 @@
             "title": "Country Code",
             "type": "string"
           },
+          "maxItems": 256,
           "type": "array"
         },
         "scope": {
-          "$ref": "#/definitions/Shared0"
+          "maxLength": 500,
+          "type": "string"
         }
       },
       "type": "object"
@@ -54,7 +53,7 @@
       "type": "integer"
     },
     "overage_cpm": {
-      "$ref": "#/definitions/Shared1"
+      "$ref": "#/definitions/Shared0"
     },
     "period": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -71,10 +70,11 @@
       "type": "string"
     },
     "pricing_option_id": {
-      "$ref": "#/definitions/Shared0"
+      "maxLength": 255,
+      "type": "string"
     },
     "start_date": {
-      "$ref": "#/definitions/Shared2"
+      "$ref": "#/definitions/Shared1"
     },
     "uses": {
       "items": {
@@ -112,6 +112,7 @@
         "type": "string",
         "x-status": "experimental"
       },
+      "maxItems": 32,
       "type": "array"
     }
   },

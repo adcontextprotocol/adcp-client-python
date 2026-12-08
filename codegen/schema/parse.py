@@ -405,7 +405,28 @@ def parse(
     if word == "null":
         return nodes.Null(**common)
     if word == "object":
-        if "properties" in raw:
+        # **A NODE THAT NAMES A PROPERTY THROUGH ``required`` DECLARES ONE**, which is
+        # §5's ``required`` cell in ``codegen/keywords.py`` read as the parser's
+        # question: *"Naming a property NO declaration declares -> a required field of
+        # type ``Any``, and it is EXACT rather than wide: ``required: ['x']`` with no
+        # entry for ``x`` admits an object carrying ``x`` with any value ... The
+        # model-only ``properties`` entry it renders is the empty schema, which states
+        # nothing the document does not."*
+        #
+        # ``"properties" in raw`` ALONE sent such a node to the MAPPING row, whose
+        # claimed set does not carry ``required`` -- so it refused
+        # ``DEFERRED_TO_A_LATER_ROW`` and the later row was this one.  Measured:
+        # ``compliance/comply-test-controller-request.json`` states
+        # ``{"type": "object", "required": ["type", "value"]}`` at
+        # ``/properties/params/properties/property_delivery/items/properties/identifier``
+        # and was the only document refused for it -- costing the public word
+        # ``ComplyTestControllerRequest`` and, through it, **9,063 of the SDK suite's
+        # 9,125 collection errors**, every one an ``ImportError`` on that name.
+        #
+        # ``raw.get("required")`` and not ``"required" in raw``, because the cell's last
+        # sentence is ``required: [] -> nothing``: an empty list names no property and
+        # such a node is the open mapping it was before.
+        if "properties" in raw or raw.get("required"):
             return _object(raw, common, pointer, position, source, word)
         return _mapping(raw, common, pointer, source, word)
     if word == "array":
@@ -555,6 +576,34 @@ def _object(
             if not admits_nothing(sub)
         }
     required = raw.get("required")
+    # **A REQUIRED NAME NO DECLARATION DECLARES GETS THE EMPTY SCHEMA**, which is §5's
+    # ``required`` cell verbatim: *"a required field of type ``Any``, and it is EXACT
+    # rather than wide ... The model-only ``properties`` entry it renders is the empty
+    # schema, which states nothing the document does not."*
+    #
+    # MODEL-ONLY, and that is why it is added HERE and not to :attr:`nodes.Base.declared`:
+    # ``declared`` is the DOCUMENT's own map -- ``lower.rules`` and ``closed_maps`` read it
+    # as such -- and the document declares no property at this key.  What the model owes is
+    # a field, and ``{}`` is the node that gives one: it parses to
+    # :class:`nodes.Typeless`, so the field is ``Any``, no class is declared and the
+    # synthesised ``<pointer>/properties/<key>`` mints no pointer the document lacks.
+    #
+    # Ordered AFTER the document's own entries, so a key the document DOES declare keeps
+    # its own node and this adds only the names nothing declares.
+    if isinstance(required, list):
+        children = {
+            **{
+                name: parse(
+                    {},
+                    pointer=f"{pointer}/properties/{name}",
+                    position=Position.PROP,
+                    source=source,
+                )
+                for name in required
+                if isinstance(name, str) and name not in children
+            },
+            **children,
+        }
     key = _key(raw.get("propertyNames"), f"{pointer}/propertyNames", source)
     extras = extras_store(raw, pointer, position, source)
     return nodes.Object(

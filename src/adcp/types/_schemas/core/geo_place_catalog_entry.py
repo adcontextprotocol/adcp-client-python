@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import GeoForecastDimensionCode, StrMinLen1
+from adcp.types.constraints import DOOHInventorySummaryDoohVenueCountGeoCode, StrMinLen1
 
 from .country_code import CountryCode
 from .ext import ExtensionObject
@@ -30,7 +30,7 @@ class GeographicPlaceCatalogEntry(AdCPBaseModel):
     One resolver result for a stable place identifier, including lifecycle state. Labels and parent_labels are diagnostic only; value is the authoritative targeting key.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-place-catalog-entry.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -38,7 +38,7 @@ class GeographicPlaceCatalogEntry(AdCPBaseModel):
     )
     value: Annotated[StrMinLen1, Field(description='Stable identifier in the response system and system_version.')]
     country: CountryCode
-    subdivision: Annotated[GeoForecastDimensionCode | None, Field(description='ISO 3166-2 subdivision containing the place when the catalog has a subdivision mapping. Required by resolver semantics when the request constrained subdivision.')] = None
+    subdivision: Annotated[DOOHInventorySummaryDoohVenueCountGeoCode | None, Field(description='ISO 3166-2 subdivision containing the place when the catalog has a subdivision mapping. Required by resolver semantics when the request constrained subdivision.')] = None
     place_type: GeographicPlaceType
     label: Annotated[StrMinLen1, Field(description='Human-readable display label; never an authoritative targeting key.')]
     canonical_name: Annotated[StrMinLen1, Field(description='Required fully qualified display name suitable for distinguishing same-named results.')]

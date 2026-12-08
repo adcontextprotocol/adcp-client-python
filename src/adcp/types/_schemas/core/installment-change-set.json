@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Installment-level actions for one refine_proposals request (media_buy.installment_refinement). A tuple cannot be an object key, so this is a list rather than a map like core/product-change-map.json. Entries MUST be unique by (product_id, installment_ref); a seller that receives a repeated or contradictory pair rejects the request at task level with INVALID_REQUEST. Buyers SHOULD order entries by the JCS bytes of (product_id, installment_ref) so a rebuilt retry hashes to the same idempotency payload, and sellers MUST NOT make the result depend on order. For each product P the entries name, the selected set is P's installments with every omit removed and every include added. A returned draft satisfies P's entries when it purchases exactly one product whose installments equal the selected set: P itself, or a product the seller offers for that selection in place of P.",
+  "items": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": true,
+    "description": "One installment-level action in a refine_proposals request (media_buy.installment_refinement). It names a product by product_id and an installment by its closed canonical reference. It is a request, not a term: nothing in commercial_terms changes shape.",
+    "properties": {
+      "action": {
+        "description": "include puts the installment in the selection and omit takes it out. It is required, because a drop that silently defaulted to include is the expensive failure. Swapping a slot is one omit plus one include in the same request.",
+        "enum": [
+          "include",
+          "omit"
+        ],
+        "type": "string"
+      },
+      "installment_ref": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "description": "Installment the action applies to. An omit names one in the product's installments. An include names an installment of a collection the product's collections name. A reference the seller cannot resolve fails the request at task level with REFERENCE_NOT_FOUND, not as an unsatisfied change.",
+        "properties": {
+          "collection_ref": {
+            "additionalProperties": false,
+            "description": "Closed parent collection identity. Collection IDs are scoped to the adagents.json at publisher_domain, so both members participate in identity.",
+            "properties": {
+              "collection_id": {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string",
+                "x-entity": "collection"
+              },
+              "publisher_domain": {
+                "maxLength": 253,
+                "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "publisher_domain",
+              "collection_id"
+            ],
+            "title": "Canonical Collection Reference",
+            "type": "object"
+          },
+          "installment_id": {
+            "description": "Installment ID within the referenced collection.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string",
+            "x-entity": "installment"
+          }
+        },
+        "required": [
+          "collection_ref",
+          "installment_id"
+        ],
+        "title": "Canonical Installment Reference",
+        "type": "object",
+        "x-added-in": "3.3.0"
+      },
+      "product_id": {
+        "description": "A product the source proposal purchases, or one that product_changes includes in the same request. The seller checks this membership before it resolves installment_ref, so an unauthorized caller never causes reference resolution.",
+        "maxLength": 255,
+        "minLength": 1,
+        "type": "string",
+        "x-entity": "product"
+      }
+    },
+    "required": [
+      "product_id",
+      "installment_ref",
+      "action"
+    ],
+    "title": "Installment Change",
+    "type": "object",
+    "x-added-in": "3.3.0",
+    "x-status": "experimental"
+  },
+  "maxItems": 500,
+  "minItems": 1,
+  "title": "Installment Change Set",
+  "type": "array",
+  "uniqueItems": true,
+  "x-adcp-validation": {
+    "ordered_by": "jcs_bytes_of_entry",
+    "unique_by": [
+      "product_id",
+      "installment_ref"
+    ],
+    "verifier_constraints": {
+      "duplicate_entries": "reject_at_task_level_with_invalid_request"
+    }
+  },
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

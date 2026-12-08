@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen255, StrMinLen1MaxLen1000, ZipAssetDigest
+from adcp.types.constraints import StrMaxLen255, StrMinLen1MaxLen255, StrMinLen1MaxLen1000, ZipAssetDigest
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.context import ContextObject
@@ -44,7 +44,7 @@ class Evidence(AdCPBaseModel):
     Integrity-bound commercial source record supplied by the seller. Its evidence_type must correspond to adjustment_type.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/report-plan-adjustment-request.json', pointer='#/properties/evidence')
     evidence_id: Annotated[StrMinLen1MaxLen255, Field(description="Immutable identifier in the authenticated seller's namespace. Reuse with different adjustment evidence is a conflict.")]
@@ -73,9 +73,9 @@ class ReportPlanAdjustmentRequest(AdCPVersionEnvelope, AdcpRequest):
         Approximation(document='governance/report-plan-adjustment-request.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adjustment_type': {'const': 'makegood'}}, 'required': ['adjustment_type']}, reason='no-rule-carries-the-conditional'),
     )
     action: Annotated[Action, Field(description='report is seller-authenticated and creates a non-authoritative record; review is plan-owner-authenticated and accepts or disputes it.')]
-    plan_id: Annotated[StrMinLen1, Field(description='Plan containing the source outcome.')]
-    outcome_id: Annotated[StrMinLen1 | None, Field(description='Completed outcome whose authoritative commitment is being adjusted.')] = None
-    adjustment_id: Annotated[str | None, Field(description='Adjustment to accept or dispute. Required for review.')] = None
+    plan_id: Annotated[StrMinLen1MaxLen255, Field(description='Plan containing the source outcome.')]
+    outcome_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Completed outcome whose authoritative commitment is being adjusted.')] = None
+    adjustment_id: Annotated[StrMaxLen255 | None, Field(description='Adjustment to accept or dispute. Required for review.')] = None
     decision: Annotated[Decision | None, Field(description='Buyer review decision. Acceptance is blocked while delivery evidence for the governed action is disputed in an open governance period; a historical closed_unresolved period is audit evidence, not a billing determination.')] = None
     seller_reference: Annotated[StrMinLen1MaxLen255 | None, Field(description='Seller resource identifier. Must exactly match the reference retained on the source outcome.')] = None
     seller_adjustment_id: Annotated[StrMinLen1MaxLen255 | None, Field(description="Stable identifier of the adjustment in the authenticated seller's system.")] = None

@@ -1,33 +1,111 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "report_media_buy_issue"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "then": {
+        "properties": {
+          "constraints": false,
+          "modes": {
+            "items": {
+              "const": "seller_managed"
+            }
+          },
+          "sla": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "allOf": [
+              {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "additionalProperties": false,
+                "description": "Service-level commitment a seller declares for a given action. Optional throughout: absence means no commitment, not zero commitment \u2014 buyers querying SLA fields via #4425's `requires` predicate grammar MUST compose with `present` to avoid silently matching sellers who never declared one. Durations are ISO 8601 duration strings (e.g., `PT4H`, `PT24H`, `P1D`). Predicate evaluators that compare durations MUST normalize before comparison; `P1D` and `PT24H` are equal.",
+                "properties": {
+                  "completion_max": {
+                    "$ref": "#/definitions/Shared1"
+                  },
+                  "response_max": {
+                    "$ref": "#/definitions/Shared0"
+                  }
+                },
+                "title": "SLA Window",
+                "type": "object"
+              }
+            ],
+            "description": "Critical-report commitment. response_max is the maximum elapsed time from seller receipt to human acknowledgement. Business time and resolution-time commitments are outside this contract.",
+            "properties": {
+              "completion_max": false,
+              "response_max": {
+                "description": "Maximum elapsed time from seller receipt of the report to human acknowledgement, including weekends and non-working periods.",
+                "pattern": "^P(?!$)(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$"
+              }
+            },
+            "required": [
+              "response_max"
+            ],
+            "title": "Escalation SLA",
+            "x-added-in": "3.3.0"
+          },
+          "terms_ref": false
+        }
+      }
+    }
+  ],
   "definitions": {
     "Shared0": {
+      "description": "Maximum elapsed time from when the buyer issues the action to when the seller acknowledges receipt (mode-appropriate: synchronous response for self_serve, tolerance decision for conditional_self_serve, or queue acknowledgement for seller_managed and legacy requires_approval). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
+      "examples": [
+        "PT5M",
+        "PT4H",
+        "P1D"
+      ],
+      "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+      "type": "string"
+    },
+    "Shared1": {
+      "description": "Maximum elapsed time from buyer issuing the action to the seller completing it (mutation applied, proposal finalized, or seller-managed decision resolved). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
+      "examples": [
+        "PT1H",
+        "PT24H",
+        "P2D"
+      ],
+      "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+      "type": "string"
+    },
+    "Shared2": {
       "required": [
         "minimum_notice"
       ]
     },
-    "Shared1": {
+    "Shared3": {
       "format": "date-time",
       "type": "string"
     },
-    "Shared2": {
+    "Shared4": {
       "minimum": 0,
       "type": "number"
     },
-    "Shared3": {
+    "Shared5": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 4217 alphabetic currency code. Extracted unchanged from the 83 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{3}$",
       "title": "Currency Code",
       "type": "string"
     },
-    "Shared4": {
+    "Shared6": {
       "description": "Number of time units. Must be 1 when unit is 'campaign'.",
       "minimum": 1,
       "type": "integer"
     },
-    "Shared5": {
+    "Shared7": {
       "description": "Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.",
       "enum": [
         "seconds",
@@ -39,11 +117,26 @@
       "type": "string"
     }
   },
-  "description": "An action a seller declares as allowed on buys created against this product, scoped to the buy statuses where the action is permitted and the modes available. Advisory template only \u2014 the authoritative per-buy resolution lives in `available_actions[]` on the buy response (which may diverge from the product template based on negotiated terms, account tier, or buy-level overrides). The containing `allowed_actions[]` array is uniquely keyed by `action`; sellers MUST NOT emit two entries with the same `action` value. JSON Schema `uniqueItems` only catches structurally identical objects, so validators MUST enforce action-uniqueness separately.",
+  "description": "An action a seller declares as allowed on buys created against this product, scoped to the buy statuses where the action is permitted and the modes available. Advisory template only \u2014 the authoritative per-buy resolution lives in `available_actions[]` on the buy response (which may diverge from the product template based on negotiated terms, account tier, or buy-level overrides). The containing `allowed_actions[]` array is uniquely keyed by `action`; sellers MUST NOT emit two entries with the same `action` value. JSON Schema `uniqueItems` only catches structurally identical objects, so validators MUST enforce action-uniqueness separately. Rejects `review_sla`: a product's review commitment is creative_policy.review_sla.",
+  "not": {
+    "required": [
+      "review_sla"
+    ]
+  },
   "properties": {
     "action": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "anyOf": [
+        {
+          "const": "update_creative_start_policy",
+          "type": "string",
+          "x-added-in": "3.3.0"
+        },
+        {
+          "const": "report_media_buy_issue",
+          "type": "string",
+          "x-added-in": "3.3.0"
+        },
         {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "Actions the buyer can perform on a media buy. Used as the action identifier in both the legacy flat `valid_actions[]` field (string array) and the structured `available_actions[]` field on buy responses, and in `allowed_actions[]` on Product. The coarse values (`update_budget`, `update_dates`, `update_packages`, `sync_creatives`) predate the finer-grained vocabulary and are retained for backwards compatibility \u2014 see `x-deprecated-enum-values`. Sellers SHOULD declare the finer-grained values where their platform distinguishes them; the coarse values roll up to the finer set per `enumMetadata[<value>].rollup`. See action-to-field mapping table in docs/media-buy/task-reference/update_media_buy.mdx for the normative binding between each action and the fields it covers on update_media_buy.",
@@ -286,6 +379,12 @@
       ],
       "description": "The action identifier. Accepts every legacy valid_actions value plus structured-only actions such as update_media_buy_frequency_cap.",
       "enumMetadata": {
+        "update_creative_start_policy": {
+          "description": "Operational package initial-start control routed to control_media_buy, independent of sync_creatives assignment mutation and accepted commercial terms. Available before this package is first enabled for serving when media_buy.features.creative_start_policy is true.",
+          "update_fields": [
+            "packages[].start_requires_all_creatives_approved"
+          ]
+        },
         "update_media_buy_frequency_cap": {
           "update_fields": [
             "frequency_cap"
@@ -298,7 +397,7 @@
       "description": "Media buy statuses in which this action is permitted. When absent, the action is permitted in all non-terminal statuses (`pending_creatives`, `pending_start`, `active`, `paused`).",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "Status of a media buy.",
+        "description": "Status of a media buy. Status is the buyer-actionable readiness axis; seller commitment is the independent `confirmed_at` field. A buy with `confirmed_at: null` is never `active`.",
         "enum": [
           "pending_creatives",
           "pending_start",
@@ -309,12 +408,12 @@
           "canceled"
         ],
         "enumDescriptions": {
-          "active": "Media buy is currently running",
+          "active": "Media buy is currently running. Reported only for a committed buy: a buy whose `confirmed_at` is null MUST NOT be `active`.",
           "canceled": "Media buy was terminated before natural completion. Check cancellation.canceled_by to determine whether the buyer or seller initiated.",
           "completed": "Media buy has finished running",
           "paused": "Media buy is temporarily paused",
-          "pending_creatives": "**Buyer-side action required.** The media buy is approved by the seller and has no creatives assigned \u2014 the buyer must attach creatives via `sync_creatives` before the buy can serve. Not to be confused with a publisher-side or governance-side approval queue: the seller has already accepted the buy; only the buyer's creative submission is missing. Naming convention: `pending_X` names the lifecycle phase that is next required (here, `creatives`), not a state of waiting on seller/operator approval \u2014 consistent with `pending_start` (waiting for the flight date to begin).",
-          "pending_start": "Media buy is ready to serve and waiting for its flight date to begin.",
+          "pending_creatives": "**Buyer-side action required.** No package can begin delivery because required creative coverage is missing or a blocking rejection requires correction or replacement. A rejected assignment does not block an otherwise eligible approved subset when start_requires_all_creatives_approved is false. Seller review of already assigned creatives alone is pending_start, not pending_creatives. Seller commitment is the independent confirmed_at axis; neither pending status means the seller has accepted the buy.",
+          "pending_start": "The buy has not started and is waiting for its flight date, seller confirmation (confirmed_at: null), or seller review of already assigned creatives needed for delivery. This includes the initial package gate start_requires_all_creatives_approved: true while all required assignments await approval. Review completion may allow automatic start only when commitment, flight, pause, and creative-readiness conditions permit it; rejection may instead require buyer correction and pending_creatives. Inspect package creative_approvals and, for library sellers, list_creatives for review state. A provisional buy never becomes active until the seller commits.",
           "rejected": "Media buy was declined by the seller after creation"
         },
         "title": "Media Buy Status",
@@ -331,10 +430,10 @@
           "additionalProperties": false,
           "properties": {
             "amount": {
-              "$ref": "#/definitions/Shared2"
+              "$ref": "#/definitions/Shared4"
             },
             "currency": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared5"
             }
           },
           "required": [
@@ -383,10 +482,10 @@
               "description": "Maximum absolute amount by which the affected budget may change in the direction named by the action.",
               "properties": {
                 "amount": {
-                  "$ref": "#/definitions/Shared2"
+                  "$ref": "#/definitions/Shared4"
                 },
                 "currency": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared5"
                 }
               },
               "required": [
@@ -405,10 +504,10 @@
               "description": "Maximum resulting committed value after the change.",
               "properties": {
                 "amount": {
-                  "$ref": "#/definitions/Shared2"
+                  "$ref": "#/definitions/Shared4"
                 },
                 "currency": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared5"
                 }
               },
               "required": [
@@ -422,10 +521,10 @@
               "description": "Minimum resulting committed value after the change.",
               "properties": {
                 "amount": {
-                  "$ref": "#/definitions/Shared2"
+                  "$ref": "#/definitions/Shared4"
                 },
                 "currency": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared5"
                 }
               },
               "required": [
@@ -460,7 +559,7 @@
               ]
             },
             {
-              "$ref": "#/definitions/Shared0"
+              "$ref": "#/definitions/Shared2"
             }
           ],
           "properties": {
@@ -480,14 +579,14 @@
             },
             "max_change": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Maximum extension, shortening, or shift in the direction named by the action.",
               "properties": {
                 "interval": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared6"
                 },
                 "unit": {
-                  "$ref": "#/definitions/Shared5"
+                  "$ref": "#/definitions/Shared7"
                 }
               },
               "required": [
@@ -499,14 +598,14 @@
             },
             "minimum_notice": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Minimum elapsed notice before the requested flight change may take effect.",
               "properties": {
                 "interval": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared6"
                 },
                 "unit": {
-                  "$ref": "#/definitions/Shared5"
+                  "$ref": "#/definitions/Shared7"
                 }
               },
               "required": [
@@ -573,7 +672,7 @@
           "additionalProperties": false,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared0"
+              "$ref": "#/definitions/Shared2"
             },
             {
               "required": [
@@ -588,25 +687,25 @@
           ],
           "properties": {
             "earliest_effective_at": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared3"
             },
             "kind": {
               "const": "effective_timing",
               "type": "string"
             },
             "latest_effective_at": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared3"
             },
             "minimum_notice": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Minimum elapsed notice before pause, resume, cancellation, or another operational action may take effect.",
               "properties": {
                 "interval": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared6"
                 },
                 "unit": {
-                  "$ref": "#/definitions/Shared5"
+                  "$ref": "#/definitions/Shared7"
                 }
               },
               "required": [
@@ -657,24 +756,10 @@
       "description": "Optional SLA commitment for this action on this product. Absence means no commitment.",
       "properties": {
         "completion_max": {
-          "description": "Maximum elapsed time from buyer issuing the action to the seller completing it (mutation applied, proposal finalized, or seller-managed decision resolved). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
-          "examples": [
-            "PT1H",
-            "PT24H",
-            "P2D"
-          ],
-          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
-          "type": "string"
+          "$ref": "#/definitions/Shared1"
         },
         "response_max": {
-          "description": "Maximum elapsed time from when the buyer issues the action to when the seller acknowledges receipt (mode-appropriate: synchronous response for self_serve, tolerance decision for conditional_self_serve, or queue acknowledgement for seller_managed and legacy requires_approval). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
-          "examples": [
-            "PT5M",
-            "PT4H",
-            "P1D"
-          ],
-          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
-          "type": "string"
+          "$ref": "#/definitions/Shared0"
         }
       },
       "title": "SLA Window",

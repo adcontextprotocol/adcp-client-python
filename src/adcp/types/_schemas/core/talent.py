@@ -9,6 +9,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types.constraints import HostedWireUrl
 
 from ..enums.talent_role import TalentRole
+from .brand_ref import BrandReference
 
 
 class Talent(AdCPBaseModel):
@@ -26,6 +27,7 @@ class Talent(AdCPBaseModel):
     )
     role: Annotated[TalentRole, Field(description='Role of this person on the collection or installment')]
     name: Annotated[str, Field(description="Person's name as credited on the collection")]
+    brand_ref: Annotated[BrandReference | None, Field(description="Experimental (media_buy.collection_cards). Typed link to this person's brand in brand.json, for example a rights-holder brand with right_type talent. When brand_ref and brand_url are both present they MUST identify the same brand (brand_url's host equals brand_ref.domain), and brand_ref wins. Only domain and brand_id are read here; other brand_ref fields are ignored. The link is one-sided: buyers SHOULD treat it as confirmed only when that brand's get_brand_identity collections lists the same {publisher_domain, collection_id} back.")] = None
     brand_url: Annotated[HostedWireUrl | None, Field(description="URL to this person's brand.json entry. Enables buyer agents to evaluate the talent's brand identity and associations.")] = None
 
 

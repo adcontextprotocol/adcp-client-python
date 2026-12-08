@@ -9,16 +9,10 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import (
-    AdCPWireUrl,
-    FloatMin0Max1,
-    HostedWireUrl,
-    ReasonCodesItem,
-    StrMinLen1MaxLen1024,
-    ZipAssetDigest,
-)
+from adcp.types.constraints import FloatMin0Max1, HostedWireUrl, ReasonCodesItem, StrMinLen1MaxLen1024, ZipAssetDigest
 
 from .ext import ExtensionObject
+from .https_url import HTTPSURL
 
 
 class Outcome(StrEnum):
@@ -56,7 +50,7 @@ class ActionBinding(AdCPBaseModel):
     Optional binding to the consuming action or readback. Domain consumers that rely on an evaluation MUST carry either an action id or an action digest so the result cannot be transplanted to an unrelated decision.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-evaluation.json', pointer='#/properties/action_binding')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -77,7 +71,7 @@ class AttestationEvaluation(AdCPBaseModel):
     Evaluator-of-record result for one portable attestation presentation. The result binds to the exact presentation through reference_digest and may also pin the credential bytes. It records evaluation, not issuer evidence: domain consumers attach this object to the governance context, evidence snapshot, rights decision, or other action that relied on it.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-evaluation.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -89,14 +83,6 @@ class AttestationEvaluation(AdCPBaseModel):
         Approximation(document='core/attestation-evaluation.json', pointer='#/properties/proof_format', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-evaluation.json', pointer='#/properties/proof_format', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-evaluation.json', pointer='#/properties/proof_format', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/evaluated_by', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/evaluated_by', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/evaluated_by', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/evaluated_by', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/verifier_agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/verifier_agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/verifier_agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-evaluation.json', pointer='#/properties/verifier_agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-evaluation.json', pointer='#/properties/action_binding/properties/action_type', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-evaluation.json', pointer='#/properties/action_binding/properties/action_type', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-evaluation.json', pointer='#/properties/action_binding/properties/action_type', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -106,8 +92,8 @@ class AttestationEvaluation(AdCPBaseModel):
     proof_format: Annotated[HostedWireUrl | None, Field(description='Absolute URI identifying the credential/proof format used to interpret and hash obtained credential bytes. REQUIRED whenever credential_digest is present.')] = None
     outcome: Annotated[Outcome, Field(description='Stable evaluation outcome. verified means all required issuer, signature, claim type, subject, consuming-action scope, validity, revocation, and digest checks passed under evaluator policy. subject_mismatch covers either a credential/presentation subject mismatch or a presentation/consuming-action subject mismatch. Other values are non-authoritative failures and MUST NOT be treated as verified.')]
     evaluated_at: WireDatetime
-    evaluated_by: Annotated[AdCPWireUrl, Field(description='Canonical agent URL of the evaluator-of-record that produced this result, even when it delegated proof checking to an accepted verifier.')]
-    verifier_agent_url: Annotated[AdCPWireUrl | None, Field(description='Accepted verifier agent actually used, when verification was delegated. Omit for local verification or when no verifier was called.')] = None
+    evaluated_by: Annotated[HTTPSURL, Field(description='Canonical agent URL of the evaluator-of-record that produced this result, even when it delegated proof checking to an accepted verifier.')]
+    verifier_agent_url: Annotated[HTTPSURL | None, Field(description='Accepted verifier agent actually used, when verification was delegated. Omit for local verification or when no verifier was called.')] = None
     reason_codes: Annotated[list[ReasonCodesItem] | None, Field(description='Open, machine-readable reason identifiers supplied by the evaluator. Consumers MUST branch on outcome, not on free-form or evaluator-specific reason codes.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     confidence: Annotated[FloatMin0Max1 | None, Field(description='Optional evaluator-produced confidence in the normalized outcome on the AdCP 0–1 scale. This is evaluation output, never copied from an authoritative presenter field. Omit when the proof or evaluator does not support a meaningful confidence score.')] = None
     revocation_checked_at: Annotated[WireDatetime | None, Field(description='When the evaluator last checked authoritative revocation state. Its freshness is governed by proof format and evaluator policy.')] = None

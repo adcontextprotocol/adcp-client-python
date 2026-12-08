@@ -19,7 +19,7 @@ class CompatibilityPurchaseCoordinatorInput(AdCPBaseModel):
     SDK-local input for redeeming a deprecated products_available legacy_create continuation. This object is consumed by the compatibility coordinator and MUST NOT be sent as an AdCP tool payload. The coordinator validates it, then constructs and validates create_media_buy for the negotiated source version.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/legacy-purchase-continuation-input.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

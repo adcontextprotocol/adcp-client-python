@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
+from adcp.types.constraints import CreativeDataValue, StrMaxLen255, StrMaxLen2000
 
 from ..core.brand_ref import BrandReference
 from ..core.creative_manifest import CreativeManifest
@@ -25,13 +26,13 @@ class Offer(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('macros',),)),
     )
-    package_id: Annotated[str, Field(description='Package identifier from the media buy.')]
+    package_id: Annotated[StrMaxLen255, Field(description='Package identifier from the media buy.')]
     seller_agent: Annotated[SellerAgentReference | None, Field(description="Optional echo of the package's seller agent from sync-time metadata. Provided for publisher-side observability so log pipelines can attribute offers to sellers without round-tripping to the media-buy store. Non-authoritative: the binding on the cached AvailablePackage is source of truth. When omitted, the router MAY stamp this field from its cached package→seller map.")] = None
     brand: Annotated[BrandReference | None, Field(description='Brand for this offer. Required when the product allows dynamic brands (brand selected at match time rather than fixed on the package). For single-brand packages, the brand is already known from the media buy.')] = None
     price: Annotated[OfferPrice | None, Field(description='Price for this offer. Only present when the product supports variable pricing. For fixed-price packages, price is already set on the media buy.')] = None
-    summary: Annotated[str | None, Field(description="Buyer-generated description of the offer, for the publisher to judge relevance. E.g., '50% off Goldenfield mayo — recipe integration'. The publisher (or their AI assistant) uses this to decide whether the offer fits the context.")] = None
+    summary: Annotated[StrMaxLen2000 | None, Field(description="Buyer-generated description of the offer, for the publisher to judge relevance. E.g., '50% off Goldenfield mayo — recipe integration'. The publisher (or their AI assistant) uses this to decide whether the offer fits the context.")] = None
     creative_manifest: Annotated[CreativeManifest | None, Field(description='Full creative details, inline. When present, the publisher has everything needed to render. Inline for small creatives (markdown, product card). For large creatives (VAST, video), the manifest references external assets via URLs.')] = None
-    creative_data: Annotated[dict[str, str] | None, Field(description="Optional free-form string enhancements for dynamic creative rendering, such as sponsor labels and promotion codes. The map has no protocol-level key registry or required keys: meanings are package-local, receivers MUST ignore unknown keys, and a missing key MUST NOT make an otherwise renderable offer fail. Required renderable content belongs in creative_manifest assets, so creative_data may complement but never replace a manifest's required assets. This is not ad-server macro substitution or attribution tracking; tracker URLs belong in creative_manifest assets and per-user exposure tracking uses TMPX.")] = None
+    creative_data: Annotated[dict[str, CreativeDataValue] | None, Field(description="Optional free-form string enhancements for dynamic creative rendering, such as sponsor labels and promotion codes. The map has no protocol-level key registry or required keys: meanings are package-local, receivers MUST ignore unknown keys, and a missing key MUST NOT make an otherwise renderable offer fail. Required renderable content belongs in creative_manifest assets, so creative_data may complement but never replace a manifest's required assets. This is not ad-server macro substitution or attribution tracking; tracker URLs belong in creative_manifest assets and per-user exposure tracking uses TMPX.")] = None
 
 
 __all__ = ["Offer"]

@@ -14,11 +14,10 @@ from ..core.ext import ExtensionObject
 from ..core.identifier import Identifier
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .property_list import PropertyList
 
 
-class GetPropertyListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetPropertyListResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_property_list task. Returns identifiers only (not full property objects or scores). Consumers should cache the resolved identifiers and refresh based on cache_valid_until.
     """

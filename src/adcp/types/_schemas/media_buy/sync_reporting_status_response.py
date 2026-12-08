@@ -15,7 +15,6 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.reporting_consumer_status import ReportingConsumerStatus
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
 class Item(BranchDispatchMixin, AdCPBaseModel):
@@ -30,10 +29,10 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
 
 class RecordedReportingConsumerStatusConsumerStatus(ReportingConsumerStatus):
     """
-    One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, and period while preserving append-only history.
+    One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, offering_id when present, and period while preserving append-only history.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-status-response.json', pointer='#/properties/results/items/oneOf/0/properties/consumer_status')
     recorded_at: Annotated[WireDatetime, Field(description='When the seller durably recorded this immutable statement.')]
@@ -41,7 +40,7 @@ class RecordedReportingConsumerStatusConsumerStatus(ReportingConsumerStatus):
 
 class RecordedReportingConsumerStatus(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-status-response.json', pointer='#/properties/results/items/oneOf/0')
     result: Annotated[Literal['recorded'], PinnedDefault]
@@ -53,7 +52,7 @@ UnchangedReportingConsumerStatusConsumerStatus = RecordedReportingConsumerStatus
 
 class UnchangedReportingConsumerStatus(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-status-response.json', pointer='#/properties/results/items/oneOf/1')
     result: Annotated[Literal['unchanged'], PinnedDefault]
@@ -62,7 +61,7 @@ class UnchangedReportingConsumerStatus(Item):
 
 class FailedReportingConsumerStatus(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-status-response.json', pointer='#/properties/results/items/oneOf/2')
     result: Annotated[Literal['failed'], PinnedDefault]
@@ -74,7 +73,7 @@ Item._branch_models = (RecordedReportingConsumerStatus, UnchangedReportingConsum
 Item.model_rebuild(force=True)
 
 
-class SyncReportingStatusResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncReportingStatusResponse(ProtocolEnvelope, AdcpResponse):
     """
     Per-statement durable recording results. Successful readback proves that the seller recorded the authenticated consumer's status without treating it as seller-authored reporting evidence.
     """

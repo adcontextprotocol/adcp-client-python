@@ -23,7 +23,7 @@ class ReceiptsItem(ReportingReceipt):
     Authenticated consumer evidence for one materialization. A receipt closes the knowledge gap between producer availability and consumer reconciliation. Buyer and governance consumers submit independently; neither consumer's receipt implies acceptance by another principal.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-request.json', pointer='#/properties/receipts/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -36,7 +36,7 @@ class AdjustmentReceiptsItem(ReportingAdjustmentReceipt):
     Authenticated consumer acceptance or rejection of one exact post-official adjustment. It does not alter the original official revision or its receipt.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-request.json', pointer='#/properties/adjustment_receipts/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -46,7 +46,7 @@ class AdjustmentReceiptsItem(ReportingAdjustmentReceipt):
 
 class SyncReportingReceiptsRequest(AdCPVersionEnvelope, AdcpRequest):
     """
-    Submit durable authenticated consumer reconciliation results for reporting materializations and post-official adjustments. This is a batched idempotent upsert, not an acknowledgement of mere webhook receipt. Identity comes from authenticated transport; the request MUST NOT assert a buyer or governance principal.
+    Submit durable authenticated consumer reconciliation results for reporting materializations and post-official adjustments. This is a batched idempotent upsert, not an acknowledgement of mere webhook receipt. Identity comes from authenticated transport; the request MUST NOT assert a buyer or governance principal. After the caller loses account authority, its receipts for that account are refused like any other reference; a seller that permits reconciliation after a relationship ends keeps a reduced grant instead of revoking.
     """
     model_config = ConfigDict(
         extra='allow',

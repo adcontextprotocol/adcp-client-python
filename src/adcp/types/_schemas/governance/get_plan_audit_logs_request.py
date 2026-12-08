@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
+from adcp.types.constraints import StrMaxLen255, StrMaxLen4096
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.context import ContextObject
@@ -26,10 +27,10 @@ class GetPlanAuditLogsRequest(AdCPVersionEnvelope, AdcpRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('plan_ids',), ('portfolio_plan_ids',), ('governance_contexts',)), 'anyOf'),
     )
-    plan_ids: Annotated[list[str] | None, Field(description='Plan IDs to retrieve. For a single plan, pass a one-element array. Plans uniquely scope account and operator; do not include a separate `account` field — the governance agent resolves account from each plan. Including `account` is rejected by `additionalProperties: false`.', min_length=1)] = None
-    portfolio_plan_ids: Annotated[list[str] | None, Field(description='Portfolio plan IDs. The governance agent expands each to its member_plan_ids and returns combined audit data.', min_length=1)] = None
-    governance_contexts: Annotated[list[str] | None, Field(description='Filter audit entries by governance context. Returns only checks and outcomes that share these governance contexts, enabling lifecycle tracing across purchase types.', min_length=1)] = None
-    purchase_types: Annotated[list[PurchaseType] | None, Field(description="Filter audit entries by purchase type. Returns only checks and outcomes matching these purchase types (e.g., ['rights_license'] to see all rights activity).", min_length=1)] = None
+    plan_ids: Annotated[list[StrMaxLen255] | None, Field(description='Plan IDs to retrieve. For a single plan, pass a one-element array. Plans uniquely scope account and operator; do not include a separate `account` field — the governance agent resolves account from each plan.', max_length=100, min_length=1)] = None
+    portfolio_plan_ids: Annotated[list[StrMaxLen255] | None, Field(description='Portfolio plan IDs. The governance agent expands each to its member_plan_ids and returns combined audit data.', max_length=100, min_length=1)] = None
+    governance_contexts: Annotated[list[StrMaxLen4096] | None, Field(description='Filter audit entries by governance context. Returns only checks and outcomes that share these governance contexts, enabling lifecycle tracing across purchase types.', max_length=100, min_length=1)] = None
+    purchase_types: Annotated[list[PurchaseType] | None, Field(description="Filter audit entries by purchase type. Returns only checks and outcomes matching these purchase types (e.g., ['rights_license'] to see all rights activity).", max_length=32, min_length=1)] = None
     include_entries: Annotated[StrictBool | None, Field(description='Include the full audit trail. Default: false.')] = False
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

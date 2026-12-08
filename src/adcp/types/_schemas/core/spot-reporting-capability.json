@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
-  "description": "Product-scoped spot-level as-run reporting capability. Presence means the seller can report stable spot identities and actual airing timestamps. available_metrics declares which delivery metrics may eventually be populated at spot grain; an empty array means the product provides airing evidence only.",
+  "additionalProperties": true,
+  "description": "Product-scoped spot-level as-run reporting capability. Presence means the seller can report stable spot identities and actual airing timestamps. available_metrics declares which delivery metrics may eventually be populated at spot grain; an empty array means the product provides airing evidence only. available_statuses and supports_break_position are experimental in AdCP 3.3 and tell the buyer which spot lifecycle and break-position fields the seller populates, so a missing row or field is not mistaken for non-delivery.",
   "properties": {
     "available_metrics": {
       "description": "Metrics available at spot grain. A declared metric may be absent from a provisional measurement window and appear when a later window supersedes it. A metric omitted from this declaration is not promised at spot grain even when it is available at package grain.",
@@ -46,6 +46,8 @@
           "time_based_views",
           "dooh_metrics",
           "ooh_metrics",
+          "print_metrics",
+          "publication",
           "cost_per_click",
           "cost_per_completed_view",
           "cpm",
@@ -64,6 +66,40 @@
       },
       "type": "array",
       "uniqueItems": true
+    },
+    "available_statuses": {
+      "description": "Spot lifecycle statuses this product reports in by_spot. Absent, or an empty array, means the seller reports only aired rows without a spot_status, the AdCP 3.2 behavior. When present, a status that is not listed is not reported: the absence of scheduled, preempted, or makegood rows then proves nothing about whether any such spots exist, and a buyer MUST NOT read it as nothing scheduled, nothing preempted, or no makegoods. 'aired' is always reported and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "Lifecycle status of a by_spot row. Experimental in AdCP 3.3. A spot_id moves scheduled \u2192 aired or scheduled \u2192 preempted; a makegood is a separate row, with its own spot_id, that replaces a preempted spot.",
+        "enum": [
+          "scheduled",
+          "aired",
+          "preempted",
+          "makegood"
+        ],
+        "enumDescriptions": {
+          "aired": "Aired. The row carries aired_at. This is the implied status when spot_status is absent.",
+          "makegood": "Aired as a replacement for a preempted spot. The row carries aired_at and replaces_spot_id.",
+          "preempted": "Was scheduled and did not air. The row carries scheduled_at (the slot that was lost) and no aired_at.",
+          "scheduled": "Planned but not yet aired. The seller may still move or preempt the spot. The row carries scheduled_at and no aired_at; any delivery metrics are expectations, not actuals."
+        },
+        "title": "Spot Status",
+        "type": "string",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "maxItems": 32,
+      "type": "array",
+      "uniqueItems": true,
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "supports_break_position": {
+      "description": "Whether the seller populates break_position on by_spot rows. When false or absent, a row without break_position means the position is not reported, not that the spot ran outside a commercial break. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.",
+      "type": "boolean",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
     }
   },
   "required": [

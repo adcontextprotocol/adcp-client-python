@@ -16,7 +16,7 @@ class Duration(AdCPBaseModel):
     A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 — the window spans the full campaign flight.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/duration.json', pointer='#')
     interval: Annotated[IntMin1, Field(description="Number of time units. Must be 1 when unit is 'campaign'.")]

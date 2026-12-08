@@ -27,7 +27,7 @@ class Violation(AdCPBaseModel):
     Details about the authorization failure (only present for unauthorized status)
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/authorization-result.json', pointer='#/properties/violation')
     code: Annotated[str, Field(description='Machine-readable violation code')]
@@ -39,7 +39,7 @@ class AuthorizationResult(AdCPBaseModel):
     Result of validating sales agent authorization for a property. Checks if the sales agent is listed in the property's adagents.json.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/authorization-result.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

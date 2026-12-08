@@ -4,35 +4,38 @@
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
-      "properties": {
-        "adcp_major_version": {
-          "deprecated": true,
-          "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
-          "maximum": 99,
-          "minimum": 1,
-          "type": "integer",
-          "x-removed-in": "4.0.0"
-        },
-        "adcp_version": {
-          "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
-          "examples": [
-            "3.0",
-            "3.1",
-            "3.1-beta",
-            "3.1-rc.1"
-          ],
-          "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-          "type": "string"
-        }
-      },
-      "title": "AdCP Version Envelope",
-      "type": "object"
-    },
-    {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Canonical envelope field-set for AdCP task responses, normalized across transports. Defines the protocol-layer fields (status, context_id, context, task_id, timestamp, replayed, adcp_error, push_notification_config, governance_context) and the conceptual `payload` grouping for task-specific response data. The serialization rules \u2014 whether envelope fields appear as siblings of payload fields, as a nested `payload` object, or via transport-native containers \u2014 are transport-specific and normative per transport (see Transport serialization below). The `status` field is REQUIRED on every task response envelope, including synchronous metadata responses (e.g., `get_adcp_capabilities`) where the value is `completed`. Agents shipping responses without a top-level `status` are non-conformant regardless of whether the task body schema would otherwise validate.",
+      "allOf": [
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
+          "properties": {
+            "adcp_major_version": {
+              "deprecated": true,
+              "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
+              "maximum": 99,
+              "minimum": 1,
+              "type": "integer",
+              "x-removed-in": "4.0.0"
+            },
+            "adcp_version": {
+              "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
+              "examples": [
+                "3.0",
+                "3.1",
+                "3.1-beta",
+                "3.1-rc.1"
+              ],
+              "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
+              "type": "string",
+              "x-max-length-4.0": 32
+            }
+          },
+          "title": "AdCP Version Envelope",
+          "type": "object"
+        }
+      ],
+      "description": "Canonical envelope field-set for AdCP task responses, normalized across transports. Defines the protocol-layer fields (status, context_id, context, task_id, message, timestamp, replayed, adcp_error, push_notification_config, governance_context) and the conceptual `payload` grouping for task-specific response data, and composes `core/version-envelope.json` so the served `adcp_version` and the deprecated `adcp_major_version` are envelope fields on every response. The server framework stamps these fields; they are not task data. The serialization rules \u2014 whether envelope fields appear as siblings of payload fields, as a nested `payload` object, or via transport-native containers \u2014 are transport-specific and normative per transport (see Transport serialization below). The `status` field is REQUIRED on every task response envelope, including synchronous metadata responses (e.g., `get_adcp_capabilities`) where the value is `completed`. Agents shipping responses without a top-level `status` are non-conformant regardless of whether the task body schema would otherwise validate.",
       "examples": [
         {
           "data": {
@@ -154,7 +157,9 @@
         ]
       },
       "notes": [
-        "Task response schemas (e.g., get-products-response.json) define ONLY the body fields; protocol-layer fields live on this envelope.",
+        "Task response schemas (e.g., get-products-response.json) define ONLY the body fields. The only envelope fields a task response schema declares are a `status` `const` or `enum` that discriminates a `oneOf`/`anyOf` branch, a `context` `$ref` identical to the envelope's, and a `const` that pins a fixed value; it does not restate any other envelope field. Each one composes this envelope through its root `allOf`, and the envelope supplies the protocol-layer fields, including `adcp_version` and `adcp_major_version` through `core/version-envelope.json`. Task response schemas do not compose `core/version-envelope.json` directly.",
+        "Task response roots and status branches stay open (`additionalProperties` is not `false`). A closed root or branch would reject envelope fields, because draft-07 `additionalProperties` does not see properties declared through `allOf`.",
+        "A body for one task status composes that status's schema through `allOf`: a submitted body or `oneOf`/`anyOf` branch composes `core/task-submitted.json`, which requires `status: submitted` and a `task_id` (`core/task-id.json`, never empty); a working body composes `core/task-working.json`; an input-required body composes `core/task-input-required.json`. The envelope states no conditional rule of its own.",
         "Transport serialization (normative):",
         "  - MCP: envelope fields and task-body fields are siblings at the root of the tool response. The `payload` object is NOT serialized as a nested key \u2014 its body fields are flattened to the root alongside `status`, `context_id`, `context`, etc. This matches MCP's native `structuredContent` convention and is what shipping SDKs (@adcp/client) emit. Conformant MCP receivers parse from the flat root; receivers that expect a nested `payload` key MUST migrate.",
         "  - A2A 1.0 with the AdCP profile extension: `task.status.state` carries the transport invocation lifecycle used to select the extraction location; `task.contextId` carries `context_id`, while `task.id` is an independent A2A transport identifier. The complete AdCP response, including its protocol-level `status` and any application-layer `task_id`, is canonically carried in `task.artifacts[0].parts[].DataPart` on final states; `task.status.message.parts[].DataPart` is the fallback container used only for interim A2A states (working, native submitted, input-required) where no final artifact has been emitted yet. For a structured AdCP business rejection or Submitted response, A2A is `completed` while the DataPart carries `status: rejected` or `status: submitted` because the handler invocation succeeded. An AdCP `task_id` MUST NOT be copied into artifact metadata or inferred from `task.id`. Receivers MUST prefer artifacts when present and MUST NOT overwrite a DataPart's status with the A2A state. See `a2a-profile-extension.mdx` and `a2a-response-extraction.mdx` for the full binding and extraction algorithm.",
@@ -187,7 +192,8 @@
                 "message": {
                   "description": "Buyer-safe explanation of the actionable failure. MUST NOT expose vendor identifiers, ad-server type names, internal object names, internal IDs, stack traces, or other producer-private implementation details.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 1024
                 }
               },
               "required": [
@@ -209,7 +215,8 @@
             },
             "field": {
               "description": "Field path associated with the error in JSONPath-lite format (e.g., 'packages[0].targeting'). When `issues[]` is also present, sellers MUST set this to `issues[0].pointer` translated from RFC 6901 to JSONPath-lite (e.g., '/packages/0/targeting' \u2192 'packages[0].targeting') so pre-3.1 consumers reading `field` only get deterministic behavior. Will be deprecated in a future major version in favor of `issues[].pointer`.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 256
             },
             "issues": {
               "description": "Structured list of validation failures. Primary use is `VALIDATION_ERROR`, where multi-field rejections are common and `field` (singular) cannot carry the full pointer map. MAY appear on other error codes that reject multiple fields at once. When `issues` is present, sellers MUST also populate `field` from `issues[0]` for backward compatibility with pre-3.1 consumers that read `field` only \u2014 translating the RFC 6901 `pointer` format to the JSONPath-lite format `field` uses (e.g., `/packages/0/targeting` \u2192 `packages[0].targeting`). MUST (not SHOULD) so consumers reading `field` get deterministic behavior across sellers \u2014 the cost is one line of dual-write per seller; the cost of SHOULD is a long tail of seller-A-vs-seller-B inconsistency. Future major versions will deprecate `field` in favor of `issues[].pointer`.",
@@ -219,11 +226,12 @@
                   "discriminator": {
                     "description": "Optional. Const-discriminator property/value pair(s) identifying the variant the validator selected from values present in the payload. Sellers MUST populate only when (a) the rejecting schema is a const-discriminated `oneOf` / `anyOf` and (b) the discriminator property is present in the payload \u2014 emission on partial-match inference would fingerprint the seller's validator implementation. MUST omit when zero variants survive. Compound discriminators (e.g. `(type, value_type)`) produce multiple entries ordered by declaration in the rejecting schema's `properties` block. Same private-extensions / version-skew carve-out as `schema_id`. See error-handling.mdx.",
                     "items": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "properties": {
                         "property_name": {
                           "description": "Discriminator property name (e.g., `type`, `value_type`). Aligns with OpenAPI 3.x `discriminator.propertyName`.",
-                          "type": "string"
+                          "type": "string",
+                          "x-max-length-4.0": 128
                         },
                         "value": {
                           "description": "Value the caller sent at `property_name`. Typically a string for const-discriminated unions; numeric/boolean/null permitted. Object and array values are forbidden \u2014 const discriminators are scalars, and emitting a structured value would conflate 'caller sent a complex shape' with 'validator inferred from a structural match'.",
@@ -232,7 +240,8 @@
                             "number",
                             "boolean",
                             "null"
-                          ]
+                          ],
+                          "x-max-length-4.0": 128
                         }
                       },
                       "required": [
@@ -241,27 +250,33 @@
                       ],
                       "type": "object"
                     },
-                    "type": "array"
+                    "type": "array",
+                    "x-max-items-4.0": 8
                   },
                   "keyword": {
                     "description": "Schema keyword that rejected the payload, drawn from the JSON Schema vocabulary (e.g., 'required', 'type', 'format', 'enum', 'pattern', 'minimum', 'maxLength'). Matches the keyword names emitted by JSON Schema validators (Ajv, jsonschema, etc.) so agents can pattern-match on rejection class without parsing message text. Implementers SHOULD use the validator's native keyword name; do not invent custom values here.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 64
                   },
                   "message": {
                     "description": "Human-readable description of why this specific field was rejected.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 512
                   },
                   "pointer": {
                     "description": "RFC 6901 JSON Pointer to the offending field in the request payload (e.g., '/packages/0/targeting/geo_countries/2'). Format chosen to match Ajv's native validation output (`instancePath`); standardized and unambiguous on keys containing `/` or `~`. NOTE: this differs from the legacy top-level `field` which uses JSONPath-lite (`packages[0].targeting.geo_countries[2]`). When sellers populate `field` from `issues[0].pointer` for backward compatibility (see `field` description), they MUST translate the format \u2014 `/packages/0/x` \u2192 `packages[0].x`. Future major versions will deprecate `field` in favor of `issues[].pointer`.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 256
                   },
                   "schemaPath": {
                     "description": "Optional. JSON Schema tree path of the rejecting keyword (e.g. '#/properties/packages/items/oneOf/1'). 3.1+ consumers SHOULD prefer `schema_id`; `schemaPath` is retained for 3.0.x compatibility (renamed to `schema_path` in a future major). See error-handling.mdx for the validator-internals production-emit rules.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 256
                   },
                   "schema_id": {
                     "description": "Optional. `$id` of the rejecting (sub-)schema (e.g. `/schemas/3.1.0/core/activation-key.json`). MUST resolve to a `$id` published in the spec at the version the seller advertises via `get_adcp_capabilities` \u2014 either a deep sub-schema (the typical case) or the response-root `$id` (the bundled-tree fallback for tools served from bundles built before #3868). Sellers MUST NOT emit when the rejection occurred against a private extension, server-only sub-schema, or pre-release element \u2014 the public-spec replay rationale only holds when the rejecting element is reachable from the public bundle. Sellers populating `schemaPath` SHOULD also populate `schema_id` when they have it so 3.1+ readers don't get strictly less than 3.0.x readers. See error-handling.mdx for resolution guidance and the bundled-tree caveat.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 256
                   }
                 },
                 "required": [
@@ -271,11 +286,25 @@
                 ],
                 "type": "object"
               },
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 10
             },
             "message": {
               "description": "Human-readable error message",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 1024
+            },
+            "mutation_outcome": {
+              "description": "Whether the failed request changed seller state. Optional; meaningful only on an error that terminates a state-changing request (an envelope `adcp_error`, a task-level `errors[]` entry that fails the request, or the terminal error of an async task that ends in `failed`). Pure reads never carry it, and it MUST NOT be set on warnings or used to describe individual items of a partially successful response. Values: `not_applied`: the seller has pre-commit evidence that no local or downstream write was attempted or committed. 'Pre-commit evidence' means the failure was raised before the request's idempotency claim row was inserted and before any write was issued, or was a typed AdCP rejection returned by validation that runs strictly before the first write is issued. A timeout, cancellation, connection error, or exception raised from within or after a write (including an in-flight database write or the claim insert itself), or caught by a handler-level catch-all or framework wrapper, is NOT pre-commit evidence. `unknown`: the seller cannot rule out that some or all of the requested change committed, and has fenced the idempotency claim so a same-key resend cannot run the mutation again. On a compound request (several packages, creatives, or items), `unknown` covers the whole request envelope; per-item outcomes are out of scope. `applied`: the seller holds durable evidence that the requested change committed and the error reports a later failure, as with `COMMITTED_RESOURCE_PURGED`. Absent: the seller makes no claim; buyers apply the absent-field guidance in Request Safety \u2192 Idempotency. The wire type is open: receivers MUST treat an unrecognized, empty, or non-string value as `unknown`, never as a reason to discard the error. The field is independent of `code` and `recovery`. See `error-handling.mdx#mutation-outcome` for the seller and buyer obligations, which bind sellers declaring AdCP 3.3 or later.",
+              "examples": [
+                "not_applied",
+                "unknown",
+                "applied"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string",
+              "x-added-in": "3.3.0"
             },
             "recovery": {
               "description": "Agent recovery classification. transient: retry after delay (rate limit, service unavailable, timeout). correctable: fix the request and resend (invalid field, budget too low, creative rejected). terminal: requires human action (account suspended, payment required, account not found). AdCP 3.2 producers MUST populate `recovery` on every error; 3.1 producers SHOULD populate it. The shared 3.x schema intentionally does not add `recovery` to `required` so retained and live errors from earlier 3.x producers remain decodable. When `buyer_reason` is present, `recovery` is required and MUST classify that buyer-actionable reason. If the enclosing code and buyer reason are both registered, their standard recovery classifications MUST agree with each other and with this field. A receiver that does not recognize `error.code` (a newer code, or a platform-specific code) MUST still be able to classify the error from `recovery`. When a legacy error omits `recovery`, receivers use the registered classification for a known code and fall back to `transient` for an unknown code, subject to the bounded retry budget. The `enumMetadata.recovery` block in `enums/error-code.json` is the documentary mirror for known top-level and buyer-reason codes; `error.recovery` on the wire is authoritative when present.",
@@ -294,7 +323,8 @@
             },
             "sdk_id": {
               "description": "Optional identifier for the SDK that augmented this error entry. Format: `<sdk_package_name>@<version>` (e.g., `@adcontextprotocol/adcp@7.3.0`, `adcontextprotocol-adcp-python@1.2.0`). MUST be set when `source: \"sdk\"`; MUST be absent when `source: \"producer\"` or absent. Lets downstream consumers identify which intermediate processor inserted the entry, useful for debugging cross-SDK divergence (e.g., one SDK detects a projection failure that another SDK's registry version doesn't).",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "source": {
               "description": "Who emitted this error entry. `producer` (default when absent): emitted by the response's authoring agent (the seller for `get_products`, the creative agent for `build_creative`, etc.). `sdk`: augmented by a consuming SDK that detected a non-fatal advisory condition on consumption (e.g., `FORMAT_PROJECTION_FAILED` when the buyer SDK couldn't project a v1 format to a canonical, or `FORMAT_DECLARATION_DIVERGENT` when the SDK detected a producer bug on read). SDK-augmented entries SHOULD also set `sdk_id` so downstream consumers can identify which intermediate processor inserted the entry.\n\n**Multi-hop propagation (normative).** AdCP is a federated agent network \u2014 responses commonly traverse multiple SDKs (e.g., sales agent \u2192 interchange \u2192 DSP \u2192 buyer). When an SDK augments `errors[]` with a consumption-detected entry, the augmented response carries the entry forward to subsequent hops. Each hop that detects the same condition independently SHOULD deduplicate by `(code, field)` rather than re-emit; the existing entry's `sdk_id` identifies which earlier processor saw it first. Producer entries (those without `source: \"sdk\"`) are authoritative for what the response's authoring agent self-detected; SDK entries are observations made on top.\n\n**Replay/audit safety.** Persisted or replayed responses carry `source` and `sdk_id` so the audit trail can distinguish seller-emitted entries from SDK-augmented ones. Without `source`, a downstream consumer can't tell whether a code came from the seller or an intermediate SDK, which corrupts attribution.",
@@ -305,8 +335,9 @@
               "type": "string"
             },
             "suggestion": {
-              "description": "Suggested fix for the error",
-              "type": "string"
+              "description": "Suggested fix for the error. A suggestion, and the recovery a correctable error's code documents, SHOULD name only operations and fields the agent declares it accepts or the schema requires it to accept, so a buyer agent can follow a correctable refusal without risking a second refusal. A recovery that depends on a declared capability names the capability, for example an assignment_operations replace only where creative.assignment_operations lists replace.",
+              "type": "string",
+              "x-max-length-4.0": 1024
             }
           },
           "required": [
@@ -325,7 +356,8 @@
         },
         "context_id": {
           "description": "Transport-managed conversation identifier. On A2A, this maps to the native Message/Task `contextId` used to associate messages with a conversation; it is not carried inside the AdCP DataPart. On MCP, a request-body `context_id`, where admitted by the selected request schema, is a compatibility-only field: servers MUST ignore it, callers MUST NOT rely on it for continuity, and it MUST NOT select session state, identity, account, authorization, task continuation, or idempotency scope. MCP continuity, if provided, comes from the transport session. Distinct from `context` (per-request opaque echo, see below) and from `task_id` (AdCP operation tracking).",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "governance_context": {
           "description": "Opaque authorization context issued only by an approved check_governance decision. Buyers attach it to governed requests across protocol roles (media buys, rights acquisitions, signal activations, creative services); receiving services persist it and forward it on subsequent execution and lifecycle checks. The context is the authoritative plan binding at service boundaries, so a service MUST NOT require a separate plan_id.\n\nGovernance agents MUST emit a compact JWS per the AdCP JWS profile. Verifiers validate standard authorization claims such as signature, issuer, audience, expiry, and replay protection, but intermediaries MUST NOT interpret embedded governance state for business logic. A conditions or denied verdict never carries an authorization context.\n\nThis is the primary correlation key for audit and reporting across the governance lifecycle.",
@@ -335,7 +367,10 @@
           "type": "string"
         },
         "message": {
-          "description": "Human-readable summary of the task result. Provides natural language explanation of what happened, suitable for display to end users or for AI agent comprehension. Generated by the protocol layer based on the task response.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json.",
+          "maxLength": 2000,
+          "title": "Task Message",
           "type": "string"
         },
         "payload": {
@@ -347,16 +382,23 @@
         "push_notification_config": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session.",
+          "not": {
+            "required": [
+              "authentication",
+              "signing_profile"
+            ]
+          },
           "properties": {
             "authentication": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "deprecated": true,
-              "description": "Legacy authentication configuration (A2A-compatible). Opts the seller into Bearer or HMAC-SHA256 signing instead of the default RFC 9421 webhook profile. Deprecated; removed in AdCP 4.0. **Precedence is a switch, not a fallback:** presence of this block selects the legacy scheme; absence selects 9421. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT attempt 'try 9421 first, fall back to HMAC' verification \u2014 signature mode is determined solely by whether this block was present at registration time. The seller's baseline 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` using `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys remain accepted during the compatibility window); it does not override this selector and is only used when `authentication` is omitted. See docs/building/by-layer/L1/security.mdx#webhook-callbacks for the full precedence and downgrade-resistance rules (including the `webhook_mode_mismatch` rejection a buyer MUST apply when a received webhook's signing mode does not match the registered mode).",
+              "description": "Legacy authentication configuration (A2A-compatible), deprecated; removed in AdCP 4.0. Sending this block asks the seller for Bearer or HMAC-SHA256 instead of RFC 9421 signing; omitting it selects the profile that `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the registration with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT try 9421 first and fall back to HMAC. The seller's 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` with `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys stay accepted during the compatibility window). See docs/building/by-layer/L1/security.mdx#webhook-callbacks, including the `webhook_mode_mismatch` rejection buyers apply on a mode mismatch.",
               "properties": {
                 "credentials": {
                   "description": "Credentials for the legacy scheme. For Bearer: token sent in Authorization header. For HMAC-SHA256: shared secret used to generate signature. Minimum 32 characters. Exchanged out-of-band during onboarding.",
                   "minLength": 32,
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 512
                 },
                 "schemes": {
                   "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
@@ -391,6 +433,18 @@
               "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
               "type": "string"
             },
+            "signing_profile": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
+              "enum": [
+                "adcp/webhook-signing/v1",
+                "web-bot-auth"
+              ],
+              "title": "Webhook Signing Profile",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
             "token": {
               "description": "Optional client-provided token for webhook validation. The seller MUST echo this value verbatim in every webhook payload's `token` field (see [`mcp-webhook-payload.json`](/schemas/core/mcp-webhook-payload.json) for the receiver-side validation obligation). Length bounds give receivers a defensive range check on the echoed value; senders SHOULD generate tokens with at least 128 bits of entropy (\u226522 base64url characters). This is a complementary authenticity mechanism that can layer on top of the RFC 9421 webhook signature \u2014 unlike the `authentication` block below, it is not on the 4.0 removal track. Receivers that registered both a signing key (RFC 9421) and a `token` MUST NOT treat a valid token echo as authorization to skip signature verification; both checks remain independent obligations.",
               "maxLength": 4096,
@@ -411,7 +465,7 @@
         },
         "replayed": {
           "default": false,
-          "description": "Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions \u2014 matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state \u2014 re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed` appears only when the request actually resolved through the idempotency cache. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.",
+          "description": "Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions \u2014 matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state \u2014 re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed: true` appears only when the request actually resolved through the idempotency cache; an absent `replayed` means `false`, and a response MAY carry `replayed: false`. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.",
           "type": "boolean"
         },
         "status": {
@@ -443,9 +497,13 @@
           "type": "string"
         },
         "task_id": {
-          "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it.",
+          "minLength": 1,
+          "title": "Task ID",
           "type": "string",
-          "x-entity": "task"
+          "x-entity": "task",
+          "x-max-length-4.0": 128
         },
         "timestamp": {
           "description": "ISO 8601 timestamp when the response was generated. Useful for debugging, logging, cache validation, and tracking async operation progress.",
@@ -464,7 +522,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -474,7 +532,7 @@
     "Shared10": {
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared8"
+          "$ref": "#/definitions/Shared9"
         },
         {
           "items": {
@@ -495,7 +553,7 @@
     "Shared11": {
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared8"
+          "$ref": "#/definitions/Shared9"
         },
         {
           "items": {
@@ -514,21 +572,50 @@
       ]
     },
     "Shared12": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared9"
+        },
+        {
+          "items": {
+            "$ref": "#/definitions/Shared11"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/definitions/Shared11"
+          },
+          "maxProperties": 32,
+          "type": "object"
+        }
+      ]
+    },
+    "Shared13": {
       "maxLength": 4000,
       "type": "string"
     },
-    "Shared13": {
+    "Shared14": {
       "maxLength": 128
     },
-    "Shared14": {
+    "Shared15": {
       "maximum": 1,
       "minimum": 0,
       "type": "number"
     },
-    "Shared15": {
+    "Shared16": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Reference to a brand by domain and optional brand_id. The domain hosts /.well-known/brand.json or is registered in the brand registry. For single-brand domains, brand_id can be omitted. For house-of-brands domains, brand_id identifies the specific brand. For creative production, brand.json is the canonical source of master brand identity (logo, palette, fonts, voice, and visual guidelines), subject only to the supported per-call fields in brand_kit_override. Catalogs supply product or item payload; catalog item asset groups, including property- or franchise-level logos, are item identity and do not override these master brand fields.",
+      "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
+      "format": "uri",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
+      "type": "string"
+    },
+    "Shared17": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Reference to a brand by domain and optional brand_id. The domain hosts /.well-known/brand.json or is registered in the brand registry. For single-brand domains, brand_id can be omitted. For a brand.json that lists several brands, brand_id identifies the specific brand. For creative production, brand.json is the canonical source of master brand identity (logo, palette, fonts, voice, and visual guidelines), subject only to the supported per-call fields in brand_kit_override. Catalogs supply product or item payload; catalog item asset groups, including property- or franchise-level logos, are item identity and do not override these master brand fields.",
       "examples": [
         {
           "brand_id": "spark",
@@ -551,7 +638,7 @@
       "properties": {
         "brand_id": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+          "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
           "examples": [
             "tide",
             "cheerios",
@@ -562,24 +649,25 @@
           "pattern": "^[a-z0-9_]+$",
           "title": "Brand ID",
           "type": "string",
-          "x-entity": "advertiser_brand"
+          "x-entity": "advertiser_brand",
+          "x-max-length-4.0": 64
         },
         "brand_kit_override": {
           "additionalProperties": true,
-          "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+          "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
           "properties": {
             "colors": {
               "additionalProperties": true,
               "description": "Override brand colors (hex strings).",
               "properties": {
                 "accent": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared19"
                 },
                 "primary": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared19"
                 },
                 "secondary": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared19"
                 }
               },
               "type": "object"
@@ -592,7 +680,8 @@
                 "alt_text": {
                   "description": "Alternative text for accessibility",
                   "type": "string",
-                  "x-accessibility": true
+                  "x-accessibility": true,
+                  "x-max-length-4.0": 512
                 },
                 "asset_type": {
                   "const": "image",
@@ -601,7 +690,8 @@
                 },
                 "breakpoint_id": {
                   "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 128
                 },
                 "file_size_bytes": {
                   "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -611,7 +701,7 @@
                 "focal_point": {
                   "description": "Normalized `[x, y]` coordinates (0\u20131 from top-left) of the image's visual anchor. Seller-side renderers crop toward the focal point when deriving renditions across breakpoints and aspect ratios; absent, cropping falls back to center-weighted defaults.",
                   "items": {
-                    "$ref": "#/definitions/Shared14"
+                    "$ref": "#/definitions/Shared15"
                   },
                   "maxItems": 2,
                   "minItems": 2,
@@ -619,7 +709,8 @@
                 },
                 "format": {
                   "description": "Image file format (jpg, png, gif, webp, etc.)",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 128
                 },
                 "height": {
                   "description": "Height in pixels",
@@ -640,15 +731,18 @@
                       "properties": {
                         "name": {
                           "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                          "type": "string"
+                          "type": "string",
+                          "x-max-length-4.0": 128
                         },
                         "provider": {
                           "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                          "type": "string"
+                          "type": "string",
+                          "x-max-length-4.0": 128
                         },
                         "version": {
                           "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                          "type": "string"
+                          "type": "string",
+                          "x-max-length-4.0": 32
                         }
                       },
                       "required": [
@@ -749,19 +843,23 @@
                             "properties": {
                               "country": {
                                 "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "label_text": {
                                 "description": "Required disclosure label text for this jurisdiction, in the local language",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 256
                               },
                               "region": {
                                 "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "regulation": {
                                 "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "render_guidance": {
                                 "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -824,7 +922,8 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 8
                         },
                         "required": {
                           "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -861,14 +960,16 @@
                           },
                           "provider": {
                             "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "standard": {
                             "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "verify_agent": {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                             "properties": {
                               "agent_url": {
@@ -881,7 +982,8 @@
                               },
                               "feature_id": {
                                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               }
                             },
                             "required": [
@@ -897,7 +999,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 4
                     },
                     "ext": {
                       "$ref": "#/definitions/Shared0"
@@ -951,7 +1054,8 @@
                           },
                           "verified_by": {
                             "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "verified_time": {
                             "description": "When the verification was performed (ISO 8601)",
@@ -966,7 +1070,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 4
                     },
                     "watermarks": {
                       "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -1011,10 +1116,11 @@
                           },
                           "provider": {
                             "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "verify_agent": {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                             "properties": {
                               "agent_url": {
@@ -1027,7 +1133,8 @@
                               },
                               "feature_id": {
                                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               }
                             },
                             "required": [
@@ -1043,7 +1150,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 4
                     }
                   },
                   "title": "Provenance",
@@ -1051,7 +1159,8 @@
                 },
                 "state_id": {
                   "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 128
                 },
                 "url": {
                   "description": "URL to the image asset",
@@ -1075,17 +1184,19 @@
             },
             "tagline": {
               "description": "Override tagline.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 256
             },
             "voice": {
               "description": "Override brand-voice description for surface-composed text/audio output.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 512
             }
           },
           "type": "object"
         },
         "countries": {
-          "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+          "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
             "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -1095,10 +1206,11 @@
           },
           "minItems": 1,
           "type": "array",
-          "uniqueItems": true
+          "uniqueItems": true,
+          "x-max-items-4.0": 256
         },
         "data_subject_contestation": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "anyOf": [
             {
               "required": [
@@ -1119,17 +1231,13 @@
             },
             "languages": {
               "items": {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared18"
               },
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 32
             },
             "url": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
-              "format": "uri",
-              "pattern": "^https://",
-              "title": "HTTPS URL",
-              "type": "string"
+              "$ref": "#/definitions/Shared16"
             }
           },
           "type": "object"
@@ -1139,14 +1247,16 @@
           "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
           "title": "Domain Name",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 253
         },
         "industries": {
           "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
           "items": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared18"
           },
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 32
         }
       },
       "required": [
@@ -1155,7 +1265,11 @@
       "title": "Brand Reference",
       "type": "object"
     },
-    "Shared16": {
+    "Shared18": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared19": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
     },
@@ -1178,6 +1292,7 @@
       "type": "string"
     },
     "Shared5": {
+      "maxLength": 2000,
       "type": "string"
     },
     "Shared6": {
@@ -1185,13 +1300,17 @@
       "type": "string"
     },
     "Shared7": {
+      "maxLength": 255,
+      "type": "string"
+    },
+    "Shared8": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 4217 alphabetic currency code. Extracted unchanged from the 83 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{3}$",
       "title": "Currency Code",
       "type": "string"
     },
-    "Shared8": {
+    "Shared9": {
       "oneOf": [
         {
           "type": "null"
@@ -1203,28 +1322,7 @@
           "type": "number"
         },
         {
-          "$ref": "#/definitions/Shared12"
-        }
-      ]
-    },
-    "Shared9": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared8"
-        },
-        {
-          "items": {
-            "$ref": "#/definitions/Shared8"
-          },
-          "maxItems": 32,
-          "type": "array"
-        },
-        {
-          "additionalProperties": {
-            "$ref": "#/definitions/Shared8"
-          },
-          "maxProperties": 32,
-          "type": "object"
+          "$ref": "#/definitions/Shared13"
         }
       ]
     }
@@ -1244,10 +1342,10 @@
     "plans": {
       "description": "Audit data for each requested plan.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "budget": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Budget state.",
             "properties": {
               "accounting_mode": {
@@ -1306,7 +1404,7 @@
           },
           "channel_allocation": {
             "additionalProperties": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "committed": {
                   "description": "Budget committed to this channel.",
@@ -1325,7 +1423,7 @@
           "entries": {
             "description": "Ordered audit trail. Only present when include_entries is true.",
             "items": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "allOf": [
                 {
                   "if": {
@@ -1360,7 +1458,7 @@
                   "type": "string"
                 },
                 "amount": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Adjustment amount and currency (present for adjustment entries).",
                   "properties": {
                     "amount": {
@@ -1368,7 +1466,7 @@
                       "type": "number"
                     },
                     "currency": {
-                      "$ref": "#/definitions/Shared7"
+                      "$ref": "#/definitions/Shared8"
                     }
                   },
                   "required": [
@@ -1385,8 +1483,10 @@
                 "categories_evaluated": {
                   "description": "Governance categories evaluated (e.g., 'budget_authority', 'regulatory_compliance'). Present for check entries.",
                   "items": {
-                    "$ref": "#/definitions/Shared5"
+                    "maxLength": 500,
+                    "type": "string"
                   },
+                  "maxItems": 100,
                   "type": "array"
                 },
                 "check_type": {
@@ -1411,7 +1511,7 @@
                       "type": "number"
                     },
                     "currency": {
-                      "$ref": "#/definitions/Shared7"
+                      "$ref": "#/definitions/Shared8"
                     },
                     "impressions": {
                       "minimum": 0,
@@ -1433,7 +1533,7 @@
                       "type": "boolean"
                     },
                     "reporting_period": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "description": "Start and end timestamps for the reporting window.",
                       "properties": {
                         "end": {
@@ -1456,6 +1556,7 @@
                     },
                     "seller_statement_id": {
                       "description": "Seller statement identifier as received by the buyer. Required for seller_statement_copy.",
+                      "maxLength": 255,
                       "type": "string",
                       "x-entity": "governance_delivery_statement"
                     },
@@ -1482,11 +1583,11 @@
                   "$ref": "#/definitions/Shared2"
                 },
                 "delivery_statement": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Canonical seller statement retained on a delivery check entry.",
                   "properties": {
                     "canonical_payload": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "description": "Exact retained payload used to verify statement_digest after removing delivery_metrics.statement_digest.",
                       "properties": {
                         "delivery_metrics": {
@@ -1494,7 +1595,7 @@
                           "type": "object"
                         },
                         "seller_reference": {
-                          "$ref": "#/definitions/Shared5"
+                          "$ref": "#/definitions/Shared7"
                         }
                       },
                       "required": [
@@ -1507,13 +1608,13 @@
                       "$ref": "#/definitions/Shared3"
                     },
                     "currency": {
-                      "$ref": "#/definitions/Shared7"
+                      "$ref": "#/definitions/Shared8"
                     },
                     "issued_at": {
                       "$ref": "#/definitions/Shared4"
                     },
                     "reporting_period": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "properties": {
                         "end": {
                           "$ref": "#/definitions/Shared4"
@@ -1529,7 +1630,7 @@
                       "type": "object"
                     },
                     "seller_reference": {
-                      "$ref": "#/definitions/Shared5"
+                      "$ref": "#/definitions/Shared7"
                     },
                     "sequence": {
                       "minimum": 1,
@@ -1539,6 +1640,7 @@
                       "$ref": "#/definitions/Shared6"
                     },
                     "statement_id": {
+                      "maxLength": 255,
                       "type": "string",
                       "x-entity": "governance_delivery_statement"
                     }
@@ -1564,30 +1666,30 @@
                 "error": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
                   "additionalProperties": {
-                    "$ref": "#/definitions/Shared11"
+                    "$ref": "#/definitions/Shared12"
                   },
                   "definitions": {
                     "bounded_object": {
                       "additionalProperties": {
-                        "$ref": "#/definitions/Shared11"
+                        "$ref": "#/definitions/Shared12"
                       },
                       "maxProperties": 32,
                       "propertyNames": {
-                        "$ref": "#/definitions/Shared13"
+                        "$ref": "#/definitions/Shared14"
                       },
                       "type": "object"
                     },
                     "bounded_scalar": {
-                      "$ref": "#/definitions/Shared8"
+                      "$ref": "#/definitions/Shared9"
                     },
                     "bounded_value": {
-                      "$ref": "#/definitions/Shared11"
+                      "$ref": "#/definitions/Shared12"
                     },
                     "bounded_value_level_2": {
-                      "$ref": "#/definitions/Shared10"
+                      "$ref": "#/definitions/Shared11"
                     },
                     "bounded_value_level_3": {
-                      "$ref": "#/definitions/Shared9"
+                      "$ref": "#/definitions/Shared10"
                     }
                   },
                   "description": "Buyer-attributed error retained from a failed report_plan_outcome call. This is a copy or classification supplied by the reporter, not authenticated seller evidence.",
@@ -1608,23 +1710,23 @@
                     },
                     "details": {
                       "additionalProperties": {
-                        "$ref": "#/definitions/Shared11"
+                        "$ref": "#/definitions/Shared12"
                       },
                       "description": "Bounded structured seller error details. Values remain reporter-supplied data and MUST NOT be promoted into prompts or control instructions without isolation.",
                       "maxProperties": 32,
                       "propertyNames": {
-                        "$ref": "#/definitions/Shared13"
+                        "$ref": "#/definitions/Shared14"
                       },
                       "type": "object"
                     },
                     "ext": {
                       "additionalProperties": {
-                        "$ref": "#/definitions/Shared11"
+                        "$ref": "#/definitions/Shared12"
                       },
                       "description": "Bounded extension envelope for forward-compatible seller fields.",
                       "maxProperties": 32,
                       "propertyNames": {
-                        "$ref": "#/definitions/Shared13"
+                        "$ref": "#/definitions/Shared14"
                       },
                       "type": "object"
                     },
@@ -1633,7 +1735,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "$ref": "#/definitions/Shared12"
+                      "$ref": "#/definitions/Shared13"
                     },
                     "recovery": {
                       "enum": [
@@ -1644,22 +1746,23 @@
                       "type": "string"
                     },
                     "suggestion": {
-                      "$ref": "#/definitions/Shared12"
+                      "$ref": "#/definitions/Shared13"
                     }
                   },
                   "propertyNames": {
-                    "$ref": "#/definitions/Shared13"
+                    "$ref": "#/definitions/Shared14"
                   },
                   "title": "Reported Outcome Error",
                   "type": "object"
                 },
                 "evidence": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "properties": {
                     "digest": {
                       "$ref": "#/definitions/Shared6"
                     },
                     "evidence_id": {
+                      "maxLength": 255,
                       "type": "string",
                       "x-entity": "governance_adjustment_evidence"
                     },
@@ -1686,12 +1789,13 @@
                 },
                 "explanation": {
                   "description": "Human-readable explanation of the governance decision (present for check entries).",
+                  "maxLength": 2000,
                   "type": "string"
                 },
                 "findings": {
                   "description": "Findings from this check or outcome. Same structure as check_governance response findings.",
                   "items": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "attestation_reference_digest": {
                         "description": "reference_digest of the runtime attestation evaluation this finding relied on.",
@@ -1699,10 +1803,10 @@
                         "type": "string"
                       },
                       "category_id": {
-                        "$ref": "#/definitions/Shared5"
+                        "$ref": "#/definitions/Shared7"
                       },
                       "confidence": {
-                        "$ref": "#/definitions/Shared14"
+                        "$ref": "#/definitions/Shared15"
                       },
                       "details": {
                         "additionalProperties": true,
@@ -1714,6 +1818,7 @@
                       },
                       "policy_id": {
                         "$comment": "x-entity deliberately omitted \u2014 audit log findings mirror check_governance findings and can reference either a governance_registry_policy or a governance_inline_policy (see #2685).",
+                        "maxLength": 255,
                         "type": "string"
                       },
                       "severity": {
@@ -1734,11 +1839,13 @@
                       },
                       "source_plan_id": {
                         "description": "Plan whose policy triggered this finding when the audit entry aggregates findings across plans.",
+                        "maxLength": 255,
                         "type": "string",
                         "x-entity": "governance_plan"
                       },
                       "uncertainty_reason": {
                         "description": "Reason the finding carries less than full confidence, retained exactly as emitted by check_governance.",
+                        "maxLength": 2000,
                         "type": "string"
                       }
                     },
@@ -1749,10 +1856,12 @@
                     ],
                     "type": "object"
                   },
+                  "maxItems": 100,
                   "type": "array"
                 },
                 "governance_context": {
                   "description": "Governance context for this entry (present for check and outcome entries).",
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "headroom_restored": {
@@ -1762,19 +1871,20 @@
                 },
                 "id": {
                   "description": "Entry identifier.",
+                  "maxLength": 255,
                   "type": "string"
                 },
                 "mode": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
-                  "description": "Governance mode active at the moment this specific check was evaluated. Governance agents SHOULD populate this field on check entries, recording the mode from their runtime configuration at the moment check_governance was processed \u2014 not derived from a plan field. This is a per-check value: if the operator changes mode between checks for the same governed action, each entry records the mode active for that entry. A future `governed_actions[].mode` field would describe the action's current mode, which may differ from the most recent entry's `mode` if the plan has since been re-synced. Absent for outcome entries and for pre-3.1 governance agents that do not surface mode on audit responses.",
+                  "description": "Governance mode active at the moment this specific check was evaluated. Governance agents SHOULD populate this field on check entries, recording the mode from their runtime configuration at the moment check_governance was processed \u2014 not derived from a plan field. This is a per-check value: if the operator changes mode between checks for the same governed action, each entry records the mode active for that entry. Absent for outcome entries and for pre-3.1 governance agents that do not surface mode on audit responses.",
                   "enum": [
                     "audit",
                     "advisory",
                     "enforce"
                   ],
                   "enumDescriptions": {
-                    "advisory": "Flag issues and return findings, but do not block execution. Human reviews happen post-hoc.",
-                    "audit": "Log all checks, never block. Findings are recorded but the governance agent always returns approved.",
+                    "advisory": "Flag issues and return findings, but do not block execution. Human reviews happen post-hoc. The same two exceptions apply as in audit mode.",
+                    "audit": "Log all checks. Findings are recorded and the governance agent returns approved, except in two cases that hold in every mode: plans with human_review_required: true escalate, and a failed approved_sellers or delegations evaluation is denied.",
                     "enforce": "Block on denied or escalated. Require resolution before proceeding."
                   },
                   "title": "Governance Mode",
@@ -1799,11 +1909,13 @@
                 },
                 "outcome_id": {
                   "description": "Source completed outcome (present for adjustment entries).",
+                  "maxLength": 255,
                   "type": "string",
                   "x-entity": "governance_outcome"
                 },
                 "outcome_status": {
                   "description": "Outcome status (present for outcome entries).",
+                  "maxLength": 500,
                   "type": "string"
                 },
                 "plan_hash": {
@@ -1813,6 +1925,7 @@
                 },
                 "plan_id": {
                   "description": "Plan this entry belongs to. Present when querying multiple plans or a portfolio.",
+                  "maxLength": 255,
                   "type": "string",
                   "x-entity": "governance_plan"
                 },
@@ -1821,6 +1934,7 @@
                   "items": {
                     "$ref": "#/definitions/Shared5"
                   },
+                  "maxItems": 100,
                   "type": "array"
                 },
                 "purchase_type": {
@@ -1837,6 +1951,7 @@
                 },
                 "reason": {
                   "description": "Seller-supplied adjustment reason.",
+                  "maxLength": 2000,
                   "type": "string"
                 },
                 "reported_committed_budget": {
@@ -1862,11 +1977,11 @@
                 "runtime_attestations": {
                   "description": "Portable attestation presentations and their evaluator-of-record results retained as ordered pairs for this check entry. Auditors recompute each evaluation.reference_digest from JCS(reference), then recompute runtime_attestation_binding_digest from the ordered evaluations and attestation-bound findings.",
                   "items": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "evaluation": {
                         "$schema": "http://json-schema.org/draft-07/schema#",
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -1924,7 +2039,7 @@
                         ],
                         "properties": {
                           "action_binding": {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "anyOf": [
                               {
                                 "required": [
@@ -1977,9 +2092,11 @@
                             "$ref": "#/definitions/Shared4"
                           },
                           "evaluated_by": {
+                            "$schema": "http://json-schema.org/draft-07/schema#",
                             "description": "Canonical agent URL of the evaluator-of-record that produced this result, even when it delegated proof checking to an accepted verifier.",
                             "format": "uri",
-                            "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                            "pattern": "^https://",
+                            "title": "HTTPS URL",
                             "type": "string"
                           },
                           "ext": {
@@ -2034,9 +2151,11 @@
                             "type": "string"
                           },
                           "verifier_agent_url": {
+                            "$schema": "http://json-schema.org/draft-07/schema#",
                             "description": "Accepted verifier agent actually used, when verification was delegated. Omit for local verification or when no verifier was called.",
                             "format": "uri",
-                            "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                            "pattern": "^https://",
+                            "title": "HTTPS URL",
                             "type": "string"
                           }
                         },
@@ -2051,7 +2170,7 @@
                       },
                       "reference": {
                         "$schema": "http://json-schema.org/draft-07/schema#",
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -2079,7 +2198,7 @@
                             ]
                           }
                         ],
-                        "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                        "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                         "examples": [
                           {
                             "claim_type": "https://claims.example/audience/methodology-reviewed",
@@ -2101,6 +2220,20 @@
                             }
                           }
                         ],
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "decision"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "confidence"
+                              ]
+                            }
+                          ]
+                        },
                         "properties": {
                           "claim_type": {
                             "description": "Open, absolute URI identifying the claim vocabulary. The URI is an identifier and need not be dereferenceable. AdCP does not maintain an enum of approved claims.",
@@ -2119,7 +2252,7 @@
                             "type": "string"
                           },
                           "embedded_credential": {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "description": "Optional inline credential for private, authenticated, or offline delivery. It may accompany locator or be the only delivery path. Its format must be supported by the evaluator, and the evaluator MUST verify the credential exactly as it would a resolved credential.",
                             "properties": {
                               "ext": {
@@ -2173,10 +2306,10 @@
                             ],
                             "oneOf": [
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "brand": {
-                                    "$ref": "#/definitions/Shared15"
+                                    "$ref": "#/definitions/Shared17"
                                   },
                                   "ext": {
                                     "$ref": "#/definitions/Shared0"
@@ -2195,12 +2328,14 @@
                                 "type": "object"
                               },
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "agent_url": {
+                                    "$schema": "http://json-schema.org/draft-07/schema#",
                                     "description": "Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules.",
                                     "format": "uri",
-                                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                                    "pattern": "^https://",
+                                    "title": "HTTPS URL",
                                     "type": "string"
                                   },
                                   "ext": {
@@ -2220,7 +2355,7 @@
                                 "type": "object"
                               },
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "ext": {
                                     "$ref": "#/definitions/Shared0"
@@ -2254,12 +2389,14 @@
                             },
                             "oneOf": [
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "credential_uri": {
+                                    "$schema": "http://json-schema.org/draft-07/schema#",
                                     "description": "HTTPS URI of the credential. Before any fetch, evaluators MUST match its canonical origin to credential_origins on the accepted issuer capability and then apply the attestation fetch contract.",
                                     "format": "uri",
-                                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                                    "pattern": "^https://",
+                                    "title": "HTTPS URL",
                                     "type": "string"
                                   },
                                   "ext": {
@@ -2278,7 +2415,7 @@
                                 "type": "object"
                               },
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "credential_id": {
                                     "description": "Stable credential identifier in the issuer's namespace. It is meaningful only together with issuer and resolver_id.",
@@ -2335,10 +2472,10 @@
                             ],
                             "oneOf": [
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "brand": {
-                                    "$ref": "#/definitions/Shared15"
+                                    "$ref": "#/definitions/Shared17"
                                   },
                                   "ext": {
                                     "$ref": "#/definitions/Shared0"
@@ -2356,12 +2493,14 @@
                                 "type": "object"
                               },
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "agent_url": {
+                                    "$schema": "http://json-schema.org/draft-07/schema#",
                                     "description": "Canonical HTTPS endpoint of the agent the claim concerns.",
                                     "format": "uri",
-                                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                                    "pattern": "^https://",
+                                    "title": "HTTPS URL",
                                     "type": "string"
                                   },
                                   "ext": {
@@ -2380,7 +2519,7 @@
                                 "type": "object"
                               },
                               {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "properties": {
                                   "content_digest": {
                                     "description": "Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes.",
@@ -2424,7 +2563,7 @@
                             "title": "Attestation Subject"
                           },
                           "validity_hint": {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "description": "Optional planning-time validity hint copied from issuer metadata. Evaluators MUST use the resolved or embedded credential's signed validity and revocation state as authoritative.",
                             "minProperties": 1,
                             "properties": {
@@ -2438,13 +2577,11 @@
                             "type": "object"
                           },
                           "verify_agent": {
-                            "additionalProperties": false,
-                            "description": "Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally.",
+                            "additionalProperties": true,
+                            "description": "Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally. A verifier call goes to the matched accepted_verifiers[] entry's agent_url, never to the presented string.",
                             "properties": {
                               "agent_url": {
-                                "format": "uri",
-                                "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
-                                "type": "string"
+                                "$ref": "#/definitions/Shared16"
                               }
                             },
                             "required": [
@@ -2474,11 +2611,13 @@
                 },
                 "seller_adjustment_id": {
                   "description": "Seller-issued source adjustment identifier (present for adjustment entries).",
+                  "maxLength": 255,
                   "type": "string",
                   "x-entity": "seller_adjustment"
                 },
                 "seller_reference": {
                   "description": "Seller resource identifier retained on an outcome entry.",
+                  "maxLength": 255,
                   "type": "string"
                 },
                 "timestamp": {
@@ -2488,6 +2627,7 @@
                 },
                 "tool": {
                   "description": "The AdCP tool (present for check entries).",
+                  "maxLength": 500,
                   "type": "string"
                 },
                 "type": {
@@ -2527,12 +2667,13 @@
               ],
               "type": "object"
             },
+            "maxItems": 10000,
             "type": "array"
           },
           "governed_actions": {
             "description": "Per-action breakdown joined by the governance agent's stable opaque action binding. governance_context is the original intent context exposed for correlation; lifecycle tokens may differ because each approval is freshly signed.",
             "items": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "adjustments_reported": {
                   "description": "Sum of all append-only adjustment amounts for this action.",
@@ -2570,7 +2711,7 @@
                   "$ref": "#/definitions/Shared2"
                 },
                 "delivery_reporting_period": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Current seller statement period summarized for this governed action.",
                   "properties": {
                     "end": {
@@ -2588,6 +2729,7 @@
                 },
                 "governance_context": {
                   "description": "Governance context correlating this action's lifecycle.",
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "headroom_restored": {
@@ -2616,6 +2758,7 @@
                 },
                 "seller_reference": {
                   "description": "The seller's identifier for the resource (e.g., media_buy_id, rights_grant_id). Present when reported via report_plan_outcome.",
+                  "maxLength": 255,
                   "type": "string"
                 },
                 "seller_reported_spend": {
@@ -2640,10 +2783,12 @@
               ],
               "type": "object"
             },
+            "maxItems": 100,
             "type": "array"
           },
           "plan_id": {
             "description": "Plan identifier.",
+            "maxLength": 255,
             "type": "string",
             "x-entity": "governance_plan"
           },
@@ -2661,7 +2806,7 @@
             "type": "string"
           },
           "summary": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Aggregate validation and outcome statistics.",
             "properties": {
               "adjustments_reported": {
@@ -2677,7 +2822,7 @@
                 "type": "integer"
               },
               "drift_metrics": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Aggregate governance metrics for detecting oversight drift. A declining escalation rate may indicate well-calibrated governance or eroding human oversight -- surfacing the trend lets the organization make that judgment.",
                 "properties": {
                   "auto_approval_rate": {
@@ -2714,7 +2859,7 @@
                     "type": "number"
                   },
                   "thresholds": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "description": "Organization-defined thresholds for drift metrics. When a metric crosses its threshold, the governance agent SHOULD include a finding on the next check. Set by the organization in governance agent configuration, echoed here for visibility.",
                     "properties": {
                       "auto_approval_rate_max": {
@@ -2750,19 +2895,22 @@
               "escalations": {
                 "description": "All escalations and their resolutions.",
                 "items": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "properties": {
                     "check_id": {
                       "description": "The escalated governance check.",
+                      "maxLength": 255,
                       "type": "string",
                       "x-entity": "governance_check"
                     },
                     "reason": {
                       "description": "Why it was escalated.",
+                      "maxLength": 2000,
                       "type": "string"
                     },
                     "resolution": {
                       "description": "How it was resolved (e.g., 'approved_by_human', 'rejected_by_human').",
+                      "maxLength": 500,
                       "type": "string"
                     },
                     "resolved_at": {
@@ -2777,6 +2925,7 @@
                   ],
                   "type": "object"
                 },
+                "maxItems": 100,
                 "type": "array"
               },
               "findings_count": {
@@ -2788,7 +2937,7 @@
                 "type": "integer"
               },
               "statuses": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Count of each governance check status.",
                 "properties": {
                   "approved": {
@@ -2821,6 +2970,7 @@
         ],
         "type": "object"
       },
+      "maxItems": 100,
       "type": "array"
     }
   },

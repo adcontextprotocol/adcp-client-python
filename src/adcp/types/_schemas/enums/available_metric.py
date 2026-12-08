@@ -85,6 +85,10 @@ class AvailableMetric(StrEnum):
     dooh_metrics = MemberAlias('DOOH_METRICS')
     OOH_METRICS = 'ooh_metrics'
     ooh_metrics = MemberAlias('OOH_METRICS')
+    PRINT_METRICS = 'print_metrics'
+    print_metrics = MemberAlias('PRINT_METRICS')
+    PUBLICATION = 'publication'
+    publication = MemberAlias('PUBLICATION')
     COST_PER_CLICK = 'cost_per_click'
     cost_per_click = MemberAlias('COST_PER_CLICK')
     COST_PER_COMPLETED_VIEW = 'cost_per_completed_view'

@@ -14,10 +14,9 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class LogEventResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class LogEventResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from event logging operation. Returns either event processing results OR operation-level errors.
     """

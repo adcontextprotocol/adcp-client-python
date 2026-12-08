@@ -3,13 +3,20 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
+from pydantic import AfterValidator, ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import FloatMin0Max1, HostedWireUrl
 
+from ..enums.audience_match_rate_basis import AudienceMatchRateBasis
+from ..enums.audience_status import AudienceStatus
+from ..enums.signal_delivery_status import SignalDeliveryStatus
 from .activation_key import ActivationKey
+from .audience_size import AudienceSize
+from .audience_source import AudienceSource
+from .error import Error
 
 
 class Deployment(BranchDispatchMixin, AdCPBaseModel):
@@ -61,6 +68,14 @@ class DeploymentAgent(Deployment):
     activation_key: Annotated[ActivationKey | None, Field(description='The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.')] = None
     estimated_activation_duration_minutes: Annotated[NonNegativeFloat | None, Field(description='Estimated time to activate if not live, or to complete activation if in progress')] = None
     deployed_at: Annotated[WireDatetime | None, Field(description='Timestamp when activation completed (if is_live=true)')] = None
+    delivery_status: Annotated[SignalDeliveryStatus | None, Field(description='Arrival of provider-initiated membership delivery; separate from is_live (addressability) and match_status.')] = None
+    delivery: Annotated[Annotated[AudienceSource, AfterValidator(ForbiddenGroups((('access_expires_at',),)))] | None, Field(description='What the signal agent shipped, as a core/audience-source.json reference: the destination-side join key. No access_expires_at. Omitted when the rail has no vendor-addressable artifact. Never a credential.')] = None
+    delivery_error: Annotated[Error | None, Field(description='Why delivery failed; present when delivery_status is failed. UNSUPPORTED_FEATURE when no declared rail intersects or the pin does not match.')] = None
+    match_status: Annotated[AudienceStatus | None, Field(description='Match outcome in the audience-status vocabulary sync_audiences reports; optional and rail-independent. too_small implies is_live false.')] = None
+    matched_count: Annotated[NonNegativeInt | None, Field(description='Members matched; absence is not zero.')] = None
+    effective_match_rate: Annotated[FloatMin0Max1 | None, Field(description='Deduplicated match rate; absence is not zero.')] = None
+    match_rate_basis: Annotated[AudienceMatchRateBasis | None, Field(description='Where effective_match_rate came from, as on sync_audiences.')] = None
+    audience_size: Annotated[AudienceSize | None, Field(description='People matched, as a range with stated precision (the #8024 shape), for platforms that report an interval. May replace matched_count. Omit when match_status is too_small.')] = None
 
 
 Deployment._branch_models = (DeploymentPlatform, DeploymentAgent,)
@@ -68,9 +83,6 @@ Deployment.model_rebuild(force=True)
 
 
 Deployment1 = DeploymentPlatform
-
-
-Deployment2 = DeploymentAgent
 
 
 __all__ = ["Deployment"]

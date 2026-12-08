@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "type": "string"
@@ -25,7 +25,7 @@
     "facets": {
       "description": "Registry-defined distinctions within the category that materially affect policy applicability or seller acceptance. Facets refine a category without creating a new top-level policy category.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "description": {
             "$ref": "#/definitions/Shared1"
@@ -67,7 +67,7 @@
     "regulatory_frameworks": {
       "description": "Key regulations and standards grouped under this category. Governance agents use this to resolve specific policies from the registry.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "jurisdictions": {
             "description": "ISO 3166-1 alpha-2 codes where this framework applies.",
@@ -111,14 +111,14 @@
     },
     "requires_human_review": {
       "default": false,
-      "description": "When true, any plan declaring this category MUST set plan.human_review_required = true. Use for regulatory regimes that mandate human oversight under GDPR Art 22 or EU AI Act Annex III \u2014 fair_housing, fair_lending, fair_employment, pharmaceutical_advertising, and similar high-risk categories. Category-level setting applies to all policies and plans referencing it; policies can override on policy-entry.requires_human_review. Effective immediately regardless of individual policy `effective_date` fields.",
+      "description": "When true, the governance agent MUST set plan.human_review_required = true on any plan declaring this category. Use for regulatory regimes that mandate human oversight under GDPR Art 22 or EU AI Act Annex III \u2014 fair_housing, fair_lending, fair_employment, pharmaceutical_advertising, and similar high-risk categories. Category-level setting applies to all policies and plans referencing it. A policy's own `requires_human_review: true` adds the requirement to plans that resolve that policy; no policy removes a category's requirement. Effective immediately regardless of individual policy `effective_date` fields.",
       "type": "boolean"
     },
     "restricted_attributes": {
       "description": "Restricted attribute categories that regulations in this category prohibit for targeting. Governance agents enforce these when the category is active on a plan \u2014 if a plan declares policy_categories: ['fair_housing'], the governance agent restricts targeting on these attributes.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "Personal data categories that may be restricted from use in audience targeting. Combines GDPR Article 9 special categories with US civil-rights protected classes (FHA familial_status, ADEA age). Used in two places: (1) on campaign plans via restricted_attributes to declare which categories are prohibited, and (2) on signal-definition.json via restricted_attributes to declare which categories a signal touches. Governance agents match plan restrictions against signal declarations for structural validation.",
+        "description": "Personal data categories that may be restricted from use in audience targeting. Includes GDPR Article 9 special categories and other policy-sensitive attributes such as age, familial_status, and sex_gender. The enum does not itself prohibit an attribute or establish its legal classification. Campaign plans declare prohibited categories through restricted_attributes; signals declare categories they touch. Direct demographic age and gender predicates map to age and sex_gender, respectively. Governance agents match effective targeting against applicable plan and policy restrictions.",
         "enum": [
           "racial_ethnic_origin",
           "political_opinions",
@@ -129,7 +129,8 @@
           "genetic_data",
           "biometric_data",
           "age",
-          "familial_status"
+          "familial_status",
+          "sex_gender"
         ],
         "enumDescriptions": {
           "age": "A person's age or age range. US ADEA (40+) for employment, US FHA for housing, EU AVMSD for content-directed targeting. Restricted for regulated verticals.",
@@ -140,6 +141,7 @@
           "political_opinions": "Political opinions or affiliations. GDPR Article 9(1). EU DSA Article 26 prohibits targeting on this category.",
           "racial_ethnic_origin": "Race or ethnic origin. GDPR Article 9(1), US FHA/ECOA/EEOC protected class.",
           "religious_beliefs": "Religious or philosophical beliefs. GDPR Article 9(1), US FHA/EEOC protected class.",
+          "sex_gender": "Sex- or gender-based audience classifications. Core demographic gender targeting, including female, male, and non_binary, maps to this category. Distinct from sex life or sexual orientation; the applicable campaign or seller policy determines restrictions. Experimental in AdCP 3.3 as part of media_buy.gender_targeting; the 3.2 enum is unchanged.",
           "sex_life_sexual_orientation": "Sex life or sexual orientation. GDPR Article 9(1).",
           "trade_union_membership": "Trade union membership. GDPR Article 9(1)."
         },

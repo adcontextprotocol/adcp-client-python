@@ -11,6 +11,7 @@ from adcp.types.envelopes import AdcpRequest
 from ..core.account_ref import AccountReference
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.task_id import TaskID
 from ..core.version_envelope import AdCPVersionEnvelope
 
 
@@ -22,7 +23,7 @@ class GetTaskStatusRequest(AdCPVersionEnvelope, AdcpRequest):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-task-status-request.json', pointer='#')
-    task_id: Annotated[str, Field(description='Unique identifier of the task to retrieve')]
+    task_id: Annotated[TaskID, Field(description='Unique identifier of the task to retrieve')]
     account: Annotated[AccountReference | None, Field(description='Account scope for the task lookup. Sellers MUST return REFERENCE_NOT_FOUND for a task_id that exists only under a different account or principal. When omitted, the seller MAY use the credential-bound singleton account, but multi-account credentials SHOULD require an explicit account.')] = None
     include_history: Annotated[StrictBool | None, Field(description='Include full conversation history for this task (may increase response size)')] = False
     include_result: Annotated[StrictBool | None, Field(description="Include the task's canonical terminal result payload when one exists. Defaults to false for lightweight status-only polls. When true, sellers MUST include result for completed, failed, or rejected terminal tasks when that task produced a terminal artifact; canceled tasks may have no result. The legacy singular error field remains a convenience for failed tasks but does not replace the canonical terminal result.")] = False

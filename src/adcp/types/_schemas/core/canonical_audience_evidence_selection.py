@@ -19,7 +19,7 @@ class CanonicalAudienceEvidenceSelection(AdCPBaseModel):
     Compact decision readback pinning the evidence snapshot that affected recommendation or eligibility.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-audience-evidence-selection.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

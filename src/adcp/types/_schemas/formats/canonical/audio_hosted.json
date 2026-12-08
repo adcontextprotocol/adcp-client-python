@@ -55,7 +55,7 @@
               },
               "uri": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
                 "format": "uri",
                 "pattern": "^https://",
                 "title": "HTTPS URL",
@@ -416,6 +416,7 @@
                         "vast",
                         "display_tag",
                         "card",
+                        "video_brief",
                         "object",
                         "pixel_tracker",
                         "vast_tracker",
@@ -463,6 +464,7 @@
                   "display_tag",
                   "webhook",
                   "brief",
+                  "video_brief",
                   "catalog",
                   "published_post",
                   "zip",
@@ -633,7 +635,7 @@
       ]
     }
   },
-  "description": "Direct audio creative \u2014 buyer ships an `audio` asset (mp3/aac/wav) for asset-driven products, or ships a `script` / `creative_brief` text asset for products where the seller produces audio internally (podcast host-reads, TTS synthesis). Optional companion slots: `companion_image`, `brand_name`, `landing_page_url`. Tracking model: standard impression + completion + companion-image-click pixels via universal_macros. Distinct from `audio_daast` (DAAST tag, inherent DAAST event tracking). For host-reads and synthesized audio, the format declares `asset_source: 'publisher_host_recorded'` or `'agent_synthesized'` plus `buyer_asset_acceptance: 'rejected'`; the format's `slots` declaration enumerates which assets the buyer ships (e.g., `script` text asset for host-reads). The seller decides how to consume each asset (render verbatim vs produce audio from text) \u2014 there is no separate manifest 'inputs' map; everything the buyer ships goes in `assets`.",
+  "description": "Direct audio creative \u2014 buyer ships an `audio` asset (mp3/aac/wav) for asset-driven products, or ships a `script` / `creative_brief` text asset for products where the seller produces audio internally (podcast host-reads, TTS synthesis). Optional companion slots: `companion_image`, `brand_name`, `landing_page_url`. Tracking model: impression, playback (`start`, `first_quartile`, `midpoint`, `third_quartile`, `complete` \u2014 `pixel_tracker` events added in 3.3.0) and companion-image-click pixels via universal_macros. Distinct from `audio_daast` (DAAST tag, inherent DAAST event tracking). For host-reads and synthesized audio, the format declares `asset_source: 'publisher_host_recorded'` or `'agent_synthesized'` plus `buyer_asset_acceptance: 'rejected'`; the format's `slots` declaration enumerates which assets the buyer ships (e.g., `script` text asset for host-reads). The seller decides how to consume each asset (render verbatim vs produce audio from text) \u2014 there is no separate manifest 'inputs' map; everything the buyer ships goes in `assets`.",
   "properties": {
     "asset_source": {
       "default": "buyer_uploaded",

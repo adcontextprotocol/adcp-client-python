@@ -29,7 +29,6 @@ class PlacementPropertyDeliveryMetrics(DeliveryMetrics):
     identifier: Annotated[Identifier, Field(description='Primary operational identifier of the property that delivered.')]
     property_ref: Annotated[PropertyReference | None, Field(description="Canonical publisher-scoped property catalog identity when available. Its publisher_domain MUST equal the row's publisher_domain.")] = None
     property_name: Annotated[str | None, Field(description='Current convenience name for the property.')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

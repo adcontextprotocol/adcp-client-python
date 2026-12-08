@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, TypeAdapter
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import Dependencies, Rule, UniqueItems
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1
 from adcp.types.envelopes import AdcpRequest
 
@@ -45,6 +45,9 @@ class BuyingMode(StrEnum):
 
 
 class RefineItem(BranchDispatchMixin, AdCPBaseModel):
+    """
+    No scope takes `package`: exact-package forecasts are withdrawn from this deprecated task (adcp#8501), so every scope rejects it.
+    """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-request.json', pointer='#/properties/refine/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -54,11 +57,14 @@ class RefineItem(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class ObjScopeAsk(RefineItem):
+class RefineItemRequest(RefineItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-request.json', pointer='#/properties/refine/items/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('package',),)),
+    )
     scope: Annotated[Literal['request'], Field(description='Change scoped to the overall request — direction for the selection as a whole.'), PinnedDefault]
     ask: Annotated[StrMinLen1, Field(description="What the buyer is asking for at the request level (e.g., 'more video options and less display', 'suggest how to combine these products').")]
 
@@ -75,11 +81,14 @@ class ProductAction(StrEnum):
     more_like_this = MemberAlias('MORE_LIKE_THIS')
 
 
-class ObjScopeProductIdActionAsk(RefineItem):
+class RefineItemProduct(RefineItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-request.json', pointer='#/properties/refine/items/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('package',),)),
+    )
     scope: Annotated[Literal['product'], Field(description='Change scoped to a specific product.'), PinnedDefault]
     product_id: Annotated[StrMinLen1, Field(description='Product ID from a previous get_products response.')]
     action: Annotated[ProductAction | None, Field(description="'include' (default): return this product with updated pricing and data. 'omit': exclude this product from the response. 'more_like_this': find additional products similar to this one (the original is also returned). Optional — when omitted, the seller treats the entry as action: 'include'.", json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(ProductAction).validate_python('include'))
@@ -100,18 +109,21 @@ class ProposalAction(StrEnum):
     finalize = MemberAlias('FINALIZE')
 
 
-class ObjScopeProposalIdActionAsk(RefineItem):
+class RefineItemProposal(RefineItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-request.json', pointer='#/properties/refine/items/oneOf/2')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('package',),)),
+    )
     scope: Annotated[Literal['proposal'], Field(description='Change scoped to a specific proposal.'), PinnedDefault]
     proposal_id: Annotated[StrMinLen1, Field(description='Proposal ID from a previous get_products response.')]
     action: Annotated[ProposalAction | None, Field(description="'include' (default): return this proposal with updated allocations and pricing. 'omit': exclude this proposal from the response. 'finalize': request firm pricing and inventory hold. New callers use refine_proposals with action revise for a draft successor or action finalize for a committed held successor; terminal feedback is available through decline_proposals.\n\nLegacy finalize is exclusive within the parent `refine[]` array: see the array-level description for the finalize-exclusivity rule (mixing finalize with non-finalize entries is rejected) and multi-finalize atomicity contract.", json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(ProposalAction).validate_python('include'))
     ask: Annotated[StrMinLen1 | None, Field(description="What the buyer is asking for on this proposal (e.g., 'shift more budget toward video', 'reduce total by 10%'). Ignored when action is omit.")] = None
 
 
-RefineItem._branch_models = (ObjScopeAsk, ObjScopeProductIdActionAsk, ObjScopeProposalIdActionAsk,)
+RefineItem._branch_models = (RefineItemRequest, RefineItemProduct, RefineItemProposal,)
 RefineItem.model_rebuild(force=True)
 
 
@@ -165,6 +177,8 @@ class FieldsItem(StrEnum):
     collections = MemberAlias('COLLECTIONS')
     COLLECTION_TARGETING_ALLOWED = 'collection_targeting_allowed'
     collection_targeting_allowed = MemberAlias('COLLECTION_TARGETING_ALLOWED')
+    INSTALLMENTS = 'installments'
+    installments = MemberAlias('INSTALLMENTS')
     MEDIA_BUY_SUPPORT = 'media_buy_support'
     media_buy_support = MemberAlias('MEDIA_BUY_SUPPORT')
     AUDIENCE_EVIDENCE = 'audience_evidence'
@@ -191,14 +205,14 @@ class FieldsItem(StrEnum):
     expires_at = MemberAlias('EXPIRES_AT')
     ALLOWED_ACTIONS = 'allowed_actions'
     allowed_actions = MemberAlias('ALLOWED_ACTIONS')
+    CREATIVE_POLICY = 'creative_policy'
+    creative_policy = MemberAlias('CREATIVE_POLICY')
     FORMAT_IDS = 'format_ids'
     format_ids = MemberAlias('FORMAT_IDS')
     OUTCOME_MEASUREMENT = 'outcome_measurement'
     outcome_measurement = MemberAlias('OUTCOME_MEASUREMENT')
     DELIVERY_MEASUREMENT = 'delivery_measurement'
     delivery_measurement = MemberAlias('DELIVERY_MEASUREMENT')
-    CREATIVE_POLICY = 'creative_policy'
-    creative_policy = MemberAlias('CREATIVE_POLICY')
     METRIC_OPTIMIZATION = 'metric_optimization'
     metric_optimization = MemberAlias('METRIC_OPTIMIZATION')
     CONVERSION_TRACKING = 'conversion_tracking'
@@ -209,8 +223,6 @@ class FieldsItem(StrEnum):
     included_signals = MemberAlias('INCLUDED_SIGNALS')
     SIGNAL_TARGETING_OPTIONS = 'signal_targeting_options'
     signal_targeting_options = MemberAlias('SIGNAL_TARGETING_OPTIONS')
-    INSTALLMENTS = 'installments'
-    installments = MemberAlias('INSTALLMENTS')
     IS_CUSTOM = 'is_custom'
     is_custom = MemberAlias('IS_CUSTOM')
     PRODUCT_CARD = 'product_card'
@@ -283,7 +295,7 @@ class GetProductsRequest(AdCPVersionEnvelope, AdcpRequest):
     brand: Annotated[BrandReference | None, Field(description='Brand reference for product discovery context. Resolved to full brand identity at execution time.')] = None
     acceptance_context: Annotated[AcceptanceContext | None, Field(description='Structured campaign and advertiser facts for seller acceptance-policy preflight. Sellers may infer omitted facts from brand and brief, but uncertainty never implies acceptance.')] = None
     catalog: Annotated[Catalog | None, Field(description='Catalog of items the buyer wants to promote. The seller matches catalog items against its inventory and returns products where matches exist. Supports all catalog types: a job catalog finds job ad products, a product catalog finds sponsored product slots. Reference a synced catalog by catalog_id, or provide inline items.')] = None
-    account: Annotated[AccountReference | None, Field(description="Account for product lookup. Returns products with pricing specific to this account's rate card. The account must already be provisioned: a reference that does not resolve returns ACCOUNT_NOT_FOUND rather than public products, unless the seller provisions lazily. Omit account (and send brand for discovery context) until sync_accounts succeeds. See /docs/accounts/overview#account-references-before-provisioning.")] = None
+    account: Annotated[AccountReference | None, Field(description="Account for product lookup. Returns products with pricing specific to this account's rate card. The account must already be provisioned: a reference that does not resolve returns ACCOUNT_NOT_FOUND rather than public products, and get_products never provisions an account (a lazy-provisioning seller MAY instead answer for the account it would create). Omit account (and send brand for discovery context) until sync_accounts succeeds. See /docs/accounts/overview#account-references-before-provisioning.")] = None
     preferred_delivery_types: Annotated[list[DeliveryType] | None, Field(description='Delivery types the buyer prefers, in priority order. Unlike filters.delivery_type which excludes non-matching products, this signals preference for curation — the publisher may still include other delivery types when they match the brief well.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     filters: Annotated[ProductFilters | None, Field(description="Offer filters. Valid in brief, wholesale, and refine modes. In every mode, sellers MUST exclude products that do not satisfy them: brief controls curation, wholesale controls feed behavior, and refine controls iteration, but none changes filter semantics. On refine, presence is the complete replacement filter state; when omitted, each referenced product's bound discovery constraints remain in force. Targeting-like legacy fields remain accepted during migration but are deprecated in favor of targeting_overlay and required_overlay_support.")] = None
     targeting_overlay: Annotated[TargetingOverlay | None, Field(description="Concrete delivery constraints the buyer expects to carry into create_media_buy. Buyers SHOULD use this field instead of putting equivalent exact targeting only in brief prose. Sellers evaluate these constraints during discovery and scope returned pricing and forecasts to the effective targeting. If a product cannot honor the request exactly, the seller may omit it or return a request-scoped configured product with Product targeting_resolution modifications. Absence of Product targeting_resolution means exact acceptance of this structured overlay; it does not confirm how targeting in the brief was interpreted. On refine, presence is complete replacement state for returned configurations; when omitted, each referenced product's bound targeting remains in force.")] = None
@@ -314,13 +326,13 @@ Field1 = FieldsItem
 Fields = String
 
 
-Refine1 = ObjScopeAsk
+Refine1 = RefineItemRequest
 
 
-Refine2 = ObjScopeProductIdActionAsk
+Refine2 = RefineItemProduct
 
 
-Refine3 = ObjScopeProposalIdActionAsk
+Refine3 = RefineItemProposal
 
 
 __all__ = ["GetProductsRequest"]

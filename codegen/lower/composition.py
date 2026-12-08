@@ -593,7 +593,9 @@ def eliminated(
 DISPATCH_MIXIN = "BranchDispatchMixin"
 
 
-def dispatching_bases(bases: tuple[ir.TypeRef, ...], mod: compiler.Module) -> tuple[ir.TypeRef, ...]:
+def dispatching_bases(
+    bases: tuple[ir.TypeRef, ...], mod: compiler.Module
+) -> tuple[ir.TypeRef, ...]:
     """``bases`` with :data:`DISPATCH_MIXIN` named FIRST, or unchanged where a base in it
     already carries the mixin.
 
@@ -619,49 +621,27 @@ def dispatching_bases(bases: tuple[ir.TypeRef, ...], mod: compiler.Module) -> tu
     **Transitive, because a base's base carries it too.**  A branch class of a union is
     declared with the union's base among its own bases, so a node composing that BRANCH
     inherits the mixin two hops up; asking only the immediate list would name it again.
-    A declaration travels by POINTER in its name slot until ``lower/names.py`` binds a
-    symbol (§7), so the lookup is by pointer over what this module has declared so far --
-    no census over the run, and nothing outside this module is consulted.
+    The walk is :func:`compiler.inherited_bases`, which is the ONE ancestor reading and is
+    shared with :func:`compiler.the_bases_nothing_inherits` -- two hand-written copies of
+    one relation is how the second question was missed for a whole bundle.
 
-    **A base another MODULE declares is not followed, and the population says why.**  Such
-    a base arrives as an imported symbol with no declaration here to read, and the one
-    shape that would need following is a conjunct whose target is a union ROOT -- which
-    :func:`lower_composition` DISTRIBUTES rather than naming as a base, so the symbol that
-    reaches a base list is a target's BRANCH and a branch does not carry the mixin by
-    itself.  Measured: with this function in force, 0 of the 1,006 modules of the tree has
-    an inconsistent MRO, asserted by importing every one of them.
+    **A base another MODULE declares IS followed now**, through
+    :attr:`compiler.Module.lineage`.  What stood
+    here said it was not, on a population argument: such a base arrives as an imported
+    symbol with no declaration here to read, and the one shape that would need following
+    was a conjunct whose target is a union ROOT -- which :func:`lower_composition`
+    DISTRIBUTES rather than naming as a base.  That is still true of the MIXIN, so this
+    function's answers do not move; it is :attr:`compiler.Target.ancestors` that lifts the
+    limit, and the reduction that needed it lifted.
     """
-    if any(_carries_the_mixin(base, mod, frozenset()) for base in bases):
+    if any(
+        base.path == DISPATCH_MIXIN
+        or DISPATCH_MIXIN in compiler.inherited_bases(base, mod)
+        for base in bases
+    ):
         return bases
     mod.imports.add((ir.BASE_MODULE, DISPATCH_MIXIN))
     return (ir.TypeRef(DISPATCH_MIXIN, local=True), *bases)
-
-
-def _carries_the_mixin(base: ir.TypeRef, mod: compiler.Module, seen: frozenset[str]) -> bool:
-    """Does this ONE base carry :data:`DISPATCH_MIXIN`, itself or through its own bases?
-
-    ``seen`` is the pointers already on this walk, so a declaration naming itself among
-    its bases answers once rather than recurring.  The population is 0 -- a base is always
-    an ancestor -- and it is written because a fold with no base case is a crash and §9
-    says a crash is not an outcome.
-    """
-    if base.path == DISPATCH_MIXIN:
-        return True
-    if base.path in seen:
-        return False
-    declared = next(
-        (
-            d
-            for d in mod.declarations
-            if isinstance(d, ir.ClassDecl) and d.name == base.path
-        ),
-        None,
-    )
-    if declared is None:
-        return False
-    return any(
-        _carries_the_mixin(b, mod, seen | {base.path}) for b in declared.bases
-    )
 
 
 def _the_vocabularys_intersection(

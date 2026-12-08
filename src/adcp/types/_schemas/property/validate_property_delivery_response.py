@@ -13,7 +13,6 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .validation_result import ValidationResult
 
 
@@ -22,7 +21,7 @@ class Summary(AdCPBaseModel):
     Aggregate validation statistics
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/validate-property-delivery-response.json', pointer='#/properties/summary')
     total_records: Annotated[StrictInt, Field(description='Total number of records validated'), SchemaIntegral]
@@ -61,7 +60,7 @@ class AuthorizationSummary(AdCPBaseModel):
     Aggregate authorization statistics. Only present if any records included sales_agent_url.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/validate-property-delivery-response.json', pointer='#/properties/authorization_summary')
     records_checked: Annotated[StrictInt, Field(description='Number of records with sales_agent_url provided'), SchemaIntegral]
@@ -74,7 +73,7 @@ class AuthorizationSummary(AdCPBaseModel):
     unknown_impressions: Annotated[StrictInt, Field(description='Impressions from records where authorization could not be determined'), SchemaIntegral]
 
 
-class ValidatePropertyDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ValidatePropertyDeliveryResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for validate_property_delivery task. Returns aggregate compliance statistics and per-record validation results.
     """

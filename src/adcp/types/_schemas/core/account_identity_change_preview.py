@@ -15,8 +15,11 @@ from .operator_identity import OperatorIdentity
 
 class AccountIdentityChangePreview(BranchDispatchMixin, AdCPBaseModel):
     """
-    Non-persisted dry-run result for a requested operator-identity change. Canonical account fields and revision remain unchanged.
+    Deprecated in 3.3, planned for removal in 4.0. Non-persisted dry-run result for a requested operator-identity change. Canonical account fields and revision remain unchanged.
     """
+    model_config = ConfigDict(
+        json_schema_extra={'deprecated': True},
+    )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -56,7 +59,7 @@ class ImpactEffect(StrEnum):
 
 class Impact(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/definitions/impact')
     area: Area
@@ -75,7 +78,7 @@ class ItemEffect(StrEnum):
 
 class Item(Impact):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/definitions/nonblocking_impacts/items')
     effect: ItemEffect
@@ -86,7 +89,7 @@ NonblockingImpacts = Annotated[list[Item], Field(description='Account areas the 
 
 class AccountIdentityChangeWouldApply(AccountIdentityChangePreview):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/oneOf/0')
     outcome: Annotated[Literal['would_apply'], PinnedDefault]
@@ -96,7 +99,7 @@ class AccountIdentityChangeWouldApply(AccountIdentityChangePreview):
 
 class AccountIdentityChangeWouldRequireApproval(AccountIdentityChangePreview):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/oneOf/1')
     outcome: Annotated[Literal['would_require_approval'], PinnedDefault]
@@ -109,7 +112,7 @@ BlockedImpacts = Annotated[Annotated[list[Impact], AfterValidator(AtLeastOne(val
 
 class AccountIdentityChangeBlocked(AccountIdentityChangePreview):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change-preview.json', pointer='#/oneOf/2')
     outcome: Annotated[Literal['blocked'], PinnedDefault]

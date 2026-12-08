@@ -7,14 +7,13 @@ from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedWireUrl, StrMaxLen64, StrMaxLen255, StrMaxLen2000, StrMaxLen4096
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.offering_availability_status import OfferingAvailabilityStatus
 from .si_sponsored_context import SISponsoredContext
 
@@ -35,13 +34,13 @@ class SIGetOfferingResponseOffering(AdCPBaseModel):
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/offering/properties/landing_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    offering_id: Annotated[str | None, Field(description='Offering identifier')] = None
-    title: Annotated[str | None, Field(description='Offering title')] = None
-    summary: Annotated[str | None, Field(description='Brief summary of the offering')] = None
-    tagline: Annotated[str | None, Field(description='Short promotional tagline')] = None
+    offering_id: Annotated[StrMaxLen255 | None, Field(description='Offering identifier')] = None
+    title: Annotated[StrMaxLen2000 | None, Field(description='Offering title')] = None
+    summary: Annotated[StrMaxLen2000 | None, Field(description='Brief summary of the offering')] = None
+    tagline: Annotated[StrMaxLen255 | None, Field(description='Short promotional tagline')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='When this offering expires')] = None
     availability_status: Annotated[OfferingAvailabilityStatus | None, Field(description="Machine-readable availability state for the offering. Optional; when omitted, derive availability from the top-level 'available' boolean and 'unavailable_reason'.")] = None
-    price_hint: Annotated[str | None, Field(description="Price indication (e.g., 'from $199', '50% off')")] = None
+    price_hint: Annotated[StrMaxLen64 | None, Field(description="Price indication (e.g., 'from $199', '50% off')")] = None
     image_url: Annotated[HostedWireUrl | None, Field(description='Hero image for the offering')] = None
     landing_url: Annotated[HostedWireUrl | None, Field(description='Landing page URL')] = None
 
@@ -59,17 +58,17 @@ class Item(AdCPBaseModel):
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    product_id: Annotated[str, Field(description='Product identifier')]
-    name: Annotated[str, Field(description='Product name')]
-    price: Annotated[str | None, Field(description="Display price (e.g., '$129', '$89.99')")] = None
-    original_price: Annotated[str | None, Field(description='Original price if on sale')] = None
+    product_id: Annotated[StrMaxLen255, Field(description='Product identifier')]
+    name: Annotated[StrMaxLen255, Field(description='Product name')]
+    price: Annotated[StrMaxLen64 | None, Field(description="Display price (e.g., '$129', '$89.99')")] = None
+    original_price: Annotated[StrMaxLen64 | None, Field(description='Original price if on sale')] = None
     image_url: Annotated[HostedWireUrl | None, Field(description='Product image')] = None
-    availability_summary: Annotated[str | None, Field(description="Brief availability info (e.g., 'In stock', 'Size 14 available', '3 left')")] = None
+    availability_summary: Annotated[StrMaxLen2000 | None, Field(description="Brief availability info (e.g., 'In stock', 'Size 14 available', '3 left')")] = None
     availability_status: Annotated[OfferingAvailabilityStatus | None, Field(description='Machine-readable availability state for this product. Structured counterpart to availability_summary.')] = None
     url: Annotated[HostedWireUrl | None, Field(description='Product detail page URL')] = None
 
 
-class SIGetOfferingResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SIGetOfferingResponse(ProtocolEnvelope, AdcpResponse):
     """
     Offering details, availability status, and optionally matching products. Use the offering_token in si_initiate_session for correlation.
     """
@@ -92,16 +91,16 @@ class SIGetOfferingResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
         Approximation(document='sponsored-intelligence/si-get-offering-response.json', pointer='#/properties/matching_products/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     available: Annotated[StrictBool, Field(description='Whether the offering is currently available')]
-    offering_token: Annotated[str | None, Field(description="Token to pass to si_initiate_session for session continuity. Brand stores the full query context server-side (products shown, order, context) so they can resolve references like 'the second one' when the session starts.")] = None
+    offering_token: Annotated[StrMaxLen4096 | None, Field(description="Token to pass to si_initiate_session for session continuity. Brand stores the full query context server-side (products shown, order, context) so they can resolve references like 'the second one' when the session starts.")] = None
     ttl_seconds: Annotated[NonNegativeInt | None, Field(description='How long this offering information is valid (seconds). Host should re-fetch after TTL expires.')] = None
     checked_at: Annotated[WireDatetime | None, Field(description='When this offering information was retrieved')] = None
     offering: Annotated[SIGetOfferingResponseOffering | None, Field(description='Offering details')] = None
-    matching_products: Annotated[list[Item] | None, Field(description='Products matching the request context. Only included if include_products was true.')] = None
+    matching_products: Annotated[list[Item] | None, Field(description='Products matching the request context. Only included if include_products was true.', max_length=100)] = None
     sponsored_context: Annotated[SISponsoredContext | None, Field(description='Declaration for the sponsored context carried by this offering response. When present, it applies to the returned offering and matching_products package as a whole unless a future extension narrows the declaration to individual items. Hosts MUST either honor the declared context_use and disclosure_obligation or reject the context before using it.')] = None
     total_matching: Annotated[NonNegativeInt | None, Field(description='Total number of products matching the context (may be more than returned in matching_products)')] = None
-    unavailable_reason: Annotated[str | None, Field(description="If not available, why (e.g., 'expired', 'sold_out', 'region_restricted')")] = None
-    alternative_offering_ids: Annotated[list[str] | None, Field(description='Alternative offerings to consider if this one is unavailable')] = None
-    errors: Annotated[list[Error] | None, Field(description='Errors during offering lookup')] = None
+    unavailable_reason: Annotated[StrMaxLen2000 | None, Field(description="If not available, why (e.g., 'expired', 'sold_out', 'region_restricted')")] = None
+    alternative_offering_ids: Annotated[list[StrMaxLen255] | None, Field(description='Alternative offerings to consider if this one is unavailable', max_length=1000)] = None
+    errors: Annotated[list[Error] | None, Field(description='Errors during offering lookup', max_length=100)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

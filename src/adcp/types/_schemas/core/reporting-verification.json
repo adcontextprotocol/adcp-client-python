@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
@@ -89,7 +89,7 @@
   "properties": {
     "canonical_content_digest": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Cryptographic digest of logical reporting rows under an immutable canonicalization contract.",
       "properties": {
         "algorithm": {
@@ -104,9 +104,11 @@
           "$ref": "#/definitions/Shared1"
         },
         "canonicalization_uri": {
-          "description": "Location of the exact immutable canonicalization contract. Consumers verify canonicalization_sha256 before applying it.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Location of the exact immutable canonicalization contract. A fetch of it applies the protocol's SSRF rules (reserved-address rejection, no redirects, size and time caps), and consumers verify canonicalization_sha256 before applying it.",
           "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+          "pattern": "^https://",
+          "title": "HTTPS URL",
           "type": "string"
         },
         "value": {
@@ -131,7 +133,7 @@
         "description": "One profile-defined aggregate used to reconcile a reporting revision without rereading every row. Names and units are defined by the immutable report definition. Values use canonical strings so currency and large integer comparisons are exact across SDKs.",
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
                 "$ref": "#/definitions/Shared2"
@@ -141,6 +143,7 @@
               },
               "value": {
                 "description": "Canonical base-10 integer with no exponent, grouping separator, decimal point, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)$",
                 "type": "string"
               },
@@ -158,7 +161,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
                 "$ref": "#/definitions/Shared2"
@@ -168,6 +171,7 @@
               },
               "value": {
                 "description": "Canonical base-10 decimal with no exponent, grouping separator, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
                 "type": "string"
               },
@@ -188,11 +192,12 @@
         "title": "Reporting Control Total",
         "x-status": "experimental"
       },
+      "maxItems": 100,
       "type": "array",
       "uniqueItems": true
     },
     "native_commit_evidence": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Provider-native immutable version evidence observed through the named consumer or destination path.",
       "properties": {
         "native_version_ref": {
@@ -223,7 +228,7 @@
       "items": {
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "algorithm": {
                 "$ref": "#/definitions/Shared0"
@@ -244,7 +249,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "algorithm": {
                 "const": "sha512",
@@ -268,6 +273,7 @@
           }
         ]
       },
+      "maxItems": 100,
       "minItems": 1,
       "type": "array"
     },

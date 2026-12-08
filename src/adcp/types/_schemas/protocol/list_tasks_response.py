@@ -13,10 +13,9 @@ from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.tasks_list_response import Item, QuerySummary
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ListTasksResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListTasksResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response from the list_tasks AdCP tool, a 3.x protocol-namespace alias for legacy AdCP tasks/list. Contains filtered AdCP application-layer task results and reconciliation data while preserving the legacy 3.x domain field shape; distinct from transport-native MCP/A2A task responses.
     """

@@ -2,7 +2,41 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "anyOf": [
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "brand"
+            ]
+          },
+          {
+            "required": [
+              "operator"
+            ]
+          },
+          {
+            "required": [
+              "operator_unit"
+            ]
+          },
+          {
+            "required": [
+              "currency"
+            ]
+          },
+          {
+            "required": [
+              "timezone"
+            ]
+          },
+          {
+            "required": [
+              "sandbox"
+            ]
+          }
+        ]
+      },
       "properties": {
         "account_id": {
           "minLength": 1,
@@ -15,16 +49,21 @@
       ]
     },
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "account_id"
+        ]
+      },
       "properties": {
         "brand": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+          "additionalProperties": true,
+          "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
           "properties": {
             "brand_id": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
+              "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
               "examples": [
                 "tide",
                 "cheerios",
@@ -35,10 +74,11 @@
               "pattern": "^[a-z0-9_]+$",
               "title": "Brand ID",
               "type": "string",
-              "x-entity": "advertiser_brand"
+              "x-entity": "advertiser_brand",
+              "x-max-length-4.0": 64
             },
             "countries": {
-              "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
+              "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
               "items": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
                 "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -66,14 +106,14 @@
         },
         "currency": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Immutable ISO 4217 transaction currency when the advertiser object is currency-bound. When present, this is part of the natural key and all media buys on the account use it. Omit for per-media-buy currency selection.",
+          "description": "ISO 4217 transaction currency when the advertiser object is currency-bound. An account attribute that acts as a lookup filter; all media buys on the account use it. Omit for per-media-buy currency selection.",
           "pattern": "^[A-Z]{3}$",
           "title": "Currency Code",
           "type": "string"
         },
         "operator": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "A lowercase DNS domain name, dot-separated LDH labels. Extracted unchanged from the 54 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+          "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, or the brand's domain when the brand operates directly, as in account-ref.json.",
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
           "title": "Domain Name",
           "type": "string",
@@ -81,8 +121,8 @@
         },
         "operator_unit": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata.",
+          "additionalProperties": true,
+          "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.",
           "examples": [
             {
               "id": "234284238",
@@ -102,7 +142,7 @@
               "type": "string"
             },
             "name": {
-              "description": "Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.",
+              "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
               "maxLength": 200,
               "minLength": 1,
               "type": "string"
@@ -120,7 +160,7 @@
           "type": "boolean"
         },
         "timezone": {
-          "description": "Immutable account timezone. Include it in the natural key only for buyer-selected account_fixed provisioning.",
+          "description": "Account timezone. An account attribute that acts as a lookup filter, sent only for buyer-selected account_fixed accounts.",
           "minLength": 1,
           "type": "string"
         }
@@ -131,7 +171,7 @@
       ]
     }
   ],
-  "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity.",
+  "description": "Compact advertiser-account reference for canonical 3.2 tools. Uses either the seller/storefront account_id, which is the account's identity, or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator; its optional brand.countries, operator_unit.id, currency, timezone, and sandbox fields are account attributes that act as lookup filters, matched as in account-ref.json. A natural key resolves only when exactly one of the caller's accounts matches; otherwise the seller returns ACCOUNT_AMBIGUOUS. brand.countries does not target delivery; operator_unit.name is display metadata and never filters. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
   "examples": [
     {
       "account_id": "acc_nova_nl"

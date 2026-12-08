@@ -14,7 +14,6 @@ from ...enums.frame_rate_type import FrameRateType
 from ...enums.gop_type import GOPType
 from ...enums.moov_atom_position import MoovAtomPosition
 from ...enums.scan_type import ScanType
-from ...formats.canonical.video_hosted import VideoCodec
 
 
 class ContainersItem(StrEnum):
@@ -28,6 +27,27 @@ class ContainersItem(StrEnum):
     avi = MemberAlias('AVI')
     MKV = 'mkv'
     mkv = MemberAlias('MKV')
+    V_3GP = '3gp'
+    field_3gp = MemberAlias('V_3GP')
+    MPEG = 'mpeg'
+    mpeg = MemberAlias('MPEG')
+    M4V = 'm4v'
+    m4v = MemberAlias('M4V')
+
+
+class CodecsItem(StrEnum):
+    H264 = 'h264'
+    h264 = MemberAlias('H264')
+    H265 = 'h265'
+    h265 = MemberAlias('H265')
+    VP8 = 'vp8'
+    vp8 = MemberAlias('VP8')
+    VP9 = 'vp9'
+    vp9 = MemberAlias('VP9')
+    AV1 = 'av1'
+    av1 = MemberAlias('AV1')
+    PRORES = 'prores'
+    prores = MemberAlias('PRORES')
 
 
 class AudioCodecsItem(StrEnum):
@@ -64,8 +84,8 @@ class VideoAssetRequirements(AdCPBaseModel):
     aspect_ratio: Annotated[BrandDiscoveryPhotographyStylePreferredAspectRatiosItem | None, Field(description="Required aspect ratio (e.g., '16:9', '9:16')")] = None
     min_duration_ms: Annotated[IntMin1 | None, Field(description='Minimum duration in milliseconds')] = None
     max_duration_ms: Annotated[IntMin1 | None, Field(description='Maximum duration in milliseconds')] = None
-    containers: Annotated[list[ContainersItem] | None, Field(description='Accepted video container formats')] = None
-    codecs: Annotated[list[VideoCodec] | None, Field(description='Accepted video codecs')] = None
+    containers: Annotated[list[ContainersItem] | None, Field(description='Accepted video container formats. The `3gp`, `mpeg`, and `m4v` values were added in AdCP 3.3. `mpeg` is an MPEG-1 or MPEG-2 program stream (`video/mpeg`), not an MPEG transport stream.')] = None
+    codecs: Annotated[list[CodecsItem] | None, Field(description='Accepted video codecs')] = None
     max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size, where 1 KB is exactly 1,000 bytes')] = None
     min_bitrate_kbps: Annotated[IntMin1 | None, Field(description='Minimum video bitrate in kilobits per second')] = None
     max_bitrate_kbps: Annotated[IntMin1 | None, Field(description='Maximum video bitrate in kilobits per second')] = None
@@ -86,6 +106,9 @@ class VideoAssetRequirements(AdCPBaseModel):
 
 
 AudioCodec = AudioCodecsItem
+
+
+Codec = CodecsItem
 
 
 __all__ = ["VideoAssetRequirements"]

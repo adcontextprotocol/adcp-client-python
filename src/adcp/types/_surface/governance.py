@@ -40,6 +40,9 @@ from .._schemas.governance.check_governance_request import (
 )
 from .._schemas.governance.check_governance_request import Item as CheckGovernanceRequestRuntimeAttestationsItem
 from .._schemas.governance.check_governance_request import (
+    ProposedCommitment as CheckGovernanceRequestProposedCommitment,
+)
+from .._schemas.governance.check_governance_request import (
     Subject as CheckGovernanceRequestRuntimeAttestationsItemSubject,
 )
 from .._schemas.governance.check_governance_response import (
@@ -179,6 +182,7 @@ from .._schemas.governance.sync_plans_request import BudgetLimit as SyncPlansReq
 from .._schemas.governance.sync_plans_request import Channels as SyncPlansRequestPlansItemChannels
 from .._schemas.governance.sync_plans_request import DelegationsItem as SyncPlansRequestPlansItemDelegationsItem
 from .._schemas.governance.sync_plans_request import MixTargetsValue as SyncPlansRequestPlansItemChannelsMixTargetsValue
+from .._schemas.governance.sync_plans_request import PeriodsItem as SyncPlansRequestPlansItemBudgetPeriodsItem
 from .._schemas.governance.sync_plans_request import PlansItem as SyncPlansRequestPlansItem
 from .._schemas.governance.sync_plans_request import Portfolio as SyncPlansRequestPlansItemPortfolio
 from .._schemas.governance.sync_plans_request import ReallocationThreshold as ReallocationThreshold
@@ -214,6 +218,7 @@ __all__ = [
     'CheckGovernanceRequestDeliveryMetricsAudienceDistribution',
     'CheckGovernanceRequestDeliveryMetricsAudienceDistributionBaseline',
     'CheckGovernanceRequestDeliveryMetricsPacing',
+    'CheckGovernanceRequestProposedCommitment',
     'CheckGovernanceRequestRuntimeAttestationsItem',
     'CheckGovernanceRequestRuntimeAttestationsItemSubject',
     'CheckGovernanceResponse',
@@ -284,6 +289,7 @@ __all__ = [
     'SyncPlansRequestPlansItem',
     'SyncPlansRequestPlansItemBudget',
     'SyncPlansRequestPlansItemBudgetAllocationsValue',
+    'SyncPlansRequestPlansItemBudgetPeriodsItem',
     'SyncPlansRequestPlansItemChannels',
     'SyncPlansRequestPlansItemChannelsMixTargetsValue',
     'SyncPlansRequestPlansItemDelegationsItem',

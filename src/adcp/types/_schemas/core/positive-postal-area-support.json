@@ -160,7 +160,8 @@
         ]
       },
       "title": "Postal Area Support",
-      "type": "object"
+      "type": "object",
+      "x-max-properties-4.0": 256
     },
     {
       "minProperties": 1,

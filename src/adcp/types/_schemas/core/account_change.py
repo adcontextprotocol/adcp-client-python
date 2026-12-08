@@ -11,7 +11,7 @@ from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeChangedPathsItem,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ListAccountChangesRequestResourceTypesItem,
     Reason,
     StrMaxLen255,
@@ -20,6 +20,7 @@ from adcp.types.constraints import (
 )
 
 from .ext import ExtensionObject
+from .idempotency_key import IdempotencyKey
 
 
 class Resource(AdCPBaseModel):
@@ -30,7 +31,7 @@ class Resource(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change.json', pointer='#/properties/resource')
-    type: Annotated[ListAccountChangesRequestResourceTypesItem, Field(description='Open resource-type name such as account, media_buy, package, creative, creative_assignment, delivery_report, audience, event_source, catalog, or account_financials.')]
+    type: Annotated[ListAccountChangesRequestResourceTypesItem, Field(description='Open resource-type name such as account, media_buy, package, creative, creative_assignment, delivery_report, audience, event_source, catalog, account_financials, or invoice.')]
     account_id: Annotated[StrMinLen1MaxLen255, Field(description='Seller-assigned account containing the resource.')]
     resource_id: Annotated[StrMinLen1MaxLen255, Field(description='Canonical identifier for the resource within its type. For an account change this equals account_id.')]
     parent_ids: Annotated[dict[str, StrMaxLen255] | None, Field(description='Additional canonical parent identifiers needed to repair a nested resource, for example media_buy_id and package_id for a creative assignment. Keys and values MUST NOT contain sensitive payload data.', max_length=12)] = None
@@ -63,7 +64,7 @@ class Origin(AdCPBaseModel):
 
 class Task(StrEnum):
     """
-    Allowlisted authoritative read task. This is a repair hint, never an instruction to dispatch dynamically. The buyer constructs and validates the request locally from the authenticated feed account and resource identity.
+    Allowlisted authoritative read task. This is a repair hint, never an instruction to dispatch dynamically. The buyer constructs and validates the request locally from the authenticated feed account and resource identity. list_proposals repairs resource.type proposal records (actions created and status_changed, with parent_ids.opportunity_id when the proposal has one); sellers MUST NOT emit proposal records to callers whose negotiated AdCP version is below 3.3. A proposal record older than the 30-day terminal retention repairs with available false and unavailable_reason deleted.
     """
     LIST_ACCOUNTS = 'list_accounts'
     list_accounts = MemberAlias('LIST_ACCOUNTS')
@@ -85,6 +86,8 @@ class Task(StrEnum):
     list_products = MemberAlias('LIST_PRODUCTS')
     GET_SIGNALS = 'get_signals'
     get_signals = MemberAlias('GET_SIGNALS')
+    LIST_PROPOSALS = 'list_proposals'
+    list_proposals = MemberAlias('LIST_PROPOSALS')
 
 
 class UnavailableReason(StrEnum):
@@ -108,7 +111,7 @@ class Repair(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change.json', pointer='#/properties/repair')
-    task: Annotated[Task, Field(description='Allowlisted authoritative read task. This is a repair hint, never an instruction to dispatch dynamically. The buyer constructs and validates the request locally from the authenticated feed account and resource identity.')]
+    task: Annotated[Task, Field(description='Allowlisted authoritative read task. This is a repair hint, never an instruction to dispatch dynamically. The buyer constructs and validates the request locally from the authenticated feed account and resource identity. list_proposals repairs resource.type proposal records (actions created and status_changed, with parent_ids.opportunity_id when the proposal has one); sellers MUST NOT emit proposal records to callers whose negotiated AdCP version is below 3.3. A proposal record older than the 30-day terminal retention repairs with available false and unavailable_reason deleted.')]
     available: Annotated[StrictBool | None, Field(description='False when deletion or compelled erasure makes the resource unavailable on the repair read.')] = True
     unavailable_reason: UnavailableReason | None = None
 
@@ -151,16 +154,19 @@ class AccountChange(AdCPBaseModel):
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/account-change.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, reason='the-count-is-over-a-different-key-set'),
+        Approximation(document='core/account-change.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'origin': {'properties': {'kind': {'enum': ['adcp', 'seller_operator']}}, 'required': ['kind']}}, 'required': ['origin']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/account-change.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'origin': {'properties': {'kind': {'const': 'adcp'}}, 'required': ['kind']}}, 'required': ['origin']}, reason='no-rule-carries-the-conditional'),
     )
-    change_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable seller-generated identifier for this logical change. Retries and notification re-emissions reuse this identifier.')]
+    change_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable seller-generated identifier for this logical change. Retries and notification re-emissions reuse this identifier.')]
     recorded_at: Annotated[WireDatetime, Field(description='Time the seller committed or durably observed the change. Feed order is defined by the cursor, not by this timestamp.')]
     occurred_at: Annotated[WireDatetime | None, Field(description='Upstream business time when the change occurred, only when the seller can establish it reliably.')] = None
-    batch_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Optional stable identifier grouping records produced by one committed operation or one external-source ingestion batch. Each independently repairable authoritative identity still receives its own record; batch_id does not change cursor ordering or notification identity.')] = None
+    batch_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Optional stable identifier grouping records produced by one committed operation or one external-source ingestion batch. Each independently repairable authoritative identity still receives its own record; batch_id does not change cursor ordering or notification identity.')] = None
     resource: Annotated[Resource, Field(description='Stable identity of the changed resource. Resource types are open for forward compatibility. account_id is always present; resource_id identifies the changed entity and parent_ids supplies any IDs needed to disambiguate nested resources.')]
     action: Annotated[ListAccountChangesRequestResourceTypesItem, Field(description='Material change action. Standard values are created, discovered, updated, status_changed, linked, unlinked, deleted, and purged. Future standard or vendor-namespaced values are allowed; receivers MUST treat unknown values as generic invalidations.')]
     origin: Annotated[Origin, Field(description='Server-derived origin classification. The seller MUST NOT trust caller-supplied origin or actor claims.')]
-    resource_revision: Annotated[StrictInt | str | None, Field(description='Post-change revision exposed by the repair read, when that resource family defines one.')] = None
-    changed_paths: Annotated[list[AccountChangeChangedPathsItem] | None, Field(description='Bounded set of RFC 6901 JSON Pointers naming material fields that changed. Values are intentionally omitted.', json_schema_extra={'uniqueItems': True}, max_length=64)] = None
+    idempotency_key: Annotated[IdempotencyKey | None, Field(description='The idempotency_key of the AdCP request that produced this change, echoed only when origin.kind is adcp and only on records served to the principal that sent that request. Lets a buyer recognize its own changes. Sellers MUST omit it for every other reader of the account and MUST NOT include it in account.change_recorded notifications. Apart from this field, readers see the same record, subject to the redaction of actor and origin.connection_id described on those fields.')] = None
+    resource_revision: Annotated[StrictInt | str | None, Field(description='Post-change seller revision from the repair read (`revision` or `seller_revision`), when that family defines one.')] = None
+    changed_paths: Annotated[list[AccountChangeChangedPathsItem] | None, Field(description='Bounded set of RFC 6901 JSON Pointers naming material fields that changed. Values are intentionally omitted. Required, and non-empty, when origin.kind is adcp or seller_operator, because the seller processed the mutation and knows what it changed; use the root pointer "" when the whole resource was created, deleted, or purged. Best-effort for seller_system and connected_platform.', json_schema_extra={'uniqueItems': True}, max_length=64)] = None
     repair: Annotated[Repair, Field(description='Authoritative AdCP read the receiver uses to reconcile current state. The buyer constructs safe request arguments from the structured resource identity. A deleted or legally purged resource may instead declare unavailable with a categorical reason.')]
     actor: Annotated[Actor | None, Field(description='Optional privacy-safe actor classification. Sellers MUST omit direct personal identifiers unless the authenticated caller is authorized for them.')] = None
     reason: Annotated[Reason | None, Field(description='Short machine-readable reason code, when available.')] = None
@@ -168,4 +174,4 @@ class AccountChange(AdCPBaseModel):
     ext: Annotated[ExtensionObject | None, Field(description='Bounded vendor extensions. The entire encoded change record, including extensions, MUST NOT exceed 64 KiB and remains subject to the same secret/PII prohibitions.')] = None
 
 
-__all__ = ["AccountChange"]
+__all__ = ["AccountChange", "Origin"]

@@ -31,7 +31,7 @@ class GovernanceAgentNotAcceptedDetails(BranchDispatchMixin, AdCPBaseModel):
 
 class Disclosed(GovernanceAgentNotAcceptedDetails):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -46,7 +46,7 @@ class Disclosed(GovernanceAgentNotAcceptedDetails):
 
 class Opaque(GovernanceAgentNotAcceptedDetails):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/governance-agent-not-accepted.json', pointer='#/oneOf/1')
     disclosure: Annotated[Literal['opaque'], PinnedDefault]

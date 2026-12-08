@@ -14,7 +14,7 @@ from ..core.idempotency_key import IdempotencyKey
 from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.channels import MediaChannel
 from ..governance.policy_entry import PolicyEntry
-from .create_content_standards_request import CalibrationExemplars
+from .create_content_standards_request import ObjPassFail
 
 
 class Scope(AdCPBaseModel):
@@ -40,7 +40,7 @@ class UpdateContentStandardsRequest(AdCPVersionEnvelope, AdcpRequest):
     scope: Annotated[Scope | None, Field(description='Updated scope for where this standards configuration applies')] = None
     registry_policy_ids: Annotated[list[str] | None, Field(description='Registry policy IDs to use as the evaluation basis. When provided, the agent resolves policies from the registry and uses their policy text and exemplars as the evaluation criteria.')] = None
     policies: Annotated[list[PolicyEntry] | None, Field(description='Updated bespoke policies for this content-standards configuration, using the same shape as registry entries. Replaces the existing policies array; use stable policy_ids to track policies across versions. Combines with registry_policy_ids. Bespoke policy_ids MUST be flat (no colons/slashes).', min_length=1)] = None
-    calibration_exemplars: Annotated[CalibrationExemplars | None, Field(description='Updated training/test set to calibrate policy interpretation. Use URL references for pages to be fetched and analyzed, or full artifacts for pre-extracted content.')] = None
+    calibration_exemplars: Annotated[ObjPassFail | None, Field(description='Updated training/test set to calibrate policy interpretation. Use URL references for pages to be fetched and analyzed, or full artifacts for pre-extracted content.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. If a request with the same key has already been processed, the server returns the original response without re-processing. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]

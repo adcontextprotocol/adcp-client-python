@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "type": "boolean"
@@ -8,50 +8,105 @@
     "Shared1": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
     "Shared10": {
-      "minLength": 1,
-      "type": "string"
+      "const": true,
+      "type": "boolean",
+      "x-added-in": "3.3.0"
     },
     "Shared100": {
+      "enum": [
+        "outward",
+        "full"
+      ]
+    },
+    "Shared101": {
+      "enum": [
+        "fsa",
+        "full"
+      ]
+    },
+    "Shared102": {
+      "const": "plz"
+    },
+    "Shared103": {
+      "const": "code_postal"
+    },
+    "Shared104": {
+      "const": "postcode"
+    },
+    "Shared105": {
+      "const": "cep"
+    },
+    "Shared106": {
+      "const": "pin"
+    },
+    "Shared107": {
+      "const": "postal_code"
+    },
+    "Shared108": {
+      "enum": [
+        "postal_code",
+        "custom"
+      ]
+    },
+    "Shared109": {
       "required": [
         "cost_per_strengths"
       ]
     },
-    "Shared101": {
+    "Shared11": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "Shared110": {
       "required": [
         "roas_strengths"
       ]
     },
-    "Shared102": {
+    "Shared111": {
+      "enum": [
+        "cap",
+        "target"
+      ],
+      "type": "string"
+    },
+    "Shared112": {
+      "enum": [
+        "floor",
+        "target"
+      ],
+      "type": "string"
+    },
+    "Shared113": {
       "required": [
         "data_provider_domain"
       ]
     },
-    "Shared103": {
+    "Shared114": {
       "required": [
         "signal_source_url"
       ]
     },
-    "Shared104": {
+    "Shared115": {
       "required": [
         "agent_url"
       ]
     },
-    "Shared105": {
+    "Shared116": {
       "required": [
         "source"
       ]
     },
-    "Shared106": {
+    "Shared117": {
       "required": [
         "id"
       ]
     },
-    "Shared107": {
+    "Shared118": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Named signal being targeted.",
       "discriminator": {
@@ -59,55 +114,55 @@
       },
       "oneOf": [
         {
-          "$ref": "#/definitions/Shared84"
+          "$ref": "#/definitions/Shared95"
         },
         {
-          "$ref": "#/definitions/Shared85"
+          "$ref": "#/definitions/Shared96"
         },
         {
-          "$ref": "#/definitions/Shared86"
+          "$ref": "#/definitions/Shared97"
         }
       ],
       "title": "Signal Ref",
       "x-entity": "signal"
     },
-    "Shared11": {
+    "Shared12": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 4217 alphabetic currency code. Extracted unchanged from the 83 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{3}$",
       "title": "Currency Code",
       "type": "string"
     },
-    "Shared12": {
+    "Shared13": {
       "minimum": 0,
       "type": "number"
     },
-    "Shared13": {
+    "Shared14": {
       "required": [
         "min"
       ]
     },
-    "Shared14": {
+    "Shared15": {
       "required": [
         "max"
       ]
     },
-    "Shared15": {
+    "Shared16": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared16": {
+    "Shared17": {
       "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$",
       "type": "string"
     },
-    "Shared17": {
+    "Shared18": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "anyOf": [
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "$schema": "http://json-schema.org/draft-07/schema#",
@@ -118,7 +173,7 @@
                       "const": "US"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared88"
+                      "$ref": "#/definitions/Shared99"
                     }
                   }
                 },
@@ -128,7 +183,7 @@
                       "const": "GB"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared89"
+                      "$ref": "#/definitions/Shared100"
                     }
                   }
                 },
@@ -138,7 +193,7 @@
                       "const": "CA"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared90"
+                      "$ref": "#/definitions/Shared101"
                     }
                   }
                 },
@@ -152,7 +207,7 @@
                       ]
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared91"
+                      "$ref": "#/definitions/Shared102"
                     }
                   }
                 },
@@ -162,7 +217,7 @@
                       "const": "FR"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared92"
+                      "$ref": "#/definitions/Shared103"
                     }
                   }
                 },
@@ -172,7 +227,7 @@
                       "const": "AU"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared93"
+                      "$ref": "#/definitions/Shared104"
                     }
                   }
                 },
@@ -182,7 +237,7 @@
                       "const": "BR"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared94"
+                      "$ref": "#/definitions/Shared105"
                     }
                   }
                 },
@@ -192,7 +247,7 @@
                       "const": "IN"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared95"
+                      "$ref": "#/definitions/Shared106"
                     }
                   }
                 },
@@ -202,7 +257,7 @@
                       "const": "ZA"
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared96"
+                      "$ref": "#/definitions/Shared107"
                     }
                   }
                 },
@@ -226,7 +281,7 @@
                       }
                     },
                     "system": {
-                      "$ref": "#/definitions/Shared97"
+                      "$ref": "#/definitions/Shared108"
                     }
                   }
                 }
@@ -322,7 +377,7 @@
             "values": {
               "description": "Postal codes within the country and system.",
               "items": {
-                "$ref": "#/definitions/Shared27"
+                "$ref": "#/definitions/Shared28"
               },
               "minItems": 1,
               "type": "array"
@@ -337,8 +392,14 @@
           "type": "object"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "deprecated": true,
+          "description": "Rejects `country`: the fused legacy system already names the country.",
+          "not": {
+            "required": [
+              "country"
+            ]
+          },
           "properties": {
             "system": {
               "$schema": "http://json-schema.org/draft-07/schema#",
@@ -363,7 +424,7 @@
             "values": {
               "description": "Postal codes within the legacy system.",
               "items": {
-                "$ref": "#/definitions/Shared27"
+                "$ref": "#/definitions/Shared28"
               },
               "minItems": 1,
               "type": "array"
@@ -380,17 +441,17 @@
       "description": "Postal area values. Prefer the native country + postal system form. Deprecated legacy country-fused postal-system tokens remain accepted for compatibility.",
       "title": "Postal Area"
     },
-    "Shared18": {
+    "Shared19": {
       "additionalProperties": true,
       "oneOf": [
         {
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared58"
+                "$ref": "#/definitions/Shared65"
               },
               {
-                "$ref": "#/definitions/Shared60"
+                "$ref": "#/definitions/Shared67"
               }
             ]
           },
@@ -405,10 +466,10 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared59"
+                "$ref": "#/definitions/Shared66"
               },
               {
-                "$ref": "#/definitions/Shared60"
+                "$ref": "#/definitions/Shared67"
               }
             ]
           },
@@ -422,10 +483,10 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared59"
+                "$ref": "#/definitions/Shared66"
               },
               {
-                "$ref": "#/definitions/Shared58"
+                "$ref": "#/definitions/Shared65"
               }
             ]
           },
@@ -439,7 +500,7 @@
           "$ref": "#/definitions/Shared1"
         },
         "geometry": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.",
           "properties": {
             "coordinates": {
@@ -478,7 +539,7 @@
           "type": "number"
         },
         "radius": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Simple radius from the point. The platform draws a circle of this distance around the coordinates.",
           "properties": {
             "unit": {
@@ -528,7 +589,7 @@
           "type": "string"
         },
         "travel_time": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks.",
           "properties": {
             "unit": {
@@ -560,26 +621,26 @@
       },
       "type": "object"
     },
-    "Shared19": {
-      "description": "URL of the agent managing the property list",
-      "format": "uri",
-      "type": "string"
-    },
     "Shared2": {
       "const": true,
       "type": "boolean"
     },
     "Shared20": {
+      "description": "AdCP task endpoint of the agent exposing get_property_list. Receivers MUST support resolution over MCP; another advertised AdCP task transport MAY be used by agreement. This is not a base URL for an inferred /lists/{list_id} HTTP path.",
+      "format": "uri",
+      "type": "string"
+    },
+    "Shared21": {
       "description": "Identifier for the property list within the agent",
       "minLength": 1,
       "type": "string",
       "x-entity": "property_list"
     },
-    "Shared21": {
-      "description": "JWT or other authorization token for accessing the list. Optional if the list is public or caller has implicit access.",
+    "Shared22": {
+      "description": "Bearer credential authorizing read-only get_property_list access to this list_id, including every pagination request. When supplied, the managing agent MUST accept it instead of its normal credentials, without requiring the recipient to have an account. It MUST NOT grant access to other lists or mutations. Omit for a public list or independently authorized receiver. Deliver this credential to the intended receiver inside the reference, including in seller task arguments. When authenticating get_property_list requests to the managing agent, send it only in the Authorization header, never in those task arguments or a URL.",
       "type": "string"
     },
-    "Shared22": {
+    "Shared23": {
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "description": "How a population-level audience-evidence estimate was produced. This vocabulary is intentionally separate from signal-definition methodology: `projected` describes expansion of a sample or panel to a reference population and does not become a user-level signal-membership method.",
@@ -598,25 +659,25 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared23": {
+    "Shared24": {
       "items": {
-        "$ref": "#/definitions/Shared47"
+        "$ref": "#/definitions/Shared53"
       },
       "minItems": 1,
       "type": "array"
     },
-    "Shared24": {
+    "Shared25": {
       "maximum": 1,
       "minimum": 0,
       "type": "number"
     },
-    "Shared25": {
+    "Shared26": {
       "default": false,
       "type": "boolean"
     },
-    "Shared26": {
+    "Shared27": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -658,10 +719,10 @@
           "$ref": "#/definitions/Shared1"
         },
         "place_type": {
-          "$ref": "#/definitions/Shared52"
+          "$ref": "#/definitions/Shared58"
         },
         "system": {
-          "$ref": "#/definitions/Shared51"
+          "$ref": "#/definitions/Shared57"
         },
         "system_version": {
           "description": "Optional exact catalog version from the seller's declared supported_versions. When omitted, the seller applies catalog.current_version and MUST echo that version on persisted package state.",
@@ -670,7 +731,7 @@
         },
         "value_labels": {
           "additionalProperties": {
-            "$ref": "#/definitions/Shared10"
+            "$ref": "#/definitions/Shared11"
           },
           "description": "Optional human-readable diagnostic labels keyed by identifiers present in values. Extra keys are a conformance error. Labels are non-authoritative and MUST NOT be used to resolve or apply targeting.",
           "type": "object"
@@ -678,7 +739,7 @@
         "values": {
           "description": "Stable place identifiers in the declared system. Display names are not valid targeting values.",
           "items": {
-            "$ref": "#/definitions/Shared10"
+            "$ref": "#/definitions/Shared11"
           },
           "minItems": 1,
           "type": "array",
@@ -702,22 +763,13 @@
         }
       }
     },
-    "Shared27": {
+    "Shared28": {
       "type": "string"
     },
-    "Shared28": {
-      "allOf": [
-        {
-          "$ref": "#/definitions/Shared48"
-        }
-      ],
-      "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
-    },
     "Shared29": {
-      "deprecated": true,
-      "description": "Deprecated \u2014 use suppress instead. Cooldown period in minutes between consecutive exposures to the same entity (e.g. 60 for a 1-hour cooldown).",
-      "minimum": 0,
-      "type": "number"
+      "required": [
+        "age"
+      ]
     },
     "Shared3": {
       "anyOf": [
@@ -725,7 +777,11 @@
           "$ref": "#/definitions/Shared2"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "description": "Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
+          "not": {
+            "$ref": "#/definitions/Shared47"
+          },
           "properties": {
             "systems": {
               "items": {
@@ -754,53 +810,122 @@
       ]
     },
     "Shared30": {
-      "description": "Maximum number of impressions per entity per window. For duration windows, implementations typically use a rolling window. campaign applies across the owning field's full flight: the package flight for a targeting overlay, or the MediaBuy flight for a root cap.",
-      "minimum": 1,
-      "type": "integer"
+      "required": [
+        "gender"
+      ]
     },
     "Shared31": {
       "allOf": [
         {
-          "$ref": "#/definitions/Shared53"
+          "$ref": "#/definitions/Shared54"
+        }
+      ],
+      "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
+    },
+    "Shared32": {
+      "deprecated": true,
+      "description": "Deprecated \u2014 use suppress instead. Cooldown period in minutes between consecutive exposures to the same entity (e.g. 60 for a 1-hour cooldown).",
+      "minimum": 0,
+      "type": "number"
+    },
+    "Shared33": {
+      "description": "Maximum number of impressions per entity per window. For duration windows, implementations typically use a rolling window. campaign applies across the owning field's full flight: the package flight for a targeting overlay, or the MediaBuy flight for a root cap.",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "Shared34": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Shared59"
         }
       ],
       "description": "Entity granularity for impression counting. Required when max_impressions is set."
     },
-    "Shared32": {
+    "Shared35": {
       "allOf": [
         {
-          "$ref": "#/definitions/Shared48"
+          "$ref": "#/definitions/Shared54"
         }
       ],
       "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
     },
-    "Shared33": {
+    "Shared36": {
       "required": [
         "suppress"
       ]
     },
-    "Shared34": {
+    "Shared37": {
       "required": [
         "suppress_minutes"
       ]
     },
-    "Shared35": {
+    "Shared38": {
       "required": [
         "max_impressions"
       ]
     },
-    "Shared36": {
+    "Shared39": {
       "description": "URL of the agent managing the collection list",
       "format": "uri",
       "type": "string"
     },
-    "Shared37": {
+    "Shared4": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared2"
+        },
+        {
+          "additionalProperties": true,
+          "properties": {
+            "supported_match_types": {
+              "items": {
+                "$ref": "#/definitions/Shared63"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "supported_match_types"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Shared40": {
       "description": "Identifier for the collection list within the agent",
       "minLength": 1,
       "type": "string",
       "x-entity": "collection_list"
     },
-    "Shared38": {
+    "Shared41": {
+      "description": "JWT or other authorization token for accessing the list. Optional if the list is public or caller has implicit access.",
+      "type": "string"
+    },
+    "Shared42": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Reference to an externally managed collection list. Enables passing large collection exclusion/inclusion sets without embedding them in requests. The receiving agent fetches and caches the list independently.",
+      "properties": {
+        "agent_url": {
+          "$ref": "#/definitions/Shared39"
+        },
+        "auth_token": {
+          "$ref": "#/definitions/Shared41"
+        },
+        "list_id": {
+          "$ref": "#/definitions/Shared40"
+        }
+      },
+      "required": [
+        "agent_url",
+        "list_id"
+      ],
+      "title": "Collection List Reference",
+      "type": "object"
+    },
+    "Shared43": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Operating system platforms for device targeting. Browser values from Sec-CH-UA-Platform standard, extended for CTV.",
       "enum": [
@@ -820,7 +945,7 @@
       "title": "Device Platform",
       "type": "string"
     },
-    "Shared39": {
+    "Shared44": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Device form factor categories for targeting and reporting. Complements device-platform (operating system) with hardware classification. OpenRTB mapping: 1 (Mobile/Tablet General) \u2192 mobile, 2 (PC) \u2192 desktop, 4 (Phone) \u2192 mobile, 5 (Tablet) \u2192 tablet, 6 (Connected Device) \u2192 ctv, 7 (Set Top Box) \u2192 ctv. DOOH inventory uses dooh.",
       "enum": [
@@ -834,31 +959,7 @@
       "title": "Device Type",
       "type": "string"
     },
-    "Shared4": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared2"
-        },
-        {
-          "additionalProperties": false,
-          "properties": {
-            "supported_match_types": {
-              "items": {
-                "$ref": "#/definitions/Shared57"
-              },
-              "minItems": 1,
-              "type": "array",
-              "uniqueItems": true
-            }
-          },
-          "required": [
-            "supported_match_types"
-          ],
-          "type": "object"
-        }
-      ]
-    },
-    "Shared40": {
+    "Shared45": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Portable browser families for targeting the impression delivery and rendering environment, not a post-click landing-page browser. Values identify browser families, not versions or seller-native browser IDs, and MUST NOT be inferred solely from operating system, device, web/mobile-web inventory, or placement. android_webview means an impression reliably classified as rendering in Android WebView. other means a seller-recognized browser family that is not explicitly enumerated; unknown means the seller cannot classify the browser into a recognized family.",
       "enum": [
@@ -875,14 +976,14 @@
       "title": "Browser Family",
       "type": "string"
     },
-    "Shared41": {
-      "additionalProperties": false,
+    "Shared46": {
+      "additionalProperties": true,
       "description": "Required country/type pairs and optional exact catalog versions for one identifier system. Country keys prevent a false Cartesian product between countries and place types.",
       "properties": {
         "countries": {
           "additionalProperties": {
             "items": {
-              "$ref": "#/definitions/Shared52"
+              "$ref": "#/definitions/Shared58"
             },
             "minItems": 1,
             "type": "array",
@@ -890,14 +991,14 @@
           },
           "minProperties": 1,
           "propertyNames": {
-            "$ref": "#/definitions/Shared71"
+            "$ref": "#/definitions/Shared81"
           },
           "type": "object"
         },
         "system_versions": {
           "description": "Optional exact catalog versions that must remain selectable. Versions are opaque strings, not ordered ranges.",
           "items": {
-            "$ref": "#/definitions/Shared10"
+            "$ref": "#/definitions/Shared11"
           },
           "minItems": 1,
           "type": "array",
@@ -909,7 +1010,19 @@
       ],
       "type": "object"
     },
-    "Shared42": {
+    "Shared47": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared64"
+        },
+        {
+          "required": [
+            "max_packages"
+          ]
+        }
+      ]
+    },
+    "Shared48": {
       "description": "Require each listed logical field to be mutable after creation. Matches a product whose mutable_fields contains every listed value, or a product that omits mutable_fields, or legacy frequency_cap: true. A product declaring mutable_fields: [] is create-only and never matches a non-empty list.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -927,7 +1040,7 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared43": {
+    "Shared49": {
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "description": "A supported package frequency-cap control shape.",
@@ -943,67 +1056,70 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared44": {
+    "Shared5": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared2"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Require later package-level selection for the listed canonical browser families. The requirement matches unrestricted true support or structured support containing every requested family.",
+          "properties": {
+            "families": {
+              "items": {
+                "$ref": "#/definitions/Shared45"
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "families"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Shared50": {
       "items": {
-        "$ref": "#/definitions/Shared53"
+        "$ref": "#/definitions/Shared59"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared45": {
+    "Shared51": {
       "description": "Require each listed unit to be a supported max_impressions.window unit after seller-wide inheritance.",
       "items": {
-        "$ref": "#/definitions/Shared61"
+        "$ref": "#/definitions/Shared68"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared46": {
+    "Shared52": {
       "description": "Require each listed unit to be a supported suppress unit after seller-wide inheritance.",
       "items": {
-        "$ref": "#/definitions/Shared61"
+        "$ref": "#/definitions/Shared68"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared47": {
+    "Shared53": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+      "additionalProperties": true,
+      "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
       "properties": {
         "brand_id": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
-          "examples": [
-            "tide",
-            "cheerios",
-            "air_jordan",
-            "nike",
-            "pampers"
-          ],
-          "pattern": "^[a-z0-9_]+$",
-          "title": "Brand ID",
-          "type": "string",
-          "x-entity": "advertiser_brand"
+          "$ref": "#/definitions/Shared72"
         },
         "countries": {
-          "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
-          "items": {
-            "$ref": "#/definitions/Shared15"
-          },
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
+          "$ref": "#/definitions/Shared73"
         },
         "domain": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Domain that hosts /.well-known/brand.json or is registered for the brand.",
-          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
-          "title": "Domain Name",
-          "type": "string"
+          "$ref": "#/definitions/Shared71"
         }
       },
       "required": [
@@ -1012,9 +1128,9 @@
       "title": "Brand Key",
       "type": "object"
     },
-    "Shared48": {
+    "Shared54": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
       "properties": {
         "interval": {
@@ -1041,36 +1157,11 @@
       "title": "Duration",
       "type": "object"
     },
-    "Shared49": {
+    "Shared55": {
       "format": "uri",
       "type": "string"
     },
-    "Shared5": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared2"
-        },
-        {
-          "additionalProperties": false,
-          "description": "Require later package-level selection for the listed canonical browser families. The requirement matches unrestricted true support or structured support containing every requested family.",
-          "properties": {
-            "families": {
-              "items": {
-                "$ref": "#/definitions/Shared40"
-              },
-              "minItems": 1,
-              "type": "array",
-              "uniqueItems": true
-            }
-          },
-          "required": [
-            "families"
-          ],
-          "type": "object"
-        }
-      ]
-    },
-    "Shared50": {
+    "Shared56": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Metro area classification system (e.g., 'nielsen_dma', 'uk_itl2')",
       "enum": [
@@ -1083,7 +1174,7 @@
       "title": "Metro Area System",
       "type": "string"
     },
-    "Shared51": {
+    "Shared57": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "anyOf": [
         {
@@ -1095,7 +1186,7 @@
           "type": "string"
         },
         {
-          "$ref": "#/definitions/Shared65"
+          "$ref": "#/definitions/Shared75"
         }
       ],
       "description": "Collision-safe identifier namespace for geographic places. Registered tokens have protocol-defined semantics. Unregistered systems MUST use an absolute HTTPS URI controlled by the catalog owner; consumers compare URI systems as exact opaque strings.",
@@ -1107,7 +1198,7 @@
       ],
       "title": "Geographic Place Identifier System"
     },
-    "Shared52": {
+    "Shared58": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "anyOf": [
         {
@@ -1132,7 +1223,7 @@
           "type": "string"
         },
         {
-          "$ref": "#/definitions/Shared65"
+          "$ref": "#/definitions/Shared75"
         }
       ],
       "description": "Canonical place classification. Registered tokens have protocol-defined meanings. Catalog-specific classifications without a registered mapping MUST use an absolute HTTPS URI controlled by the vocabulary owner; consumers compare URI types as exact opaque strings.",
@@ -1148,7 +1239,7 @@
       ],
       "title": "Geographic Place Type"
     },
-    "Shared53": {
+    "Shared59": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Unit of measurement for reach and audience size metrics. Different channels and measurement providers count reach in fundamentally different units, making cross-channel comparison impossible without declaring the unit.",
       "enum": [
@@ -1170,60 +1261,13 @@
       "title": "Reach Unit",
       "type": "string"
     },
-    "Shared54": {
-      "const": "selected",
-      "type": "string"
-    },
-    "Shared55": {
-      "const": "default",
-      "type": "string"
-    },
-    "Shared56": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Methods for verifying user age for compliance. Does not include 'inferred' as it is not accepted for regulatory compliance.",
-      "enum": [
-        "facial_age_estimation",
-        "id_document",
-        "digital_id",
-        "credit_card",
-        "world_id"
-      ],
-      "title": "Age Verification Method",
-      "type": "string"
-    },
-    "Shared57": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Keyword targeting match type. broad: ads may serve on queries semantically related to the keyword. phrase: ads serve when the query contains the keyword phrase. exact: ads serve only when the query matches the keyword exactly.",
-      "enum": [
-        "broad",
-        "phrase",
-        "exact"
-      ],
-      "enumDescriptions": {
-        "broad": "Ads may serve on queries semantically related to the keyword",
-        "exact": "Ads serve only when the query matches the keyword exactly",
-        "phrase": "Ads serve when the query contains the keyword phrase in order"
-      },
-      "title": "Match Type",
-      "type": "string"
-    },
-    "Shared58": {
-      "required": [
-        "radius"
-      ]
-    },
-    "Shared59": {
-      "required": [
-        "travel_time"
-      ]
-    },
     "Shared6": {
       "anyOf": [
         {
           "$ref": "#/definitions/Shared2"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "if": {
@@ -1238,20 +1282,48 @@
                       "const": "iana"
                     }
                   }
-                }
+                },
+                "required": [
+                  "timezone_modes"
+                ]
               }
             }
           ],
-          "description": "Require later package-level daypart selection using each listed timezone mode. Structured product support must contain every requested mode. For backward compatibility, daypart_targets support true satisfies inventory_local requirements only and does not satisfy requirements for iana.",
+          "anyOf": [
+            {
+              "required": [
+                "timezone_modes"
+              ]
+            },
+            {
+              "required": [
+                "time_granularity"
+              ]
+            }
+          ],
+          "description": "Require later package-level daypart selection using each listed timezone mode and/or a minimum time granularity. Structured product support must contain every requested mode and declare a time_granularity at least as fine as the requested one (an omitted support granularity is hour). A requirement object carries at least one of timezone_modes and time_granularity; an omitted timezone_modes places no timezone-mode requirement. For backward compatibility, daypart_targets support true satisfies inventory_local, hour-granularity requirements only and does not satisfy requirements for iana, quarter_hour, or minute.",
           "properties": {
             "iana_timezones": {
               "description": "Exact concrete IANA timezone identifiers that must remain selectable after discovery. Valid only when timezone_modes includes iana.",
               "items": {
-                "$ref": "#/definitions/Shared66"
+                "$ref": "#/definitions/Shared76"
               },
               "minItems": 1,
               "type": "array",
               "uniqueItems": true
+            },
+            "time_granularity": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Experimental in AdCP 3.3. Minimum time-of-day resolution that must remain selectable after discovery. Product support matches when its declared time_granularity is this value or finer.",
+              "enum": [
+                "hour",
+                "quarter_hour",
+                "minute"
+              ],
+              "title": "Daypart Time Granularity",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             },
             "timezone_modes": {
               "items": {
@@ -1270,19 +1342,68 @@
               "uniqueItems": true
             }
           },
-          "required": [
-            "timezone_modes"
-          ],
           "type": "object"
         }
       ]
     },
     "Shared60": {
+      "const": "selected",
+      "type": "string"
+    },
+    "Shared61": {
+      "const": "default",
+      "type": "string"
+    },
+    "Shared62": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Methods for verifying user age for compliance. Does not include 'inferred' as it is not accepted for regulatory compliance.",
+      "enum": [
+        "facial_age_estimation",
+        "id_document",
+        "digital_id",
+        "credit_card",
+        "world_id"
+      ],
+      "title": "Age Verification Method",
+      "type": "string"
+    },
+    "Shared63": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Keyword targeting match type. broad: ads may serve on queries semantically related to the keyword. phrase: ads serve when the query contains the keyword phrase. exact: ads serve only when the query matches the keyword exactly.",
+      "enum": [
+        "broad",
+        "phrase",
+        "exact"
+      ],
+      "enumDescriptions": {
+        "broad": "Ads may serve on queries semantically related to the keyword",
+        "exact": "Ads serve only when the query matches the keyword exactly",
+        "phrase": "Ads serve when the query contains the keyword phrase in order"
+      },
+      "title": "Match Type",
+      "type": "string"
+    },
+    "Shared64": {
+      "required": [
+        "max_values_per_package"
+      ]
+    },
+    "Shared65": {
+      "required": [
+        "radius"
+      ]
+    },
+    "Shared66": {
+      "required": [
+        "travel_time"
+      ]
+    },
+    "Shared67": {
       "required": [
         "geometry"
       ]
     },
-    "Shared61": {
+    "Shared68": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "A duration unit supported for a frequency-cap window or suppression period.",
       "enum": [
@@ -1295,13 +1416,13 @@
       "title": "Frequency Cap Duration Unit",
       "type": "string"
     },
-    "Shared62": {
-      "additionalProperties": false,
+    "Shared69": {
+      "additionalProperties": true,
       "properties": {
         "cost_per_strengths": {
           "description": "cost_per strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared98"
+            "$ref": "#/definitions/Shared111"
           },
           "minItems": 1,
           "type": "array",
@@ -1318,8 +1439,95 @@
       ],
       "type": "object"
     },
-    "Shared63": {
-      "additionalProperties": false,
+    "Shared7": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared2"
+        },
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "additionalProperties": true,
+          "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
+          "not": {
+            "$ref": "#/definitions/Shared47"
+          },
+          "properties": {
+            "countries": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "not": {
+                      "required": [
+                        "values"
+                      ]
+                    },
+                    "properties": {
+                      "all_values": {
+                        "const": true,
+                        "description": "Require every protocol-valid ISO 3166-2 subdivision active in the seller's returned support snapshot for this country to remain selectable.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "all_values"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": true,
+                    "not": {
+                      "required": [
+                        "all_values"
+                      ]
+                    },
+                    "properties": {
+                      "values": {
+                        "description": "Exact finite set of ISO 3166-2 identifiers the buyer may select later.",
+                        "items": {
+                          "$ref": "#/definitions/Shared17"
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "values"
+                    ],
+                    "type": "object"
+                  }
+                ],
+                "description": "`all_values` and `values` exclude each other."
+              },
+              "description": "Required ISO subdivision support keyed by ISO 3166-1 alpha-2 country.",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/definitions/Shared81"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "countries"
+          ],
+          "title": "Geographic Region Requirement",
+          "type": "object",
+          "x-adcp-schema-uri": "/schemas/core/geo-region-requirement.json",
+          "x-adcp-validation": {
+            "spec": "docs/media-buy/advanced-topics/targeting.mdx#geo_regions",
+            "verifier_constraints": {
+              "country_prefix_matches_map_key": {
+                "map_field": "countries",
+                "values_field": "values"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Shared70": {
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "max_bid_with_roas",
@@ -1328,7 +1536,7 @@
         "roas_strengths": {
           "description": "roas strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared99"
+            "$ref": "#/definitions/Shared112"
           },
           "minItems": 1,
           "type": "array",
@@ -1341,10 +1549,42 @@
       ],
       "type": "object"
     },
-    "Shared64": {
+    "Shared71": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Domain that hosts /.well-known/brand.json or is registered for the brand.",
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+      "title": "Domain Name",
+      "type": "string"
+    },
+    "Shared72": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
+      "examples": [
+        "tide",
+        "cheerios",
+        "air_jordan",
+        "nike",
+        "pampers"
+      ],
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Brand ID",
+      "type": "string",
+      "x-entity": "advertiser_brand",
+      "x-max-length-4.0": 64
+    },
+    "Shared73": {
+      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
+      "items": {
+        "$ref": "#/definitions/Shared16"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared74": {
       "const": true
     },
-    "Shared65": {
+    "Shared75": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
       "format": "uri",
@@ -1352,7 +1592,7 @@
       "title": "HTTPS URL",
       "type": "string"
     },
-    "Shared66": {
+    "Shared76": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Concrete timezone identifier in the implementation's supported IANA Time Zone Database, such as America/New_York, CET, or UTC.",
       "maxLength": 255,
@@ -1368,7 +1608,7 @@
       },
       "x-added-in": "3.2.0"
     },
-    "Shared67": {
+    "Shared77": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "The signal to target. New targeting constraints SHOULD use signal_ref.",
       "discriminator": {
@@ -1376,19 +1616,19 @@
       },
       "oneOf": [
         {
-          "$ref": "#/definitions/Shared84"
+          "$ref": "#/definitions/Shared95"
         },
         {
-          "$ref": "#/definitions/Shared85"
+          "$ref": "#/definitions/Shared96"
         },
         {
-          "$ref": "#/definitions/Shared86"
+          "$ref": "#/definitions/Shared97"
         }
       ],
       "title": "Signal Ref",
       "x-entity": "signal"
     },
-    "Shared68": {
+    "Shared78": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "deprecated": true,
       "description": "DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.",
@@ -1456,175 +1696,149 @@
       "title": "Signal ID",
       "x-entity": "signal"
     },
-    "Shared69": {
+    "Shared79": {
       "required": [
         "signal_ref"
       ]
     },
-    "Shared7": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared2"
-        },
-        {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead.",
-          "properties": {
-            "countries": {
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "all_values": {
-                        "const": true,
-                        "description": "Require every protocol-valid ISO 3166-2 subdivision active in the seller's returned support snapshot for this country to remain selectable.",
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "all_values"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "values": {
-                        "description": "Exact finite set of ISO 3166-2 identifiers the buyer may select later.",
-                        "items": {
-                          "$ref": "#/definitions/Shared16"
-                        },
-                        "minItems": 1,
-                        "type": "array",
-                        "uniqueItems": true
-                      }
-                    },
-                    "required": [
-                      "values"
-                    ],
-                    "type": "object"
-                  }
-                ]
-              },
-              "description": "Required ISO subdivision support keyed by ISO 3166-1 alpha-2 country.",
-              "minProperties": 1,
-              "propertyNames": {
-                "$ref": "#/definitions/Shared71"
-              },
-              "type": "object"
-            }
-          },
-          "required": [
-            "countries"
-          ],
-          "title": "Geographic Region Requirement",
-          "type": "object",
-          "x-adcp-schema-uri": "/schemas/core/geo-region-requirement.json",
-          "x-adcp-validation": {
-            "spec": "docs/media-buy/advanced-topics/targeting.mdx#geo_regions",
-            "verifier_constraints": {
-              "country_prefix_matches_map_key": {
-                "map_field": "countries",
-                "values_field": "values"
-              }
-            }
-          }
+    "Shared8": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "definitions": {
+        "catalogRequirement": {
+          "$ref": "#/definitions/Shared46"
         }
-      ]
+      },
+      "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
+      "not": {
+        "$ref": "#/definitions/Shared47"
+      },
+      "properties": {
+        "systems": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Shared46"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/definitions/Shared57"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "systems"
+      ],
+      "title": "Geographic Place Requirement",
+      "type": "object",
+      "x-adcp-schema-uri": "/schemas/core/geo-place-requirement.json"
     },
-    "Shared70": {
+    "Shared80": {
       "required": [
         "signal_id"
       ]
     },
-    "Shared71": {
+    "Shared81": {
       "pattern": "^[A-Z]{2}$"
     },
-    "Shared72": {
+    "Shared82": {
       "items": {
-        "$ref": "#/definitions/Shared91"
+        "$ref": "#/definitions/Shared102"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared73": {
+    "Shared83": {
       "deprecated": true,
       "type": "boolean"
     },
-    "Shared74": {
-      "additionalProperties": false,
+    "Shared84": {
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared82"
+          "$ref": "#/definitions/Shared93"
         },
         {
-          "$ref": "#/definitions/Shared83"
+          "$ref": "#/definitions/Shared94"
         }
       ],
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared80"
+          "$ref": "#/definitions/Shared91"
         },
         {
-          "$ref": "#/definitions/Shared81"
+          "$ref": "#/definitions/Shared92"
         }
       ],
       "description": "Policies supported when budget allocation is fixed or omitted.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared77"
+          "$ref": "#/definitions/Shared88"
         },
         "modes": {
-          "$ref": "#/definitions/Shared76"
+          "$ref": "#/definitions/Shared87"
         },
         "roas_strengths": {
-          "$ref": "#/definitions/Shared78"
+          "$ref": "#/definitions/Shared89"
         },
         "supported_combinations": {
-          "$ref": "#/definitions/Shared79"
+          "$ref": "#/definitions/Shared90"
         }
       },
       "type": "object"
     },
-    "Shared75": {
-      "additionalProperties": false,
+    "Shared85": {
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared82"
+          "$ref": "#/definitions/Shared93"
         },
         {
-          "$ref": "#/definitions/Shared83"
+          "$ref": "#/definitions/Shared94"
         }
       ],
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared80"
+          "$ref": "#/definitions/Shared91"
         },
         {
-          "$ref": "#/definitions/Shared81"
+          "$ref": "#/definitions/Shared92"
         }
       ],
       "description": "Policies supported when budget_allocation.mode is seller_optimized.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared77"
+          "$ref": "#/definitions/Shared88"
         },
         "modes": {
-          "$ref": "#/definitions/Shared76"
+          "$ref": "#/definitions/Shared87"
         },
         "roas_strengths": {
-          "$ref": "#/definitions/Shared78"
+          "$ref": "#/definitions/Shared89"
         },
         "supported_combinations": {
-          "$ref": "#/definitions/Shared79"
+          "$ref": "#/definitions/Shared90"
         }
       },
       "type": "object"
     },
-    "Shared76": {
+    "Shared86": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared91"
+        },
+        {
+          "$ref": "#/definitions/Shared109"
+        },
+        {
+          "$ref": "#/definitions/Shared110"
+        },
+        {
+          "$ref": "#/definitions/Shared92"
+        }
+      ]
+    },
+    "Shared87": {
       "description": "Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.",
       "items": {
         "enum": [
@@ -1640,81 +1854,257 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared77": {
+    "Shared88": {
       "description": "Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.",
       "items": {
-        "$ref": "#/definitions/Shared98"
+        "$ref": "#/definitions/Shared111"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared78": {
+    "Shared89": {
       "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
       "items": {
-        "$ref": "#/definitions/Shared99"
+        "$ref": "#/definitions/Shared112"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared79": {
+    "Shared9": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared2"
+        },
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "allOf": [
+            {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/definitions/Shared108"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "description": "Declares supported postal area systems. Native support is keyed by ISO 3166-1 alpha-2 country with arrays of country-local postal systems. Deprecated country-fused boolean aliases may be included during migration.",
+              "properties": {
+                "AT": {
+                  "$ref": "#/definitions/Shared82"
+                },
+                "AU": {
+                  "items": {
+                    "$ref": "#/definitions/Shared104"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "BR": {
+                  "items": {
+                    "$ref": "#/definitions/Shared105"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "CA": {
+                  "items": {
+                    "$ref": "#/definitions/Shared101"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "CH": {
+                  "$ref": "#/definitions/Shared82"
+                },
+                "DE": {
+                  "$ref": "#/definitions/Shared82"
+                },
+                "FR": {
+                  "items": {
+                    "$ref": "#/definitions/Shared103"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "GB": {
+                  "items": {
+                    "$ref": "#/definitions/Shared100"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "IN": {
+                  "items": {
+                    "$ref": "#/definitions/Shared106"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "US": {
+                  "items": {
+                    "$ref": "#/definitions/Shared99"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "ZA": {
+                  "items": {
+                    "$ref": "#/definitions/Shared107"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "at_plz": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "au_postcode": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "ca_fsa": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "ca_full": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "ch_plz": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "de_plz": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "fr_code_postal": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "gb_full": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "gb_outward": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "us_zip": {
+                  "$ref": "#/definitions/Shared83"
+                },
+                "us_zip_plus_four": {
+                  "$ref": "#/definitions/Shared83"
+                }
+              },
+              "propertyNames": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared81"
+                  },
+                  {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "deprecated": true,
+                    "description": "Deprecated country-fused postal code systems for geographic targeting. Prefer postal-system with an explicit ISO 3166-1 alpha-2 country on postal area objects.",
+                    "enum": [
+                      "us_zip",
+                      "us_zip_plus_four",
+                      "gb_outward",
+                      "gb_full",
+                      "ca_fsa",
+                      "ca_full",
+                      "de_plz",
+                      "fr_code_postal",
+                      "au_postcode",
+                      "ch_plz",
+                      "at_plz"
+                    ],
+                    "title": "Country-Fused Postal Code System",
+                    "type": "string"
+                  }
+                ]
+              },
+              "title": "Postal Area Support",
+              "type": "object",
+              "x-max-properties-4.0": 256
+            },
+            {
+              "minProperties": 1,
+              "properties": {
+                "at_plz": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "au_postcode": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "ca_fsa": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "ca_full": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "ch_plz": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "de_plz": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "fr_code_postal": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "gb_full": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "gb_outward": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "us_zip": {
+                  "$ref": "#/definitions/Shared74"
+                },
+                "us_zip_plus_four": {
+                  "$ref": "#/definitions/Shared74"
+                }
+              },
+              "type": "object"
+            }
+          ],
+          "description": "Non-vacuous postal capability used for hard targeting requirements and product overlay support. At least one native system array or true-valued deprecated alias is required. The general seller-capabilities postal schema remains permissive for backward compatibility, but an empty or false-only map cannot satisfy a hard discovery requirement.",
+          "title": "Positive Postal Area Support"
+        }
+      ]
+    },
+    "Shared90": {
       "description": "Multi-field policies supported in this exact scope and allocation context. Each entry independently qualifies the strengths supported in that combination; standalone strength support does not imply combination support. Absence means no multi-field combination is claimed.",
       "items": {
         "oneOf": [
           {
-            "$ref": "#/definitions/Shared62"
+            "$ref": "#/definitions/Shared69"
           },
           {
-            "$ref": "#/definitions/Shared63"
+            "$ref": "#/definitions/Shared70"
           }
         ]
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 32
     },
-    "Shared8": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "definitions": {
-        "catalogRequirement": {
-          "$ref": "#/definitions/Shared41"
-        }
-      },
-      "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later.",
-      "properties": {
-        "systems": {
-          "additionalProperties": {
-            "$ref": "#/definitions/Shared41"
-          },
-          "minProperties": 1,
-          "propertyNames": {
-            "$ref": "#/definitions/Shared51"
-          },
-          "type": "object"
-        }
-      },
-      "required": [
-        "systems"
-      ],
-      "title": "Geographic Place Requirement",
-      "type": "object",
-      "x-adcp-schema-uri": "/schemas/core/geo-place-requirement.json"
-    },
-    "Shared80": {
+    "Shared91": {
       "required": [
         "modes"
       ]
     },
-    "Shared81": {
+    "Shared92": {
       "required": [
         "supported_combinations"
       ]
     },
-    "Shared82": {
+    "Shared93": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared100"
+          "$ref": "#/definitions/Shared109"
         }
       },
       "if": {
@@ -1730,13 +2120,13 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared100"
+        "$ref": "#/definitions/Shared109"
       }
     },
-    "Shared83": {
+    "Shared94": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared101"
+          "$ref": "#/definitions/Shared110"
         }
       },
       "if": {
@@ -1752,28 +2142,28 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared101"
+        "$ref": "#/definitions/Shared110"
       }
     },
-    "Shared84": {
+    "Shared95": {
       "additionalProperties": true,
       "description": "Product-scoped signal. The signal_id is meaningful only within the selected product/package context and MUST match a Product.included_signals[].signal_ref.signal_id or Product.signal_targeting_options[].signal_ref.signal_id for that product, depending on whether the signal is descriptive or selectable.",
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared102"
+            "$ref": "#/definitions/Shared113"
           },
           {
-            "$ref": "#/definitions/Shared103"
+            "$ref": "#/definitions/Shared114"
           },
           {
-            "$ref": "#/definitions/Shared104"
+            "$ref": "#/definitions/Shared115"
           },
           {
-            "$ref": "#/definitions/Shared105"
+            "$ref": "#/definitions/Shared116"
           },
           {
-            "$ref": "#/definitions/Shared106"
+            "$ref": "#/definitions/Shared117"
           }
         ]
       },
@@ -1795,22 +2185,22 @@
       ],
       "type": "object"
     },
-    "Shared85": {
+    "Shared96": {
       "additionalProperties": true,
       "description": "Data-provider-scoped signal. The signal_id resolves through the data provider's published adagents.json signals[] and can be authorization-verified there.",
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared104"
+            "$ref": "#/definitions/Shared115"
           },
           {
-            "$ref": "#/definitions/Shared103"
+            "$ref": "#/definitions/Shared114"
           },
           {
-            "$ref": "#/definitions/Shared105"
+            "$ref": "#/definitions/Shared116"
           },
           {
-            "$ref": "#/definitions/Shared106"
+            "$ref": "#/definitions/Shared117"
           }
         ]
       },
@@ -1840,22 +2230,22 @@
       ],
       "type": "object"
     },
-    "Shared86": {
+    "Shared97": {
       "additionalProperties": true,
       "description": "Signal-source-scoped signal. Use this for source-native signals that are not published in upstream adagents.json signals[]. The buyer trusts the issuing signal source for this identity; use scope 'data_provider' instead when the signal is published in adagents.json signals[], even if the publisher is also the seller or signal source.",
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared102"
+            "$ref": "#/definitions/Shared113"
           },
           {
-            "$ref": "#/definitions/Shared104"
+            "$ref": "#/definitions/Shared115"
           },
           {
-            "$ref": "#/definitions/Shared105"
+            "$ref": "#/definitions/Shared116"
           },
           {
-            "$ref": "#/definitions/Shared106"
+            "$ref": "#/definitions/Shared117"
           }
         ]
       },
@@ -1883,276 +2273,29 @@
       ],
       "type": "object"
     },
-    "Shared87": {
+    "Shared98": {
       "contains": {
         "const": "verified"
       }
     },
-    "Shared88": {
+    "Shared99": {
       "enum": [
         "zip",
         "zip_plus_four"
       ]
-    },
-    "Shared89": {
-      "enum": [
-        "outward",
-        "full"
-      ]
-    },
-    "Shared9": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared2"
-        },
-        {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "allOf": [
-            {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": {
-                "items": {
-                  "$ref": "#/definitions/Shared97"
-                },
-                "minItems": 1,
-                "type": "array",
-                "uniqueItems": true
-              },
-              "description": "Declares supported postal area systems. Native support is keyed by ISO 3166-1 alpha-2 country with arrays of country-local postal systems. Deprecated country-fused boolean aliases may be included during migration.",
-              "properties": {
-                "AT": {
-                  "$ref": "#/definitions/Shared72"
-                },
-                "AU": {
-                  "items": {
-                    "$ref": "#/definitions/Shared93"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "BR": {
-                  "items": {
-                    "$ref": "#/definitions/Shared94"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "CA": {
-                  "items": {
-                    "$ref": "#/definitions/Shared90"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "CH": {
-                  "$ref": "#/definitions/Shared72"
-                },
-                "DE": {
-                  "$ref": "#/definitions/Shared72"
-                },
-                "FR": {
-                  "items": {
-                    "$ref": "#/definitions/Shared92"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "GB": {
-                  "items": {
-                    "$ref": "#/definitions/Shared89"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "IN": {
-                  "items": {
-                    "$ref": "#/definitions/Shared95"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "US": {
-                  "items": {
-                    "$ref": "#/definitions/Shared88"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "ZA": {
-                  "items": {
-                    "$ref": "#/definitions/Shared96"
-                  },
-                  "minItems": 1,
-                  "type": "array",
-                  "uniqueItems": true
-                },
-                "at_plz": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "au_postcode": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "ca_fsa": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "ca_full": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "ch_plz": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "de_plz": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "fr_code_postal": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "gb_full": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "gb_outward": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "us_zip": {
-                  "$ref": "#/definitions/Shared73"
-                },
-                "us_zip_plus_four": {
-                  "$ref": "#/definitions/Shared73"
-                }
-              },
-              "propertyNames": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/Shared71"
-                  },
-                  {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "deprecated": true,
-                    "description": "Deprecated country-fused postal code systems for geographic targeting. Prefer postal-system with an explicit ISO 3166-1 alpha-2 country on postal area objects.",
-                    "enum": [
-                      "us_zip",
-                      "us_zip_plus_four",
-                      "gb_outward",
-                      "gb_full",
-                      "ca_fsa",
-                      "ca_full",
-                      "de_plz",
-                      "fr_code_postal",
-                      "au_postcode",
-                      "ch_plz",
-                      "at_plz"
-                    ],
-                    "title": "Country-Fused Postal Code System",
-                    "type": "string"
-                  }
-                ]
-              },
-              "title": "Postal Area Support",
-              "type": "object"
-            },
-            {
-              "minProperties": 1,
-              "properties": {
-                "at_plz": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "au_postcode": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "ca_fsa": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "ca_full": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "ch_plz": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "de_plz": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "fr_code_postal": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "gb_full": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "gb_outward": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "us_zip": {
-                  "$ref": "#/definitions/Shared64"
-                },
-                "us_zip_plus_four": {
-                  "$ref": "#/definitions/Shared64"
-                }
-              },
-              "type": "object"
-            }
-          ],
-          "description": "Non-vacuous postal capability used for hard targeting requirements and product overlay support. At least one native system array or true-valued deprecated alias is required. The general seller-capabilities postal schema remains permissive for backward compatibility, but an empty or false-only map cannot satisfy a hard discovery requirement.",
-          "title": "Positive Postal Area Support"
-        }
-      ]
-    },
-    "Shared90": {
-      "enum": [
-        "fsa",
-        "full"
-      ]
-    },
-    "Shared91": {
-      "const": "plz"
-    },
-    "Shared92": {
-      "const": "code_postal"
-    },
-    "Shared93": {
-      "const": "postcode"
-    },
-    "Shared94": {
-      "const": "cep"
-    },
-    "Shared95": {
-      "const": "pin"
-    },
-    "Shared96": {
-      "const": "postal_code"
-    },
-    "Shared97": {
-      "enum": [
-        "postal_code",
-        "custom"
-      ]
-    },
-    "Shared98": {
-      "enum": [
-        "cap",
-        "target"
-      ],
-      "type": "string"
-    },
-    "Shared99": {
-      "enum": [
-        "floor",
-        "target"
-      ],
-      "type": "string"
     }
+  },
+  "dependencies": {
+    "product_ids_exclusive": [
+      "product_ids"
+    ]
   },
   "description": "Structured criteria shared by product listing and proposal requests. Offer filters decide which commercial offers may be returned; targeting_overlay constrains deliverable inventory; required_overlay_support requires package-level targeting capability; required_media_buy_support requires participation in shared MediaBuy controls; acceptance_context supplies facts for advisory seller-policy preflight.",
   "minProperties": 1,
   "properties": {
     "acceptance_context": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Structured campaign and advertiser facts for coarse acceptance-policy matching. A matching product is not a guarantee of final acceptance.",
       "minProperties": 1,
       "properties": {
@@ -2333,7 +2476,7 @@
         "advertiser_jurisdictions": {
           "description": "Jurisdictions in which the advertiser is established or legally organized. This is distinct from where an ad will be delivered.",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared16"
           },
           "minItems": 1,
           "type": "array",
@@ -2351,7 +2494,7 @@
         "delivery_jurisdictions": {
           "description": "Jurisdictions in which the proposed advertising will be delivered. Seller acceptance rules' jurisdictions and jurisdiction_groups match this field.",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared16"
           },
           "minItems": 1,
           "type": "array",
@@ -2362,7 +2505,7 @@
         },
         "subjects": {
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "subject_category": {
                 "pattern": "^[a-z][a-z0-9_]*$",
@@ -2403,7 +2546,7 @@
     },
     "catalog": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Reference and item selectors for a catalog already known to the seller. Feed URLs, mappings, schedules, and inline catalog data belong to sync_catalogs. Different selector fields combine with AND semantics; values within ids, gtins, or tags use OR semantics.",
       "properties": {
         "catalog_id": {
@@ -2435,7 +2578,7 @@
             {
               "description": "Filter catalog to exact canonical item keys. The key field is offering_id for offering, store_id for store, hotel_id for hotel, flight_id for flight, job_id for job, vehicle_id for vehicle, listing_id for real_estate, program_id for education, destination_id for destination, and app_id for app. Product, inventory, and promotion catalogs use the stable normalized source identifier retained during ingestion (for example a retailer SKU). The same canonical key is used by catalog availability item_id.",
               "items": {
-                "$ref": "#/definitions/Shared27"
+                "$ref": "#/definitions/Shared28"
               },
               "minItems": 1,
               "type": "array"
@@ -2457,7 +2600,7 @@
             {
               "description": "Filter catalog to items with these tags. Tags are matched using OR logic \u2014 items matching any tag are included.",
               "items": {
-                "$ref": "#/definitions/Shared27"
+                "$ref": "#/definitions/Shared28"
               },
               "minItems": 1,
               "type": "array"
@@ -2505,13 +2648,13 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared33"
+              "$ref": "#/definitions/Shared36"
             },
             {
-              "$ref": "#/definitions/Shared34"
+              "$ref": "#/definitions/Shared37"
             },
             {
-              "$ref": "#/definitions/Shared35"
+              "$ref": "#/definitions/Shared38"
             }
           ],
           "dependencies": {
@@ -2529,19 +2672,19 @@
           "description": "Frequency capping settings for package-level application. Two types of frequency control can be used independently or together: suppress enforces a cooldown between consecutive exposures; max_impressions + per + window caps total exposures per entity in a time window. When both suppress and max_impressions are set, an impression is delivered only if both constraints permit it (AND semantics). At least one of suppress, suppress_minutes, or max_impressions must be set. Field location determines scope; this value has no scope discriminator. The MediaBuy root uses the narrower media-buy-frequency-cap schema, which permits maximum impressions only in 3.2.",
           "properties": {
             "max_impressions": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared33"
             },
             "per": {
-              "$ref": "#/definitions/Shared31"
+              "$ref": "#/definitions/Shared34"
             },
             "suppress": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared31"
             },
             "suppress_minutes": {
-              "$ref": "#/definitions/Shared29"
+              "$ref": "#/definitions/Shared32"
             },
             "window": {
-              "$ref": "#/definitions/Shared32"
+              "$ref": "#/definitions/Shared35"
             }
           },
           "title": "Frequency Cap",
@@ -2551,10 +2694,10 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared33"
+                "$ref": "#/definitions/Shared36"
               },
               {
-                "$ref": "#/definitions/Shared34"
+                "$ref": "#/definitions/Shared37"
               }
             ]
           },
@@ -2568,7 +2711,7 @@
     },
     "offer_filters": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "not": {
@@ -2593,13 +2736,13 @@
       "properties": {
         "audience_evidence_requirements": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "if": {
                 "properties": {
                   "independent_attestation_required": {
-                    "$ref": "#/definitions/Shared64"
+                    "$ref": "#/definitions/Shared74"
                   }
                 },
                 "required": [
@@ -2617,7 +2760,7 @@
           "properties": {
             "accepted_attestation_claim_types": {
               "items": {
-                "$ref": "#/definitions/Shared49"
+                "$ref": "#/definitions/Shared55"
               },
               "minItems": 1,
               "type": "array",
@@ -2630,10 +2773,10 @@
                 },
                 "oneOf": [
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "brand": {
-                        "$ref": "#/definitions/Shared47"
+                        "$ref": "#/definitions/Shared53"
                       },
                       "ext": {
                         "$ref": "#/definitions/Shared1"
@@ -2650,12 +2793,10 @@
                     "type": "object"
                   },
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "agent_url": {
-                        "format": "uri",
-                        "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
-                        "type": "string"
+                        "$ref": "#/definitions/Shared75"
                       },
                       "ext": {
                         "$ref": "#/definitions/Shared1"
@@ -2672,7 +2813,7 @@
                     "type": "object"
                   },
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "ext": {
                         "$ref": "#/definitions/Shared1"
@@ -2713,10 +2854,10 @@
               "uniqueItems": true
             },
             "accepted_methodologies": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared23"
             },
             "accepted_providers": {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared24"
             },
             "accepted_resolution_methods": {
               "items": {
@@ -2763,21 +2904,21 @@
               "type": "string"
             },
             "excluded_methodologies": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared23"
             },
             "excluded_providers": {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared24"
             },
             "ext": {
               "$ref": "#/definitions/Shared1"
             },
             "independent_attestation_required": {
-              "$ref": "#/definitions/Shared25"
+              "$ref": "#/definitions/Shared26"
             },
             "maximum_age": {
               "allOf": [
                 {
-                  "$ref": "#/definitions/Shared48"
+                  "$ref": "#/definitions/Shared54"
                 },
                 {
                   "properties": {
@@ -2794,10 +2935,10 @@
               ]
             },
             "methodology_documentation_required": {
-              "$ref": "#/definitions/Shared25"
+              "$ref": "#/definitions/Shared26"
             },
             "minimum_confidence": {
-              "$ref": "#/definitions/Shared24"
+              "$ref": "#/definitions/Shared25"
             },
             "requirement_mode": {
               "enum": [
@@ -2845,8 +2986,13 @@
           "x-canonicalization": "set"
         },
         "availability_horizon": {
-          "additionalProperties": false,
-          "description": "Flexible-window availability discovery: the buyer is open to any bookable window inside [start_time, end_time) and asks the seller to describe when the returned inventory can run, instead of filtering to one exact flight. Sellers that support this field partition the horizon into time-dimensioned forecast rows (forecast-dimension-time) carrying availability_status; sellers that cannot cover the full horizon signal the gap via the response's incomplete[] mechanism. Unlike start_date/end_date this is not an eligibility filter \u2014 products remain returnable when only part of the horizon is open. The resulting availability is a snapshot bounded by the forecast's valid_until, never a hold. Mutually exclusive with start_date and end_date, which declare a fixed flight; buyers that already know their dates use those instead.",
+          "additionalProperties": true,
+          "description": "Flexible-window availability discovery: the buyer is open to any bookable window inside [start_time, end_time) and asks the seller to describe when the returned inventory can run, instead of filtering to one exact flight. Sellers that support this field partition the horizon into time-dimensioned forecast rows (forecast-dimension-time) carrying availability_status; sellers that cannot cover the full horizon signal the gap via the response's incomplete[] mechanism. Unlike start_date/end_date this is not an eligibility filter \u2014 products remain returnable when only part of the horizon is open. The resulting availability is a snapshot bounded by the forecast's valid_until, never a hold. Mutually exclusive with start_date and end_date, which declare a fixed flight; buyers that already know their dates use those instead. Rejects `timezone`: the bounds are instants.",
+          "not": {
+            "required": [
+              "timezone"
+            ]
+          },
           "properties": {
             "end_time": {
               "description": "Exclusive horizon end (RFC 3339 date-time with timezone offset). MUST be after start_time.",
@@ -2870,22 +3016,22 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared13"
+              "$ref": "#/definitions/Shared14"
             },
             {
-              "$ref": "#/definitions/Shared14"
+              "$ref": "#/definitions/Shared15"
             }
           ],
           "description": "Extension-tolerant inclusive currency bounds used by legacy discovery filters. At least one bound is required; min MUST be less than or equal to max. The strict negotiation peer that rejects unknown members is media-buy/proposal-budget-constraint.json.",
           "properties": {
             "currency": {
-              "$ref": "#/definitions/Shared11"
+              "$ref": "#/definitions/Shared12"
             },
             "max": {
-              "$ref": "#/definitions/Shared12"
+              "$ref": "#/definitions/Shared13"
             },
             "min": {
-              "$ref": "#/definitions/Shared12"
+              "$ref": "#/definitions/Shared13"
             }
           },
           "required": [
@@ -2951,7 +3097,7 @@
         "countries": {
           "description": "Filter by country coverage using ISO 3166-1 alpha-2 codes (e.g., ['US', 'CA', 'GB']). Returns products whose geographic coverage includes at least one of the specified countries. This is a product attribute filter, not a delivery-targeting instruction.",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared16"
           },
           "minItems": 1,
           "type": "array"
@@ -2997,7 +3143,7 @@
         "format_kinds": {
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. A seller responding to a 3.1-or-earlier request MUST project away 3.2-only kinds and emit a compatible legacy declaration; a strict older schema correctly rejects an unprojected newer kind. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
+            "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. In a product format declaration, `format_kind` is the discriminator: each kind has its own branch in `product-format-declaration.json`, and an older release has no branch for a newer kind. A seller serving 3.1 or earlier MUST project a declaration with a 3.2-only kind to a compatible legacy declaration or omit it; a strict older schema correctly rejects an unprojected declaration. Everywhere else, a newer kind is a new enum value: it is exempt from projection ([Serving an older pin](/docs/reference/versioning#serving-an-older-pin)), and clients tolerate it under the [Enums](/docs/reference/versioning#3-x-stability-guarantees) rule. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
             "enum": [
               "image",
               "html5",
@@ -3096,7 +3242,7 @@
         "geo_proximity": {
           "description": "Inventory coverage in the specified proximity boundaries: OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts.",
           "items": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared19"
           },
           "minItems": 1,
           "type": "array"
@@ -3108,7 +3254,7 @@
         "metros": {
           "description": "Inventory coverage in the specified metro areas (system and code): OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts.",
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "code": {
                 "description": "Metro code within the system (e.g., '501' for NYC DMA)",
@@ -3144,14 +3290,14 @@
         "postal_areas": {
           "description": "Inventory coverage in the specified postal areas: OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts.",
           "items": {
-            "$ref": "#/definitions/Shared17"
+            "$ref": "#/definitions/Shared18"
           },
           "minItems": 1,
           "type": "array"
         },
         "pricing_currencies": {
           "items": {
-            "$ref": "#/definitions/Shared11"
+            "$ref": "#/definitions/Shared12"
           },
           "minItems": 1,
           "type": "array",
@@ -3182,17 +3328,17 @@
         },
         "property_list": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Reference to an externally managed property list. When provided, the seller filters products to only those available on properties in the list. This narrows which publisher inventory is returned; it is a product attribute filter, not a delivery-targeting instruction.",
           "properties": {
             "agent_url": {
-              "$ref": "#/definitions/Shared19"
+              "$ref": "#/definitions/Shared20"
             },
             "auth_token": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "list_id": {
-              "$ref": "#/definitions/Shared20"
+              "$ref": "#/definitions/Shared21"
             }
           },
           "required": [
@@ -3205,7 +3351,7 @@
         "regions": {
           "description": "Inventory coverage in the specified ISO 3166-2 subdivisions: OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts.",
           "items": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared17"
           },
           "minItems": 1,
           "type": "array"
@@ -3221,58 +3367,61 @@
               "properties": {
                 "bidding_policy": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "definitions": {
                     "max_bid_with_cost_per": {
-                      "$ref": "#/definitions/Shared62"
+                      "$ref": "#/definitions/Shared69"
                     },
                     "max_bid_with_roas": {
-                      "$ref": "#/definitions/Shared63"
+                      "$ref": "#/definitions/Shared70"
                     },
                     "policy_profile": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "allOf": [
                         {
-                          "$ref": "#/definitions/Shared82"
+                          "$ref": "#/definitions/Shared93"
                         },
                         {
-                          "$ref": "#/definitions/Shared83"
+                          "$ref": "#/definitions/Shared94"
                         }
                       ],
                       "anyOf": [
                         {
-                          "$ref": "#/definitions/Shared80"
+                          "$ref": "#/definitions/Shared91"
                         },
                         {
-                          "$ref": "#/definitions/Shared81"
+                          "$ref": "#/definitions/Shared92"
                         }
                       ],
                       "properties": {
                         "cost_per_strengths": {
-                          "$ref": "#/definitions/Shared77"
+                          "$ref": "#/definitions/Shared88"
                         },
                         "modes": {
-                          "$ref": "#/definitions/Shared76"
+                          "$ref": "#/definitions/Shared87"
                         },
                         "roas_strengths": {
-                          "$ref": "#/definitions/Shared78"
+                          "$ref": "#/definitions/Shared89"
                         },
                         "supported_combinations": {
-                          "$ref": "#/definitions/Shared79"
+                          "$ref": "#/definitions/Shared90"
                         }
                       },
                       "type": "object"
                     },
                     "scope_capability": {
-                      "additionalProperties": false,
-                      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+                      "additionalProperties": true,
+                      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
                       "minProperties": 1,
+                      "not": {
+                        "$ref": "#/definitions/Shared86"
+                      },
                       "properties": {
                         "fixed": {
-                          "$ref": "#/definitions/Shared74"
+                          "$ref": "#/definitions/Shared84"
                         },
                         "seller_optimized": {
-                          "$ref": "#/definitions/Shared75"
+                          "$ref": "#/definitions/Shared85"
                         }
                       },
                       "type": "object"
@@ -3282,29 +3431,35 @@
                   "minProperties": 1,
                   "properties": {
                     "media_buy": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "description": "Policies accepted at media-buy scope and inherited by packages that omit a package override.",
                       "minProperties": 1,
+                      "not": {
+                        "$ref": "#/definitions/Shared86"
+                      },
                       "properties": {
                         "fixed": {
-                          "$ref": "#/definitions/Shared74"
+                          "$ref": "#/definitions/Shared84"
                         },
                         "seller_optimized": {
-                          "$ref": "#/definitions/Shared75"
+                          "$ref": "#/definitions/Shared85"
                         }
                       },
                       "type": "object"
                     },
                     "package": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "description": "Policies accepted as package-authored policies, including explicit automatic overrides.",
                       "minProperties": 1,
+                      "not": {
+                        "$ref": "#/definitions/Shared86"
+                      },
                       "properties": {
                         "fixed": {
-                          "$ref": "#/definitions/Shared74"
+                          "$ref": "#/definitions/Shared84"
                         },
                         "seller_optimized": {
-                          "$ref": "#/definitions/Shared75"
+                          "$ref": "#/definitions/Shared85"
                         }
                       },
                       "type": "object"
@@ -3390,6 +3545,8 @@
               "time_based_views",
               "dooh_metrics",
               "ooh_metrics",
+              "print_metrics",
+              "publication",
               "cost_per_click",
               "cost_per_completed_view",
               "cpm",
@@ -3449,10 +3606,10 @@
                 "type": "string"
               },
               "threshold": {
-                "$ref": "#/definitions/Shared24"
+                "$ref": "#/definitions/Shared25"
               },
               "vendor": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared53"
               }
             },
             "required": [
@@ -3467,7 +3624,7 @@
         },
         "required_vendor_metrics": {
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "anyOf": [
               {
                 "required": [
@@ -3499,7 +3656,7 @@
                 "x-entity": "vendor_metric"
               },
               "vendor": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared53"
               }
             },
             "type": "object"
@@ -3564,14 +3721,14 @@
           "type": "string"
         },
         "trusted_match": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "providers": {
               "items": {
                 "additionalProperties": true,
                 "properties": {
                   "agent_url": {
-                    "$ref": "#/definitions/Shared49"
+                    "$ref": "#/definitions/Shared55"
                   },
                   "context_match": {
                     "$ref": "#/definitions/Shared0"
@@ -3645,7 +3802,7 @@
       "allOf": [
         {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "anyOf": [
             {
               "required": [
@@ -3658,12 +3815,17 @@
               ]
             }
           ],
-          "description": "Reverse-forecast planning input: a goal plus a volume, a cost_per target, or both (at least one). Goals use the forecastable-metric and event-type vocabularies, so forecast points always carry the goal's metric or event key in metrics, with forecast_range_unit 'clicks' or 'conversions' where those units apply. volume and cost_per define the request shapes and answers, which travel on proposals. list_products returns no proposals, so there the field is inert for every seller, declaring or not: it does not filter or rank products, produces no answer, and MUST NOT cause a rejection beyond schema validation. On request_proposals and proposal refinement, sellers not declaring media_buy.outcome_target MUST reject the field with UNSUPPORTED_FEATURE rather than silently ignore it; declaring sellers MAY reject a goal they cannot plan against at all (for example 'spend', which restates budget) with INVALID_REQUEST naming criteria.outcome_target.goal. A planning input, not a delivery guarantee: obligations arise only at proposal finalization.",
+          "description": "Reverse-forecast planning input: a goal plus a volume, a cost_per target, or both (at least one). A metric or event goal uses the forecastable-metric or event-type vocabulary, so forecast points carry the goal's metric or event key in metrics, with forecast_range_unit 'clicks' or 'conversions' where those units apply. A vendor_metric goal is answered in the points' vendor_metric_values[] with forecast_range_unit 'spend'. volume and cost_per define the request shapes and answers, which travel on proposals. list_products returns no proposals, so there the field is inert for every seller, declaring or not: it does not filter or rank products, produces no answer, and MUST NOT cause a rejection beyond schema validation. On request_proposals and proposal refinement, sellers not declaring media_buy.outcome_target MUST reject the field with UNSUPPORTED_FEATURE rather than silently ignore it; declaring sellers MAY reject a goal they cannot plan against at all (for example 'spend', which restates budget) with INVALID_REQUEST naming criteria.outcome_target.goal. A vendor_metric goal is rejected the same way unless the products planned declare the pair in vendor_metric_optimization.supported_metrics[] and reporting_capabilities.vendor_metrics and the metric is a cumulative total. A planning input, not a delivery guarantee: obligations arise only at proposal finalization.",
           "properties": {
             "cost_per": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
-              "description": "Average cost the buyer will pay per goal result: BiddingPolicy.cost_per plus a currency. It requires a goal expressible as a canonical optimization goal; otherwise the seller rejects with INVALID_REQUEST naming criteria.outcome_target.cost_per, since the goal stays plannable by volume. With a buyer budget (offer_filters.budget_range or the brief), the seller plans the volume it can deliver within it at or below (cap) or around (target) the cost; with volume, see volume; with neither, it MUST state the spend for the volume it can deliver at the cost in total_budget_guidance. Each proposal answers in commercial_terms.bidding.cost_per, which the buyer adopts on acceptance; it is an execution control, not an expected price, and billing stays on the selected pricing option. The answer MUST NOT carry purchase-level bidding. Under fixed or omitted budget_allocation every purchase's primary optimization goal, and under seller_optimized the primary budget_allocation.optimization_goals goal, MUST match goal and resolve to one result unit as BiddingPolicy.cost_per defines it: the same metric and result-defining qualifiers, or for an event goal every event_sources[] entry carrying the goal's event_type (and custom_event_name) with one resolved attribution_window. Seller-added qualifiers (such as view_duration_seconds or reach_unit) are permitted and visible in the proposal. For an event goal the seller fills event_sources from sources available on the buyer's account for that event, buyer-synced or seller-managed, exactly one unless it advertises conversion_tracking.multi_source_event_dedup, and states attribution_window, which SHOULD be one advertised in conversion_tracking.attribution_windows; with none available it rejects. A seller MUST NOT answer with a bidding policy outside its advertised features.bidding_policy profile for the proposal's scope and allocation mode; a declaring seller without one rejects. Rejections of a target that cannot be represented or bound (strength, currency, goal, capability) use INVALID_REQUEST naming criteria.outcome_target.cost_per; a valid target with no viable inventory is outcome 'rejected'.",
+              "additionalProperties": true,
+              "description": "Average cost the buyer will pay per goal result: BiddingPolicy.cost_per plus a currency. It requires a goal expressible as a canonical optimization goal; otherwise the seller rejects with INVALID_REQUEST naming criteria.outcome_target.cost_per, since the goal stays plannable by volume. With a buyer budget (offer_filters.budget_range or the brief), the seller plans the volume it can deliver within it at or below (cap) or around (target) the cost; with volume, see volume; with neither, it MUST state the spend for the volume it can deliver at the cost in total_budget_guidance. Each proposal answers in commercial_terms.bidding.cost_per, which the buyer adopts on acceptance; it is an execution control, not an expected price, and billing stays on the selected pricing option. The answer MUST NOT carry purchase-level bidding. Under fixed or omitted budget_allocation every purchase's primary optimization goal, and under seller_optimized the primary budget_allocation.optimization_goals goal, MUST match goal and resolve to one result unit as BiddingPolicy.cost_per defines it: the same metric and result-defining qualifiers, or for an event goal every event_sources[] entry carrying the goal's event_type (and custom_event_name) with one resolved attribution_window. Seller-added qualifiers (such as view_duration_seconds or reach_unit) are permitted and visible in the proposal. For an event goal the seller fills event_sources from sources available on the buyer's account for that event, buyer-synced or seller-managed, exactly one unless it advertises conversion_tracking.multi_source_event_dedup, and states attribution_window, which SHOULD be one advertised in conversion_tracking.attribution_windows; with none available it rejects. A seller declares event-goal cost support by listing cost_per in conversion_tracking.supported_targets; a vendor_metric goal needs cost_per in the matching vendor_metric_optimization supported_targets, else the seller rejects. A seller MUST NOT answer with a bidding policy outside its advertised features.bidding_policy profile for the proposal's scope and allocation mode; a declaring seller without one rejects. Rejections of a target that cannot be represented or bound (strength, currency, goal, capability) use INVALID_REQUEST naming criteria.outcome_target.cost_per; a valid target with no viable inventory is outcome 'rejected'. Rejects `max_bid`, which belongs to bidding_policy.",
+              "not": {
+                "required": [
+                  "max_bid"
+                ]
+              },
               "properties": {
                 "amount": {
                   "description": "Average cost amount per goal result, denominated in currency. The answered commercial_terms.bidding.cost_per.amount MUST be greater than or equal to it: the requested amount when it is plannable, otherwise the lowest plannable amount. An amount is plannable when the seller can forecast goal volume at or below (cap) or around (target) it within the buyer's budget, spending at least offer_filters.budget_range.min when present. When the planned spend at the answered amount is below commercial_terms.total_budget, each forecast point MUST carry metrics.spend. A seller MAY return additional proposals at higher amounts under the same strength to show what volume a higher cost buys.",
@@ -3701,13 +3863,13 @@
               "type": "object"
             },
             "goal": {
-              "description": "The outcome to plan against: a seller-tracked delivery metric or an advertiser conversion event.",
+              "description": "The outcome to plan against: a seller-tracked delivery metric, an advertiser conversion event, or a vendor-measured metric.",
               "discriminator": {
                 "propertyName": "kind"
               },
               "oneOf": [
                 {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Plan against a seller-tracked delivery metric. The response forecast carries this metric as a key in points' metrics.",
                   "properties": {
                     "kind": {
@@ -3766,7 +3928,7 @@
                   "type": "object"
                 },
                 {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Plan against an advertiser conversion event. The response forecast carries this event type as a key in points' metrics.",
                   "if": {
                     "properties": {
@@ -3871,6 +4033,75 @@
                     ]
                   },
                   "type": "object"
+                },
+                {
+                  "additionalProperties": true,
+                  "description": "Plan against a vendor-measured outcome, such as store visits. The (vendor, metric_id) pair is the key optimization goals and delivery's vendor_metric_values[] use. The forecast carries the flight total in points' vendor_metric_values[] with the vendor's declared unit, not in metrics, and the proposal binds the goal and a vendor reporting commitment on every purchase. Rejects `metric`, which belongs to the metric goal, and `target`, the deprecated target shape.",
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "target"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "metric"
+                        ]
+                      }
+                    ]
+                  },
+                  "properties": {
+                    "kind": {
+                      "const": "vendor_metric",
+                      "type": "string"
+                    },
+                    "metric_id": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Metric within the vendor's vocabulary. volume is a total of its declared unit, so only cumulative metrics are plannable.",
+                      "examples": [
+                        "attention_units",
+                        "gco2e_per_impression",
+                        "demographic_reach",
+                        "co_view_index",
+                        "incremental_lift_percent"
+                      ],
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "pattern": "^[a-z][a-z0-9_]*$",
+                      "title": "Vendor Metric ID",
+                      "type": "string",
+                      "x-entity": "vendor_metric"
+                    },
+                    "vendor": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "additionalProperties": true,
+                      "description": "Measurement vendor, keyed as in the canonical optimization goal. Matched on domain and brand_id; countries is ignored. Asserts no buyer-vendor relationship: the seller's declared pair is the only planning-time eligibility test.",
+                      "properties": {
+                        "brand_id": {
+                          "$ref": "#/definitions/Shared72"
+                        },
+                        "countries": {
+                          "$ref": "#/definitions/Shared73"
+                        },
+                        "domain": {
+                          "$ref": "#/definitions/Shared71"
+                        }
+                      },
+                      "required": [
+                        "domain"
+                      ],
+                      "title": "Brand Key",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "vendor",
+                    "metric_id"
+                  ],
+                  "type": "object",
+                  "x-added-in": "3.3.0"
                 }
               ]
             },
@@ -3887,12 +4118,12 @@
           "type": "object"
         }
       ],
-      "description": "Reverse-forecast planning input for sellers declaring media_buy.outcome_target: a goal plus a volume, a cost target, or both, answered on proposals. Inert on list_products for every seller. See outcome-target.json.",
+      "description": "Reverse-forecast planning input for sellers declaring media_buy.outcome_target: a metric, event, or vendor_metric goal plus a volume, a cost target, or both, answered on proposals. Inert on list_products for every seller. See outcome-target.json.",
       "x-adcp-schema-uri": "/schemas/media-buy/outcome-target.json"
     },
     "policy_ids": {
       "items": {
-        "$ref": "#/definitions/Shared10"
+        "$ref": "#/definitions/Shared11"
       },
       "minItems": 1,
       "type": "array",
@@ -3909,9 +4140,16 @@
       "type": "array",
       "uniqueItems": true
     },
+    "product_ids_exclusive": {
+      "default": false,
+      "description": "Experimental (media_buy.delegated_composition). On request_proposals and refine_proposals, when true, product_ids is the complete composable product universe for the request and its refinement lineage rather than a candidate hint: every proposal purchase, and every product echoed alongside proposals, MUST reference a listed product_id that resolves for the calling account, and every signal the seller selects in a purchase's targeting MUST resolve through a listed product's signal_targeting_options. A listed ID the seller cannot resolve is outside the universe; it is never substituted. A seller that cannot satisfy the brief within the universe returns the rejected outcome (request_proposals) or a partial/unable result with reason constraint_unsatisfiable (refine_proposals); it never returns off-universe products, purchases, or signals. A refinement inherits the source proposal's effective universe: criteria may narrow product_ids (restating product_ids_exclusive true is allowed) but MUST NOT widen them, set the flag on a lineage that did not set it, or set it false \u2014 such a refinement is rejected at task level with INVALID_REQUEST naming the field. A product_changes include of an off-universe product returns constraint_unsatisfiable for that entry. Widening requires a new request_proposals. Requires product_ids. Buyers MUST NOT send this flag unless the seller declares media_buy.supports_exclusive_product_ids, and SHOULD verify returned products are a subset of product_ids regardless. Sellers that do not declare the capability MUST NOT silently ignore the flag on request_proposals or refine_proposals \u2014 they reject the request at task level with UNSUPPORTED_FEATURE. On list_products the flag is ignorable: product_ids already selects exactly the listed products.",
+      "type": "boolean",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "required_media_buy_support": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "dependencies": {
         "frequency_cap_constraints": [
           "frequency_cap"
@@ -3930,23 +4168,23 @@
           "allOf": [
             {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Buyer minimums for structured product frequency-cap support. An empty object requests any positive support. Otherwise each array must be a subset of the product's resolved support, where a product field omitted from frequency_cap_support inherits the seller-wide media_buy.frequency_capping declaration (an omitted seller-wide list means every value). Duration units resolve the same way: a requested window or suppression unit matches when the product lists it in window_constraints or suppression_constraints, or, when the product omits that list, when the seller-wide supported_window_units includes it or is omitted. A legacy package declaration of frequency_cap: true satisfies every requirement because its broad meaning is unchanged. Exact count and interval values belong in a concrete cap supplied during discovery.",
               "properties": {
                 "mutable_fields": {
-                  "$ref": "#/definitions/Shared42"
+                  "$ref": "#/definitions/Shared48"
                 },
                 "supported_control_modes": {
-                  "$ref": "#/definitions/Shared43"
+                  "$ref": "#/definitions/Shared49"
                 },
                 "supported_per_units": {
-                  "$ref": "#/definitions/Shared44"
+                  "$ref": "#/definitions/Shared50"
                 },
                 "supported_suppression_units": {
-                  "$ref": "#/definitions/Shared46"
+                  "$ref": "#/definitions/Shared52"
                 },
                 "supported_window_units": {
-                  "$ref": "#/definitions/Shared45"
+                  "$ref": "#/definitions/Shared51"
                 }
               },
               "title": "Frequency Cap Requirements",
@@ -3986,7 +4224,7 @@
     },
     "required_overlay_support": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "definitions": {
         "browserRequirement": {
           "$ref": "#/definitions/Shared5"
@@ -4034,24 +4272,47 @@
         "collection_list_exclude": {
           "$ref": "#/definitions/Shared2"
         },
+        "collection_lists": {
+          "$ref": "#/definitions/Shared10"
+        },
+        "collection_lists_exclude": {
+          "$ref": "#/definitions/Shared10"
+        },
         "daypart_targets": {
           "$ref": "#/definitions/Shared6"
         },
         "demographics": {
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared2"
+              "const": true,
+              "deprecated": true,
+              "description": "Deprecated in 3.3. The 3.2 shorthand for { age: true }. Senders MUST send the object; receivers MUST accept true.",
+              "type": "boolean",
+              "x-deprecated-in": "3.3.0",
+              "x-removed-in": "4.0.0"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared29"
+                },
+                {
+                  "$ref": "#/definitions/Shared30"
+                }
+              ],
               "properties": {
                 "age": {
                   "$ref": "#/definitions/Shared2"
+                },
+                "gender": {
+                  "const": true,
+                  "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). Only product support with gender: true satisfies it.",
+                  "type": "boolean",
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
                 }
               },
-              "required": [
-                "age"
-              ],
               "type": "object"
             }
           ]
@@ -4076,23 +4337,23 @@
         },
         "frequency_cap_support": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Minimum structured package-cap support. Matches a broad legacy frequency_cap: true or a containing frequency_cap_support object. Mutually exclusive with a frequency_cap: true requirement, which would exclude every constrained product.",
           "properties": {
             "mutable_fields": {
-              "$ref": "#/definitions/Shared42"
+              "$ref": "#/definitions/Shared48"
             },
             "supported_control_modes": {
-              "$ref": "#/definitions/Shared43"
+              "$ref": "#/definitions/Shared49"
             },
             "supported_per_units": {
-              "$ref": "#/definitions/Shared44"
+              "$ref": "#/definitions/Shared50"
             },
             "supported_suppression_units": {
-              "$ref": "#/definitions/Shared46"
+              "$ref": "#/definitions/Shared52"
             },
             "supported_window_units": {
-              "$ref": "#/definitions/Shared45"
+              "$ref": "#/definitions/Shared51"
             }
           },
           "title": "Frequency Cap Requirements",
@@ -4128,16 +4389,16 @@
               "$ref": "#/definitions/Shared2"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared58"
+                  "$ref": "#/definitions/Shared65"
                 },
                 {
-                  "$ref": "#/definitions/Shared59"
+                  "$ref": "#/definitions/Shared66"
                 },
                 {
-                  "$ref": "#/definitions/Shared60"
+                  "$ref": "#/definitions/Shared67"
                 },
                 {
                   "required": [
@@ -4145,6 +4406,10 @@
                   ]
                 }
               ],
+              "description": "Rejects the seller limit `max_values_per_package`, which only product support discloses.",
+              "not": {
+                "$ref": "#/definitions/Shared64"
+              },
               "properties": {
                 "geometry": {
                   "$ref": "#/definitions/Shared2"
@@ -4255,7 +4520,7 @@
               "age_restriction": {
                 "properties": {
                   "verification_required": {
-                    "$ref": "#/definitions/Shared64"
+                    "$ref": "#/definitions/Shared74"
                   }
                 },
                 "required": [
@@ -4287,7 +4552,7 @@
                   "age": {
                     "properties": {
                       "accepted_bases": {
-                        "$ref": "#/definitions/Shared87"
+                        "$ref": "#/definitions/Shared98"
                       }
                     }
                   }
@@ -4299,15 +4564,31 @@
         }
       ],
       "description": "Concrete delivery constraints the buyer expects to carry into create_media_buy. Returned product pricing and forecasts MUST reflect the effective targeting. A product that cannot apply the request exactly is omitted or returned as a distinct configured product with sparse Product.targeting_resolution modifications; absence of that resolution means exact acceptance.",
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "collection_list",
+              "collection_lists"
+            ]
+          },
+          {
+            "required": [
+              "collection_list_exclude",
+              "collection_lists_exclude"
+            ]
+          }
+        ]
+      },
       "properties": {
         "age_restriction": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Age restriction for compliance. Use for legal requirements (alcohol, gambling), not audience targeting.",
           "properties": {
             "accepted_methods": {
               "description": "Accepted verification methods. If omitted, any method the platform supports is acceptable.",
               "items": {
-                "$ref": "#/definitions/Shared56"
+                "$ref": "#/definitions/Shared62"
               },
               "minItems": 1,
               "type": "array"
@@ -4332,7 +4613,7 @@
         "audience_exclude": {
           "description": "Suppress delivery to members of these first-party CRM audiences. Matched users are excluded regardless of other targeting. References audience_id values from sync_audiences on the same seller account \u2014 audience IDs are not portable across sellers. Seller must declare support in get_adcp_capabilities.",
           "items": {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared28"
           },
           "minItems": 1,
           "type": "array"
@@ -4340,7 +4621,7 @@
         "audience_include": {
           "description": "Restrict delivery to members of these first-party CRM audiences. Only users present in the uploaded lists are eligible. References audience_id values from sync_audiences on the same seller account \u2014 audience IDs are not portable across sellers. Not for lookalike expansion \u2014 express that intent in the campaign brief. Seller must declare support in get_adcp_capabilities.",
           "items": {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared28"
           },
           "minItems": 1,
           "type": "array"
@@ -4358,7 +4639,7 @@
         "browser": {
           "description": "Restrict delivery to specific canonical browser families in the impression delivery and rendering environment, not the post-click landing-page browser. Values MUST NOT be inferred solely from operating system, device, web/mobile-web inventory, or placement. Values in this array use OR semantics. When browser is supplied, families not listed are ineligible: other includes a seller-recognized family that is not explicitly enumerated, while unknown includes a browser the seller cannot classify into a recognized family. When the same family appears in browser and browser_exclude, exclusion wins. Browser and device constraints intersect; a seller that cannot enforce the exact combination MUST exclude or explicitly reconfigure the product during discovery and MUST reject it at create or update rather than silently widening delivery. Browser versions and seller-native IDs are intentionally unsupported.",
           "items": {
-            "$ref": "#/definitions/Shared40"
+            "$ref": "#/definitions/Shared45"
           },
           "minItems": 1,
           "type": "array",
@@ -4367,7 +4648,7 @@
         "browser_exclude": {
           "description": "Exclude specific canonical browser families from delivery. other excludes seller-recognized families that are not explicitly enumerated; unknown excludes browsers the seller cannot classify into a recognized family. When the same family appears in browser and browser_exclude, exclusion wins. Sellers MUST reject a request they cannot enforce rather than silently dropping the exclusion.",
           "items": {
-            "$ref": "#/definitions/Shared40"
+            "$ref": "#/definitions/Shared45"
           },
           "minItems": 1,
           "type": "array",
@@ -4375,17 +4656,17 @@
         },
         "collection_list": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Reference to a collection list for including specific collections (programs, publications, channels) within this product. The package runs on the intersection of matched collections and this list. Use for inclusion-based collection targeting. Seller must declare support in get_adcp_capabilities.",
+          "additionalProperties": true,
+          "description": "Reference to a collection list for including specific collections (programs, publications, channels) within this product. The package runs on the intersection of matched collections and this list. Use for inclusion-based collection targeting. Seller must declare support in get_adcp_capabilities. On an undisclosed roster (empty collections) a seller MAY accept it and runs only on the collections it matches.",
           "properties": {
             "agent_url": {
-              "$ref": "#/definitions/Shared36"
+              "$ref": "#/definitions/Shared39"
             },
             "auth_token": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared41"
             },
             "list_id": {
-              "$ref": "#/definitions/Shared37"
+              "$ref": "#/definitions/Shared40"
             }
           },
           "required": [
@@ -4397,17 +4678,17 @@
         },
         "collection_list_exclude": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Reference to a collection list for excluding specific collections (programs, publications, channels) from this product. Matched collections must not carry the buyer's ads. Use for brand safety do-not-air lists. Seller must declare support in get_adcp_capabilities.",
+          "additionalProperties": true,
+          "description": "Reference to a collection list for excluding specific collections (programs, publications, channels) from this product. Matched collections must not carry the buyer's ads. Use for brand safety do-not-air lists. Seller must declare support in get_adcp_capabilities. On an undisclosed roster (empty collections) a seller MAY accept it and MUST then apply it against its full internal roster; a seller that cannot rejects it with UNSUPPORTED_FEATURE.",
           "properties": {
             "agent_url": {
-              "$ref": "#/definitions/Shared36"
+              "$ref": "#/definitions/Shared39"
             },
             "auth_token": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared41"
             },
             "list_id": {
-              "$ref": "#/definitions/Shared37"
+              "$ref": "#/definitions/Shared40"
             }
           },
           "required": [
@@ -4417,6 +4698,42 @@
           "title": "Collection List Reference",
           "type": "object"
         },
+        "collection_lists": {
+          "description": "Experimental. Several collection_list refs: intersection. Not with collection_list. Over max_references is rejected, never truncated. On an undisclosed roster a seller MAY accept them.",
+          "items": {
+            "$ref": "#/definitions/Shared42"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-adcp-validation": {
+            "spec": "docs/governance/collection/index.mdx#combining-several-collection-lists-experimental",
+            "unique_by": [
+              "agent_url",
+              "list_id"
+            ]
+          },
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "collection_lists_exclude": {
+          "description": "Experimental. Several collection_list_exclude refs: union. Not with collection_list_exclude. Over max_references is rejected, never truncated. On an undisclosed roster the same rule as collection_list_exclude applies.",
+          "items": {
+            "$ref": "#/definitions/Shared42"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-adcp-validation": {
+            "spec": "docs/governance/collection/index.mdx#combining-several-collection-lists-experimental",
+            "unique_by": [
+              "agent_url",
+              "list_id"
+            ]
+          },
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
         "collection_selection": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "Purchased collection selection within the product. On create, mode selected supplies the complete selected set and mode default uses the product's full bundle. On package readback this is the committed selection sellers MUST echo as concrete selectors, materializing any collection_list composition; collection_list fields remain the buyer-managed list mechanism. In request-side Targeting Input, a non-null value replaces this dimension, omission preserves or inherits it, and null clears it when the product permits that broader inventory set.",
@@ -4425,7 +4742,7 @@
           },
           "oneOf": [
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "collections": {
                   "description": "Complete required collection set as domain-qualified selectors with explicit collection_ids; the domain-only bulk-grant form is authorization scoping, not selection. publisher_domain may be an external channel owner's domain.",
@@ -4434,7 +4751,7 @@
                       {
                         "$schema": "http://json-schema.org/draft-07/schema#",
                         "additionalProperties": true,
-                        "description": "References collections declared in an adagents.json. Buyers resolve full collection objects by fetching the adagents.json at the given domain and matching collection_ids against its collections array. When collection_ids is omitted, the selector references every collection declared in that adagents.json \u2014 the bulk-grant form for authorization scoping (e.g., a host authorizing a channel owner's sales agent for all of the owner's collections without tracking owner-assigned IDs).",
+                        "description": "References collections declared in an adagents.json, keyed by (publisher_domain, collection_id). The publisher's adagents.json at the given domain is the authoritative declaration and the root of authorization. Buyers can also get a selling agent's copy of each referenced collection: in the top-level collections array of a product or proposal response requested with include_collections, or from list_collections (both experimental). Those copies follow core/response-collection.json: they win only on a closed list of display fields and are never authorization evidence, and any collection a seller omits resolves from adagents.json. When collection_ids is omitted, the selector references every collection declared in that adagents.json \u2014 the bulk-grant form for authorization scoping (e.g., a host authorizing a channel owner's sales agent for all of the owner's collections without tracking owner-assigned IDs).",
                         "properties": {
                           "collection_ids": {
                             "description": "Collection IDs from the adagents.json collections array. Each ID must match a collection_id declared in that file. Omit to reference all collections declared in that file.",
@@ -4475,7 +4792,7 @@
                   "$ref": "#/definitions/Shared1"
                 },
                 "mode": {
-                  "$ref": "#/definitions/Shared54"
+                  "$ref": "#/definitions/Shared60"
                 }
               },
               "required": [
@@ -4486,13 +4803,13 @@
               "type": "object"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "ext": {
                   "$ref": "#/definitions/Shared1"
                 },
                 "mode": {
-                  "$ref": "#/definitions/Shared55"
+                  "$ref": "#/definitions/Shared61"
                 }
               },
               "required": [
@@ -4509,11 +4826,53 @@
           "description": "Restrict delivery to specific time windows. Each entry specifies days of week, an hour range, and an optional timezone that defaults to inventory_local. A concrete IANA zone uses one shared civil-time clock, while inventory_local evaluates each inventory unit in its seller-assigned local timezone. Entries are independent and MAY use different clocks.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
-            "description": "A time window for daypart targeting. Specifies days of week, an hour range, and the civil-time clock used to evaluate it. start_hour is inclusive, end_hour is exclusive (e.g., 6-10 = 6:00am to 10:00am). Follows the Google Ads AdScheduleInfo / DV360 DayPartTargeting pattern.",
+            "additionalProperties": true,
+            "description": "A time window for daypart targeting. Specifies days of week, a time-of-day range, and the civil-time clock used to evaluate it. The range is either whole hours (start_hour inclusive, end_hour exclusive; e.g., 6-10 = 6:00am to 10:00am) or, experimentally, minute-resolution clock times (start_time inclusive, end_time exclusive; e.g., 19:30-23:00); an entry carries exactly one form. Follows the Google Ads AdScheduleInfo / DV360 DayPartTargeting pattern.",
+            "oneOf": [
+              {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "start_time"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "end_time"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "start_hour",
+                  "end_hour"
+                ]
+              },
+              {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "start_hour"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "end_hour"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "start_time",
+                  "end_time"
+                ]
+              }
+            ],
             "properties": {
               "days": {
-                "description": "Days of week this window applies to. Use multiple days for compact targeting (e.g., monday-friday in one object).",
+                "description": "Days of week this window applies to. Use multiple days for compact targeting (e.g., monday-friday in one object). For an overnight start_time/end_time window, each day names the day the window starts on.",
                 "items": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
                   "description": "Days of the week for daypart targeting",
@@ -4533,20 +4892,34 @@
                 "type": "array"
               },
               "end_hour": {
-                "description": "End hour (exclusive), 1-24 in 24-hour format. 10 = 10:00am, 24 = midnight. Must be greater than start_hour.",
+                "description": "End hour (exclusive), 1-24 in 24-hour format. 10 = 10:00am, 24 = midnight. Must be greater than start_hour; whole-hour windows never cross midnight. Whole-hour form: pair with start_hour; mutually exclusive with start_time and end_time.",
                 "maximum": 24,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "end_time": {
+                "description": "Experimental in AdCP 3.3. End of the window (exclusive) as a 24-hour HH:MM civil clock time, such as '23:00'. Pair with start_time; mutually exclusive with start_hour and end_hour. end_time earlier than start_time means the window crosses midnight and ends at end_time on the following civil day (for example, 22:00 to 02:00 runs from 22:00 on a listed day until 02:00 the next morning); '00:00' therefore ends the window at the midnight closing the start day. end_time MUST NOT equal start_time: a zero-length or full-day window is invalid, and a full day uses start_hour 0 with end_hour 24. Sellers MUST reject an equal pair with INVALID_REQUEST.",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
               },
               "label": {
                 "description": "Optional human-readable name for this time window (e.g., 'Morning Drive', 'Prime Time')",
                 "type": "string"
               },
               "start_hour": {
-                "description": "Start hour (inclusive), 0-23 in 24-hour format. 0 = midnight, 6 = 6:00am, 18 = 6:00pm.",
+                "description": "Start hour (inclusive), 0-23 in 24-hour format. 0 = midnight, 6 = 6:00am, 18 = 6:00pm. Whole-hour form: pair with end_hour; mutually exclusive with start_time and end_time.",
                 "maximum": 23,
                 "minimum": 0,
                 "type": "integer"
+              },
+              "start_time": {
+                "description": "Experimental in AdCP 3.3. Start of the window (inclusive) as a 24-hour HH:MM civil clock time on the entry's timezone clock, such as '19:30'. Use for windows that do not fall on whole hours (linear TV programme junctions, quarter-hour schedules). Pair with end_time; mutually exclusive with start_hour and end_hour. A window whose end_time is earlier than its start_time crosses midnight and belongs to the day it starts on. A product accepts only the finest time granularity it declares in overlay_support.daypart_targets.time_granularity; sellers MUST reject, never round, a clock time the product does not honor.",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
               },
               "timezone": {
                 "anyOf": [
@@ -4555,18 +4928,16 @@
                     "type": "string"
                   },
                   {
-                    "$ref": "#/definitions/Shared66"
+                    "$ref": "#/definitions/Shared76"
                   }
                 ],
                 "default": "inventory_local",
-                "description": "Civil-time clock used to evaluate this window. 'inventory_local' evaluates the hours in the seller-assigned local timezone of each inventory unit that can deliver the impression, such as a screen, venue, station, or publisher property; it never means the buyer, account, or server timezone. A concrete IANA timezone identifier (for example, 'America/New_York', 'CET', or 'UTC') evaluates one shared civil-time clock across the targeted inventory. Omission defaults to 'inventory_local'. Buyers that begin with a user or account preference MUST resolve it to a concrete IANA identifier before sending the daypart; 'user_timezone' and 'account_timezone' are not wire values. For each candidate delivery instant, convert the instant into this clock and compare its resulting local day and hour with the half-open window: a skipped DST hour has no matching instants, while both occurrences of a repeated hour match. This delivery clock is independent of reporting_capabilities.timezone.",
+                "description": "Civil-time clock used to evaluate this window. 'inventory_local' evaluates the hours in the seller-assigned local timezone of each inventory unit that can deliver the impression, such as a screen, venue, station, or publisher property; it never means the buyer, account, or server timezone. A concrete IANA timezone identifier (for example, 'America/New_York', 'CET', or 'UTC') evaluates one shared civil-time clock across the targeted inventory. Omission defaults to 'inventory_local'. Buyers that begin with a user or account preference MUST resolve it to a concrete IANA identifier before sending the daypart; 'user_timezone' and 'account_timezone' are not wire values. For each candidate delivery instant, convert the instant into this clock and compare its resulting local day and time of day with the half-open window: a skipped DST hour or interval has no matching instants, while both occurrences of a repeated hour or interval match. For an overnight start_time/end_time window, an instant matches when its local day is a listed day and its local time is at or after start_time, or when the local day before it is a listed day and its local time is before end_time. This delivery clock is independent of reporting_capabilities.timezone.",
                 "x-added-in": "3.2.0"
               }
             },
             "required": [
-              "days",
-              "start_hour",
-              "end_hour"
+              "days"
             ],
             "title": "Daypart Target",
             "type": "object"
@@ -4577,7 +4948,15 @@
         "demographics": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
-          "description": "Canonical demographic audience targeting intent with optional constraints on how age may be determined. This is distinct from age_restriction: demographics selects an audience, while age_restriction expresses a legal eligibility or verification floor. Fresh create/update targeting MUST compile exactly or be rejected. During get_products, a seller may offer a different configured predicate only through sparse targeting_resolution modifications on a distinguishable product_id; selecting that product accepts the alternative. Sellers never silently broaden, narrow, default, drop, or substitute the basis.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Shared29"
+            },
+            {
+              "$ref": "#/definitions/Shared30"
+            }
+          ],
+          "description": "Canonical age and gender audience targeting, distinct from age_restriction legal eligibility. Named dimensions compose with AND and have independent explicit unknown handling. Age determination constraints remain age-specific. Fresh create/update requests MUST compile exactly or be rejected; get_products may offer a configured alternative only with sparse targeting_resolution modifications and a distinguishable product_id. A non-null request-side demographics value replaces the entire demographics dimension, including both age and gender; retain age when changing only gender. Sellers MUST NOT silently drop, broaden, narrow, or substitute a predicate.",
           "properties": {
             "age": {
               "allOf": [
@@ -4586,10 +4965,10 @@
                   "additionalProperties": true,
                   "anyOf": [
                     {
-                      "$ref": "#/definitions/Shared13"
+                      "$ref": "#/definitions/Shared14"
                     },
                     {
-                      "$ref": "#/definitions/Shared14"
+                      "$ref": "#/definitions/Shared15"
                     }
                   ],
                   "description": "A canonical audience-age predicate in completed integer years. min and max are inclusive; omitting one bound means no restriction in that direction. At least one bound is required. include_unknown is always explicit because people whose age is unavailable are not members of any numeric interval. Implementations MUST reject min greater than max; JSON Schema draft-07 cannot compare sibling numeric values.",
@@ -4629,7 +5008,7 @@
                       "then": {
                         "properties": {
                           "accepted_bases": {
-                            "$ref": "#/definitions/Shared87"
+                            "$ref": "#/definitions/Shared98"
                           }
                         },
                         "required": [
@@ -4664,7 +5043,7 @@
                     "accepted_verification_methods": {
                       "description": "Verification methods acceptable when verified is an accepted basis. This field narrows verified demographic execution; age_restriction.accepted_methods independently governs legal eligibility and the two sets are intersected when both are present.",
                       "items": {
-                        "$ref": "#/definitions/Shared56"
+                        "$ref": "#/definitions/Shared62"
                       },
                       "minItems": 1,
                       "type": "array",
@@ -4674,18 +5053,58 @@
                   "type": "object"
                 }
               ]
+            },
+            "gender": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": true,
+              "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+              "properties": {
+                "include_unknown": {
+                  "description": "Include unstated/unknown gender: unavailable or explicitly withheld (prefer not to say). Required; no default. Independent of unknown age; known categories outside values are excluded.",
+                  "type": "boolean",
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                },
+                "values": {
+                  "description": "Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.",
+                  "items": {
+                    "enum": [
+                      "female",
+                      "male",
+                      "non_binary"
+                    ],
+                    "enumDescriptions": {
+                      "female": "Female gender category; distinct from sex recorded at birth.",
+                      "male": "Male gender category; distinct from sex recorded at birth.",
+                      "non_binary": "Non-binary gender category; a known category, not unknown or a mapping from Other Gender."
+                    },
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true,
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                }
+              },
+              "required": [
+                "values",
+                "include_unknown"
+              ],
+              "title": "Demographic Gender",
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             }
           },
-          "required": [
-            "age"
-          ],
           "title": "Demographic Targeting Intent",
           "type": "object"
         },
         "device_platform": {
           "description": "Restrict to specific platforms. Use for technical compatibility (app only works on iOS). Values from Sec-CH-UA-Platform standard, extended for CTV.",
           "items": {
-            "$ref": "#/definitions/Shared38"
+            "$ref": "#/definitions/Shared43"
           },
           "minItems": 1,
           "type": "array"
@@ -4693,7 +5112,7 @@
         "device_platform_exclude": {
           "description": "Exclude specific operating-system platforms from delivery. When a platform appears in both device_platform and device_platform_exclude, exclusion wins. Sellers MUST reject a request they cannot enforce rather than silently dropping the exclusion.",
           "items": {
-            "$ref": "#/definitions/Shared38"
+            "$ref": "#/definitions/Shared43"
           },
           "minItems": 1,
           "type": "array"
@@ -4701,7 +5120,7 @@
         "device_type": {
           "description": "Restrict to specific device form factors. Use for campaigns targeting hardware categories rather than operating systems (e.g., mobile-only promotions, CTV campaigns).",
           "items": {
-            "$ref": "#/definitions/Shared39"
+            "$ref": "#/definitions/Shared44"
           },
           "minItems": 1,
           "type": "array"
@@ -4709,7 +5128,7 @@
         "device_type_exclude": {
           "description": "Exclude specific device form factors from delivery (e.g., exclude CTV for app-install campaigns).",
           "items": {
-            "$ref": "#/definitions/Shared39"
+            "$ref": "#/definitions/Shared44"
           },
           "minItems": 1,
           "type": "array"
@@ -4719,13 +5138,13 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared33"
+              "$ref": "#/definitions/Shared36"
             },
             {
-              "$ref": "#/definitions/Shared34"
+              "$ref": "#/definitions/Shared37"
             },
             {
-              "$ref": "#/definitions/Shared35"
+              "$ref": "#/definitions/Shared38"
             }
           ],
           "dependencies": {
@@ -4743,19 +5162,19 @@
           "description": "Frequency capping settings for package-level application. Two types of frequency control can be used independently or together: suppress enforces a cooldown between consecutive exposures; max_impressions + per + window caps total exposures per entity in a time window. When both suppress and max_impressions are set, an impression is delivered only if both constraints permit it (AND semantics). At least one of suppress, suppress_minutes, or max_impressions must be set. Field location determines scope; this value has no scope discriminator. The MediaBuy root uses the narrower media-buy-frequency-cap schema, which permits maximum impressions only in 3.2.",
           "properties": {
             "max_impressions": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared33"
             },
             "per": {
-              "$ref": "#/definitions/Shared31"
+              "$ref": "#/definitions/Shared34"
             },
             "suppress": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared31"
             },
             "suppress_minutes": {
-              "$ref": "#/definitions/Shared29"
+              "$ref": "#/definitions/Shared32"
             },
             "window": {
-              "$ref": "#/definitions/Shared32"
+              "$ref": "#/definitions/Shared35"
             }
           },
           "title": "Targeting Frequency Cap",
@@ -4764,7 +5183,7 @@
         "geo_countries": {
           "description": "Restrict delivery to specific countries. ISO 3166-1 alpha-2 codes (e.g., 'US', 'GB', 'DE').",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared16"
           },
           "minItems": 1,
           "type": "array"
@@ -4772,7 +5191,7 @@
         "geo_countries_exclude": {
           "description": "Exclude specific countries from delivery. ISO 3166-1 alpha-2 codes (e.g., 'US', 'GB', 'DE').",
           "items": {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared16"
           },
           "minItems": 1,
           "type": "array"
@@ -4781,16 +5200,23 @@
           "description": "Restrict delivery to specific metro areas. Each entry specifies the classification system and target values. Seller must declare supported systems in get_adcp_capabilities.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
-            "description": "A targeted metro area.",
+            "additionalProperties": true,
+            "description": "A targeted metro area. value_labels are diagnostic only and MUST NOT be used to resolve targeting.",
             "properties": {
               "system": {
-                "$ref": "#/definitions/Shared50"
+                "$ref": "#/definitions/Shared56"
+              },
+              "value_labels": {
+                "additionalProperties": {
+                  "$ref": "#/definitions/Shared11"
+                },
+                "description": "Optional human-readable diagnostic labels keyed by codes present in values (e.g., { \"501\": \"New York\" }). Extra keys are a conformance error. Labels are non-authoritative and MUST NOT be used to resolve or apply targeting.",
+                "type": "object"
               },
               "values": {
                 "description": "Metro codes within the system (e.g., ['501', '602'] for Nielsen DMAs)",
                 "items": {
-                  "$ref": "#/definitions/Shared27"
+                  "$ref": "#/definitions/Shared28"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -4801,7 +5227,14 @@
               "values"
             ],
             "title": "Geo Metro",
-            "type": "object"
+            "type": "object",
+            "x-adcp-validation": {
+              "description": "Every value_labels key MUST also appear in values. JSON Schema draft-07 cannot express this sibling-field key membership constraint, so conformance tooling must enforce it.",
+              "map_keys_subset_of_array": {
+                "array_field": "values",
+                "map_field": "value_labels"
+              }
+            }
           },
           "minItems": 1,
           "title": "Targeting Geo Metros",
@@ -4810,15 +5243,22 @@
         "geo_metros_exclude": {
           "description": "Exclude specific metro areas from delivery. Each entry specifies the classification system and excluded values. Seller must declare supported systems in get_adcp_capabilities.",
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "system": {
-                "$ref": "#/definitions/Shared50"
+                "$ref": "#/definitions/Shared56"
+              },
+              "value_labels": {
+                "additionalProperties": {
+                  "$ref": "#/definitions/Shared11"
+                },
+                "description": "Optional human-readable diagnostic labels keyed by codes present in values (e.g., { \"602\": \"Chicago\" }). Extra keys are a conformance error. Labels are non-authoritative and MUST NOT be used to resolve or apply targeting.",
+                "type": "object"
               },
               "values": {
                 "description": "Metro codes to exclude within the system (e.g., ['501', '602'] for Nielsen DMAs)",
                 "items": {
-                  "$ref": "#/definitions/Shared27"
+                  "$ref": "#/definitions/Shared28"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -4828,7 +5268,14 @@
               "system",
               "values"
             ],
-            "type": "object"
+            "type": "object",
+            "x-adcp-validation": {
+              "description": "Every value_labels key MUST also appear in values. JSON Schema draft-07 cannot express this sibling-field key membership constraint, so conformance tooling must enforce it.",
+              "map_keys_subset_of_array": {
+                "array_field": "values",
+                "map_field": "value_labels"
+              }
+            }
           },
           "minItems": 1,
           "type": "array"
@@ -4836,7 +5283,7 @@
         "geo_places": {
           "description": "Restrict delivery to catalog-backed named places. Values MUST be stable identifiers in the declared system, not display names. Sellers must declare supported systems, countries, and place types in get_adcp_capabilities and reject unsupported entries rather than silently dropping them.",
           "items": {
-            "$ref": "#/definitions/Shared26"
+            "$ref": "#/definitions/Shared27"
           },
           "minItems": 1,
           "type": "array"
@@ -4844,7 +5291,7 @@
         "geo_places_exclude": {
           "description": "Exclude catalog-backed named places. Uses the same identifier-based shape as geo_places. Sellers MUST reject overlap with geo_places for the same country, system, place_type, and value.",
           "items": {
-            "$ref": "#/definitions/Shared26"
+            "$ref": "#/definitions/Shared27"
           },
           "minItems": 1,
           "type": "array"
@@ -4852,7 +5299,7 @@
         "geo_postal_areas": {
           "description": "Restrict delivery to specific postal areas. Prefer the native country + postal system form. The deprecated legacy country-fused postal-system tokens remain accepted for compatibility. Seller must declare supported systems in get_adcp_capabilities.",
           "items": {
-            "$ref": "#/definitions/Shared17"
+            "$ref": "#/definitions/Shared18"
           },
           "minItems": 1,
           "type": "array"
@@ -4860,7 +5307,7 @@
         "geo_postal_areas_exclude": {
           "description": "Exclude specific postal areas from delivery. Prefer the native country + postal system form. The deprecated legacy country-fused postal-system tokens remain accepted for compatibility. Seller must declare supported systems in get_adcp_capabilities.",
           "items": {
-            "$ref": "#/definitions/Shared17"
+            "$ref": "#/definitions/Shared18"
           },
           "minItems": 1,
           "type": "array"
@@ -4868,7 +5315,7 @@
         "geo_proximity": {
           "description": "Target users within travel time, distance, or a custom boundary around arbitrary geographic points. Multiple entries use OR semantics \u2014 a user within range of any listed point is eligible. For campaigns targeting 10+ locations, consider using store_catchments with a location catalog instead. Seller must declare support in get_adcp_capabilities.",
           "items": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared19"
           },
           "minItems": 1,
           "type": "array"
@@ -4876,7 +5323,7 @@
         "geo_regions": {
           "description": "Restrict delivery to exact canonical ISO 3166-2 subdivisions (states, provinces, regions, departments, or other subdivision categories). Unknown identifiers are invalid. At create or update, sellers MUST reject unsupported identifiers and MUST NOT silently widen, drop, or partially apply the list. During get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome. Exact internal translation preserves accepted identifiers in package readback.",
           "items": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared17"
           },
           "minItems": 1,
           "type": "array"
@@ -4884,7 +5331,7 @@
         "geo_regions_exclude": {
           "description": "Exclude exact canonical ISO 3166-2 subdivisions. Support is independent from geo_regions inclusion support. Unknown identifiers and values also present in geo_regions are invalid. At create or update, sellers MUST reject unsupported identifiers and partial application; during get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome.",
           "items": {
-            "$ref": "#/definitions/Shared16"
+            "$ref": "#/definitions/Shared17"
           },
           "minItems": 1,
           "type": "array",
@@ -4893,10 +5340,31 @@
             "spec": "docs/media-buy/advanced-topics/targeting.mdx#geo_regions_exclude"
           }
         },
+        "geo_value_labels": {
+          "additionalProperties": {
+            "$ref": "#/definitions/Shared11"
+          },
+          "description": "Optional human-readable diagnostic labels for the ISO codes in geo_countries, geo_countries_exclude, geo_regions, and geo_regions_exclude, keyed by code (e.g., { \"DE\": \"Germany\", \"US-CA\": \"California\" }). Every key MUST appear in one of those four arrays; extra keys are a conformance error. Labels are not a targeting dimension: they are non-authoritative, MUST NOT be used to resolve or apply targeting, and are ignored when comparing targeting for equality or readback. Metro and place labels live in value_labels on their own entries.",
+          "propertyNames": {
+            "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+          },
+          "type": "object",
+          "x-adcp-validation": {
+            "description": "Every geo_value_labels key MUST appear in at least one of the listed sibling arrays. JSON Schema draft-07 cannot express this sibling-field key membership constraint, so conformance tooling must enforce it.",
+            "map_keys_subset_of_arrays": {
+              "array_fields": [
+                "geo_countries",
+                "geo_countries_exclude",
+                "geo_regions",
+                "geo_regions_exclude"
+              ]
+            }
+          }
+        },
         "keyword_targets": {
           "description": "Keyword targeting for search and retail media platforms. Restricts delivery to queries matching the specified keywords. Each keyword is identified by the tuple (keyword, match_type) \u2014 the same keyword string with different match types are distinct targets. Sellers SHOULD reject duplicate (keyword, match_type) pairs within a single request. Seller must declare support in get_adcp_capabilities.",
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "bid_price": {
                 "description": "Per-keyword bid price, denominated in the same currency as the package's pricing option. Overrides the package-level bid_price for this keyword. Inherits the max_bid interpretation from the pricing option: when max_bid is true, this is the keyword's bid ceiling; when false, this is the exact bid. If omitted, the package bid_price applies.",
@@ -4909,7 +5377,7 @@
                 "type": "string"
               },
               "match_type": {
-                "$ref": "#/definitions/Shared57"
+                "$ref": "#/definitions/Shared63"
               }
             },
             "required": [
@@ -4957,7 +5425,7 @@
           "description": "Keywords to exclude from delivery. Queries matching these keywords will not trigger the ad. Each negative keyword is identified by the tuple (keyword, match_type). Seller must declare support in get_adcp_capabilities.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "An excluded keyword.",
             "properties": {
               "keyword": {
@@ -4966,7 +5434,7 @@
                 "type": "string"
               },
               "match_type": {
-                "$ref": "#/definitions/Shared57"
+                "$ref": "#/definitions/Shared63"
               }
             },
             "required": [
@@ -4988,13 +5456,13 @@
           },
           "oneOf": [
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "ext": {
                   "$ref": "#/definitions/Shared1"
                 },
                 "mode": {
-                  "$ref": "#/definitions/Shared54"
+                  "$ref": "#/definitions/Shared60"
                 },
                 "placement_refs": {
                   "description": "Complete required placement set. A reference normally identifies a mode targetable placement. It MAY identify a mode included placement only when the set exactly equals the product's complete fixed included set, which is an inherent match rather than independent selection. Legacy publisher refs use {publisher_domain, placement_id}; authority-discriminated 3.2 identities use placement-identity.json so seller-inline inventory is selected by {seller_agent, placement_id}. An item that exactly matches placement-identity uses that canonical identity; otherwise a released-compatible item with publisher_domain and placement_id uses legacy product-context matching, and tolerated product metadata such as kind, name, or mode has no selection effect.",
@@ -5039,7 +5507,7 @@
                         "description": "Self-contained identity for either a publisher-catalog placement or a sales-agent-defined inline placement. The discriminator names which authority owns placement_id.",
                         "oneOf": [
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "kind": {
                                 "const": "publisher_ref",
@@ -5067,7 +5535,7 @@
                             "type": "object"
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "kind": {
                                 "const": "seller_inline",
@@ -5081,7 +5549,7 @@
                               },
                               "seller_agent": {
                                 "$schema": "http://json-schema.org/draft-07/schema#",
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "description": "Sales agent that defines and maintains the inline placement namespace.",
                                 "examples": [
                                   {
@@ -5096,6 +5564,7 @@
                                   },
                                   "id": {
                                     "description": "Reserved for a future registry-assigned stable seller identifier. Not used today \u2014 senders MUST NOT populate this field until a registry is defined. When a future release populates both `agent_url` and `id`, `agent_url` remains authoritative and `id` is advisory.",
+                                    "maxLength": 255,
                                     "minLength": 1,
                                     "pattern": "^[a-zA-Z0-9_-]+$",
                                     "type": "string"
@@ -5135,13 +5604,19 @@
               "type": "object"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
+              "description": "Rejects `placement_refs`: the default mode names no placements.",
+              "not": {
+                "required": [
+                  "placement_refs"
+                ]
+              },
               "properties": {
                 "ext": {
                   "$ref": "#/definitions/Shared1"
                 },
                 "mode": {
-                  "$ref": "#/definitions/Shared55"
+                  "$ref": "#/definitions/Shared61"
                 }
               },
               "required": [
@@ -5156,17 +5631,17 @@
         },
         "property_list": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Reference to a property list for targeting specific properties within this product. The package runs on the intersection of the product's publisher_properties and this list. Sellers SHOULD return a validation error if the product has property_targeting_allowed: false.",
+          "additionalProperties": true,
+          "description": "Reference to a property list for targeting specific properties within this product. The package runs on the intersection of the product's publisher_properties and this list. Sellers SHOULD return a validation error if the product has property_targeting_allowed: false. On an undisclosed roster (empty publisher_properties) a seller MAY accept it and runs only on the properties it matches.",
           "properties": {
             "agent_url": {
-              "$ref": "#/definitions/Shared19"
+              "$ref": "#/definitions/Shared20"
             },
             "auth_token": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "list_id": {
-              "$ref": "#/definitions/Shared20"
+              "$ref": "#/definitions/Shared21"
             }
           },
           "required": [
@@ -5178,17 +5653,17 @@
         },
         "property_list_exclude": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Reference to a property list whose properties must not carry the buyer's ads. Matched properties are removed from delivery. Use for brand-safety do-not-run lists (apps, sites). Exclude wins on overlap with property_list, and applies regardless of the product's property_targeting_allowed flag. Seller must declare support in get_adcp_capabilities.",
+          "additionalProperties": true,
+          "description": "Reference to a property list whose properties must not carry the buyer's ads. Matched properties are removed from delivery. Use for brand-safety do-not-run lists (apps, sites). Exclude wins on overlap with property_list, and applies regardless of the product's property_targeting_allowed flag. Seller must declare support in get_adcp_capabilities. On an undisclosed roster (empty publisher_properties) a seller MAY accept it and MUST then apply it against its full internal roster; a seller that cannot rejects it with UNSUPPORTED_FEATURE.",
           "properties": {
             "agent_url": {
-              "$ref": "#/definitions/Shared19"
+              "$ref": "#/definitions/Shared20"
             },
             "auth_token": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "list_id": {
-              "$ref": "#/definitions/Shared20"
+              "$ref": "#/definitions/Shared21"
             }
           },
           "required": [
@@ -5212,19 +5687,19 @@
                 "additionalProperties": true,
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared79"
                   },
                   {
-                    "$ref": "#/definitions/Shared70"
+                    "$ref": "#/definitions/Shared80"
                   }
                 ],
                 "description": "Binary signal targeting - user either matches or doesn't",
                 "properties": {
                   "signal_id": {
-                    "$ref": "#/definitions/Shared68"
+                    "$ref": "#/definitions/Shared78"
                   },
                   "signal_ref": {
-                    "$ref": "#/definitions/Shared67"
+                    "$ref": "#/definitions/Shared77"
                   },
                   "value": {
                     "description": "Whether to include (true) or exclude (false) users matching this signal",
@@ -5246,19 +5721,19 @@
                 "additionalProperties": true,
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared79"
                   },
                   {
-                    "$ref": "#/definitions/Shared70"
+                    "$ref": "#/definitions/Shared80"
                   }
                 ],
                 "description": "Categorical signal targeting - target users with specific values",
                 "properties": {
                   "signal_id": {
-                    "$ref": "#/definitions/Shared68"
+                    "$ref": "#/definitions/Shared78"
                   },
                   "signal_ref": {
-                    "$ref": "#/definitions/Shared67"
+                    "$ref": "#/definitions/Shared77"
                   },
                   "value_type": {
                     "const": "categorical",
@@ -5268,7 +5743,7 @@
                   "values": {
                     "description": "Values to target. Users with any of these values will be included.",
                     "items": {
-                      "$ref": "#/definitions/Shared27"
+                      "$ref": "#/definitions/Shared28"
                     },
                     "minItems": 1,
                     "type": "array"
@@ -5284,10 +5759,10 @@
                 "additionalProperties": true,
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared79"
                   },
                   {
-                    "$ref": "#/definitions/Shared70"
+                    "$ref": "#/definitions/Shared80"
                   }
                 ],
                 "description": "Numeric signal targeting - target users within a value range. If min_value is provided, it must be <= max_value. Values should be within the signal's defined range (see signal definition).",
@@ -5301,10 +5776,10 @@
                     "type": "number"
                   },
                   "signal_id": {
-                    "$ref": "#/definitions/Shared68"
+                    "$ref": "#/definitions/Shared78"
                   },
                   "signal_ref": {
-                    "$ref": "#/definitions/Shared67"
+                    "$ref": "#/definitions/Shared77"
                   },
                   "value_type": {
                     "const": "numeric",
@@ -5361,7 +5836,7 @@
                               "description": "Binary signal expression. In grouped package targeting, value is always true; use a parent group with operator 'none' for exclusion.",
                               "properties": {
                                 "signal_ref": {
-                                  "$ref": "#/definitions/Shared107"
+                                  "$ref": "#/definitions/Shared118"
                                 },
                                 "value": {
                                   "const": true,
@@ -5386,7 +5861,7 @@
                               "description": "Categorical signal expression - target users with one of the listed values.",
                               "properties": {
                                 "signal_ref": {
-                                  "$ref": "#/definitions/Shared107"
+                                  "$ref": "#/definitions/Shared118"
                                 },
                                 "value_type": {
                                   "const": "categorical",
@@ -5396,7 +5871,7 @@
                                 "values": {
                                   "description": "Values to target. Users with any of these values match the expression.",
                                   "items": {
-                                    "$ref": "#/definitions/Shared27"
+                                    "$ref": "#/definitions/Shared28"
                                   },
                                   "minItems": 1,
                                   "type": "array"
@@ -5434,7 +5909,7 @@
                                   "type": "number"
                                 },
                                 "signal_ref": {
-                                  "$ref": "#/definitions/Shared107"
+                                  "$ref": "#/definitions/Shared118"
                                 },
                                 "value_type": {
                                   "const": "numeric",
@@ -5561,7 +6036,7 @@
               "catchment_ids": {
                 "description": "Catchment zone IDs to target (e.g., 'walk', 'drive'). Omit to target all catchment zones.",
                 "items": {
-                  "$ref": "#/definitions/Shared27"
+                  "$ref": "#/definitions/Shared28"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -5569,7 +6044,7 @@
               "store_ids": {
                 "description": "Filter to specific stores within the catalog. Omit to target all stores.",
                 "items": {
-                  "$ref": "#/definitions/Shared27"
+                  "$ref": "#/definitions/Shared28"
                 },
                 "minItems": 1,
                 "type": "array"

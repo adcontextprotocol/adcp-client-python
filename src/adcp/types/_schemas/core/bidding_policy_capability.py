@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import PropertyCount, RequiredGroups, Rule, UniqueItems
+from adcp.types._runtime import ForbiddenGroups, PropertyCount, RequiredGroups, Rule, UniqueItems
 
 from ..enums.outcome_target_cost_strength import OutcomeTargetCostStrength
 from .bidding_policy import RoasStrength
@@ -28,7 +28,7 @@ class Item(StrEnum):
 
 class MaxBidWithCostPer(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/bidding-policy-capability.json', pointer='#/definitions/max_bid_with_cost_per')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -40,7 +40,7 @@ class MaxBidWithCostPer(AdCPBaseModel):
 
 class MaxBidWithRoas(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/bidding-policy-capability.json', pointer='#/definitions/max_bid_with_roas')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -52,7 +52,7 @@ class MaxBidWithRoas(AdCPBaseModel):
 
 class PolicyProfile(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/bidding-policy-capability.json', pointer='#/definitions/policy_profile')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -73,14 +73,15 @@ class PolicyProfile(AdCPBaseModel):
 
 class ScopeCapability(AdCPBaseModel):
     """
-    Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.
+    Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/bidding-policy-capability.json', pointer='#/definitions/scope_capability')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         PropertyCount(minimum=1, maximum=None),
+        ForbiddenGroups((('modes',), ('cost_per_strengths',), ('roas_strengths',), ('supported_combinations',))),
     )
     fixed: Annotated[PolicyProfile | None, Field(description='Policies supported when budget allocation is fixed or omitted.')] = None
     seller_optimized: Annotated[PolicyProfile | None, Field(description='Policies supported when budget_allocation.mode is seller_optimized.')] = None
@@ -91,7 +92,7 @@ class BiddingPolicyCapability(AdCPBaseModel):
     Structured declaration of the canonical bidding policies a seller can preserve without semantic translation. Media-buy/package authored scope and fixed/seller-optimized allocation context are advertised independently. Buyers MUST inspect the exact scope, allocation context, mode, strength, and combination rather than treating presence of this object as blanket support.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/bidding-policy-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

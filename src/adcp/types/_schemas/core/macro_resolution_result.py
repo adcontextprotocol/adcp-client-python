@@ -36,7 +36,7 @@ class MacroResolutionResult(AdCPBaseModel):
     Path-addressable preflight result for one declaration. `resolvable` means the selected execution path advertises the exact operation; it does not claim that serve-time substitution has already occurred.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/macro-resolution-result.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

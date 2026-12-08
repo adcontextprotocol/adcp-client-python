@@ -37,7 +37,7 @@ class MacroProcessingCapability(AdCPBaseModel):
     One exact processing capability for one governed dialect semantic, operation, actor, occurrence context, and encoding set. Entries are intentionally semantic-specific; they do not create a semantics × maximum-depth cross-product. Seller-wide capabilities are only a ceiling and the selected product format option is binding.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/macro-resolution-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

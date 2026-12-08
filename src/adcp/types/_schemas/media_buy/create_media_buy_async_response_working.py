@@ -5,14 +5,16 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types.constraints import FloatMin0Max100, IntMin1
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_working import TaskWorking
 
 
-class CreateMediaBuyWorking(AdCPBaseModel):
+class CreateMediaBuyWorking(ProtocolEnvelope, TaskWorking):
     """
     Progress payload for active create_media_buy task.
     """

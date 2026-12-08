@@ -11,9 +11,9 @@ from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    AccountRequestRequestId,
+    ComplyTestControllerRequestParamsOpportunityId,
     IntMin1,
-    ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
     StrIdempotencyKey,
     StrMaxLen500,
 )
@@ -94,7 +94,7 @@ class ReportingStatusIssue(AdCPBaseModel):
     Structured reporting condition that explains delayed or action_required health without exposing credentials, provider response bodies, or internal stack traces.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-status-issue.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -106,23 +106,23 @@ class ReportingStatusIssue(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/reporting-status-issue.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'code': {'const': 'REVISION_UNREADABLE'}}, 'required': ['code']}, reason='no-rule-carries-the-conditional'),
     )
-    issue_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Seller-issued stable identifier for this logical issue: re-emissions and later polls of the same unresolved condition reuse it, and resolution retires it, so consumers can project AdCP reporting issues into durable work items. A recurrence after resolution receives a new id.')]
+    issue_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Seller-issued stable identifier for this logical issue: re-emissions and later polls of the same unresolved condition reuse it, and resolution retires it, so consumers can project AdCP reporting issues into durable work items. A recurrence after resolution receives a new id.')]
     code: Code
     severity: ReportingStatusSeverity
     opened_at: Annotated[WireDatetime | None, Field(description='When the seller first observed this logical condition, carried unchanged across every re-emission until the issue is retired. It anchors the escalation clock advertised as consumer_mismatch_escalation_seconds and lets a consumer age an issue without keeping its own first-seen table. Required when code is CONSUMER_STATUS_MISMATCH.')] = None
     issue_state: Annotated[IssueState | None, Field(description='Optional seller-maintained lifecycle for this issue_id. open is the default when omitted. acknowledged means a human on responsible_party has taken it up but the condition persists. resolved means the underlying condition no longer holds; a recurrence uses a new issue_id. waived means the parties agreed off-protocol to disregard this exact issue even though its underlying condition may still hold. Only open and acknowledged issues appear in issues[]; retiring an issue removes it from the projection rather than publishing it at resolved or waived, so a reader that treats a nonempty issues[] as degradation stays correct. A CONSUMER_STATUS_MISMATCH waiver follows the bilateral, exact-scope requirements in consumer_mismatch_lifecycle.')] = None
-    external_ref: Annotated[ReportingCanonicalizationContractGoldenVectorsAdditionalItemName | None, Field(description="Optional opaque, non-secret correlation string for the party's own tracker — a ticket key, incident ID, or case number. Untrusted display text only. The character class excludes whitespace and the solidus, so the value cannot express a URL or a sentence; receivers compare, store, and display it as inert text and never dereference, resolve, or execute it. It confers no authorization and MUST NOT be used to look up state across accounts or callers.")] = None
+    external_ref: Annotated[AccountRequestRequestId | None, Field(description="Optional opaque, non-secret correlation string for the party's own tracker — a ticket key, incident ID, or case number. Untrusted display text only. The character class excludes whitespace and the solidus, so the value cannot express a URL or a sentence; receivers compare, store, and display it as inert text and never dereference, resolve, or execute it. It confers no authorization and MUST NOT be used to look up state across accounts or callers.")] = None
     responsible_party: ResponsibleParty
     recommended_action: RecommendedAction
     message: Annotated[StrMaxLen500 | None, Field(description='Untrusted display text only. SDKs and agents dispatch exclusively on closed code/recommended_action values and never execute embedded links or instructions.')] = None
-    reporting_obligation_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
-    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Published revision this issue concerns. Required when code is REVISION_UNREADABLE.')] = None
+    reporting_obligation_id: ComplyTestControllerRequestParamsOpportunityId | None = None
+    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Published revision this issue concerns. Required when code is REVISION_UNREADABLE.')] = None
     reporting_status_id: Annotated[StrIdempotencyKey | None, Field(description='Current authenticated consumer status statement that caused this mismatch.')] = None
     delivery_config_id: AccountChangeRecordedWebhookSubscriberId | None = None
     delivery_config_version: IntMin1 | None = None
     feed_purpose: ReportingFeedPurpose | None = None
-    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    package_ids: Annotated[list[ReportingPackageId] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)] = None
+    package_ids: Annotated[list[ReportingPackageId] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)] = None
     period_start: WireDatetime | None = None
     period_end: WireDatetime | None = None
     expected_at: WireDatetime | None = None

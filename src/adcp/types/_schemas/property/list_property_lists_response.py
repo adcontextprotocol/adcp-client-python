@@ -12,11 +12,10 @@ from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .property_list import PropertyList
 
 
-class ListPropertyListsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListPropertyListsResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for list_property_lists task
     """

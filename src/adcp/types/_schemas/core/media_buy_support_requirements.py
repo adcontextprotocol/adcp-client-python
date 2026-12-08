@@ -17,7 +17,7 @@ class ProductMediaBuySupportRequirements(AdCPBaseModel):
     Buyer minimums for product participation in shared MediaBuy-level execution. Missing or unknown required capabilities exclude the product.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy-support-requirements.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

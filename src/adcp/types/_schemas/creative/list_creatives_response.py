@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
+from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Dependencies, ForbiddenGroups, Match, Presence, Rule, UniqueItems
@@ -13,18 +13,22 @@ from adcp.types.constraints import (
     AccountAuthorizationAllowedTasksItem,
     CreativesItemAssignmentsReturnedAssignmentCount,
     NonEmptyList,
+    StrMaxLen255,
 )
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.account import Account
 from ..core.assets.asset_union import AssetVariant
+from ..core.assignment_tracker import AssignmentTracker
 from ..core.canonical_format_kind import CanonicalFormatKind
+from ..core.canonical_installment_ref import CanonicalInstallmentReference
 from ..core.context import ContextObject
 from ..core.creative_approval_scope import ScopedCreativeApproval
 from ..core.creative_assets import CreativeAssets
 from ..core.creative_item import CreativeItem
 from ..core.creative_localization_readback import CreativeLocalizationReadback
 from ..core.creative_revision_id import CreativeRevisionID
+from ..core.creative_staged_update import CreativeStagedUpdate
 from ..core.creative_variable import CreativeVariable
 from ..core.error import Error
 from ..core.ext import ExtensionObject
@@ -33,13 +37,14 @@ from ..core.format_option_ref import FormatOptionReference
 from ..core.indicator import Indicator
 from ..core.indicator_bearing import IndicatorBearingResourceState
 from ..core.indicator_scope import IndicatorScope
+from ..core.macro_bearing_url import MacroBearingURL
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.provenance import Provenance
 from ..core.representation_selection import RepresentationSelection
 from ..core.rights_attestation_evaluation import RightsAttestationEvaluation
 from ..core.rights_constraint import RightsConstraint
 from ..core.vendor_pricing_option import VendorPricingOption
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..core.webhook_activity_record import WebhookActivityRecord
 from ..enums.creative_approval_status import CreativeApprovalStatus
 from ..enums.creative_event_reason_code import CreativeEventReasonCode
@@ -117,6 +122,7 @@ class AssignedPackagesItem(IndicatorBearingResourceState):
         Dependencies('indicators', ('media_buy_id', 'indicator_types_evaluated', 'indicators_as_of')),
         Dependencies('indicators_as_of', ('indicators', 'indicator_types_evaluated')),
         Dependencies('indicators_evaluated_scope', ('indicators', 'indicator_types_evaluated', 'indicators_as_of')),
+        UniqueItems('installment_refs'),
         UniqueItems('approval_scopes'),
         UniqueItems('indicators'),
         UniqueItems('indicator_types_evaluated'),
@@ -131,9 +137,13 @@ class AssignedPackagesItem(IndicatorBearingResourceState):
     package_id: Annotated[str, Field(description='Package identifier')]
     media_buy_id: Annotated[str | None, Field(description='Media buy containing this package. A seller advertising list_creatives in media_buy.relationship_notifications.projection_tasks MUST include this field on every assignment row, including rows where indicators is omitted as unknown, so buyers can key and reread the relationship unambiguously when package IDs are reused across media buys.')] = None
     assigned_date: Annotated[WireDatetime, Field(description='When this assignment was created')]
+    trackers: Annotated[list[AssignmentTracker] | None, Field(description="The complete assignment-scoped tracker list for this creative on this package, retaining the accepted URL templates, events, multiplicity, and order. Sellers supporting creative.supports_assignment_trackers MUST return this array, using [] when no assignment trackers exist. Excludes the creative's own trackers, which remain in its assets and also fire for this placement; this is not a combined effective tracker list.", max_length=100)] = None
+    landing_page_url: Annotated[MacroBearingURL | None, Field(description="The landing page actually served for this creative on this package: the assignment override when present, otherwise the creative's own click-through destination when unique. Sellers supporting creative.supports_assignment_landing_page MUST return that effective destination when it is unique. Omit when no destination exists or an unoverridden creative has multiple destinations; those remain available in the creative's assets. MUST NOT select one destination arbitrarily. Macro-bearing readback retains the effective URL template under the same rules as the creative's own click-through.")] = None
+    installment_refs: Annotated[list[CanonicalInstallmentReference] | None, Field(description='Experimental (media_buy.installment_creative_assignment). The installments this assignment is limited to, mirroring get_media_buys for the same relationship. Sellers that list the feature MUST return it on every assignment with an installment scope and omit it when the assignment applies to every installment of the package, so absent means every installment.', json_schema_extra={'uniqueItems': True}, max_length=500, min_length=1)] = None
     approval_status: Annotated[CreativeApprovalStatus | None, Field(description='Aggregate approval state for this creative in this package assignment. This mirrors the same relationship in get_media_buys. Sellers advertising list_creatives as an indicator projection task MUST include it; partially_approved requires approval_scopes.')] = None
     rejection_reason: Annotated[str | None, Field(description='Human-readable explanation when approval_status is rejected. Mirrors get_media_buys for the same relationship.')] = None
     approval_scopes: Annotated[list[ScopedCreativeApproval] | None, Field(description='Complete, disjoint publisher/placement approval partition when approval_status is partially_approved. A normalized scope appears once. For one publisher, use either one publisher-wide row or placement-specific rows, never both. Omit when one approval_status applies uniformly to the whole assignment. The same scoped outcomes are mirrored on get_media_buys.', json_schema_extra={'uniqueItems': True}, min_length=2)] = None
+    approval_status_as_of: Annotated[WireDatetime | None, Field(description="When the seller last refreshed approval_status, rejection_reason, and approval_scopes for this assignment from its source of truth. Same rules as get_media_buys creative_approvals[].approval_status_as_of: never later than the oldest upstream observation that could affect them; not advanced by accepting an AdCP write alone; earlier than the buyer's last accepted write for this relationship means that write is not yet confirmed; omitted means no freshness assertion and buyers MUST NOT infer that the state is live. When both reads carry it for the same relationship, the values MUST agree, like the approval fields they describe. A change that only advances this value MUST NOT fire creative.assignment_changed and MUST NOT write an account change record.")] = None
     indicators: Annotated[list[ObjType] | None, Field(description='Current seller indicators that are true for this creative in this package assignment. The package assignment supplies the default delivery scope; an indicator may narrow further with scope. Omitted means unknown or not evaluated. A present empty array means the seller completed the evaluation identified by indicators_evaluated_scope at indicators_as_of and asserts no current indicator in that evaluated scope.', json_schema_extra={'uniqueItems': True})] = None
     indicator_types_evaluated: Annotated[list[AssignmentIndicatorType] | None, Field(description='Indicator types covered by this assignment snapshot. Required whenever indicators is present; omitted types remain unknown.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     indicators_as_of: Annotated[WireDatetime | None, Field(description='When the seller last completed the evaluation represented by indicators for this relationship. Required whenever indicators is present, including an empty array.')] = None
@@ -187,7 +197,7 @@ class Purge(AdCPBaseModel):
     Tombstone block — present only when this record is a soft-purged creative surfaced via `include_purged: true`. The record's `status` field reflects the last status before purge (frozen — buyers MUST treat the creative as gone; assignments, snapshot, and serving operations no longer apply). Tombstones surface for the seller's webhook activity retention window (30 days from `purge.at`). Hard purges (`purge_kind: hard` on the webhook) do not surface on this read — the [`creative.purged`](https://adcontextprotocol.org/schemas/v3/creative/creative-purged-webhook.json) webhook is the only signal.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/list-creatives-response.json', pointer='#/properties/creatives/items/properties/purge')
     kind: Annotated[Kind, Field(description='Always `soft` on tombstones — hard purges do not surface on this read.')]
@@ -218,8 +228,11 @@ class CreativesItem(BranchDispatchMixin, AdCPBaseModel):
         Approximation(document='creative/list-creatives-response.json', pointer='#/properties/creatives/items/properties/assignments/properties/assigned_packages/items/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'approval_status': {'const': 'partially_approved'}}, 'required': ['approval_status']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='creative/list-creatives-response.json', pointer='#/properties/creatives/items/properties/assignments/properties/assigned_packages/items/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['approval_scopes']}, reason='no-rule-carries-the-conditional'),
     )
-    creative_id: Annotated[str, Field(description='Unique identifier for the creative')]
-    revision_id: Annotated[CreativeRevisionID | None, Field(description='Current buyer-authored input revision for this creative. Present when the current effective content has revision identity and the seller advertises creative.supports_revisions; omitted after an accepted content-bearing legacy update without revision_id.')] = None
+    creative_id: Annotated[str, Field(description="Unique identifier for the creative. For a creative that entered the library outside sync_creatives, the seller assigns it. Sellers SHOULD keep it stable for the creative's lifetime and unique within the account, and MUST when they declare creative.stable_creative_ids.")]
+    platform_id: Annotated[StrMaxLen255 | None, Field(description="The seller's identifier for this creative in its source of truth. Same meaning as platform_id in the sync_creatives response, readable after that response is gone. May equal creative_id for seller-assigned creatives.")] = None
+    revision_id: Annotated[CreativeRevisionID | None, Field(description='Current buyer-authored input revision for this creative. Present when the current effective content has revision identity and the seller advertises creative.supports_revisions; omitted after an accepted content-bearing legacy update without revision_id. Sellers MUST NOT mint one for a creative that entered the library outside sync_creatives; it appears only after a buyer supplies one through sync_creatives.')] = None
+    staged_update: Annotated[CreativeStagedUpdate | None, Field(description="A change accepted in staged mode and not yet promoted. While present, assets, revision_id, and status describe the version that serves; the staged content is the buyer's last synced content. Removed on promotion (the staged content and revision become current) and on withdrawal. Stays with status rejected under on_rejection keeps_prior until the buyer supersedes or withdraws it.")] = None
+    seller_revision: Annotated[StrictInt | str | None, Field(description="Seller-maintained change token for this creative, distinct from the buyer-assigned revision_id. Sellers MUST use a positive integer or a string of 1 to 255 characters; the schema does not encode these bounds because JSON Schema bounds on an integer-or-string type break SDK code generation. The seller advances it on every committed change to state this read reports, whatever its origin: an AdCP task, a seller operator, seller automation, another authorized principal, or a connected platform. An externally observed change advances it when the seller ingests it. Reads, validation-only calls, and exact idempotency replays do not advance it. Sellers MUST NOT reuse a value for a different state of the same creative or move it backward. Buyers MUST treat the value as opaque: equal values mean the same state as the seller has observed and a different value means the state changed. Integer values also order numerically. A change record's resource_revision is the value immediately after that change, in the same JSON type; a read that returns a different value reflects later changes. Sellers MUST NOT use it as the buyer revision_id, and a buyer revision_id never substitutes for it. Optional; a seller that does not maintain it omits it.")] = None
     representation_selection: Annotated[RepresentationSelection | None, Field(description='Exact source-set and selected-output lineage retained when the current stored creative was resolved from a CreativeRepresentationSet.')] = None
     account: Annotated[Account | None, Field(description='Account that owns this creative')] = None
     name: Annotated[str, Field(description='Human-readable creative name')]
@@ -227,12 +240,14 @@ class CreativesItem(BranchDispatchMixin, AdCPBaseModel):
     format_kind: Annotated[CanonicalFormatKind | None, Field(description='Canonical 3.2 path. The canonical format kind this creative targets. Mutually exclusive with deprecated `format_id`.')] = None
     format_option_ref: Annotated[FormatOptionReference | None, Field(description='Optional reference to the concrete canonical format option this creative targets. Required when `format_kind` alone is ambiguous in the enclosing product context.')] = None
     status: Annotated[CreativeStatus, Field(description='Current approval status of the creative')]
+    status_as_of: Annotated[WireDatetime | None, Field(description="When the seller last refreshed status from its source of truth. Travels with status and is not separately selectable in fields. MUST NOT be later than the oldest upstream observation that could affect status. Accepting an AdCP write MUST NOT by itself advance this value; it advances only when the seller observes the resulting status in its source of truth (at commit time when the seller's AdCP store is that source). A value earlier than the buyer's last accepted write for this creative means the seller has not yet confirmed that write. Sellers SHOULD include it when status is served from a cache or from a source that confirms asynchronously. Omit to make no freshness assertion; buyers MUST NOT infer that status is live. A change that only advances this value MUST NOT fire creative.status_changed and MUST NOT write an account change record.")] = None
     created_date: Annotated[WireDatetime, Field(description='When the creative was created')]
     updated_date: Annotated[WireDatetime, Field(description='When the creative was last modified')]
     assets: Annotated[dict[str, AssetVariant | NonEmptyList[AssetVariant]] | None, Field(description='Assets for this creative, keyed by asset_id. Each slot value is either a single asset object or an array of asset objects (for slots with `min`/`max > 1`). Each asset value carries an `asset_type` discriminator that selects the matching asset schema.')] = None
     component_assets: Annotated[dict[AccountAuthorizationAllowedTasksItem, CreativeAssets] | None, Field(description='Preserved component-addressed asset maps for `coordinated_placements`, keyed by coordinated component ID.')] = None
     localization: Annotated[CreativeLocalizationReadback | None, Field(description='Authoritative exact materialized locale-variant state. Present for localized creatives when complete. The enclosing creative status is the single review lifecycle for all variants.')] = None
     localization_unavailable: Annotated[LocalizationUnavailable | None, Field(description='Per-creative fail-closed state returned instead of localization when the seller knows the creative is localized but cannot construct complete exact readback. The creative remains in this page and counts toward query_summary.returned and pagination; buyers may continue using the base creative fields but MUST NOT infer locale eligibility.')] = None
+    provenance: Annotated[Provenance | None, Field(description="Read-only echo of the creative-level provenance accepted on sync_creatives for the returned revision. Default for assets in this creative; an asset's own provenance replaces it entirely. Omitted when none was declared.")] = None
     tags: Annotated[list[str] | None, Field(description='User-defined tags for organization and searchability')] = None
     rights: Annotated[list[RightsConstraint] | None, Field(description="Exact rights constraints retained from the buyer's creative submission. Presence is presentation readback, not proof that the seller accepted or verified the rights.", min_length=1)] = None
     rights_attestation_evaluations: Annotated[list[RightsAttestationEvaluation] | None, Field(description="Complete seller-produced verifier-of-record results for retained rights references. Buyers MUST ignore any evaluation they originally supplied and rely only on this seller readback for this seller's eligibility decision. This array has no independent item ceiling because rights is not capped; under a required policy every applicable retained constraint needs a corresponding current verified result.", min_length=1)] = None
@@ -245,7 +260,7 @@ class CreativesItem(BranchDispatchMixin, AdCPBaseModel):
     items: Annotated[list[CreativeItem] | None, Field(description='Items for multi-asset formats like carousels and native ads (included when include_items=true)')] = None
     pricing_options: Annotated[list[VendorPricingOption] | None, Field(description='Pricing options for using this creative (serving, delivery). Used by ad servers and library agents. Transformation agents expose build pricing on canonical transformer.pricing_options entries from list_transformers instead. Present when include_pricing=true and account provided. The buyer passes the applied pricing_option_id in report_usage.', min_length=1)] = None
     purge: Annotated[Purge | None, Field(description="Tombstone block — present only when this record is a soft-purged creative surfaced via `include_purged: true`. The record's `status` field reflects the last status before purge (frozen — buyers MUST treat the creative as gone; assignments, snapshot, and serving operations no longer apply). Tombstones surface for the seller's webhook activity retention window (30 days from `purge.at`). Hard purges (`purge_kind: hard` on the webhook) do not surface on this read — the [`creative.purged`](https://adcontextprotocol.org/schemas/v3/creative/creative-purged-webhook.json) webhook is the only signal.")] = None
-    webhook_activity: Annotated[list[WebhookActivityRecord] | None, Field(description='Recent webhook fires scoped to this creative — creative.status_changed, creative.purged, creative.assignment_changed, and assignment-level indicators.changed deliveries. Present only when include_webhook_activity is true. Account-anchored records include subscriber_id; the parent creative_id disambiguates the record. Retention: 30 days from completed_at. See snapshot-and-log.mdx § Webhook activity log pattern.', max_length=200)] = None
+    webhook_activity: Annotated[list[WebhookActivityRecord] | None, Field(description='Recent webhook fires scoped to this creative — creative.status_changed, creative.staged_update_changed, creative.purged, creative.assignment_changed, and assignment-level indicators.changed deliveries. Present only when include_webhook_activity is true. Account-anchored records include subscriber_id; the parent creative_id disambiguates the record. Retention: 30 days from completed_at. See snapshot-and-log.mdx § Webhook activity log pattern.', max_length=200)] = None
 
 
 class ListedCreativeNamedFormatReference(CreativesItem):
@@ -292,7 +307,7 @@ class StatusSummary(AdCPBaseModel):
     archived: Annotated[NonNegativeInt | None, Field(description='Number of archived creatives')] = None
 
 
-class ListCreativesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListCreativesResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response from creative library query with filtered results, metadata, and optional enriched data
     """
@@ -316,18 +331,6 @@ class ListCreativesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-
-
-AssignedPackage = AssignedPackagesItem
-
-
-Creative = CreativesItem
-
-
-Creatives = CreativesItem
-
-
-Creatives1 = CreativesItem
 
 
 __all__ = ["ListCreativesResponse"]

@@ -34,7 +34,7 @@ class ObjModeCredentialFingerprint(AdCPBaseModel):
     Authentication/signing mode the seller will use for subsequent webhooks delivered to this notification config.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-webhook-challenge.json', pointer='#/properties/delivery_auth')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -55,7 +55,7 @@ class AgentWebhookChallenge(AdCPBaseModel):
     Proof-of-control challenge payload sent by a seller to an agent-level notification_configs[] URL registered through sync_principal or sync_agent_notification_configs before activating a new or changed active subscriber. Agent-level challenges are valid before any seller account exists, so they bind the seller agent URL, subscriber ID, requested agent-level event types, delivery auth mode, and challenge nonce instead of an account_id. The seller sends this payload as an HTTPS POST after URL normalization and SSRF validation, and before treating the subscriber as active. The challenge POST itself MUST be signed with the seller's RFC 9421 webhook profile key even when the candidate config selects legacy delivery auth; new signers use adcp_use request-signing and deprecated webhook-signing keys remain accepted during the compatibility window. delivery_auth describes the future webhook delivery mode, not the challenge's own signing mode.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-webhook-challenge.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

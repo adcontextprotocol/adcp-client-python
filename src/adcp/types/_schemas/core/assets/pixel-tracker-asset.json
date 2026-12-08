@@ -27,7 +27,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -37,6 +37,104 @@
       ]
     },
     "Shared10": {
+      "minLength": 1,
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared11": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared8"
+        },
+        {
+          "$ref": "#/definitions/Shared9"
+        }
+      ],
+      "description": "Standardized macro names for dynamic value substitution in creative tracking URLs, including the parameterized GDPR_CONSENT_<gvl_id> family. Names omit token delimiters. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
+      "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
+        "AD_BREAK_ID": "Unique ad break identifier",
+        "AD_HEIGHT": "Ad slot height in pixels",
+        "AD_WIDTH": "Ad slot width in pixels",
+        "APP_BUNDLE": "App bundle ID (domain or numeric)",
+        "APP_ITEM_ID": "Mobile app identifier for the catalog item being rendered",
+        "APP_NAME": "Human-readable app name",
+        "AUDIO_DURATION": "Audio content duration in seconds",
+        "AXEM": "AXE contextual metadata (encoded blob). Legacy \u2014 in TMP, use Offer creative_data for dynamic creative values and TMPX for exposure tracking.",
+        "CACHEBUSTER": "Random number to prevent caching",
+        "CATALOG_ID": "Buyer-defined catalog identifier from the catalog's catalog_id field",
+        "CITY": "City name",
+        "CLICK_URL": "Publisher's click tracking URL (auto-inserted by sales agent)",
+        "COLLECTION_NAME": "Program or collection name",
+        "CONTENT_GENRE": "Content genre (news, sports, comedy, etc.)",
+        "CONTENT_RATING": "Content rating (G, PG, TV-14, etc.)",
+        "COUNTRY": "ISO 3166-1 alpha-2 country code",
+        "CREATIVE_ID": "AdCP creative identifier",
+        "CREATIVE_VARIANT_ID": "Seller-assigned creative variant identifier, passed through at serve time",
+        "DESTINATION_ID": "Travel destination identifier for the catalog item being rendered",
+        "DEVICE_ID": "Mobile advertising ID (IDFA/AAID)",
+        "DEVICE_ID_TYPE": "Type of device ID (idfa, aaid)",
+        "DEVICE_MAKE": "Device manufacturer",
+        "DEVICE_MODEL": "Device model identifier",
+        "DEVICE_TYPE": "Device category (mobile, tablet, desktop, ctv, dooh)",
+        "DMA": "Nielsen DMA code (US TV markets)",
+        "DOMAIN": "Domain where ad is shown",
+        "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
+        "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
+        "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
+        "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
+        "GPP_STRING": "Global Privacy Platform consent string",
+        "GTIN": "Global Trade Item Number for the catalog item being rendered",
+        "HOTEL_ID": "Hotel property identifier for the catalog item being rendered",
+        "IMPRESSION_ID": "Opaque, collision-resistant identifier for one impression opportunity. Used for impression deduplication, cross-vendor reconciliation, pixel-retry dedup, and TMP cross-identity exposure dedup. Minted by the publisher, ad-decision layer, or buyer at {TMPX} decode; required upstream for TMP context-only impressions where {TMPX} is absent.",
+        "INSTALLMENT_ID": "Installment identifier (podcast episode, print issue, etc.)",
+        "IP_ADDRESS": "User IP address (often masked for privacy, may return empty)",
+        "ITEM_DESCRIPTION": "Description of the catalog item being rendered (catalog_field: description). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+        "ITEM_NAME": "Name/title of the catalog item being rendered (catalog_field: name). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+        "ITEM_PRICE": "Price amount of the catalog item being rendered (catalog_field: price.amount). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+        "ITEM_PRICE_CURRENCY": "ISO 4217 currency code of the catalog item being rendered (catalog_field: price.currency). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+        "ITEM_TAGLINE": "Short promotional tagline of the catalog item being rendered (catalog_field: tagline). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+        "JOB_ID": "Job posting identifier for the catalog item being rendered",
+        "KEYWORDS": "Page keywords (comma-separated)",
+        "LAT": "Latitude coordinate",
+        "LIMIT_AD_TRACKING": "Limit Ad Tracking enabled (1=limited, 0=allowed)",
+        "LISTING_ID": "Real estate listing identifier for the catalog item being rendered",
+        "LONG": "Longitude coordinate",
+        "MEDIA_BUY_ID": "AdCP media buy identifier",
+        "OFFERING_ID": "AdCP offering identifier for the catalog item being rendered",
+        "OS": "Operating system (iOS, Android, tvOS, Roku, etc.)",
+        "OS_VERSION": "OS version number",
+        "PACKAGE_ID": "AdCP package identifier",
+        "PAGE_URL": "Full page URL (encoded)",
+        "PLACEMENT_ID": "Global Placement ID (IAB standard)",
+        "PLAYER_HEIGHT": "Video player height in pixels",
+        "PLAYER_WIDTH": "Video player width in pixels",
+        "POD_POSITION": "Position within ad break",
+        "POD_SIZE": "Total ads in the ad break",
+        "PROGRAM_ID": "Education program identifier for the catalog item being rendered",
+        "REFERRER": "HTTP referrer URL",
+        "REGION": "State/province/region code",
+        "SKU": "Product SKU identifier for the catalog item being rendered",
+        "STATION_ID": "Radio station or podcast identifier",
+        "STORE_ID": "Store location identifier for the catalog item being rendered",
+        "TIMESTAMP": "Unix timestamp in milliseconds",
+        "TMPX": "TMP exposure token \u2014 HPKE-encrypted identity tokens for per-user exposure tracking. Produced by Identity Match, substituted into creative tracking URLs, received by the buyer's impression pixel.",
+        "USER_AGENT": "Full user agent string",
+        "US_PRIVACY": "US Privacy (CCPA) string",
+        "VEHICLE_ID": "Vehicle listing identifier for the catalog item being rendered",
+        "VIDEO_CATEGORY": "IAB content category",
+        "VIDEO_DURATION": "Content duration in seconds",
+        "VIDEO_ID": "Content video identifier",
+        "VIDEO_TITLE": "Content video title",
+        "ZIP": "Postal code"
+      },
+      "title": "Universal Macro",
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared12": {
       "enum": [
         "none",
         "rfc3986",
@@ -44,53 +142,15 @@
       ],
       "type": "string"
     },
-    "Shared11": {
+    "Shared13": {
       "minimum": 0,
       "type": "integer"
-    },
-    "Shared12": {
-      "if": {
-        "properties": {
-          "kind": {
-            "$ref": "#/definitions/Shared29"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "properties": {
-          "depth": {
-            "$ref": "#/definitions/Shared30"
-          }
-        }
-      }
-    },
-    "Shared13": {
-      "if": {
-        "properties": {
-          "kind": {
-            "$ref": "#/definitions/Shared31"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "properties": {
-          "depth": {
-            "minimum": 1
-          }
-        }
-      }
     },
     "Shared14": {
       "if": {
         "properties": {
           "kind": {
-            "const": "iab_vast_uri"
+            "$ref": "#/definitions/Shared31"
           }
         },
         "required": [
@@ -106,11 +166,49 @@
       }
     },
     "Shared15": {
+      "if": {
+        "properties": {
+          "kind": {
+            "$ref": "#/definitions/Shared33"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "depth": {
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "Shared16": {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "iab_vast_uri"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "depth": {
+            "$ref": "#/definitions/Shared34"
+          }
+        }
+      }
+    },
+    "Shared17": {
       "required": [
         "universal_semantic"
       ]
     },
-    "Shared16": {
+    "Shared18": {
       "properties": {
         "dialect": {
           "const": "unknown"
@@ -120,14 +218,34 @@
         "dialect"
       ]
     },
-    "Shared17": {
+    "Shared19": {
       "properties": {
         "performed_by": {
           "const": "request_executor"
         }
       }
     },
-    "Shared18": {
+    "Shared2": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Governed family for a creative macro token. `vendor` is qualified by an authority-controlled namespace and immutable revision on the declaration/capability; AdCP does not enumerate companies as dialects. `unknown` is declaration-only and always byte-preserved.",
+      "enum": [
+        "adcp",
+        "iab_vast",
+        "iab_daast",
+        "vendor",
+        "unknown"
+      ],
+      "enumDescriptions": {
+        "adcp": "AdCP universal macro syntax and semantics.",
+        "iab_daast": "IAB DAAST macro syntax, qualified by the referenced specification/registry revision.",
+        "iab_vast": "IAB VAST macro syntax, qualified by the referenced live-registry revision.",
+        "unknown": "The token namespace cannot be established. Preserve the token unchanged and never advertise it as resolvable.",
+        "vendor": "A vendor- or platform-owned macro namespace, qualified by its authoritative URI and immutable revision."
+      },
+      "title": "Macro Dialect Family",
+      "type": "string"
+    },
+    "Shared20": {
       "properties": {
         "universal_semantic": {
           "enum": [
@@ -155,69 +273,13 @@
         "universal_semantic"
       ]
     },
-    "Shared19": {
+    "Shared21": {
       "const": "verified_universal"
     },
-    "Shared2": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Governed family for a creative macro token. `vendor` is qualified by an authority-controlled namespace and immutable revision on the declaration/capability; AdCP does not enumerate companies as dialects. `unknown` is declaration-only and always byte-preserved.",
-      "enum": [
-        "adcp",
-        "iab_vast",
-        "iab_daast",
-        "vendor",
-        "unknown"
-      ],
-      "enumDescriptions": {
-        "adcp": "AdCP universal macro syntax and semantics.",
-        "iab_daast": "IAB DAAST macro syntax, qualified by the referenced specification/registry revision.",
-        "iab_vast": "IAB VAST macro syntax, qualified by the referenced live-registry revision.",
-        "unknown": "The token namespace cannot be established. Preserve the token unchanged and never advertise it as resolvable.",
-        "vendor": "A vendor- or platform-owned macro namespace, qualified by its authoritative URI and immutable revision."
-      },
-      "title": "Macro Dialect Family",
-      "type": "string"
-    },
-    "Shared20": {
+    "Shared22": {
       "const": "preserve"
     },
-    "Shared21": {
-      "properties": {
-        "depth": {
-          "$ref": "#/definitions/Shared30"
-        },
-        "kind": {
-          "$ref": "#/definitions/Shared29"
-        }
-      }
-    },
-    "Shared22": {
-      "const": false
-    },
     "Shared23": {
-      "enum": [
-        "verified_universal",
-        "dialect_defined"
-      ]
-    },
-    "Shared24": {
-      "const": "resolve_value"
-    },
-    "Shared25": {
-      "required": [
-        "translation_target"
-      ]
-    },
-    "Shared26": {
-      "enum": [
-        "iab_vast",
-        "iab_daast"
-      ]
-    },
-    "Shared27": {
-      "const": "seller"
-    },
-    "Shared28": {
       "properties": {
         "depth": {
           "$ref": "#/definitions/Shared32"
@@ -227,8 +289,31 @@
         }
       }
     },
+    "Shared24": {
+      "const": false
+    },
+    "Shared25": {
+      "enum": [
+        "verified_universal",
+        "dialect_defined"
+      ]
+    },
+    "Shared26": {
+      "const": "resolve_value"
+    },
+    "Shared27": {
+      "required": [
+        "translation_target"
+      ]
+    },
+    "Shared28": {
+      "enum": [
+        "iab_vast",
+        "iab_daast"
+      ]
+    },
     "Shared29": {
-      "const": "none"
+      "const": "seller"
     },
     "Shared3": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -247,15 +332,28 @@
       "type": "string"
     },
     "Shared30": {
-      "const": 0
+      "properties": {
+        "depth": {
+          "$ref": "#/definitions/Shared34"
+        },
+        "kind": {
+          "$ref": "#/definitions/Shared33"
+        }
+      }
     },
     "Shared31": {
-      "const": "rfc3986"
+      "const": "none"
     },
     "Shared32": {
-      "const": 1
+      "const": 0
     },
     "Shared33": {
+      "const": "rfc3986"
+    },
+    "Shared34": {
+      "const": 1
+    },
+    "Shared35": {
       "required": [
         "performed_by"
       ]
@@ -316,13 +414,13 @@
     "Shared6": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared15"
+          "$ref": "#/definitions/Shared17"
         }
       },
       "if": {
         "properties": {
           "mapping_status": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared21"
           }
         },
         "required": [
@@ -330,7 +428,7 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared15"
+        "$ref": "#/definitions/Shared17"
       }
     },
     "Shared7": {
@@ -347,10 +445,10 @@
       "then": {
         "properties": {
           "dialect_semantic": {
-            "$ref": "#/definitions/Shared9"
+            "$ref": "#/definitions/Shared11"
           },
           "mapping_status": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared21"
           }
         },
         "required": [
@@ -359,12 +457,6 @@
       }
     },
     "Shared8": {
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared9": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enum": [
         "MEDIA_BUY_ID",
         "PACKAGE_ID",
@@ -374,6 +466,7 @@
         "CLICK_URL",
         "GDPR",
         "GDPR_CONSENT",
+        "ADDTL_CONSENT",
         "US_PRIVACY",
         "GPP_STRING",
         "GPP_SID",
@@ -441,89 +534,14 @@
         "ITEM_TAGLINE",
         "ITEM_PRICE",
         "ITEM_PRICE_CURRENCY"
-      ],
-      "enumDescriptions": {
-        "AD_BREAK_ID": "Unique ad break identifier",
-        "AD_HEIGHT": "Ad slot height in pixels",
-        "AD_WIDTH": "Ad slot width in pixels",
-        "APP_BUNDLE": "App bundle ID (domain or numeric)",
-        "APP_ITEM_ID": "Mobile app identifier for the catalog item being rendered",
-        "APP_NAME": "Human-readable app name",
-        "AUDIO_DURATION": "Audio content duration in seconds",
-        "AXEM": "AXE contextual metadata (encoded blob). Legacy \u2014 in TMP, use Offer creative_data for dynamic creative values and TMPX for exposure tracking.",
-        "CACHEBUSTER": "Random number to prevent caching",
-        "CATALOG_ID": "Buyer-defined catalog identifier from the catalog's catalog_id field",
-        "CITY": "City name",
-        "CLICK_URL": "Publisher's click tracking URL (auto-inserted by sales agent)",
-        "COLLECTION_NAME": "Program or collection name",
-        "CONTENT_GENRE": "Content genre (news, sports, comedy, etc.)",
-        "CONTENT_RATING": "Content rating (G, PG, TV-14, etc.)",
-        "COUNTRY": "ISO 3166-1 alpha-2 country code",
-        "CREATIVE_ID": "AdCP creative identifier",
-        "CREATIVE_VARIANT_ID": "Seller-assigned creative variant identifier, passed through at serve time",
-        "DESTINATION_ID": "Travel destination identifier for the catalog item being rendered",
-        "DEVICE_ID": "Mobile advertising ID (IDFA/AAID)",
-        "DEVICE_ID_TYPE": "Type of device ID (idfa, aaid)",
-        "DEVICE_MAKE": "Device manufacturer",
-        "DEVICE_MODEL": "Device model identifier",
-        "DEVICE_TYPE": "Device category (mobile, tablet, desktop, ctv, dooh)",
-        "DMA": "Nielsen DMA code (US TV markets)",
-        "DOMAIN": "Domain where ad is shown",
-        "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
-        "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
-        "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
-        "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
-        "GPP_STRING": "Global Privacy Platform consent string",
-        "GTIN": "Global Trade Item Number for the catalog item being rendered",
-        "HOTEL_ID": "Hotel property identifier for the catalog item being rendered",
-        "IMPRESSION_ID": "Opaque, collision-resistant identifier for one impression opportunity. Used for impression deduplication, cross-vendor reconciliation, pixel-retry dedup, and TMP cross-identity exposure dedup. Minted by the publisher, ad-decision layer, or buyer at {TMPX} decode; required upstream for TMP context-only impressions where {TMPX} is absent.",
-        "INSTALLMENT_ID": "Installment identifier (podcast episode, print issue, etc.)",
-        "IP_ADDRESS": "User IP address (often masked for privacy, may return empty)",
-        "ITEM_DESCRIPTION": "Description of the catalog item being rendered (catalog_field: description). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-        "ITEM_NAME": "Name/title of the catalog item being rendered (catalog_field: name). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-        "ITEM_PRICE": "Price amount of the catalog item being rendered (catalog_field: price.amount). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-        "ITEM_PRICE_CURRENCY": "ISO 4217 currency code of the catalog item being rendered (catalog_field: price.currency). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-        "ITEM_TAGLINE": "Short promotional tagline of the catalog item being rendered (catalog_field: tagline). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-        "JOB_ID": "Job posting identifier for the catalog item being rendered",
-        "KEYWORDS": "Page keywords (comma-separated)",
-        "LAT": "Latitude coordinate",
-        "LIMIT_AD_TRACKING": "Limit Ad Tracking enabled (1=limited, 0=allowed)",
-        "LISTING_ID": "Real estate listing identifier for the catalog item being rendered",
-        "LONG": "Longitude coordinate",
-        "MEDIA_BUY_ID": "AdCP media buy identifier",
-        "OFFERING_ID": "AdCP offering identifier for the catalog item being rendered",
-        "OS": "Operating system (iOS, Android, tvOS, Roku, etc.)",
-        "OS_VERSION": "OS version number",
-        "PACKAGE_ID": "AdCP package identifier",
-        "PAGE_URL": "Full page URL (encoded)",
-        "PLACEMENT_ID": "Global Placement ID (IAB standard)",
-        "PLAYER_HEIGHT": "Video player height in pixels",
-        "PLAYER_WIDTH": "Video player width in pixels",
-        "POD_POSITION": "Position within ad break",
-        "POD_SIZE": "Total ads in the ad break",
-        "PROGRAM_ID": "Education program identifier for the catalog item being rendered",
-        "REFERRER": "HTTP referrer URL",
-        "REGION": "State/province/region code",
-        "SKU": "Product SKU identifier for the catalog item being rendered",
-        "STATION_ID": "Radio station or podcast identifier",
-        "STORE_ID": "Store location identifier for the catalog item being rendered",
-        "TIMESTAMP": "Unix timestamp in milliseconds",
-        "TMPX": "TMP exposure token \u2014 HPKE-encrypted identity tokens for per-user exposure tracking. Produced by Identity Match, substituted into creative tracking URLs, received by the buyer's impression pixel.",
-        "USER_AGENT": "Full user agent string",
-        "US_PRIVACY": "US Privacy (CCPA) string",
-        "VEHICLE_ID": "Vehicle listing identifier for the catalog item being rendered",
-        "VIDEO_CATEGORY": "IAB content category",
-        "VIDEO_DURATION": "Content duration in seconds",
-        "VIDEO_ID": "Content video identifier",
-        "VIDEO_TITLE": "Content video title",
-        "ZIP": "Postal code"
-      },
-      "title": "Universal Macro",
-      "type": "string"
+      ]
+    },
+    "Shared9": {
+      "description": "IAB TCF consent string scoped to the receiving vendor. The suffix is its positive decimal IAB Global Vendor List ID, without leading zeros. Preserve this ID in tokens, declarations, capabilities, and translation targets; never collapse to GDPR_CONSENT or invent a vendor ID.",
+      "pattern": "^GDPR_CONSENT_[1-9][0-9]*$"
     }
   },
-  "description": "A single renderer-fired HTTP tracker URL \u2014 image pixel or JavaScript include \u2014 bound to a measurement event (impression, viewability, click, custom). Generic web-pixel tracker primitive applicable to any web-rendered canonical format (image, html5, image_carousel, responsive_creative, sponsored_placement, native_*, plus the non-VAST/DAAST events of video_hosted and audio_hosted). The buyer's measurement vendor declares the tracker URL; the seller's renderer fires it at serve time without buyer-side involvement.\n\nThe discriminated-union shape and event/method enums are formalized in IAB OpenRTB Native 1.2 (`imptrackers[]` / `jstracker` / `eventtrackers[]` / `link.clicktrackers[]`); the same shape applies cleanly to image banners, html5, carousels, and any other format whose renderer fires HTTP pixels for measurement. The name `pixel_tracker` mirrors the industry's existing 'tracker pixel' terminology (already used in `url_type: \"tracker_pixel\"`) and applies equally to `method: img` and `method: js` (a JS include is still a measurement-pixel hop in vendor parlance).\n\n**Scope boundary (normative).** `pixel_tracker` covers RENDERER-FIRED trackers \u2014 measurement events that the ad's serving template invokes when the user sees, views, or clicks the creative. Conversion pixels that fire on the advertiser's site after the click (Meta Pixel, GA4 server-side, custom postbacks) MUST be modeled via `sync_event_sources` / `event_log` \u2014 they are campaign-scoped, not creative-asset-scoped. See `docs/creative/canonical-formats.mdx#what-format_kind-is-not-for`.\n\n**Format-specific tracker primitives.** Formats whose wire shape embeds tracker URLs in a format-specific structure use dedicated asset types instead:\n- `video_vast` / `audio_vast` \u2192 `vast_tracker` (VAST `<TrackingEvents>`: start, quartiles, complete, pause, mute)\n- `audio_daast` \u2192 `daast_tracker` (DAAST `<TrackingEvents>` parity)\n- `display_tag` \u2192 opaque (third-party server fires its own trackers)\n\nAll other web-rendered canonicals use `pixel_tracker`.\n\nMaps to IAB OpenRTB Native 1.2 / Dynamic Native Ads API tracker objects:\n- `imptrackers[]` \u2192 one `pixel_tracker` per entry with `event: impression`, `method: img`\n- `jstracker` \u2192 one `pixel_tracker` with `event: impression`, `method: js`\n- `eventtrackers[]` \u2192 one `pixel_tracker` per entry, `event` mapped from the IAB event enum\n- `link.clicktrackers[]` \u2192 one `pixel_tracker` per entry with `event: click`, `method: img` (click destinations live on `landing_page_url` slot)\n\n**Bidirectional v1\u2194v2 mapping (normative for SDK auto-negotiation).** A 3.1 buyer SDK talking to a 3.0.x seller MUST downgrade `pixel_tracker` to the v1 `{asset_type: url, url_type: tracker_pixel}` shape. The URL still emits on the wire; what's lost depends on the original event/method. A 3.1 SDK reading a v1 manifest MUST upgrade `{asset_type: url, url_type: tracker_pixel}` to `pixel_tracker` by inferring event/method from the v1 `asset_id`. Both directions are lossy-with-advisory; SDKs MUST emit the appropriate error code so consumers can see what was inferred or dropped.\n\n**v2 \u2192 v1 downgrade table:**\n| pixel_tracker source | v1 emit | Lost fields | Error code |\n|---|---|---|---|\n| `{event: impression, method: img, url}` | `{url_type: tracker_pixel, asset_id: impression_tracker, url}` | none | (no advisory) |\n| `{event: viewable_mrc_50, method: img, url}` | `{url_type: tracker_pixel, asset_id: viewability_tracker, url}` | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: viewable_mrc_100, method: img, url}` | same shape | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: viewable_video_50, method: img, url}` | same shape | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: audible_video_complete, method: img, url}` | same shape | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: click, method: img, url}` | `{url_type: tracker_pixel, asset_id: click_tracker, url}` | none meaningful | (no advisory) |\n| `{event: custom, custom_event_name: X, ...}` | `{url_type: tracker_pixel, asset_id: impression_tracker, url}` (defaults to impression timing) | custom event timing | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{method: js, any event, url}` | same shape with `url_type: tracker_pixel` | JS execution context \u2014 URL is hit via GET (counter increments), but JS body doesn't execute (OMID-style verification, viewability observers, cross-domain cookie setters won't fire) | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n\n**v1 \u2192 v2 upgrade table (inferred \u2014 SDK has no explicit event/method):**\n| v1 source (asset_id) | Inferred pixel_tracker | Inference basis |\n|---|---|---|\n| `impression_tracker` | `{event: impression, method: img}` | asset_id convention |\n| `viewability_tracker` | `{event: viewable_mrc_50, method: img}` | asset_id convention + most-common default (50% is the dominant variant in v1 catalogs) |\n| `click_tracker` | `{event: click, method: img}` | asset_id convention |\n| `<other asset_id>` | `{event: custom, custom_event_name: <original asset_id>, method: img}` | fallback \u2014 preserves the original asset_id as the custom name |\n\nAll v1\u2192v2 upgrades surface `PIXEL_TRACKER_UPGRADE_INFERRED` so consumers can see that event/method were inferred rather than explicitly declared.",
+  "description": "A single renderer-fired HTTP tracker URL \u2014 image pixel or JavaScript include \u2014 bound to a measurement event (impression, viewability, playback, click, custom). Generic web-pixel tracker primitive applicable to any web-rendered canonical format (image, html5, image_carousel, responsive_creative, sponsored_placement, native_*, plus the non-VAST/DAAST events of video_hosted and audio_hosted). The buyer's measurement vendor declares the tracker URL; the seller's renderer fires it at serve time without buyer-side involvement.\n\nThe discriminated-union shape and event/method enums are formalized in IAB OpenRTB Native 1.2 (`imptrackers[]` / `jstracker` / `eventtrackers[]` / `link.clicktrackers[]`); the same shape applies cleanly to image banners, html5, carousels, and any other format whose renderer fires HTTP pixels for measurement. The name `pixel_tracker` mirrors the industry's existing 'tracker pixel' terminology (already used in `url_type: \"tracker_pixel\"`) and applies equally to `method: img` and `method: js` (a JS include is still a measurement-pixel hop in vendor parlance).\n\n**Scope boundary (normative).** `pixel_tracker` covers RENDERER-FIRED trackers \u2014 measurement events that the ad's serving template invokes when the user sees, views, or clicks the creative. Conversion pixels that fire on the advertiser's site after the click (Meta Pixel, GA4 server-side, custom postbacks) MUST be modeled via `sync_event_sources` / `event_log` \u2014 they are campaign-scoped, not creative-asset-scoped. See `docs/creative/canonical-formats.mdx#what-format_kind-is-not-for`.\n\n**Format-specific tracker primitives.** Formats whose wire shape embeds tracker URLs in a format-specific structure use dedicated asset types instead:\n- `video_vast` / `audio_vast` \u2192 `vast_tracker` (VAST `<TrackingEvents>`: start, quartiles, complete, pause, mute)\n- `audio_daast` \u2192 `daast_tracker` (DAAST `<TrackingEvents>` parity)\n- `display_tag` \u2192 opaque (third-party server fires its own trackers)\n\nAll other web-rendered canonicals use `pixel_tracker`.\n\nMaps to IAB OpenRTB Native 1.2 / Dynamic Native Ads API tracker objects:\n- `imptrackers[]` \u2192 one `pixel_tracker` per entry with `event: impression`, `method: img`\n- `jstracker` \u2192 one `pixel_tracker` with `event: impression`, `method: js`\n- `eventtrackers[]` \u2192 one `pixel_tracker` per entry, `event` mapped from the IAB event enum\n- `link.clicktrackers[]` \u2192 one `pixel_tracker` per entry with `event: click`, `method: img` (click destinations live on `landing_page_url` slot)\n\n**Bidirectional v1\u2194v2 mapping (normative for SDK auto-negotiation).** A 3.1 buyer SDK talking to a 3.0.x seller MUST downgrade `pixel_tracker` to the v1 `{asset_type: url, url_type: tracker_pixel}` shape. The URL still emits on the wire; what's lost depends on the original event/method. A 3.1 SDK reading a v1 manifest MUST upgrade `{asset_type: url, url_type: tracker_pixel}` to `pixel_tracker` by inferring event/method from the v1 `asset_id`. The one exception to \"the URL still emits\" is the playback events (`start`, `first_quartile`, `midpoint`, `third_quartile`, `complete`), which are dropped. Both directions are lossy-with-advisory; SDKs MUST emit the appropriate error code so consumers can see what was inferred or dropped.\n\n**v2 \u2192 v1 downgrade table:**\n| pixel_tracker source | v1 emit | Lost fields | Error code |\n|---|---|---|---|\n| `{event: impression, method: img, url}` | `{url_type: tracker_pixel, asset_id: impression_tracker, url}` | none | (no advisory) |\n| `{event: viewable_mrc_50, method: img, url}` | `{url_type: tracker_pixel, asset_id: viewability_tracker, url}` | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: viewable_mrc_100, method: img, url}` | same shape | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: viewable_video_50, method: img, url}` | same shape | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: audible_video_complete, method: img, url}` | same shape | event variant | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: start / first_quartile / midpoint / third_quartile / complete, method: img, url}` | **dropped** \u2014 no v1 emission. A playback tracker emitted as `impression_tracker` would fire at impression time and count every impression as a quartile view. | whole tracker (event and URL) | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: click, method: img, url}` | `{url_type: tracker_pixel, asset_id: click_tracker, url}` | none meaningful | (no advisory) |\n| `{event: custom, custom_event_name: <start / first_quartile / midpoint / third_quartile / complete>, method: img, url}` (the 3.2 interim form of a playback event) | **dropped** \u2014 same as the playback rows above; this row takes precedence over the generic `custom` and `method: js` rows | whole tracker (event and URL) | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{event: custom, custom_event_name: X, ...}` | `{url_type: tracker_pixel, asset_id: impression_tracker, url}` (defaults to impression timing) | custom event timing | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n| `{method: js, any event, url}` | same shape with `url_type: tracker_pixel` | JS execution context \u2014 URL is hit via GET (counter increments), but JS body doesn't execute (OMID-style verification, viewability observers, cross-domain cookie setters won't fire) | `PIXEL_TRACKER_LOSSY_DOWNGRADE` |\n\nPlayback rows take precedence over the `custom` and `method: js` rows below them: a playback tracker is never emitted as `impression_tracker`, whatever its `method`.\n\n**v1 \u2192 v2 upgrade table (inferred \u2014 SDK has no explicit event/method):**\n| v1 source (asset_id) | Inferred pixel_tracker | Inference basis |\n|---|---|---|\n| `impression_tracker` | `{event: impression, method: img}` | asset_id convention |\n| `viewability_tracker` | `{event: viewable_mrc_50, method: img}` | asset_id convention + most-common default (50% is the dominant variant in v1 catalogs) |\n| `click_tracker` | `{event: click, method: img}` | asset_id convention |\n| `<other asset_id>` | `{event: custom, custom_event_name: <original asset_id>, method: img}` | fallback \u2014 preserves the original asset_id as the custom name |\n\nAll v1\u2192v2 upgrades surface `PIXEL_TRACKER_UPGRADE_INFERRED` so consumers can see that event/method were inferred rather than explicitly declared.",
   "examples": [
     {
       "asset_type": "pixel_tracker",
@@ -557,6 +575,12 @@
     },
     {
       "asset_type": "pixel_tracker",
+      "event": "first_quartile",
+      "method": "img",
+      "url": "https://measurement.example.com/q1?cid={CREATIVE_ID}&cb={CACHEBUSTER}"
+    },
+    {
+      "asset_type": "pixel_tracker",
       "custom_event_name": "engagement_3s",
       "event": "custom",
       "method": "img",
@@ -575,16 +599,35 @@
     },
     "event": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Which event this tracker fires on. The event enum maps its first four measurement values to IAB OpenRTB Native 1.2 event types 1-4 and adds explicit AdCP events for renderer behavior that Native does not assign a standard event type:\n- `impression` (IAB type 1) \u2014 fires when the ad is served. Covers both `imptrackers[]` and `jstracker` from the IAB shape, distinguished by `method`.\n- `viewable_mrc_50` (IAB type 2) \u2014 IAB MRC viewable, 50% pixels for \u22651 second.\n- `viewable_mrc_100` (IAB type 3) \u2014 IAB MRC viewable, 100% pixels for \u22651 second.\n- `viewable_video_50` (IAB type 4) \u2014 video-specific viewable, 50% pixels for \u22652 seconds. Native type 4 does not require audio. On video_hosted; ignored on image/html5.\n- `audible_video_complete` (AdCP-defined) \u2014 video reached 100% completion with audio on. Native reserves event types 500+ for exchange-specific use and does not assign this event a standard numeric type. Meaningful on non-VAST video formats where audible-complete is measured but VAST `<TrackingEvents>` is not the wire format; VAST formats use `vast_tracker` with `vast_event: complete` plus a separate audible tracker instead.\n- `click` \u2014 fires when the user clicks the creative (`link.clicktrackers[]`).\n- `custom` \u2014 adopter-defined event for anything not in the standardized enum. MUST also set `custom_event_name`; it can represent Native's exchange-specific 500+ range or another qualified vendor event without assigning an IAB numeric identity.",
+      "description": "Which event this tracker fires on. The event enum maps its first four measurement values to IAB OpenRTB Native 1.2 event types 1-4 and adds explicit AdCP events for renderer behavior that Native does not assign a standard event type:\n- `impression` (IAB type 1) \u2014 fires when the ad is served. Covers both `imptrackers[]` and `jstracker` from the IAB shape, distinguished by `method`.\n- `viewable_mrc_50` (IAB type 2) \u2014 IAB MRC viewable, 50% pixels for \u22651 second.\n- `viewable_mrc_100` (IAB type 3) \u2014 IAB MRC viewable, 100% pixels for \u22651 second.\n- `viewable_video_50` (IAB type 4) \u2014 video-specific viewable, 50% pixels for \u22652 seconds. Native type 4 does not require audio. On video_hosted; ignored on image/html5.\n- `audible_video_complete` (AdCP-defined) \u2014 video reached 100% completion with audio on. Native reserves event types 500+ for exchange-specific use and does not assign this event a standard numeric type. Meaningful on non-VAST video formats where audible-complete is measured but VAST `<TrackingEvents>` is not the wire format; VAST formats use `vast_tracker` with `vast_event: complete` plus a separate audible tracker instead.\n- `start` (AdCP-defined, added in 3.3.0) \u2014 playback of the creative begins. Same meaning as VAST `start`.\n- `first_quartile` (AdCP-defined, added in 3.3.0) \u2014 25% of the creative's duration has played. Same meaning as VAST `firstQuartile`.\n- `midpoint` (AdCP-defined, added in 3.3.0) \u2014 50% has played. Same meaning as VAST `midpoint`.\n- `third_quartile` (AdCP-defined, added in 3.3.0) \u2014 75% has played. Same meaning as VAST `thirdQuartile`.\n- `complete` (AdCP-defined, added in 3.3.0) \u2014 the creative played to the end, whether or not audio was on. Same meaning as VAST `complete`; `audible_video_complete` stays the audio-on variant.\n- `click` \u2014 fires when the user clicks the creative (`link.clicktrackers[]`).\n- `custom` \u2014 adopter-defined event for anything not in the standardized enum. MUST also set `custom_event_name`; it can represent Native's exchange-specific 500+ range or another qualified vendor event without assigning an IAB numeric identity.\n\nThe playback events (`start`, `first_quartile`, `midpoint`, `third_quartile`, `complete`) apply to `video_hosted` and `audio_hosted`. On formats with no playback timeline (image, html5, and so on) they are ignored, the same way `viewable_video_50` is. They are also valid in `tracker-execution-selector.json`, which references the same enum: a seller with a tracker execution contract declares which of them it fires, and `complete: true` shows a buyer which ones it will not. Where a tracker execution contract is effective, its rules govern: an unlisted selector under `complete: true` is unsupported (`tracker_contract_mismatch`), while \"ignored\" describes behavior without a contract. Selectors match exactly, so during the 3.2\u21923.3 transition a contract that wants to cover both forms lists the 3.3 event and the `custom` selector with the same name.",
       "enum": [
         "impression",
         "viewable_mrc_50",
         "viewable_mrc_100",
         "viewable_video_50",
         "audible_video_complete",
+        "start",
+        "first_quartile",
+        "midpoint",
+        "third_quartile",
+        "complete",
         "click",
         "custom"
       ],
+      "enumDescriptions": {
+        "audible_video_complete": "AdCP-defined: the creative played to 100% completion with audio on. The audio-on variant of `complete`.",
+        "click": "Fires when the user clicks the creative (IAB Native click trackers).",
+        "complete": "The creative played to the end, whether or not audio was on. Same meaning as VAST `complete`; `audible_video_complete` is the audio-on variant. Added in 3.3.0.",
+        "custom": "Adopter-defined event; MUST also set `custom_event_name`.",
+        "first_quartile": "25% of the creative's duration has played. Same meaning as VAST `firstQuartile`. Added in 3.3.0.",
+        "impression": "Fires when the ad is served (IAB Native event type 1).",
+        "midpoint": "50% of the creative's duration has played. Same meaning as VAST `midpoint`. Added in 3.3.0.",
+        "start": "Playback of the creative begins. Same meaning as VAST `start`. Added in 3.3.0.",
+        "third_quartile": "75% of the creative's duration has played. Same meaning as VAST `thirdQuartile`. Added in 3.3.0.",
+        "viewable_mrc_100": "IAB MRC viewable: 100% of pixels in view for at least 1 second (IAB Native event type 3).",
+        "viewable_mrc_50": "IAB MRC viewable: 50% of pixels in view for at least 1 second (IAB Native event type 2).",
+        "viewable_video_50": "Video viewable: 50% of pixels in view for at least 2 seconds; audio not required (IAB Native event type 4). Ignored on formats with no playback timeline."
+      },
       "title": "Pixel Tracking Event",
       "type": "string"
     },
@@ -594,7 +637,7 @@
         "allOf": [
           {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "$ref": "#/definitions/Shared4"
@@ -610,37 +653,37 @@
               },
               {
                 "if": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared18"
                 },
                 "then": {
                   "not": {
                     "anyOf": [
                       {
-                        "$ref": "#/definitions/Shared33"
+                        "$ref": "#/definitions/Shared35"
                       },
                       {
-                        "$ref": "#/definitions/Shared25"
+                        "$ref": "#/definitions/Shared27"
                       },
                       {
-                        "$ref": "#/definitions/Shared15"
+                        "$ref": "#/definitions/Shared17"
                       }
                     ]
                   },
                   "properties": {
                     "encoding": {
-                      "$ref": "#/definitions/Shared21"
+                      "$ref": "#/definitions/Shared23"
                     },
                     "mapping_status": {
                       "const": "unresolved"
                     },
                     "operation": {
-                      "$ref": "#/definitions/Shared20"
-                    },
-                    "required": {
                       "$ref": "#/definitions/Shared22"
                     },
+                    "required": {
+                      "$ref": "#/definitions/Shared24"
+                    },
                     "unavailable_behavior": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared22"
                     }
                   }
                 }
@@ -659,10 +702,10 @@
                 "then": {
                   "properties": {
                     "encoding": {
-                      "$ref": "#/definitions/Shared21"
+                      "$ref": "#/definitions/Shared23"
                     },
                     "mapping_status": {
-                      "$ref": "#/definitions/Shared23"
+                      "$ref": "#/definitions/Shared25"
                     }
                   },
                   "required": [
@@ -675,7 +718,7 @@
                 "if": {
                   "properties": {
                     "operation": {
-                      "$ref": "#/definitions/Shared24"
+                      "$ref": "#/definitions/Shared26"
                     }
                   },
                   "required": [
@@ -684,11 +727,11 @@
                 },
                 "then": {
                   "not": {
-                    "$ref": "#/definitions/Shared25"
+                    "$ref": "#/definitions/Shared27"
                   },
                   "properties": {
                     "mapping_status": {
-                      "$ref": "#/definitions/Shared23"
+                      "$ref": "#/definitions/Shared25"
                     }
                   },
                   "required": [
@@ -700,10 +743,10 @@
                 "if": {
                   "properties": {
                     "dialect": {
-                      "$ref": "#/definitions/Shared26"
+                      "$ref": "#/definitions/Shared28"
                     },
                     "operation": {
-                      "$ref": "#/definitions/Shared24"
+                      "$ref": "#/definitions/Shared26"
                     }
                   },
                   "required": [
@@ -712,14 +755,14 @@
                   ]
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared17"
+                  "$ref": "#/definitions/Shared19"
                 }
               },
               {
                 "if": {
                   "properties": {
                     "operation": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared22"
                     }
                   },
                   "required": [
@@ -730,22 +773,22 @@
                   "not": {
                     "anyOf": [
                       {
-                        "$ref": "#/definitions/Shared33"
+                        "$ref": "#/definitions/Shared35"
                       },
                       {
-                        "$ref": "#/definitions/Shared25"
+                        "$ref": "#/definitions/Shared27"
                       }
                     ]
                   },
                   "properties": {
                     "encoding": {
-                      "$ref": "#/definitions/Shared21"
+                      "$ref": "#/definitions/Shared23"
                     },
                     "required": {
-                      "$ref": "#/definitions/Shared22"
+                      "$ref": "#/definitions/Shared24"
                     },
                     "unavailable_behavior": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared22"
                     }
                   }
                 }
@@ -771,28 +814,28 @@
                 "then": {
                   "properties": {
                     "encoding": {
-                      "$ref": "#/definitions/Shared21"
+                      "$ref": "#/definitions/Shared23"
                     },
                     "operation": {
-                      "$ref": "#/definitions/Shared20"
-                    },
-                    "required": {
                       "$ref": "#/definitions/Shared22"
                     },
+                    "required": {
+                      "$ref": "#/definitions/Shared24"
+                    },
                     "unavailable_behavior": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared22"
                     }
                   }
                 }
               },
               {
                 "if": {
-                  "$ref": "#/definitions/Shared18"
+                  "$ref": "#/definitions/Shared20"
                 },
                 "then": {
                   "properties": {
                     "encoding": {
-                      "$ref": "#/definitions/Shared28"
+                      "$ref": "#/definitions/Shared30"
                     },
                     "location": {
                       "properties": {
@@ -805,10 +848,10 @@
                       }
                     },
                     "operation": {
-                      "$ref": "#/definitions/Shared24"
+                      "$ref": "#/definitions/Shared26"
                     },
                     "performed_by": {
-                      "$ref": "#/definitions/Shared27"
+                      "$ref": "#/definitions/Shared29"
                     }
                   }
                 }
@@ -853,7 +896,7 @@
                       }
                     },
                     "operation": {
-                      "$ref": "#/definitions/Shared24"
+                      "$ref": "#/definitions/Shared26"
                     }
                   }
                 }
@@ -862,7 +905,7 @@
                 "if": {
                   "properties": {
                     "unavailable_behavior": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared22"
                     }
                   },
                   "required": [
@@ -872,7 +915,7 @@
                 "then": {
                   "properties": {
                     "operation": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared22"
                     }
                   }
                 }
@@ -894,10 +937,10 @@
                       "const": "iab_vast"
                     },
                     "operation": {
-                      "$ref": "#/definitions/Shared24"
+                      "$ref": "#/definitions/Shared26"
                     },
                     "required": {
-                      "$ref": "#/definitions/Shared22"
+                      "$ref": "#/definitions/Shared24"
                     }
                   }
                 }
@@ -932,25 +975,25 @@
               },
               "encoding": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
-                    "$ref": "#/definitions/Shared12"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared13"
-                  },
-                  {
                     "$ref": "#/definitions/Shared14"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared15"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared16"
                   }
                 ],
                 "description": "Encoding for the concrete value. Translation/preservation uses `none` at depth zero.",
                 "properties": {
                   "depth": {
-                    "$ref": "#/definitions/Shared11"
+                    "$ref": "#/definitions/Shared13"
                   },
                   "kind": {
-                    "$ref": "#/definitions/Shared10"
+                    "$ref": "#/definitions/Shared12"
                   }
                 },
                 "required": [
@@ -961,7 +1004,7 @@
                 "type": "object"
               },
               "location": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "context": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1048,7 +1091,7 @@
               },
               "translation_target": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "$ref": "#/definitions/Shared4"
@@ -1058,7 +1101,7 @@
                   },
                   {
                     "if": {
-                      "$ref": "#/definitions/Shared16"
+                      "$ref": "#/definitions/Shared18"
                     },
                     "then": false
                   },
@@ -1069,7 +1112,7 @@
                     "if": {
                       "properties": {
                         "dialect": {
-                          "$ref": "#/definitions/Shared26"
+                          "$ref": "#/definitions/Shared28"
                         }
                       },
                       "required": [
@@ -1077,7 +1120,7 @@
                       ]
                     },
                     "then": {
-                      "$ref": "#/definitions/Shared17"
+                      "$ref": "#/definitions/Shared19"
                     }
                   },
                   {
@@ -1085,15 +1128,15 @@
                   },
                   {
                     "if": {
-                      "$ref": "#/definitions/Shared18"
+                      "$ref": "#/definitions/Shared20"
                     },
                     "then": {
                       "properties": {
                         "encoding": {
-                          "$ref": "#/definitions/Shared28"
+                          "$ref": "#/definitions/Shared30"
                         },
                         "performed_by": {
-                          "$ref": "#/definitions/Shared27"
+                          "$ref": "#/definitions/Shared29"
                         }
                       }
                     }
@@ -1109,32 +1152,32 @@
                     "type": "string"
                   },
                   "dialect_revision": {
-                    "$ref": "#/definitions/Shared8"
+                    "$ref": "#/definitions/Shared10"
                   },
                   "dialect_semantic": {
-                    "$ref": "#/definitions/Shared8"
+                    "$ref": "#/definitions/Shared10"
                   },
                   "encoding": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
-                        "$ref": "#/definitions/Shared12"
-                      },
-                      {
-                        "$ref": "#/definitions/Shared13"
-                      },
-                      {
                         "$ref": "#/definitions/Shared14"
+                      },
+                      {
+                        "$ref": "#/definitions/Shared15"
+                      },
+                      {
+                        "$ref": "#/definitions/Shared16"
                       }
                     ],
                     "description": "Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.",
                     "properties": {
                       "depth": {
-                        "$ref": "#/definitions/Shared11"
+                        "$ref": "#/definitions/Shared13"
                       },
                       "kind": {
-                        "$ref": "#/definitions/Shared10"
+                        "$ref": "#/definitions/Shared12"
                       }
                     },
                     "required": [
@@ -1172,10 +1215,10 @@
                     "type": "string"
                   },
                   "token": {
-                    "$ref": "#/definitions/Shared8"
+                    "$ref": "#/definitions/Shared10"
                   },
                   "universal_semantic": {
-                    "$ref": "#/definitions/Shared9"
+                    "$ref": "#/definitions/Shared11"
                   }
                 },
                 "required": [
@@ -1202,85 +1245,17 @@
               },
               "universal_semantic": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
-                "enum": [
-                  "MEDIA_BUY_ID",
-                  "PACKAGE_ID",
-                  "CREATIVE_ID",
-                  "CACHEBUSTER",
-                  "TIMESTAMP",
-                  "CLICK_URL",
-                  "GDPR",
-                  "GDPR_CONSENT",
-                  "US_PRIVACY",
-                  "GPP_STRING",
-                  "GPP_SID",
-                  "IP_ADDRESS",
-                  "LIMIT_AD_TRACKING",
-                  "DEVICE_TYPE",
-                  "OS",
-                  "OS_VERSION",
-                  "DEVICE_MAKE",
-                  "DEVICE_MODEL",
-                  "USER_AGENT",
-                  "APP_BUNDLE",
-                  "APP_NAME",
-                  "COUNTRY",
-                  "REGION",
-                  "CITY",
-                  "ZIP",
-                  "DMA",
-                  "LAT",
-                  "LONG",
-                  "DEVICE_ID",
-                  "DEVICE_ID_TYPE",
-                  "DOMAIN",
-                  "PAGE_URL",
-                  "REFERRER",
-                  "KEYWORDS",
-                  "PLACEMENT_ID",
-                  "FOLD_POSITION",
-                  "AD_WIDTH",
-                  "AD_HEIGHT",
-                  "VIDEO_ID",
-                  "VIDEO_TITLE",
-                  "VIDEO_DURATION",
-                  "VIDEO_CATEGORY",
-                  "CONTENT_GENRE",
-                  "CONTENT_RATING",
-                  "PLAYER_WIDTH",
-                  "PLAYER_HEIGHT",
-                  "POD_POSITION",
-                  "POD_SIZE",
-                  "AD_BREAK_ID",
-                  "STATION_ID",
-                  "COLLECTION_NAME",
-                  "INSTALLMENT_ID",
-                  "AUDIO_DURATION",
-                  "TMPX",
-                  "IMPRESSION_ID",
-                  "AXEM",
-                  "CATALOG_ID",
-                  "SKU",
-                  "GTIN",
-                  "OFFERING_ID",
-                  "JOB_ID",
-                  "HOTEL_ID",
-                  "FLIGHT_ID",
-                  "VEHICLE_ID",
-                  "LISTING_ID",
-                  "STORE_ID",
-                  "PROGRAM_ID",
-                  "DESTINATION_ID",
-                  "CREATIVE_VARIANT_ID",
-                  "APP_ITEM_ID",
-                  "ITEM_NAME",
-                  "ITEM_DESCRIPTION",
-                  "ITEM_TAGLINE",
-                  "ITEM_PRICE",
-                  "ITEM_PRICE_CURRENCY"
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared8"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared9"
+                  }
                 ],
+                "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
                 "enumDescriptions": {
+                  "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
                   "AD_BREAK_ID": "Unique ad break identifier",
                   "AD_HEIGHT": "Ad slot height in pixels",
                   "AD_WIDTH": "Ad slot width in pixels",
@@ -1310,7 +1285,7 @@
                   "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
                   "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
                   "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-                  "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+                  "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
                   "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
                   "GPP_STRING": "Global Privacy Platform consent string",
                   "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -1358,7 +1333,8 @@
                   "ZIP": "Postal code"
                 },
                 "title": "Universal Macro",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               }
             },
             "required": [
@@ -1422,15 +1398,18 @@
           "properties": {
             "name": {
               "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "provider": {
               "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "version": {
               "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 32
             }
           },
           "required": [
@@ -1531,19 +1510,23 @@
                 "properties": {
                   "country": {
                     "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   },
                   "label_text": {
                     "description": "Required disclosure label text for this jurisdiction, in the local language",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 256
                   },
                   "region": {
                     "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   },
                   "regulation": {
                     "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   },
                   "render_guidance": {
                     "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -1606,7 +1589,8 @@
                 "type": "object"
               },
               "minItems": 1,
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 8
             },
             "required": {
               "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -1643,14 +1627,16 @@
               },
               "provider": {
                 "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "standard": {
                 "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "verify_agent": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                 "properties": {
                   "agent_url": {
@@ -1663,7 +1649,8 @@
                   },
                   "feature_id": {
                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   }
                 },
                 "required": [
@@ -1679,7 +1666,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 4
         },
         "ext": {
           "$ref": "#/definitions/Shared0"
@@ -1733,7 +1721,8 @@
               },
               "verified_by": {
                 "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "verified_time": {
                 "description": "When the verification was performed (ISO 8601)",
@@ -1748,7 +1737,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 4
         },
         "watermarks": {
           "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -1793,10 +1783,11 @@
               },
               "provider": {
                 "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "verify_agent": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                 "properties": {
                   "agent_url": {
@@ -1809,7 +1800,8 @@
                   },
                   "feature_id": {
                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   }
                 },
                 "required": [
@@ -1825,7 +1817,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 4
         }
       },
       "title": "Provenance",

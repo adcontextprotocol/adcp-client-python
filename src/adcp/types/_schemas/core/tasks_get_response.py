@@ -16,7 +16,7 @@ from ..enums.task_type import TaskType
 from .context import ContextObject
 from .ext import ExtensionObject
 from .protocol_envelope import ProtocolEnvelope
-from .version_envelope import AdCPVersionEnvelope
+from .task_id import TaskID
 
 
 class Progress(AdCPBaseModel):
@@ -69,7 +69,7 @@ class ObjTimestampTypeData(AdCPBaseModel):
     data: Annotated[dict[str, Any], Field(description='The full request or response payload')]
 
 
-class TasksGetResponse(AdCPVersionEnvelope, ProtocolEnvelope):
+class TasksGetResponse(ProtocolEnvelope):
     """
     Response containing detailed information about a specific task including status and optional conversation history across all AdCP protocols
     """
@@ -78,9 +78,9 @@ class TasksGetResponse(AdCPVersionEnvelope, ProtocolEnvelope):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tasks-get-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/tasks-get-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'task_type': {'const': 'get_products'}, 'result': {'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}}, 'required': ['task_type', 'result']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/tasks-get-response.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'task_type': {'const': 'get_products'}, 'result': {'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}}, 'required': ['task_type', 'result']}, reason='no-rule-carries-the-conditional'),
     )
-    task_id: Annotated[str, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
+    task_id: Annotated[TaskID, Field(description='Unique identifier for this task')]
     task_type: Annotated[TaskType, Field(description='Type of AdCP operation')]
     protocol: Annotated[AdCPProtocol, Field(description='AdCP protocol this task belongs to')]
     status: Annotated[TaskStatus, Field(description='Current task status')]

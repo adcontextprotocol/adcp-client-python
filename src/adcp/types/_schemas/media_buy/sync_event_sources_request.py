@@ -35,11 +35,12 @@ class Item(AdCPBaseModel):
     action_source: Annotated[ActionSource | None, Field(description='Flat action-source category for this event source, such as website, app, in_store, system_generated, or other. Producers SHOULD also populate `surface` when the flat value is too coarse, and SHOULD keep this field aligned with `surface.category` when the category is also an ActionSource value.')] = None
     allowed_domains: Annotated[list[str] | None, Field(description='Domains authorized to send events for this event source', min_length=1)] = None
     surface: Annotated[EventSurface | None, Field(description='Optional structured surface this source represents, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements the flat `action_source` returned by sellers and avoids putting optimization-relevant surface meaning only in `ext`.')] = None
+    archived: Annotated[StrictBool | None, Field(description="`true` archives the source and `false` undoes the archive. When present it is the item's only change: every field except `event_source_id` is ignored. An archived source keeps its configuration, stops accepting events, and stops resolving for new optimization goals. Buyers SHOULD omit `archived` unless changing archive state. Sellers that do not declare `media_buy.event_source_archive` in `get_adcp_capabilities` MUST reject the whole request with an operation-level `UNSUPPORTED_FEATURE` error and apply none of its items.")] = None
 
 
 class SyncEventSourcesRequest(AdCPVersionEnvelope, AdcpRequest):
     """
-    Request parameters for configuring event sources on an account with upsert semantics. Existing event sources matched by event_source_id are updated, new ones are created. When delete_missing is true, buyer-managed event sources on the account not in this request are removed. When event_sources is omitted, the call is discovery-only: it returns all event sources on the account without modification. The response always includes both synced and seller-managed event sources for full visibility.
+    Request parameters for configuring event sources on an account with upsert semantics. Existing event sources matched by event_source_id are updated, new ones are created. When delete_missing is true, buyer-managed event sources on the account not in this request are removed. When event_sources is omitted, the call is discovery-only: it returns all event sources on the account without modification. The response always includes both synced and seller-managed event sources, archived ones included, for full visibility.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -51,9 +52,6 @@ class SyncEventSourcesRequest(AdCPVersionEnvelope, AdcpRequest):
     delete_missing: Annotated[StrictBool | None, Field(description='When true, event sources not included in this sync will be removed')] = False
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-
-
-EventSource = Item
 
 
 __all__ = ["SyncEventSourcesRequest"]

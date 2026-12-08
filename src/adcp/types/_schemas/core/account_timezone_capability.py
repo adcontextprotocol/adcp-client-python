@@ -13,7 +13,7 @@ from adcp.types.constraints import StrMinLen1
 
 class Mode(StrEnum):
     """
-    seller_fixed means every account uses fixed_timezone. account_fixed means each account has an immutable timezone returned on Account and selected or assigned during account establishment.
+    seller_fixed means every account uses fixed_timezone. account_fixed means each account has its own timezone, returned on Account and selected or assigned when the account opens.
     """
     SELLER_FIXED = 'seller_fixed'
     seller_fixed = MemberAlias('SELLER_FIXED')
@@ -36,7 +36,7 @@ class AccountTimezoneCapability(AdCPBaseModel):
     Declares where the operational timezone for advertiser accounts comes from. Account timezone is the default calendar-day boundary for account-scoped behavior unless a feature explicitly declares a different basis. It does not replace explicit timezone fields for reporting, billing, or another feature whose upstream clock differs.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-timezone-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -46,7 +46,7 @@ class AccountTimezoneCapability(AdCPBaseModel):
         ConditionalRequired((Match('account_selection', True, ('buyer_selected',)),), require=('supported_timezones',), forbid=()),
         ConditionalRequired((Match('account_selection', True, ('seller_assigned',)),), require=(), forbid=('supported_timezones',)),
     )
-    mode: Annotated[Mode, Field(description='seller_fixed means every account uses fixed_timezone. account_fixed means each account has an immutable timezone returned on Account and selected or assigned during account establishment.')]
+    mode: Annotated[Mode, Field(description='seller_fixed means every account uses fixed_timezone. account_fixed means each account has its own timezone, returned on Account and selected or assigned when the account opens.')]
     fixed_timezone: Annotated[StrMinLen1 | None, Field(description='Seller-wide timezone used by every account. Required only for seller_fixed. Use UTC or an IANA timezone identifier.')] = None
     account_selection: Annotated[AccountSelection | None, Field(description='How an account_fixed timezone is established. seller_assigned covers an existing upstream account or seller onboarding choice; buyer_selected requires timezone in buyer-declared sync_accounts provisioning.')] = None
     supported_timezones: Annotated[list[StrMinLen1] | None, Field(description='Exact timezone values accepted during buyer-selected account provisioning. Required when account_selection is buyer_selected so buyers can validate the choice before sync_accounts.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None

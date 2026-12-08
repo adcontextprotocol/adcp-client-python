@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "anyOf": [
     {
       "required": [
@@ -16,7 +16,7 @@
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers \u2014 provider identity is measurement_source.",
+      "description": "Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers \u2014 provider identity is measurement_source. The `nmo` and `videoamp` values were added in AdCP 3.3.",
       "enum": [
         "nielsen",
         "nielsen_audio",
@@ -24,6 +24,8 @@
         "agf",
         "oztam",
         "mediametrie",
+        "nmo",
+        "videoamp",
         "custom"
       ],
       "enumDescriptions": {
@@ -33,7 +35,9 @@
         "mediametrie": "Mediametrie (France). Named segments + age bands",
         "nielsen": "Nielsen notation. Prefix: P(ersons), M(en), W(omen), A(dults), C(hildren), T(eens) + age range. Examples: P18-49, M25-54, W35+",
         "nielsen_audio": "Nielsen Audio (US radio, formerly Arbitron). Same P/M/W/A prefix + age-range notation as Nielsen TV, measured on the PPM/diary radio panel. Examples: P25-54, A18+, W25-54",
-        "oztam": "OzTAM (Australia). Age/gender bands, 4+ measurement universe"
+        "nmo": "NMO (Nationaal Media Onderzoek, Netherlands). Age bands, optionally prefixed with a gender letter. Illustrative examples: 25-67, 20-54, M25-54, V25-54 (V = vrouwen, women). Exact notation to be confirmed with NMO members",
+        "oztam": "OzTAM (Australia). Age/gender bands, 4+ measurement universe",
+        "videoamp": "VideoAmp (US). Age bands with an optional gender prefix. Illustrative examples: P25-54, F18-49. Exact notation to be confirmed with VideoAmp"
       },
       "title": "Demographic System",
       "type": "string"
@@ -52,7 +56,7 @@
   "description": "Product-scoped demographic breakdown capability. Reporting capability is independent of demographic targeting capability: a product can execute an exact buyer age predicate while its measurement source reports only fixed age intervals. Buyers compare requested reporting ranges with this declaration before requesting by_demographic rows and MUST NOT infer reporting alignment from Product.demographic_targeting.",
   "properties": {
     "age": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -101,7 +105,7 @@
         "intervals": {
           "description": "Fixed reportable age intervals for enumerated_intervals. Bounds are authoritative capability data, not a protocol-wide bucket taxonomy. Optional native labels identify the measurement-system code returned with the interval.",
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {

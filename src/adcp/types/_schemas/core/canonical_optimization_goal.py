@@ -16,6 +16,7 @@ from ..enums.viewability_standard import ViewabilityStandard
 from .attribution_window import AttributionWindow
 from .brand_key import BrandKey
 from .duration import Duration
+from .optimization_goal import ObjKind, ObjKindValue
 from .vendor_metric_id import VendorMetricID
 
 
@@ -60,7 +61,7 @@ class MetricMetric(StrEnum):
 
 class TargetFrequency(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0/properties/target_frequency')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -71,18 +72,9 @@ class TargetFrequency(AdCPBaseModel):
     window: Duration
 
 
-class MetricTarget(AdCPBaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0/properties/target')
-    kind: Annotated[Literal['threshold_rate'], PinnedDefault]
-    value: FloatGt0
-
-
 class CanonicalOptimizationGoalMetric(CanonicalOptimizationGoal):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -99,13 +91,13 @@ class CanonicalOptimizationGoalMetric(CanonicalOptimizationGoal):
     reach_unit: ReachUnit | None = None
     target_frequency: TargetFrequency | None = None
     view_duration_seconds: FloatGt0 | None = None
-    target: MetricTarget | None = None
+    target: ObjKindValue | None = None
     priority: IntMin1 | None = None
 
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1/properties/event_sources/items')
     event_source_id: StrMinLen1
@@ -115,38 +107,27 @@ class Item(AdCPBaseModel):
     value_factor: StrictFloat | None = 1
 
 
-class EventTarget(AdCPBaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1/properties/target')
-    kind: Annotated[Literal['maximize_value'], PinnedDefault]
-
-
 class CanonicalOptimizationGoalEvent(CanonicalOptimizationGoal):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['event'], PinnedDefault]
     event_sources: Annotated[list[Item], Field(min_length=1)]
-    target: EventTarget | None = None
+    target: ObjKind | None = None
     attribution_window: AttributionWindow | None = None
     priority: IntMin1 | None = None
 
 
-VendorMetricTarget = MetricTarget
-
-
 class CanonicalOptimizationGoalVendorMetric(CanonicalOptimizationGoal):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-optimization-goal.json', pointer='#/oneOf/2')
     kind: Annotated[Literal['vendor_metric'], PinnedDefault]
     vendor: BrandKey
     metric_id: VendorMetricID
-    target: VendorMetricTarget | None = None
+    target: ObjKindValue | None = None
     priority: IntMin1 | None = None
 
 
@@ -167,9 +148,6 @@ EventSource = Item
 
 
 Metric = MetricMetric
-
-
-Target10 = EventTarget
 
 
 __all__ = ["CanonicalOptimizationGoal"]

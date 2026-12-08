@@ -23,7 +23,7 @@ class ReportingModesItem(StrEnum):
 
 class IntervalsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-reporting-capability.json', pointer='#/properties/age/properties/intervals/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -40,7 +40,7 @@ class Age(AdCPBaseModel):
     Machine-comparable age ranges this product can report.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-reporting-capability.json', pointer='#/properties/age')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -64,7 +64,7 @@ class DemographicReportingCapability(AdCPBaseModel):
     Product-scoped demographic breakdown capability. Reporting capability is independent of demographic targeting capability: a product can execute an exact buyer age predicate while its measurement source reports only fixed age intervals. Buyers compare requested reporting ranges with this declaration before requesting by_demographic rows and MUST NOT infer reporting alignment from Product.demographic_targeting.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-reporting-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -41,15 +41,18 @@ from .._schemas.content_standards.artifact_webhook_payload import Item as Artifa
 from .._schemas.content_standards.artifact_webhook_payload import Pagination as ArtifactWebhookPayloadPagination
 from .._schemas.content_standards.calibrate_content_request import CalibrateContentRequest as CalibrateContentRequest
 from .._schemas.content_standards.calibrate_content_response import CalibrateContentResponse as CalibrateContentResponse
+from .._schemas.content_standards.calibrate_content_response import (
+    CalibrateContentResponseErrors as CalibrateContentResponseErrors,
+)
 from .._schemas.content_standards.calibrate_content_response import Item as CalibrateContentResponseVerdictFeaturesItem
-from .._schemas.content_standards.calibrate_content_response import ObjErrorsContextExt as ObjErrorsContextExt
 from .._schemas.content_standards.calibrate_content_response import Verdict as Verdict
+from .._schemas.content_standards.content_standards import CalibrationExemplars as ContentStandardsCalibrationExemplars
 from .._schemas.content_standards.content_standards import ContentStandards as ContentStandards
 from .._schemas.content_standards.create_content_standards_request import (
-    CalibrationExemplars as CreateContentStandardsRequestCalibrationExemplars,
+    CreateContentStandardsRequest as CreateContentStandardsRequest,
 )
 from .._schemas.content_standards.create_content_standards_request import (
-    CreateContentStandardsRequest as CreateContentStandardsRequest,
+    ObjPassFail as CreateContentStandardsRequestCalibrationExemplars,
 )
 from .._schemas.content_standards.create_content_standards_request import ObjTypeValueLanguage as ObjTypeValueLanguage
 from .._schemas.content_standards.create_content_standards_request import Scope as CreateContentStandardsRequestScope
@@ -159,8 +162,10 @@ __all__ = [
     'BearerToken',
     'CalibrateContentRequest',
     'CalibrateContentResponse',
+    'CalibrateContentResponseErrors',
     'CalibrateContentResponseVerdictFeaturesItem',
     'ContentStandards',
+    'ContentStandardsCalibrationExemplars',
     'CreateContentStandardsRequest',
     'CreateContentStandardsRequestCalibrationExemplars',
     'CreateContentStandardsRequestScope',
@@ -182,7 +187,6 @@ __all__ = [
     'ListContentStandardsRequest',
     'ListContentStandardsResponse',
     'ListContentStandardsResponseErrors',
-    'ObjErrorsContextExt',
     'ObjTypeValueLanguage',
     'ResultsSummary',
     'ServiceAccount',

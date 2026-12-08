@@ -17,7 +17,7 @@ class ReportingFileEntry(AdCPBaseModel):
     One immutable data object committed by a reporting file manifest.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-file-entry.json', pointer='#')
     object_ref: ReportingFileObjectReference

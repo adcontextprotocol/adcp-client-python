@@ -1,14 +1,44 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "alignment": {
+            "enum": [
+              "account_timezone",
+              "source_timezone",
+              "billing_cycle"
+            ]
+          }
+        },
+        "required": [
+          "alignment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "period_duration": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Shared0"
+              },
+              {
+                "pattern": "^P[^T]*(?:T(?:0+[HMS])*)?$"
+              }
+            ]
+          }
+        }
+      }
+    },
     {
       "else": {
         "else": {
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared2"
               },
               {
                 "required": [
@@ -16,10 +46,10 @@
                 ]
               },
               {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               },
               {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               }
             ]
           }
@@ -39,13 +69,13 @@
             {
               "else": {
                 "not": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared4"
                 }
               },
               "if": {
                 "properties": {
                   "period_timezone_policy": {
-                    "$ref": "#/definitions/Shared0"
+                    "$ref": "#/definitions/Shared1"
                   }
                 },
                 "required": [
@@ -53,17 +83,17 @@
                 ]
               },
               "then": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               }
             }
           ],
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared2"
               },
               {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               }
             ]
           },
@@ -89,10 +119,10 @@
               "not": {
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared2"
+                    "$ref": "#/definitions/Shared3"
                   },
                   {
-                    "$ref": "#/definitions/Shared3"
+                    "$ref": "#/definitions/Shared4"
                   }
                 ]
               }
@@ -100,7 +130,7 @@
             "if": {
               "properties": {
                 "period_anchor_policy": {
-                  "$ref": "#/definitions/Shared0"
+                  "$ref": "#/definitions/Shared1"
                 }
               },
               "required": [
@@ -115,6 +145,16 @@
             }
           }
         ],
+        "not": {
+          "properties": {
+            "period_duration": {
+              "$ref": "#/definitions/Shared0"
+            }
+          },
+          "required": [
+            "period_duration"
+          ]
+        },
         "required": [
           "period_anchor_policy"
         ]
@@ -123,19 +163,22 @@
   ],
   "definitions": {
     "Shared0": {
-      "const": "fixed"
+      "pattern": "^P(?:0+[YMD])*T"
     },
     "Shared1": {
+      "const": "fixed"
+    },
+    "Shared2": {
       "required": [
         "period_anchor_policy"
       ]
     },
-    "Shared2": {
+    "Shared3": {
       "required": [
         "period_anchor"
       ]
     },
-    "Shared3": {
+    "Shared4": {
       "required": [
         "period_timezone"
       ]
@@ -156,6 +199,7 @@
       "x-adcp-model-context-inline": true
     },
     "delivery_sla": {
+      "maxLength": 64,
       "pattern": "^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
       "type": "string"
     },
@@ -172,6 +216,7 @@
       "type": "string"
     },
     "period_duration": {
+      "maxLength": 64,
       "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
       "type": "string"
     },

@@ -3,18 +3,28 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, NonNegativeFloat
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
-from adcp.types.constraints import IntMin1, StrMinLen1
+from adcp.types.constraints import (
+    FloatMinNeg90Max90,
+    FloatMinNeg180Max180,
+    IntMin1,
+    StrMaxLen64,
+    StrMaxLen100,
+    StrMaxLen200,
+    StrMinLen1,
+)
 
 from ..enums.audio_distribution_type import AudioDistributionType
 from ..enums.dooh_motion_type import DOOHMotionType
+from ..enums.impression_estimation_basis import ImpressionEstimationBasis
 from ..enums.social_placement_surface import SocialPlacementSurface
 from ..enums.sponsored_placement_type import SponsoredPlacementType
 from ..enums.video_placement_type import VideoPlacementType
 from .canonical_format_option import CanonicalFormatOption
+from .country_code import CountryCode
 from .domain_name import DomainName
 from .placement import Kind, Mode
 from .placement_definition import Item
@@ -26,11 +36,39 @@ class CanonicalDoohScreenResolution(AdCPBaseModel):
     Physical screen resolution in pixels. Canonical format dimensions remain authoritative for creative acceptance.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-placement.json', pointer='#/definitions/CanonicalDoohScreenResolution')
     width: IntMin1
     height: IntMin1
+
+
+class CanonicalDoohAddress(AdCPBaseModel):
+    """
+    Structured street address for a DOOH/OOH placement, for display and geocoding fallback when coordinates are absent or imprecise.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-placement.json', pointer='#/definitions/CanonicalDoohAddress')
+    line1: Annotated[StrMaxLen200 | None, Field(description="Street address line (e.g., '89 E 42nd St').")] = None
+    city: Annotated[StrMaxLen100 | None, Field(description='City name.')] = None
+    region: Annotated[StrMaxLen64 | None, Field(description="State, province, or region. ISO 3166-2 subdivision code preferred (e.g., 'US-NY').")] = None
+    postal_code: Annotated[StrMaxLen64 | None, Field(description='Postal or ZIP code.')] = None
+    country: Annotated[CountryCode | None, Field(description='ISO 3166-1 alpha-2 country code.')] = None
+
+
+class CanonicalDoohLocation(AdCPBaseModel):
+    """
+    Disclosed geographic location of an installed DOOH/OOH placement, for buyer planning, mapping, and verification. Location metadata only: missing, imprecise, or later-corrected coordinates MUST NOT change placement_id or identifiers[]. All fields optional; disclose what the seller actually knows.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-placement.json', pointer='#/definitions/CanonicalDoohLocation')
+    lat: Annotated[FloatMinNeg90Max90 | None, Field(description='Latitude in decimal degrees (WGS 84).')] = None
+    lon: Annotated[FloatMinNeg180Max180 | None, Field(description="Longitude in decimal degrees (WGS 84). Uses `lon`, matching OpenRTB 2.6 and OpenOOH geo field naming used by DOOH data partners and measurement currencies, rather than this spec's general targeting.json `lng` convention.")] = None
+    address: CanonicalDoohAddress | None = None
 
 
 class CanonicalDoohPlacementAttributes(AdCPBaseModel):
@@ -45,14 +83,17 @@ class CanonicalDoohPlacementAttributes(AdCPBaseModel):
     loop_duration_seconds: Annotated[IntMin1 | None, Field(description='Duration of the full ad loop rotation in seconds and the canonical source for loop duration.')] = None
     screen_resolution: CanonicalDoohScreenResolution | None = None
     motion: Annotated[DOOHMotionType | None, Field(description='Physical motion capability of a visual DOOH screen, not an accepted-format declaration. Omit for audio-only placements.')] = None
+    location: CanonicalDoohLocation | None = None
+    impression_basis: Annotated[ImpressionEstimationBasis | None, Field(description="Experimental (media_buy.dooh_impression_basis). Methodology tier the seller plans to estimate this placement's audience on, so a buyer can compare and filter products before buying. A product mixing screens on different tiers declares it per placement. Delivery reports the realised tiers, which can include the seller's model on a sensor-equipped screen while its sensor is not reporting. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.")] = None
+    audience_multiplier: Annotated[NonNegativeFloat | None, Field(description="Experimental (media_buy.dooh_impression_basis). Planning audience per play for this placement: the `impressions / plays` the seller's forecasts use. Optional on `currency_measured` placements.")] = None
 
 
 class CanonicalProductPlacement(BranchDispatchMixin, AdCPBaseModel):
     """
-    Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context.
+    Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context. Rejects `format_ids`, the legacy placement format list; canonical placements reference format options.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-placement.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -62,6 +103,7 @@ class CanonicalProductPlacement(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('format_ids',),)),
         UniqueItems('tags'),
         UniqueItems('video_placement_types'),
         UniqueItems('audio_distribution_types'),
@@ -88,7 +130,7 @@ class CanonicalProductPlacement(BranchDispatchMixin, AdCPBaseModel):
 
 class PublisherRef(CanonicalProductPlacement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-placement.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -100,7 +142,7 @@ class PublisherRef(CanonicalProductPlacement):
 
 class SellerInline(CanonicalProductPlacement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-placement.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['seller_inline'], PinnedDefault]
@@ -117,4 +159,4 @@ CanonicalProductPlacement1 = PublisherRef
 CanonicalProductPlacement2 = SellerInline
 
 
-__all__ = ["CanonicalDoohPlacementAttributes", "CanonicalDoohScreenResolution", "CanonicalProductPlacement"]
+__all__ = ["CanonicalDoohAddress", "CanonicalDoohLocation", "CanonicalDoohPlacementAttributes", "CanonicalDoohScreenResolution", "CanonicalProductPlacement"]

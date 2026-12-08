@@ -50,7 +50,7 @@ class BrandResponseAuthorizationResult(BranchDispatchMixin, AdCPBaseModel):
     Verifier-local result of the additive 3.2 brand.json authorization cross-check for a cryptographically valid verify_brand_claim or verify_brand_claims signed response. This object is produced by the verifier and is not a field asserted by the responding brand agent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-response-authorization-result.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -67,7 +67,7 @@ class BrandResponseAuthorizationResult(BranchDispatchMixin, AdCPBaseModel):
 
 class Trusted(BrandResponseAuthorizationResult):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-response-authorization-result.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -80,7 +80,7 @@ class Trusted(BrandResponseAuthorizationResult):
 
 class Untrusted(BrandResponseAuthorizationResult):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-response-authorization-result.json', pointer='#/oneOf/1')
     trust: Annotated[Literal[Trust.UNTRUSTED], Field(description='Whether the signing key was bound to the asserted brand_domain through an authorized brand-agent entry. An untrusted result MUST NOT extend or revoke relationship trust on its own.'), PinnedDefault]

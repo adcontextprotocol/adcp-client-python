@@ -8,14 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool, StrictFloa
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import Dependencies, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import (
-    FloatGt0Lt1,
-    HostedWireUrl,
-    IntMin1,
-    StrMinLen1,
-    StrMinLen1MaxLen100,
-    StrMinLen1MaxLen255,
-)
+from adcp.types.constraints import FloatGt0Lt1, HostedWireUrl, IntMin1, StrMinLen1MaxLen100, StrMinLen1MaxLen255
 
 from ..enums.feedback_source import FeedbackSource
 from ..enums.metric_type import MetricType
@@ -30,7 +23,7 @@ class ConfidenceInterval(AdCPBaseModel):
     Confidence interval on the performance_index scale. sample_size may be omitted when the producer cannot disclose it.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence/properties/confidence_interval')
     lower: StrictFloat
@@ -43,7 +36,7 @@ class Evidence(AdCPBaseModel):
     Small inline evidence summary used to weight the assertion without transporting the full study.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence')
     sample_size: IntMin1 | None = None
@@ -67,9 +60,9 @@ class PerformanceFeedbackAssertion(AdCPBaseModel):
         Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/performance-feedback-assertion.json', pointer='#/properties/evidence_ref', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    media_buy_id: Annotated[StrMinLen1, Field(description="Receiver-scoped media buy identifier. On the provider-to-orchestrator hop this is the orchestrator's measurement-facing identifier; on the orchestrator-to-seller hop it is the seller-assigned media buy identifier.")]
-    package_id: Annotated[StrMinLen1 | None, Field(description='Receiver-scoped package identifier when the assertion is package-specific. The orchestrator maps its measurement-facing identifier to seller-local identifiers during fan-out.')] = None
-    creative_id: Annotated[StrMinLen1 | None, Field(description='Receiver-scoped creative identifier when the assertion is creative-specific. The orchestrator maps its measurement-facing identifier to seller-local identifiers during fan-out.')] = None
+    media_buy_id: Annotated[StrMinLen1MaxLen255, Field(description="Receiver-scoped media buy identifier. On the provider-to-orchestrator hop this is the orchestrator's measurement-facing identifier; on the orchestrator-to-seller hop it is the seller-assigned media buy identifier.")]
+    package_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Receiver-scoped package identifier when the assertion is package-specific. The orchestrator maps its measurement-facing identifier to seller-local identifiers during fan-out.')] = None
+    creative_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Receiver-scoped creative identifier when the assertion is creative-specific. The orchestrator maps its measurement-facing identifier to seller-local identifiers during fan-out.')] = None
     measurement_period: Annotated[DatetimeRange, Field(description='Period whose performance is summarized by this assertion.')]
     performance_index: Annotated[NonNegativeFloat, Field(description='Normalized decision signal where 1.0 equals the named baseline, values below 1.0 underperform it, and values above 1.0 outperform it. Compact-contract producers (baseline present) MUST use observed divided by baseline for higher-is-better ratio metrics and baseline divided by observed for lower-is-better ratio metrics such as cost per acquisition.')]
     baseline: Annotated[PerformanceBaseline | None, Field(description='Expectation represented by performance_index = 1.0. Compact-contract producers MUST populate this field; it remains optional in the schema so existing 3.x request payloads remain valid.')] = None
@@ -85,7 +78,7 @@ class PerformanceFeedbackAssertion(AdCPBaseModel):
     evidence_ref: Annotated[HostedWireUrl | None, Field(description='Provider-hosted evidence or result reference for parties authorized to inspect the full study.')] = None
     as_of: Annotated[WireDatetime | None, Field(description='When the producer computed this assertion.')] = None
     final: Annotated[StrictBool | None, Field(description='Whether the producer expects this assertion to be revised as data matures.')] = None
-    supersedes_feedback_id: Annotated[StrMinLen1 | None, Field(description='Receiver-issued feedback_id of the earlier assertion this one replaces at the same hop.')] = None
+    supersedes_feedback_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Receiver-issued feedback_id of the earlier assertion this one replaces at the same hop.')] = None
 
 
 __all__ = ["Evidence", "PerformanceFeedbackAssertion"]

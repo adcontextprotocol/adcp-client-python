@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import SchemaRef
+from adcp.types._base import Approximation, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen4096
 from adcp.types.envelopes import AdcpRequest
@@ -23,11 +23,14 @@ class DeclineProposalsRequest(AdCPVersionEnvelope, AdcpRequest):
     Terminally decline one or more immutable proposals. Repeating an already-applied decline with a new idempotency key succeeds with outcome declined and preserves the first recorded reason and detail; the proposal cannot later be executed.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-request.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('declines'),
+    )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/decline-proposals-request.json', pointer='#', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'declines': {'maxItems': 0}}, 'required': ['declines']}, reason='no-rule-carries-the-conditional'),
     )
     adcp_version: AdcpVersion | None = None
     adcp_major_version: AdcpMajorVersion | None = None
@@ -36,8 +39,8 @@ class DeclineProposalsRequest(AdCPVersionEnvelope, AdcpRequest):
     governance_context: StrMinLen1MaxLen4096 | None = None
     push_notification_config: PushNotificationConfig | None = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated key required for retry-safe proposal decline.')]
-    declines: Annotated[list[ProposalDecline], Field(description='Proposal declines to apply. proposal_id is the semantic uniqueness key and values MUST be unique even when two entries otherwise differ; implementations enforce this rule because JSON Schema uniqueItems only compares whole objects. Results preserve request order.', json_schema_extra={'uniqueItems': True}, max_length=25, min_length=1)]
-    opportunity: Annotated[OpportunityContext | None, Field(description='Optional planning-cycle update. Every named proposal MUST belong to this opportunity_id. Sellers apply the update only when every result is declined; if any result is unable, the opportunity remains unchanged. Use status closed when these declines end the broader opportunity.')] = None
+    declines: Annotated[list[ProposalDecline], Field(description='Proposal declines to apply. Empty only with opportunity, for media_buy.open_opportunities sellers. proposal_id is the semantic uniqueness key and values MUST be unique even when two entries otherwise differ; implementations enforce this rule because JSON Schema uniqueItems only compares whole objects. Results preserve request order.', json_schema_extra={'uniqueItems': True}, max_length=25, min_length=0)]
+    opportunity: Annotated[OpportunityContext | None, Field(description='Optional planning-cycle update. Every named proposal MUST belong to this opportunity_id. Sellers apply the update only when every result is declined; if any result is unable, the opportunity remains unchanged. Use status closed when these declines end the broader opportunity. media_buy.open_opportunities sellers reject reopening a closed opportunity.')] = None
 
 
 __all__ = ["DeclineProposalsRequest"]

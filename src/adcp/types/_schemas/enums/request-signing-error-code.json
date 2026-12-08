@@ -33,7 +33,7 @@
     "request_signature_jwks_untrusted"
   ],
   "enumDescriptions": {
-    "request_body_malformed": "The body contained duplicate object keys, failed the strict body-integrity parse, or (for an A2A invocation-carrying request) did not resolve to exactly one AdCP operation. Recovery: correctable (emit an unambiguous JSON body with exactly one invocation DataPart, then sign it again if the request is signed).",
+    "request_body_malformed": "The body contained duplicate object keys, failed the strict body-integrity parse, was a JSON array (batch), or (for an A2A invocation-carrying request) did not resolve to exactly one AdCP operation. Recovery: correctable (emit an unambiguous JSON body with exactly one invocation DataPart, then sign it again if the request is signed).",
     "request_signature_agent_not_in_brand_json": "The canonical Agent URL did not match any agents[].url entry in the resolved brand.json. Recovery: terminal (the signer operator must publish or correct the Agent entry).",
     "request_signature_alg_not_allowed": "The signature algorithm was outside the ed25519 and ecdsa-p256-sha256 allowlist. Recovery: correctable (use an allowed algorithm and matching JWK).",
     "request_signature_brand_json_ambiguous": "Multiple brand.json agents[] entries canonically matched the Agent URL. Recovery: terminal (the signer operator must deduplicate the entries).",

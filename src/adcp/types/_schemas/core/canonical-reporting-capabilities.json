@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "type": "boolean"
@@ -60,6 +60,8 @@
         "time_based_views",
         "dooh_metrics",
         "ooh_metrics",
+        "print_metrics",
+        "publication",
         "cost_per_click",
         "cost_per_completed_view",
         "cpm",
@@ -90,7 +92,7 @@
     },
     "Shared5": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers \u2014 provider identity is measurement_source.",
+      "description": "Audience measurement systems for demographic notation in GRP forecasts and pricing, across video and audio channels. Specifies how demographics are written, not whose panel produced the numbers \u2014 provider identity is measurement_source. The `nmo` and `videoamp` values were added in AdCP 3.3.",
       "enum": [
         "nielsen",
         "nielsen_audio",
@@ -98,6 +100,8 @@
         "agf",
         "oztam",
         "mediametrie",
+        "nmo",
+        "videoamp",
         "custom"
       ],
       "enumDescriptions": {
@@ -107,7 +111,9 @@
         "mediametrie": "Mediametrie (France). Named segments + age bands",
         "nielsen": "Nielsen notation. Prefix: P(ersons), M(en), W(omen), A(dults), C(hildren), T(eens) + age range. Examples: P18-49, M25-54, W35+",
         "nielsen_audio": "Nielsen Audio (US radio, formerly Arbitron). Same P/M/W/A prefix + age-range notation as Nielsen TV, measured on the PPM/diary radio panel. Examples: P25-54, A18+, W25-54",
-        "oztam": "OzTAM (Australia). Age/gender bands, 4+ measurement universe"
+        "nmo": "NMO (Nationaal Media Onderzoek, Netherlands). Age bands, optionally prefixed with a gender letter. Illustrative examples: 25-67, 20-54, M25-54, V25-54 (V = vrouwen, women). Exact notation to be confirmed with NMO members",
+        "oztam": "OzTAM (Australia). Age/gender bands, 4+ measurement universe",
+        "videoamp": "VideoAmp (US). Age bands with an optional gender prefix. Illustrative examples: P25-54, F18-49. Exact notation to be confirmed with VideoAmp"
       },
       "title": "Demographic System",
       "type": "string"
@@ -125,6 +131,38 @@
   },
   "description": "Compact product reporting contract. Vendor metrics use identity-only BrandKey references and do not inline brand or creative assets.",
   "properties": {
+    "available_installment_statuses": {
+      "description": "Installment lifecycle statuses this product reports in by_installment. Meaningful only with supports_installment_breakdown: true. Absent, or an empty array, means by_installment carries delivery rows only, with no installment_status, as in AdCP 3.2. When present, a status that is not listed is not reported, so the absence of such rows proves nothing and a buyer MUST NOT read it as nothing scheduled, postponed, or cancelled. 'published', 'aired', and 'live' are delivery statuses and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "Lifecycle status of an installment",
+        "enum": [
+          "scheduled",
+          "tentative",
+          "live",
+          "postponed",
+          "cancelled",
+          "aired",
+          "published"
+        ],
+        "enumDescriptions": {
+          "aired": "Already broadcast (live/linear content)",
+          "cancelled": "Will not happen",
+          "live": "Currently airing or streaming right now",
+          "postponed": "Was scheduled but delayed to a future date",
+          "published": "Already released (on-demand content)",
+          "scheduled": "Confirmed, will happen as planned",
+          "tentative": "May not happen (e.g., playoff Game 7 depends on Game 6)"
+        },
+        "title": "Installment Status",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "type": "array",
+      "uniqueItems": true,
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "available_metrics": {
       "items": {
         "$ref": "#/definitions/Shared2"
@@ -238,7 +276,7 @@
     },
     "supports_demographic_breakdown": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -254,7 +292,7 @@
       "description": "Product-scoped demographic breakdown capability. Reporting capability is independent of demographic targeting capability: a product can execute an exact buyer age predicate while its measurement source reports only fixed age intervals. Buyers compare requested reporting ranges with this declaration before requesting by_demographic rows and MUST NOT infer reporting alignment from Product.demographic_targeting.",
       "properties": {
         "age": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "if": {
@@ -303,7 +341,7 @@
             "intervals": {
               "description": "Fixed reportable age intervals for enumerated_intervals. Bounds are authoritative capability data, not a protocol-wide bucket taxonomy. Optional native labels identify the measurement-system code returned with the interval.",
               "items": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -452,7 +490,7 @@
     },
     "supports_geo_breakdown": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Declares which geographic levels and classification systems are available for by_geo reporting breakdowns in product-level reporting_capabilities.",
       "properties": {
         "country": {
@@ -638,7 +676,8 @@
             ]
           },
           "title": "Postal Area Support",
-          "type": "object"
+          "type": "object",
+          "x-max-properties-4.0": 256
         },
         "region": {
           "description": "Supports region/state-level geo breakdown (ISO 3166-2)",
@@ -668,8 +707,8 @@
     },
     "supports_spot_breakdown": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Product-scoped spot-level as-run reporting capability. Presence means the seller can report stable spot identities and actual airing timestamps. available_metrics declares which delivery metrics may eventually be populated at spot grain; an empty array means the product provides airing evidence only.",
+      "additionalProperties": true,
+      "description": "Product-scoped spot-level as-run reporting capability. Presence means the seller can report stable spot identities and actual airing timestamps. available_metrics declares which delivery metrics may eventually be populated at spot grain; an empty array means the product provides airing evidence only. available_statuses and supports_break_position are experimental in AdCP 3.3 and tell the buyer which spot lifecycle and break-position fields the seller populates, so a missing row or field is not mistaken for non-delivery.",
       "properties": {
         "available_metrics": {
           "description": "Metrics available at spot grain. A declared metric may be absent from a provisional measurement window and appear when a later window supersedes it. A metric omitted from this declaration is not promised at spot grain even when it is available at package grain.",
@@ -678,6 +717,40 @@
           },
           "type": "array",
           "uniqueItems": true
+        },
+        "available_statuses": {
+          "description": "Spot lifecycle statuses this product reports in by_spot. Absent, or an empty array, means the seller reports only aired rows without a spot_status, the AdCP 3.2 behavior. When present, a status that is not listed is not reported: the absence of scheduled, preempted, or makegood rows then proves nothing about whether any such spots exist, and a buyer MUST NOT read it as nothing scheduled, nothing preempted, or no makegoods. 'aired' is always reported and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Lifecycle status of a by_spot row. Experimental in AdCP 3.3. A spot_id moves scheduled \u2192 aired or scheduled \u2192 preempted; a makegood is a separate row, with its own spot_id, that replaces a preempted spot.",
+            "enum": [
+              "scheduled",
+              "aired",
+              "preempted",
+              "makegood"
+            ],
+            "enumDescriptions": {
+              "aired": "Aired. The row carries aired_at. This is the implied status when spot_status is absent.",
+              "makegood": "Aired as a replacement for a preempted spot. The row carries aired_at and replaces_spot_id.",
+              "preempted": "Was scheduled and did not air. The row carries scheduled_at (the slot that was lost) and no aired_at.",
+              "scheduled": "Planned but not yet aired. The seller may still move or preempt the spot. The row carries scheduled_at and no aired_at; any delivery metrics are expectations, not actuals."
+            },
+            "title": "Spot Status",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "maxItems": 32,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "supports_break_position": {
+          "description": "Whether the seller populates break_position on by_spot rows. When false or absent, a row without break_position means the position is not reported, not that the spot ran outside a commercial break. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.",
+          "type": "boolean",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
         }
       },
       "required": [
@@ -695,7 +768,7 @@
     },
     "vendor_metrics": {
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "metric_id": {
             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -716,12 +789,12 @@
           },
           "vendor": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
-            "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+            "additionalProperties": true,
+            "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
             "properties": {
               "brand_id": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
+                "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
                 "examples": [
                   "tide",
                   "cheerios",
@@ -732,10 +805,11 @@
                 "pattern": "^[a-z0-9_]+$",
                 "title": "Brand ID",
                 "type": "string",
-                "x-entity": "advertiser_brand"
+                "x-entity": "advertiser_brand",
+                "x-max-length-4.0": 64
               },
               "countries": {
-                "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
+                "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
                 "items": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
                   "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",

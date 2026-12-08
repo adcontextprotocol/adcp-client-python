@@ -14,16 +14,19 @@ from adcp.types._base import (
     SchemaRef,
 )
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Presence, RequiredGroups, Rule, UniqueItems
-from adcp.types.constraints import FloatMin0Max100, StrMinLen1
+from adcp.types.constraints import FloatMin0Max100, StrMinLen1, StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.account_ref import AccountReference
+from ..core.assignment_tracker import AssignmentTracker
+from ..core.canonical_installment_ref import CanonicalInstallmentReference
 from ..core.context import ContextObject
 from ..core.creative_asset import V1CreativeNamedFormatReference, V2CreativeCanonicalFormatKind
 from ..core.creative_localization import CreativeLocalization
 from ..core.creative_revision_id import CreativeRevisionID
 from ..core.ext import ExtensionObject
 from ..core.idempotency_key import IdempotencyKey
+from ..core.macro_bearing_url import MacroBearingURL
 from ..core.push_notification_config import PushNotificationConfig
 from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.validation_mode import ValidationMode
@@ -76,10 +79,16 @@ CreativesItem.model_rebuild(force=True)
 
 
 class AssignmentsItem(AdCPBaseModel):
+    """
+    This deprecated row rejects `trackers` and `landing_page_url`, which belong only to an `assignment_operations` `assign`.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignments/items')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('trackers',), ('landing_page_url',))),
+    )
     creative_id: Annotated[str, Field(description='ID of the creative to assign')]
     package_id: Annotated[str, Field(description='ID of the package to assign the creative to')]
     weight: Annotated[FloatMin0Max100 | None, Field(description='Relative delivery weight (0-100). When multiple creatives are assigned to the same package, weights determine impression distribution proportionally. When omitted, the creative receives equal rotation with other unweighted creatives. A weight of 0 means the creative is assigned but paused (receives no delivery).')] = None
@@ -87,6 +96,9 @@ class AssignmentsItem(AdCPBaseModel):
 
 
 class AssignmentOperationsItem(BranchDispatchMixin, AdCPBaseModel):
+    """
+    `trackers` and `landing_page_url` belong only to assign: unassign, replace and merge reject them, and merge also rejects `weight`, which a later assign changes. `installment_refs` belongs to assign and replace: unassign and merge reject it.
+    """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignment_operations/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -98,46 +110,76 @@ class AssignmentOperationsItem(BranchDispatchMixin, AdCPBaseModel):
 
 class AssignOrUpdate(AssignmentOperationsItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignment_operations/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('placement_ids'),
+        UniqueItems('installment_refs'),
     )
     operation: Annotated[Literal['assign'], PinnedDefault]
     creative_id: StrMinLen1
     package_id: StrMinLen1
+    trackers: Annotated[list[AssignmentTracker] | None, Field(description="Additional measurement trackers for this creative on this package only, fired alongside the creative's own trackers without changing the library creative, its revision, or its approval. Requires creative.supports_assignment_trackers: true; buyers MUST NOT send this field otherwise and unsupported agents MUST reject it with UNSUPPORTED_FEATURE. The seller MUST fire every accepted tracker at its declared event or reject the assignment through existing assignment errors; trackers MUST NOT be silently dropped. Creative and assignment trackers together count against the effective format's tracker-slot limits, including canonical params.slots[].max and legacy repeatable-group max_count. Each assignment tracker consumes one compatible tracker-slot occurrence without moving creative assets (impression_tracker takes impression, click_tracker takes click, viewability_tracker takes viewable_* and audible_video_complete, any other pixel_tracker slot takes any event); reject if no allocation satisfies each slot's event and count constraints. These limits apply only when the effective format declares at least one tracker slot: a format that declares none makes no slot-limit claim, and the seller still fires every accepted tracker or rejects the assignment. Each accepted occurrence fires once per logical event; identical URLs are not deduplicated. A supplied list replaces the prior assignment tracker list. Omission on an additive upsert preserves existing assignment trackers. To clear them, atomically unassign then assign without this field, retaining any other authored assignment settings. Empty arrays and null are not accepted.", max_length=100, min_length=1)] = None
+    landing_page_url: Annotated[MacroBearingURL | None, Field(description="Override the creative's click-through destination for this creative on this package only, without changing the library creative. The override applies to every click-through destination for this assignment, including per-state destinations; partial application MUST be rejected. AdCP macros follow the same rules as the creative's own click-through without declarations, retaining existing 3.x compatibility behavior. Declarations on the original creative assets do not transfer to this URL. Requires creative.supports_assignment_landing_page: true; buyers MUST NOT send this field otherwise and sellers without the capability MUST reject it with UNSUPPORTED_FEATURE. The seller MUST serve the override or reject the assignment through existing assignment errors, including when an embedded HTML, JavaScript, or VAST click cannot be overridden. Creative approval remains valid; destination review applies to the assignment. Omission on an additive upsert preserves an existing override. To restore inheritance, atomically unassign then assign without this field; null is not accepted.")] = None
     weight: FloatMin0Max100 | None = None
     placement_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    installment_refs: Annotated[list[CanonicalInstallmentReference] | None, Field(description="Experimental (media_buy.installment_creative_assignment). Limits this assignment to these installments of the package, such as one post of a creator package. Absent: the assignment applies to every installment, as before. Within one installment, weight, rotation and placement routing work unchanged over the assignments that apply to it; with placement routing, the creative serves only in the routed placements of these installments (the intersection). An installment that no assignment applies to has none: the seller MUST NOT serve it another installment's creative. Each ref MUST name an installment the package bought, one in the installments of the product its purchase references; the seller MUST reject any other with VALIDATION_ERROR, with error.field at that ref. The installment's deadlines.change_cutoff applies: the seller MUST reject an operation that changes an installment past its cutoff with CREATIVE_DEADLINE_EXCEEDED, naming the installment, and MUST NOT accept that change silently or apply it to the other installments alone. A supplied list replaces the assignment's installment scope; omission on an additive upsert preserves it. To return to every installment, atomically unassign then assign without this field. Buyers MUST NOT send this field unless the seller lists media_buy.installment_creative_assignment in experimental_features; a seller that does not support it MUST reject it with UNSUPPORTED_FEATURE.", json_schema_extra={'uniqueItems': True}, max_length=500, min_length=1)] = None
 
 
 class Unassign(AssignmentOperationsItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignment_operations/items/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('trackers',), ('landing_page_url',), ('installment_refs',))),
+    )
     operation: Annotated[Literal['unassign'], PinnedDefault]
     creative_id: StrMinLen1
     package_id: StrMinLen1
 
 
 class ReplaceAssignment(AssignmentOperationsItem):
+    """
+    Atomically swap the currently assigned replaces_creative_id for creative_id on package_id. The replacement takes over the replaced assignment's authored settings: weight, placement routing (placement_ids and placement_refs), rotation_mode, group_id, sequence_position, assignment trackers, the landing_page_url override, and its installment scope (installment_refs, experimental). Supplied weight replaces the transferred weight. Supplied placement_ids replaces the transferred placement routing entirely: neither the replaced assignment's placement_ids nor its placement_refs transfer. The seller MUST validate every transferred setting against the replacement (format tracker slots, landing-page applicability, destination review) and MUST reject the atomic request rather than drop or partially apply one. To change transferred trackers or the landing page in the same request, follow this operation with an assign for creative_id.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignment_operations/items/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('trackers',), ('landing_page_url',))),
         UniqueItems('placement_ids'),
+        UniqueItems('installment_refs'),
     )
     operation: Annotated[Literal['replace'], PinnedDefault]
     creative_id: Annotated[StrMinLen1, Field(description='Replacement creative ID.')]
-    replaces_creative_id: Annotated[StrMinLen1, Field(description='Currently assigned creative ID to remove atomically.')]
+    replaces_creative_id: Annotated[StrMinLen1, Field(description='Currently assigned creative ID to remove atomically. Its authored assignment settings transfer to creative_id.')]
     package_id: StrMinLen1
-    weight: FloatMin0Max100 | None = None
-    placement_ids: Annotated[list[StrMinLen1] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    weight: Annotated[FloatMin0Max100 | None, Field(description="Delivery weight for the replacement. Omitted: the replaced assignment's weight transfers.")] = None
+    placement_ids: Annotated[list[StrMinLen1] | None, Field(description="Placement routing for the replacement. Supplied: replaces the transferred routing entirely, including any placement_refs. Omitted: the replaced assignment's placement_ids and placement_refs transfer.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    installment_refs: Annotated[list[CanonicalInstallmentReference] | None, Field(description="Experimental (media_buy.installment_creative_assignment). Installment scope for the replacement. Supplied: replaces the transferred scope. Omitted: the replaced assignment's scope transfers, so a replaced assignment without installment_refs leaves the replacement on every installment. The installment, cutoff and capability rules of assign's installment_refs apply. The cutoff covers every installment that either creative applies to before or after the swap.", json_schema_extra={'uniqueItems': True}, max_length=500, min_length=1)] = None
 
 
-AssignmentOperationsItem._branch_models = (AssignOrUpdate, Unassign, ReplaceAssignment,)
+class MergeSellerCopy(AssignmentOperationsItem):
+    """
+    Declares that merged_creative_id, a seller-assigned creative currently assigned to package_id, is the same creative as creative_id. On success the seller moves that assignment's serving object, approval, weight, placement routing, and installment scope to (creative_id, package_id) without re-trafficking it, and merged_creative_id no longer has an assignment on the package. Unlike replace, which traffics creative_id as a new object, merge preserves delivery continuity. Requires merge in creative.assignment_operations.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/assignment_operations/items/oneOf/3')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('trackers',), ('landing_page_url',), ('weight',), ('installment_refs',))),
+    )
+    operation: Annotated[Literal['merge'], PinnedDefault]
+    creative_id: Annotated[StrMinLen1, Field(description="Buyer's creative that takes over the assignment. It need not already be assigned to package_id.")]
+    package_id: StrMinLen1
+    merged_creative_id: Annotated[StrMinLen1MaxLen255, Field(description='Seller-created creative (one that entered the library outside sync_creatives, under a seller-assigned creative_id) currently assigned to package_id that the seller verifies is the same creative as creative_id.')]
+
+
+AssignmentOperationsItem._branch_models = (AssignOrUpdate, Unassign, ReplaceAssignment, MergeSellerCopy,)
 AssignmentOperationsItem.model_rebuild(force=True)
 
 
@@ -160,10 +202,10 @@ class SyncCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
     account: Annotated[AccountReference, Field(description='Account that owns these creatives.')]
     creatives: Annotated[list[CreativesItem] | None, Field(description='Array of creative assets to sync (create or update)', max_length=100, min_length=1)] = None
     creative_ids: Annotated[list[str] | None, Field(description='Optional filter to limit sync scope to specific creative IDs. When provided, only these creatives will be created/updated. Other creatives in the library are unaffected. Useful for partial updates and error recovery.', max_length=100, min_length=1)] = None
-    assignments: Annotated[list[AssignmentsItem] | None, Field(deprecated=True, description='Deprecated additive assignment shorthand. Each entry upserts one creative-to-package assignment. Use assignment_operations for explicit assign, unassign, and replace semantics. Standalone creative agents that do not manage media buys ignore this field.', min_length=1)] = None
-    assignment_operations: Annotated[list[AssignmentOperationsItem] | None, Field(description='Explicit, ordered assignment mutations. These operations may be sent without creatives to traffic existing creative IDs independently from MediaBuy commercial control. The entire request is atomic under idempotency_key and therefore requires strict validation; lenient partial processing is not permitted.', max_length=500, min_length=1)] = None
+    assignments: Annotated[list[AssignmentsItem] | None, Field(deprecated=True, description='Deprecated additive assignment shorthand. Each entry upserts one creative-to-package assignment. Use assignment_operations for explicit assign, unassign, and replace semantics. Standalone creative agents that do not manage media buys ignore this field. A pending_review or rejected library creative MAY be assigned if the reference and other assignment constraints are valid; sellers MUST NOT reject or remove an assignment solely for its review status. Only package-approved eligible creatives may serve. See the package start_requires_all_creatives_approved policy and docs/media-buy/specification.mdx#starting-with-assigned-creatives-under-review.', min_length=1)] = None
+    assignment_operations: Annotated[list[AssignmentOperationsItem] | None, Field(description='Explicit, ordered assignment mutations. These operations may be sent without creatives to traffic existing creative IDs independently from MediaBuy commercial control. The entire request is atomic under idempotency_key and therefore requires strict validation; lenient partial processing is not permitted. A pending_review or rejected library creative MAY be assigned if the reference and other assignment constraints are valid; sellers MUST NOT reject or remove an assignment solely for its review status. Only package-approved eligible creatives may serve. See the package start_requires_all_creatives_approved policy and docs/media-buy/specification.mdx#starting-with-assigned-creatives-under-review. Buyers MUST NOT send an operation the seller does not list in get_adcp_capabilities creative.assignment_operations; a seller rejects an unlisted operation with UNSUPPORTED_FEATURE and applies nothing.', max_length=500, min_length=1)] = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated idempotency key for safe retries. If a sync fails without a response, resending with the same idempotency_key guarantees at-most-once execution. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]
-    delete_missing: Annotated[StrictBool | None, Field(description='When true, creatives not included in this sync will be archived. Use with caution for full library replacement. Invalid when creative_ids is provided — delete_missing applies to the entire library scope, not a filtered subset.')] = False
+    delete_missing: Annotated[StrictBool | None, Field(description='When true, creatives not included in this sync will be archived. Use with caution for full library replacement. A seller that declares creative.stable_creative_ids never archives creatives that entered its library outside sync_creatives; other sellers may archive them, so buyers SHOULD NOT use delete_missing against such sellers when seller-created creatives matter. Invalid when creative_ids is provided — delete_missing applies to the entire library scope, not a filtered subset.')] = False
     dry_run: Annotated[StrictBool | None, Field(description="When true, rehearse this sync_creatives operation without applying it. Validates the actual trafficking request in the seller's current context, including library upsert semantics, creative IDs, assignments, account-scoped gates, and seller policies, then returns what would be created/updated/deleted. This is distinct from validate_input, which only validates manifest structure against canonical/product format targets.")] = False
     validation_mode: Annotated[ValidationMode | None, Field(description="Validation strictness. 'strict' fails entire sync on any validation error. 'lenient' processes valid creatives and reports errors.", json_schema_extra={'default': 'strict'})] = Field(default_factory=lambda: TypeAdapter(ValidationMode).validate_python('strict'))
     push_notification_config: Annotated[PushNotificationConfig | None, Field(description='Optional webhook configuration for async sync notifications. The agent will send a webhook when sync completes if the operation takes longer than immediate response time (typically for large bulk operations or manual approval/HITL).')] = None
@@ -174,13 +216,7 @@ class SyncCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
 Assignment = AssignmentsItem
 
 
-AssignmentOperations1 = AssignOrUpdate
-
-
 AssignmentOperations2 = Unassign
-
-
-AssignmentOperations3 = ReplaceAssignment
 
 
 __all__ = ["SyncCreativesRequest"]

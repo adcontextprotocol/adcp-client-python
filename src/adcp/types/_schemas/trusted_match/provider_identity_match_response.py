@@ -7,14 +7,13 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import ServeWindowSec
+from adcp.types.constraints import ServeWindowSec, StrMaxLen255
 
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .tmpx_chunk import TMPXChunk
 
 
-class IdentityMatchResponseProviderRouter(AdCPVersionEnvelope, ProtocolEnvelope):
+class IdentityMatchResponseProviderRouter(ProtocolEnvelope):
     """
     Provider-to-router shape of the Identity Match response. An identity agent returns eligibility, the per-package serve-window throttle, and — when it mints one — an ordered list of TMPX chunks. Each chunk pairs a provider-local `slot_id` (declared at registration in `tmpx_slots`) with an opaque URL-safe `value`. Publisher-local destination names (ad-server macros, GAM key-values, VAST URL macros, DOOH play-log fields) MUST NOT appear on this hop; the router keys chunks under the emitting `provider_id` and the publisher's deployment configuration resolves `(provider_id, slot_id)` to the local destination (see publisher-tmpx-config.json). Router-hop fields (`tmpx_providers`, `tmpx`) MUST NOT appear on this shape — a router receiving them from a provider MUST reject the response. Envelope extension fields (`context`, `ext`) are intentionally omitted to prevent data leakage across the identity privacy boundary; they are forbidden by this schema.
     """
@@ -26,8 +25,8 @@ class IdentityMatchResponseProviderRouter(AdCPVersionEnvelope, ProtocolEnvelope)
         ForbiddenGroups((('tmpx_providers',), ('tmpx',), ('tmpx_values',), ('tmpx_macros',), ('context',), ('ext',))),
     )
     type: Annotated[Literal['identity_match_response'], Field(description='Message type discriminator for deserialization. Same const as the router→publisher variant so publisher-facing decoders can key off type before dispatching on shape.'), PinnedDefault]
-    request_id: Annotated[str, Field(description='Echoed request identifier from the identity match request.')]
-    eligible_package_ids: Annotated[list[str], Field(description='Package IDs the user is eligible for. Packages not listed are ineligible.')]
+    request_id: Annotated[StrMaxLen255, Field(description='Echoed request identifier from the identity match request.')]
+    eligible_package_ids: Annotated[list[StrMaxLen255], Field(description='Package IDs the user is eligible for. Packages not listed are ineligible.', max_length=1000)]
     serve_window_sec: Annotated[ServeWindowSec, Field(description="Per-package single-shot fcap window, in seconds. After serving the user one impression on each eligible package within this window, the publisher MUST re-query Identity Match before serving from those packages again. Not a router response cache TTL — it is a buyer-asserted serve throttle. Multi-impression frequency caps are handled separately by the buyer's impression tracker. Maximum 300.")]
     tmpx_chunks: Annotated[list[TMPXChunk] | None, Field(description="Ordered TMPX chunk/value pairs this identity agent mints. Each entry names the provider-local `slot_id` the value fills (from the provider's registered `tmpx_slots` in provider-registration.json). Ordered-prefix invariant: a response that carries fewer chunks than the provider registered MUST emit an ordered prefix of the registered `tmpx_slots` — routers MUST NOT reorder or fill gaps. The router MUST validate this contract before forwarding: if the provider has no `tmpx_slots` registration, or if the chunk `slot_id` sequence is not an exact non-empty ordered prefix of the registered list (duplicate, reordered, sparse, or unregistered slot IDs), the router MUST drop that provider's chunks atomically and MUST NOT forward them into `tmpx_providers`. Cap of 2 chunks in v1 aligned with the GAM macro-slot budget; the cap MAY rise without a shape change. Omitted when this provider mints no TMPX (e.g. no eligible packages).", max_length=2, min_length=1)] = None
 

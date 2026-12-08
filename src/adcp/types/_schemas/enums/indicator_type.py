@@ -42,10 +42,20 @@ class IndicatorType(StrEnum):
 
     pacing_risk = MemberAlias('PACING_RISK')
     BUDGET_CONSTRAINED = 'budget_constrained'
-    """Media-buy or package. The seller currently judges that budget or a spend cap is materially limiting otherwise eligible delivery. Normal exhaustion at a completed flight is lifecycle/delivery state rather than this indicator."""
+    """Media-buy or package. The seller currently judges that budget or a spend cap is materially limiting otherwise eligible delivery. Normal exhaustion at a completed flight is lifecycle/delivery state rather than this indicator. May co-occur with scale_budget_opportunity when a cap-limited buy is also outperforming."""
 
 
     budget_constrained = MemberAlias('BUDGET_CONSTRAINED')
+    FLIGHT_EXTENSION_OPPORTUNITY = 'flight_extension_opportunity'
+    """Media-buy or package. The seller currently judges that the buy or package (packages carry their own flights) is outperforming its objective or plan (performance against goal, not delivery volume alone) such that extending the flight would likely capture further value. At package level the extension applies to that package flight. This is a seller-asserted opportunity, not authorization: the buyer acts, if at all, through update_media_buy and normal governance. Rationale and any suggested end date belong in ext. Distinct from pacing_risk, which covers projected over- or under-delivery of volume, and from lifecycle state such as an approaching end date. May be emitted alone or together with scale_budget_opportunity, and at either level."""
+
+
+    flight_extension_opportunity = MemberAlias('FLIGHT_EXTENSION_OPPORTUNITY')
+    SCALE_BUDGET_OPPORTUNITY = 'scale_budget_opportunity'
+    """Media-buy or package. The seller currently judges that the buy or package is outperforming its objective or plan (performance against goal, not delivery volume alone) and that additional budget would likely compound that performance. This is a seller-asserted opportunity, not authorization: the buyer acts, if at all, through update_media_buy and normal governance. Rationale and any suggested budget change belong in ext. Distinct from budget_constrained, where a budget or spend cap limits otherwise eligible delivery; the two are not mutually exclusive and a cap-limited, outperforming buy MAY carry both. Distinct from pacing_risk, which covers projected over- or under-delivery of volume."""
+
+
+    scale_budget_opportunity = MemberAlias('SCALE_BUDGET_OPPORTUNITY')
 
 
 strict_validate = strict_alias(__adcp_schema__, "IndicatorType", IndicatorType)

@@ -17,7 +17,7 @@ from .assets.video_asset import VideoAsset
 
 class Role(StrEnum):
     """
-    Semantic role of this asset. coverage_map: geographic or audience reach visualization; sample_render: mockup of ad placement in context; environment_photo: photo of the physical or digital environment; media_kit: downloadable media kit or spec sheet; logo: seller or property logo; other: seller-defined role (provide role_label).
+    Semantic role of this asset. coverage_map: geographic or audience reach visualization; sample_render: mockup of ad placement in context; environment_photo: photo of the physical or digital environment; media_kit: downloadable media kit or spec sheet; logo: seller or property logo; sample_content: a representative example of the content this inventory runs in or alongside (past episode, post, sizzle reel), distinct from sample_render, which mocks up the ad in context (experimental, `media_buy.collection_cards`); other: seller-defined role (provide role_label).
     """
     COVERAGE_MAP = 'coverage_map'
     coverage_map = MemberAlias('COVERAGE_MAP')
@@ -29,6 +29,8 @@ class Role(StrEnum):
     media_kit = MemberAlias('MEDIA_KIT')
     LOGO = 'logo'
     logo = MemberAlias('LOGO')
+    SAMPLE_CONTENT = 'sample_content'
+    sample_content = MemberAlias('SAMPLE_CONTENT')
     OTHER = 'other'
     other = MemberAlias('OTHER')
 
@@ -101,7 +103,7 @@ class ProductCardReferenceAsset(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ConditionalRequired((Match('role', True, ('other',)),), require=('role_label',), forbid=()),
     )
-    role: Annotated[Role, Field(description='Semantic role of this asset. coverage_map: geographic or audience reach visualization; sample_render: mockup of ad placement in context; environment_photo: photo of the physical or digital environment; media_kit: downloadable media kit or spec sheet; logo: seller or property logo; other: seller-defined role (provide role_label).')]
+    role: Annotated[Role, Field(description='Semantic role of this asset. coverage_map: geographic or audience reach visualization; sample_render: mockup of ad placement in context; environment_photo: photo of the physical or digital environment; media_kit: downloadable media kit or spec sheet; logo: seller or property logo; sample_content: a representative example of the content this inventory runs in or alongside (past episode, post, sizzle reel), distinct from sample_render, which mocks up the ad in context (experimental, `media_buy.collection_cards`); other: seller-defined role (provide role_label).')]
     role_label: Annotated[str | None, Field(description="Human-readable label for the asset role. Required when role is 'other'; optional otherwise.")] = None
     asset: Annotated[Asset, Field(description='The asset payload, discriminated on asset_type (image, video, markdown, url).')]
     description: Annotated[str | None, Field(description='Optional human-readable context about this asset.')] = None

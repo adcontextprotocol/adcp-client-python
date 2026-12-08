@@ -9,7 +9,7 @@ __adcp_schema__ = SchemaRef(document='enums/distribution-identifier-type.json', 
 
 class DistributionIdentifierType(StrEnum):
     """
-    Platform-specific identifier types for collection distribution. Maps a collection to its presence on specific platforms, enabling cross-seller matching.
+    Platform-specific identifier types for collection distribution. Maps a collection to its presence on specific platforms, enabling cross-seller matching. The `instagram_account_id`, `instagram_handle`, `facebook_page_id`, `facebook_page_handle`, `snapchat_profile_id`, `snapchat_handle`, `x_user_id` and `x_handle` values were added in AdCP 3.3.
     """
     APPLE_PODCAST_ID = 'apple_podcast_id'
     """Apple Podcasts collection ID"""
@@ -106,6 +106,46 @@ class DistributionIdentifierType(StrEnum):
 
 
     twitch_channel = MemberAlias('TWITCH_CHANNEL')
+    INSTAGRAM_ACCOUNT_ID = 'instagram_account_id'
+    """Instagram account ID: the stable numeric user ID the platform's APIs return. Preferred canonical identifier for Instagram accounts; handles are discovery aliases that should resolve to this when possible."""
+
+
+    instagram_account_id = MemberAlias('INSTAGRAM_ACCOUNT_ID')
+    INSTAGRAM_HANDLE = 'instagram_handle'
+    """Instagram username such as @example. Useful as a discovery alias; the account ID is preferred for canonical matching."""
+
+
+    instagram_handle = MemberAlias('INSTAGRAM_HANDLE')
+    FACEBOOK_PAGE_ID = 'facebook_page_id'
+    """Facebook Page ID. Preferred canonical identifier for Facebook Pages; handles are discovery aliases that should resolve to this when possible."""
+
+
+    facebook_page_id = MemberAlias('FACEBOOK_PAGE_ID')
+    FACEBOOK_PAGE_HANDLE = 'facebook_page_handle'
+    """Facebook Page username (vanity name) such as @example. Useful as a discovery alias; the Page ID is preferred for canonical matching."""
+
+
+    facebook_page_handle = MemberAlias('FACEBOOK_PAGE_HANDLE')
+    SNAPCHAT_PROFILE_ID = 'snapchat_profile_id'
+    """Snapchat Public Profile ID. Preferred canonical identifier for Snapchat Public Profiles; handles are discovery aliases that should resolve to this when possible."""
+
+
+    snapchat_profile_id = MemberAlias('SNAPCHAT_PROFILE_ID')
+    SNAPCHAT_HANDLE = 'snapchat_handle'
+    """Snapchat username such as @example. Useful as a discovery alias; the profile ID is preferred for canonical matching."""
+
+
+    snapchat_handle = MemberAlias('SNAPCHAT_HANDLE')
+    X_USER_ID = 'x_user_id'
+    """X (formerly Twitter) numeric user ID. Preferred canonical identifier for X accounts; handles are discovery aliases that should resolve to this when possible."""
+
+
+    x_user_id = MemberAlias('X_USER_ID')
+    X_HANDLE = 'x_handle'
+    """X (formerly Twitter) username such as @example. Useful as a discovery alias; the user ID is preferred for canonical matching."""
+
+
+    x_handle = MemberAlias('X_HANDLE')
     IMDB_ID = 'imdb_id'
     """IMDb title ID — platform-independent cross-reference"""
 

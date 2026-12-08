@@ -6,11 +6,13 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_input_required import TaskInputRequired
 
 
 class BuildCreativeInputRequiredReason(StrEnum):
@@ -22,7 +24,7 @@ class BuildCreativeInputRequiredReason(StrEnum):
     ASSET_SELECTION_NEEDED = 'ASSET_SELECTION_NEEDED'
 
 
-class BuildCreativeInputRequired(AdCPBaseModel):
+class BuildCreativeInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Payload when build_creative is paused waiting for user input. May occur during generation when the agent needs creative direction, or when brand guidelines require approval.
     """

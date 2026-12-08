@@ -4,35 +4,38 @@
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
-      "properties": {
-        "adcp_major_version": {
-          "deprecated": true,
-          "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
-          "maximum": 99,
-          "minimum": 1,
-          "type": "integer",
-          "x-removed-in": "4.0.0"
-        },
-        "adcp_version": {
-          "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
-          "examples": [
-            "3.0",
-            "3.1",
-            "3.1-beta",
-            "3.1-rc.1"
-          ],
-          "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-          "type": "string"
-        }
-      },
-      "title": "AdCP Version Envelope",
-      "type": "object"
-    },
-    {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Canonical envelope field-set for AdCP task responses, normalized across transports. Defines the protocol-layer fields (status, context_id, context, task_id, timestamp, replayed, adcp_error, push_notification_config, governance_context) and the conceptual `payload` grouping for task-specific response data. The serialization rules \u2014 whether envelope fields appear as siblings of payload fields, as a nested `payload` object, or via transport-native containers \u2014 are transport-specific and normative per transport (see Transport serialization below). The `status` field is REQUIRED on every task response envelope, including synchronous metadata responses (e.g., `get_adcp_capabilities`) where the value is `completed`. Agents shipping responses without a top-level `status` are non-conformant regardless of whether the task body schema would otherwise validate.",
+      "allOf": [
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
+          "properties": {
+            "adcp_major_version": {
+              "deprecated": true,
+              "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
+              "maximum": 99,
+              "minimum": 1,
+              "type": "integer",
+              "x-removed-in": "4.0.0"
+            },
+            "adcp_version": {
+              "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
+              "examples": [
+                "3.0",
+                "3.1",
+                "3.1-beta",
+                "3.1-rc.1"
+              ],
+              "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
+              "type": "string",
+              "x-max-length-4.0": 32
+            }
+          },
+          "title": "AdCP Version Envelope",
+          "type": "object"
+        }
+      ],
+      "description": "Canonical envelope field-set for AdCP task responses, normalized across transports. Defines the protocol-layer fields (status, context_id, context, task_id, message, timestamp, replayed, adcp_error, push_notification_config, governance_context) and the conceptual `payload` grouping for task-specific response data, and composes `core/version-envelope.json` so the served `adcp_version` and the deprecated `adcp_major_version` are envelope fields on every response. The server framework stamps these fields; they are not task data. The serialization rules \u2014 whether envelope fields appear as siblings of payload fields, as a nested `payload` object, or via transport-native containers \u2014 are transport-specific and normative per transport (see Transport serialization below). The `status` field is REQUIRED on every task response envelope, including synchronous metadata responses (e.g., `get_adcp_capabilities`) where the value is `completed`. Agents shipping responses without a top-level `status` are non-conformant regardless of whether the task body schema would otherwise validate.",
       "examples": [
         {
           "data": {
@@ -154,7 +157,9 @@
         ]
       },
       "notes": [
-        "Task response schemas (e.g., get-products-response.json) define ONLY the body fields; protocol-layer fields live on this envelope.",
+        "Task response schemas (e.g., get-products-response.json) define ONLY the body fields. The only envelope fields a task response schema declares are a `status` `const` or `enum` that discriminates a `oneOf`/`anyOf` branch, a `context` `$ref` identical to the envelope's, and a `const` that pins a fixed value; it does not restate any other envelope field. Each one composes this envelope through its root `allOf`, and the envelope supplies the protocol-layer fields, including `adcp_version` and `adcp_major_version` through `core/version-envelope.json`. Task response schemas do not compose `core/version-envelope.json` directly.",
+        "Task response roots and status branches stay open (`additionalProperties` is not `false`). A closed root or branch would reject envelope fields, because draft-07 `additionalProperties` does not see properties declared through `allOf`.",
+        "A body for one task status composes that status's schema through `allOf`: a submitted body or `oneOf`/`anyOf` branch composes `core/task-submitted.json`, which requires `status: submitted` and a `task_id` (`core/task-id.json`, never empty); a working body composes `core/task-working.json`; an input-required body composes `core/task-input-required.json`. The envelope states no conditional rule of its own.",
         "Transport serialization (normative):",
         "  - MCP: envelope fields and task-body fields are siblings at the root of the tool response. The `payload` object is NOT serialized as a nested key \u2014 its body fields are flattened to the root alongside `status`, `context_id`, `context`, etc. This matches MCP's native `structuredContent` convention and is what shipping SDKs (@adcp/client) emit. Conformant MCP receivers parse from the flat root; receivers that expect a nested `payload` key MUST migrate.",
         "  - A2A 1.0 with the AdCP profile extension: `task.status.state` carries the transport invocation lifecycle used to select the extraction location; `task.contextId` carries `context_id`, while `task.id` is an independent A2A transport identifier. The complete AdCP response, including its protocol-level `status` and any application-layer `task_id`, is canonically carried in `task.artifacts[0].parts[].DataPart` on final states; `task.status.message.parts[].DataPart` is the fallback container used only for interim A2A states (working, native submitted, input-required) where no final artifact has been emitted yet. For a structured AdCP business rejection or Submitted response, A2A is `completed` while the DataPart carries `status: rejected` or `status: submitted` because the handler invocation succeeded. An AdCP `task_id` MUST NOT be copied into artifact metadata or inferred from `task.id`. Receivers MUST prefer artifacts when present and MUST NOT overwrite a DataPart's status with the A2A state. See `a2a-profile-extension.mdx` and `a2a-response-extraction.mdx` for the full binding and extraction algorithm.",
@@ -192,6 +197,9 @@
             "message": {
               "$ref": "#/definitions/Shared3"
             },
+            "mutation_outcome": {
+              "$ref": "#/definitions/Shared11"
+            },
             "recovery": {
               "$ref": "#/definitions/Shared10"
             },
@@ -199,10 +207,10 @@
               "$ref": "#/definitions/Shared7"
             },
             "sdk_id": {
-              "$ref": "#/definitions/Shared12"
+              "$ref": "#/definitions/Shared13"
             },
             "source": {
-              "$ref": "#/definitions/Shared11"
+              "$ref": "#/definitions/Shared12"
             },
             "suggestion": {
               "$ref": "#/definitions/Shared6"
@@ -224,7 +232,8 @@
         },
         "context_id": {
           "description": "Transport-managed conversation identifier. On A2A, this maps to the native Message/Task `contextId` used to associate messages with a conversation; it is not carried inside the AdCP DataPart. On MCP, a request-body `context_id`, where admitted by the selected request schema, is a compatibility-only field: servers MUST ignore it, callers MUST NOT rely on it for continuity, and it MUST NOT select session state, identity, account, authorization, task continuation, or idempotency scope. MCP continuity, if provided, comes from the transport session. Distinct from `context` (per-request opaque echo, see below) and from `task_id` (AdCP operation tracking).",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "governance_context": {
           "description": "Opaque authorization context issued only by an approved check_governance decision. Buyers attach it to governed requests across protocol roles (media buys, rights acquisitions, signal activations, creative services); receiving services persist it and forward it on subsequent execution and lifecycle checks. The context is the authoritative plan binding at service boundaries, so a service MUST NOT require a separate plan_id.\n\nGovernance agents MUST emit a compact JWS per the AdCP JWS profile. Verifiers validate standard authorization claims such as signature, issuer, audience, expiry, and replay protection, but intermediaries MUST NOT interpret embedded governance state for business logic. A conditions or denied verdict never carries an authorization context.\n\nThis is the primary correlation key for audit and reporting across the governance lifecycle.",
@@ -234,7 +243,10 @@
           "type": "string"
         },
         "message": {
-          "description": "Human-readable summary of the task result. Provides natural language explanation of what happened, suitable for display to end users or for AI agent comprehension. Generated by the protocol layer based on the task response.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json.",
+          "maxLength": 2000,
+          "title": "Task Message",
           "type": "string"
         },
         "payload": {
@@ -246,16 +258,23 @@
         "push_notification_config": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session.",
+          "not": {
+            "required": [
+              "authentication",
+              "signing_profile"
+            ]
+          },
           "properties": {
             "authentication": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "deprecated": true,
-              "description": "Legacy authentication configuration (A2A-compatible). Opts the seller into Bearer or HMAC-SHA256 signing instead of the default RFC 9421 webhook profile. Deprecated; removed in AdCP 4.0. **Precedence is a switch, not a fallback:** presence of this block selects the legacy scheme; absence selects 9421. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT attempt 'try 9421 first, fall back to HMAC' verification \u2014 signature mode is determined solely by whether this block was present at registration time. The seller's baseline 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` using `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys remain accepted during the compatibility window); it does not override this selector and is only used when `authentication` is omitted. See docs/building/by-layer/L1/security.mdx#webhook-callbacks for the full precedence and downgrade-resistance rules (including the `webhook_mode_mismatch` rejection a buyer MUST apply when a received webhook's signing mode does not match the registered mode).",
+              "description": "Legacy authentication configuration (A2A-compatible), deprecated; removed in AdCP 4.0. Sending this block asks the seller for Bearer or HMAC-SHA256 instead of RFC 9421 signing; omitting it selects the profile that `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the registration with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT try 9421 first and fall back to HMAC. The seller's 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` with `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys stay accepted during the compatibility window). See docs/building/by-layer/L1/security.mdx#webhook-callbacks, including the `webhook_mode_mismatch` rejection buyers apply on a mode mismatch.",
               "properties": {
                 "credentials": {
                   "description": "Credentials for the legacy scheme. For Bearer: token sent in Authorization header. For HMAC-SHA256: shared secret used to generate signature. Minimum 32 characters. Exchanged out-of-band during onboarding.",
                   "minLength": 32,
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 512
                 },
                 "schemes": {
                   "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
@@ -290,6 +309,18 @@
               "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
               "type": "string"
             },
+            "signing_profile": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
+              "enum": [
+                "adcp/webhook-signing/v1",
+                "web-bot-auth"
+              ],
+              "title": "Webhook Signing Profile",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
             "token": {
               "description": "Optional client-provided token for webhook validation. The seller MUST echo this value verbatim in every webhook payload's `token` field (see [`mcp-webhook-payload.json`](/schemas/core/mcp-webhook-payload.json) for the receiver-side validation obligation). Length bounds give receivers a defensive range check on the echoed value; senders SHOULD generate tokens with at least 128 bits of entropy (\u226522 base64url characters). This is a complementary authenticity mechanism that can layer on top of the RFC 9421 webhook signature \u2014 unlike the `authentication` block below, it is not on the 4.0 removal track. Receivers that registered both a signing key (RFC 9421) and a `token` MUST NOT treat a valid token echo as authorization to skip signature verification; both checks remain independent obligations.",
               "maxLength": 4096,
@@ -310,7 +341,7 @@
         },
         "replayed": {
           "default": false,
-          "description": "Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions \u2014 matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state \u2014 re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed` appears only when the request actually resolved through the idempotency cache. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.",
+          "description": "Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions \u2014 matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state \u2014 re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed: true` appears only when the request actually resolved through the idempotency cache; an absent `replayed` means `false`, and a response MAY carry `replayed: false`. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.",
           "type": "boolean"
         },
         "status": {
@@ -342,9 +373,13 @@
           "type": "string"
         },
         "task_id": {
-          "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it.",
+          "minLength": 1,
+          "title": "Task ID",
           "type": "string",
-          "x-entity": "task"
+          "x-entity": "task",
+          "x-max-length-4.0": 128
         },
         "timestamp": {
           "description": "ISO 8601 timestamp when the response was generated. Useful for debugging, logging, cache validation, and tracking async operation progress.",
@@ -363,7 +398,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -380,6 +415,18 @@
       "type": "string"
     },
     "Shared11": {
+      "description": "Whether the failed request changed seller state. Optional; meaningful only on an error that terminates a state-changing request (an envelope `adcp_error`, a task-level `errors[]` entry that fails the request, or the terminal error of an async task that ends in `failed`). Pure reads never carry it, and it MUST NOT be set on warnings or used to describe individual items of a partially successful response. Values: `not_applied`: the seller has pre-commit evidence that no local or downstream write was attempted or committed. 'Pre-commit evidence' means the failure was raised before the request's idempotency claim row was inserted and before any write was issued, or was a typed AdCP rejection returned by validation that runs strictly before the first write is issued. A timeout, cancellation, connection error, or exception raised from within or after a write (including an in-flight database write or the claim insert itself), or caught by a handler-level catch-all or framework wrapper, is NOT pre-commit evidence. `unknown`: the seller cannot rule out that some or all of the requested change committed, and has fenced the idempotency claim so a same-key resend cannot run the mutation again. On a compound request (several packages, creatives, or items), `unknown` covers the whole request envelope; per-item outcomes are out of scope. `applied`: the seller holds durable evidence that the requested change committed and the error reports a later failure, as with `COMMITTED_RESOURCE_PURGED`. Absent: the seller makes no claim; buyers apply the absent-field guidance in Request Safety \u2192 Idempotency. The wire type is open: receivers MUST treat an unrecognized, empty, or non-string value as `unknown`, never as a reason to discard the error. The field is independent of `code` and `recovery`. See `error-handling.mdx#mutation-outcome` for the seller and buyer obligations, which bind sellers declaring AdCP 3.3 or later.",
+      "examples": [
+        "not_applied",
+        "unknown",
+        "applied"
+      ],
+      "maxLength": 32,
+      "minLength": 1,
+      "type": "string",
+      "x-added-in": "3.3.0"
+    },
+    "Shared12": {
       "description": "Who emitted this error entry. `producer` (default when absent): emitted by the response's authoring agent (the seller for `get_products`, the creative agent for `build_creative`, etc.). `sdk`: augmented by a consuming SDK that detected a non-fatal advisory condition on consumption (e.g., `FORMAT_PROJECTION_FAILED` when the buyer SDK couldn't project a v1 format to a canonical, or `FORMAT_DECLARATION_DIVERGENT` when the SDK detected a producer bug on read). SDK-augmented entries SHOULD also set `sdk_id` so downstream consumers can identify which intermediate processor inserted the entry.\n\n**Multi-hop propagation (normative).** AdCP is a federated agent network \u2014 responses commonly traverse multiple SDKs (e.g., sales agent \u2192 interchange \u2192 DSP \u2192 buyer). When an SDK augments `errors[]` with a consumption-detected entry, the augmented response carries the entry forward to subsequent hops. Each hop that detects the same condition independently SHOULD deduplicate by `(code, field)` rather than re-emit; the existing entry's `sdk_id` identifies which earlier processor saw it first. Producer entries (those without `source: \"sdk\"`) are authoritative for what the response's authoring agent self-detected; SDK entries are observations made on top.\n\n**Replay/audit safety.** Persisted or replayed responses carry `source` and `sdk_id` so the audit trail can distinguish seller-emitted entries from SDK-augmented ones. Without `source`, a downstream consumer can't tell whether a code came from the seller or an intermediate SDK, which corrupts attribution.",
       "enum": [
         "producer",
@@ -387,11 +434,12 @@
       ],
       "type": "string"
     },
-    "Shared12": {
-      "description": "Optional identifier for the SDK that augmented this error entry. Format: `<sdk_package_name>@<version>` (e.g., `@adcontextprotocol/adcp@7.3.0`, `adcontextprotocol-adcp-python@1.2.0`). MUST be set when `source: \"sdk\"`; MUST be absent when `source: \"producer\"` or absent. Lets downstream consumers identify which intermediate processor inserted the entry, useful for debugging cross-SDK divergence (e.g., one SDK detects a projection failure that another SDK's registry version doesn't).",
-      "type": "string"
-    },
     "Shared13": {
+      "description": "Optional identifier for the SDK that augmented this error entry. Format: `<sdk_package_name>@<version>` (e.g., `@adcontextprotocol/adcp@7.3.0`, `adcontextprotocol-adcp-python@1.2.0`). MUST be set when `source: \"sdk\"`; MUST be absent when `source: \"producer\"` or absent. Lets downstream consumers identify which intermediate processor inserted the entry, useful for debugging cross-SDK divergence (e.g., one SDK detects a projection failure that another SDK's registry version doesn't).",
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared14": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "deprecated": true,
       "description": "DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older Signals Protocol clients.",
@@ -459,24 +507,84 @@
       "title": "Signal ID",
       "x-entity": "signal"
     },
-    "Shared14": {
+    "Shared15": {
       "required": [
         "signal_ref"
       ]
     },
-    "Shared15": {
+    "Shared16": {
       "required": [
         "signal_id"
       ]
     },
-    "Shared16": {
+    "Shared17": {
+      "description": "age_determination_bases qualifies demographic_predicate.age and is invalid without it.",
+      "if": {
+        "required": [
+          "age_determination_bases"
+        ]
+      },
+      "then": {
+        "$ref": "#/definitions/Shared34"
+      }
+    },
+    "Shared18": {
+      "if": {
+        "$ref": "#/definitions/Shared34"
+      },
+      "then": {
+        "properties": {
+          "restricted_attributes": {
+            "contains": {
+              "const": "age"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "restricted_attributes"
+        ]
+      }
+    },
+    "Shared19": {
+      "if": {
+        "properties": {
+          "demographic_predicate": {
+            "$ref": "#/definitions/Shared32"
+          }
+        },
+        "required": [
+          "demographic_predicate"
+        ]
+      },
+      "then": {
+        "properties": {
+          "restricted_attributes": {
+            "contains": {
+              "const": "sex_gender"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "restricted_attributes"
+        ]
+      }
+    },
+    "Shared2": {
+      "description": "Error code for programmatic handling. The error-code vocabulary is open: `error.code` is wire-typed `string` (not a closed enum), the standard codes published in `enums/error-code.json` are documentary, and senders MAY emit codes outside that set (platform-specific codes, or codes introduced in a later AdCP version). Receivers MUST decode unknown codes \u2014 treat the response as well-formed, read `error.recovery` for the recovery classification, and fall back to `transient` when `recovery` is absent. See `error-handling.mdx#forward-compatible-decoding-normative` for the full forward-compat contract \u2014 this rule is what lets future maintenance lines ship new codes additively.",
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+    },
+    "Shared20": {
       "format": "uri",
       "type": "string"
     },
-    "Shared17": {
+    "Shared21": {
       "type": "boolean"
     },
-    "Shared18": {
+    "Shared22": {
       "enum": [
         "intra_day",
         "daily",
@@ -489,41 +597,35 @@
       ],
       "type": "string"
     },
-    "Shared19": {
+    "Shared23": {
       "items": {
-        "$ref": "#/definitions/Shared27"
+        "$ref": "#/definitions/Shared35"
       },
       "minItems": 1,
       "type": "array"
     },
-    "Shared2": {
-      "description": "Error code for programmatic handling. The error-code vocabulary is open: `error.code` is wire-typed `string` (not a closed enum), the standard codes published in `enums/error-code.json` are documentary, and senders MAY emit codes outside that set (platform-specific codes, or codes introduced in a later AdCP version). Receivers MUST decode unknown codes \u2014 treat the response as well-formed, read `error.recovery` for the recovery classification, and fall back to `transient` when `recovery` is absent. See `error-handling.mdx#forward-compatible-decoding-normative` for the full forward-compat contract \u2014 this rule is what lets future maintenance lines ship new codes additively.",
-      "maxLength": 64,
-      "minLength": 1,
+    "Shared24": {
       "type": "string"
     },
-    "Shared20": {
-      "type": "string"
-    },
-    "Shared21": {
+    "Shared25": {
       "additionalProperties": true,
       "description": "Product-scoped signal. The signal_id is meaningful only within the selected product/package context and MUST match a Product.included_signals[].signal_ref.signal_id or Product.signal_targeting_options[].signal_ref.signal_id for that product, depending on whether the signal is descriptive or selectable.",
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared29"
+            "$ref": "#/definitions/Shared37"
           },
           {
-            "$ref": "#/definitions/Shared30"
+            "$ref": "#/definitions/Shared38"
           },
           {
-            "$ref": "#/definitions/Shared31"
+            "$ref": "#/definitions/Shared39"
           },
           {
-            "$ref": "#/definitions/Shared32"
+            "$ref": "#/definitions/Shared40"
           },
           {
-            "$ref": "#/definitions/Shared33"
+            "$ref": "#/definitions/Shared41"
           }
         ]
       },
@@ -545,22 +647,22 @@
       ],
       "type": "object"
     },
-    "Shared22": {
+    "Shared26": {
       "additionalProperties": true,
       "description": "Data-provider-scoped signal. The signal_id resolves through the data provider's published adagents.json signals[] and can be authorization-verified there.",
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared31"
+            "$ref": "#/definitions/Shared39"
           },
           {
-            "$ref": "#/definitions/Shared30"
+            "$ref": "#/definitions/Shared38"
           },
           {
-            "$ref": "#/definitions/Shared32"
+            "$ref": "#/definitions/Shared40"
           },
           {
-            "$ref": "#/definitions/Shared33"
+            "$ref": "#/definitions/Shared41"
           }
         ]
       },
@@ -590,22 +692,22 @@
       ],
       "type": "object"
     },
-    "Shared23": {
+    "Shared27": {
       "additionalProperties": true,
       "description": "Signal-source-scoped signal. Use this for source-native signals that are not published in upstream adagents.json signals[]. The buyer trusts the issuing signal source for this identity; use scope 'data_provider' instead when the signal is published in adagents.json signals[], even if the publisher is also the seller or signal source.",
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared29"
+            "$ref": "#/definitions/Shared37"
           },
           {
-            "$ref": "#/definitions/Shared31"
+            "$ref": "#/definitions/Shared39"
           },
           {
-            "$ref": "#/definitions/Shared32"
+            "$ref": "#/definitions/Shared40"
           },
           {
-            "$ref": "#/definitions/Shared33"
+            "$ref": "#/definitions/Shared41"
           }
         ]
       },
@@ -633,9 +735,9 @@
       ],
       "type": "object"
     },
-    "Shared24": {
+    "Shared28": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Personal data categories that may be restricted from use in audience targeting. Combines GDPR Article 9 special categories with US civil-rights protected classes (FHA familial_status, ADEA age). Used in two places: (1) on campaign plans via restricted_attributes to declare which categories are prohibited, and (2) on signal-definition.json via restricted_attributes to declare which categories a signal touches. Governance agents match plan restrictions against signal declarations for structural validation.",
+      "description": "Personal data categories that may be restricted from use in audience targeting. Includes GDPR Article 9 special categories and other policy-sensitive attributes such as age, familial_status, and sex_gender. The enum does not itself prohibit an attribute or establish its legal classification. Campaign plans declare prohibited categories through restricted_attributes; signals declare categories they touch. Direct demographic age and gender predicates map to age and sex_gender, respectively. Governance agents match effective targeting against applicable plan and policy restrictions.",
       "enum": [
         "racial_ethnic_origin",
         "political_opinions",
@@ -646,7 +748,8 @@
         "genetic_data",
         "biometric_data",
         "age",
-        "familial_status"
+        "familial_status",
+        "sex_gender"
       ],
       "enumDescriptions": {
         "age": "A person's age or age range. US ADEA (40+) for employment, US FHA for housing, EU AVMSD for content-directed targeting. Restricted for regulated verticals.",
@@ -657,13 +760,14 @@
         "political_opinions": "Political opinions or affiliations. GDPR Article 9(1). EU DSA Article 26 prohibits targeting on this category.",
         "racial_ethnic_origin": "Race or ethnic origin. GDPR Article 9(1), US FHA/ECOA/EEOC protected class.",
         "religious_beliefs": "Religious or philosophical beliefs. GDPR Article 9(1), US FHA/EEOC protected class.",
+        "sex_gender": "Sex- or gender-based audience classifications. Core demographic gender targeting, including female, male, and non_binary, maps to this category. Distinct from sex life or sexual orientation; the applicable campaign or seller policy determines restrictions. Experimental in AdCP 3.3 as part of media_buy.gender_targeting; the 3.2 enum is unchanged.",
         "sex_life_sexual_orientation": "Sex life or sexual orientation. GDPR Article 9(1).",
         "trade_union_membership": "Trade union membership. GDPR Article 9(1)."
       },
       "title": "Restricted Attribute",
       "type": "string"
     },
-    "Shared25": {
+    "Shared29": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "anyOf": [
@@ -703,19 +807,98 @@
       "title": "Demographic Age Range",
       "type": "object"
     },
-    "Shared26": {
+    "Shared3": {
+      "description": "Human-readable error message",
+      "type": "string",
+      "x-max-length-4.0": 1024
+    },
+    "Shared30": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+      "properties": {
+        "include_unknown": {
+          "description": "Include unstated/unknown gender: unavailable or explicitly withheld (prefer not to say). Required; no default. Independent of unknown age; known categories outside values are excluded.",
+          "type": "boolean",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "values": {
+          "description": "Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.",
+          "items": {
+            "enum": [
+              "female",
+              "male",
+              "non_binary"
+            ],
+            "enumDescriptions": {
+              "female": "Female gender category; distinct from sex recorded at birth.",
+              "male": "Male gender category; distinct from sex recorded at birth.",
+              "non_binary": "Non-binary gender category; a known category, not unknown or a mapping from Other Gender."
+            },
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "values",
+        "include_unknown"
+      ],
+      "title": "Demographic Gender",
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "Shared31": {
+      "required": [
+        "age"
+      ]
+    },
+    "Shared32": {
+      "required": [
+        "gender"
+      ]
+    },
+    "Shared33": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "User-level bases that may resolve age for demographic targeting execution. Population estimates are deliberately absent because aggregate composition cannot establish an individual impression's age.",
+      "enum": [
+        "verified",
+        "declared",
+        "inferred"
+      ],
+      "enumDescriptions": {
+        "declared": "The user supplied an age, date of birth, or threshold affirmation without independent verification.",
+        "inferred": "The user's age was predicted from behavior, attributes, or another model.",
+        "verified": "The user's applicable age claim was established through an age-assurance or identity-verification method."
+      },
+      "title": "Age Determination Basis",
+      "type": "string"
+    },
+    "Shared34": {
+      "properties": {
+        "demographic_predicate": {
+          "$ref": "#/definitions/Shared31"
+        }
+      },
       "required": [
         "demographic_predicate"
       ]
     },
-    "Shared27": {
+    "Shared35": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared28": {
+    "Shared36": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
       "format": "uri",
@@ -723,44 +906,63 @@
       "title": "HTTPS URL",
       "type": "string"
     },
-    "Shared29": {
+    "Shared37": {
       "required": [
         "data_provider_domain"
       ]
     },
-    "Shared3": {
-      "description": "Human-readable error message",
-      "type": "string"
-    },
-    "Shared30": {
+    "Shared38": {
       "required": [
         "signal_source_url"
       ]
     },
-    "Shared31": {
+    "Shared39": {
       "required": [
         "agent_url"
       ]
     },
-    "Shared32": {
+    "Shared4": {
+      "additionalProperties": true,
+      "description": "Optional buyer-actionable classification of the failure. Use this when the enclosing error code or message is too coarse or contains producer-internal context that must not cross the buyer trust boundary. `code` reuses the comprehensive standard vocabulary and recovery classifications published in `enums/error-code.json`, including policy, governance, account, commercial, inventory, and creative failures. The wire field remains open for forward compatibility. `message` MUST be safe to show to the buyer and MUST NOT contain vendor identifiers, ad-server type names, internal object names, internal IDs, stack traces, or other producer-private implementation details. When present, the enclosing `error.recovery` MUST classify the buyer-actionable reason. If both the enclosing code and buyer reason are registered, their standard recovery classifications MUST agree with each other and with `error.recovery`; sellers MUST choose the closest compatible enclosing code rather than retain a conflicting upstream transport wrapper. One buyer_reason classifies one error object. If a rejection contains independently actionable failures from different classes, sellers MUST emit separate error objects or omit buyer_reason rather than select a misleading single class.",
+      "properties": {
+        "code": {
+          "description": "Machine-readable buyer-actionable reason from the standard `enums/error-code.json` vocabulary or a producer-specific extension. Extensions MUST follow the standard `X_{VENDOR}_{CODE}` naming rule. The wire field is open for forward compatibility. Receivers MUST accept unknown values and use the enclosing `error.recovery` plus this object's `message` as the fallback.",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "message": {
+          "description": "Buyer-safe explanation of the actionable failure. MUST NOT expose vendor identifiers, ad-server type names, internal object names, internal IDs, stack traces, or other producer-private implementation details.",
+          "minLength": 1,
+          "type": "string",
+          "x-max-length-4.0": 1024
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "Shared40": {
       "required": [
         "source"
       ]
     },
-    "Shared33": {
+    "Shared41": {
       "required": [
         "id"
       ]
     },
-    "Shared34": {
+    "Shared42": {
       "description": "Account identifier if applicable",
       "type": "string"
     },
-    "Shared35": {
+    "Shared43": {
       "description": "Whether signal is currently active on this deployment",
       "type": "boolean"
     },
-    "Shared36": {
+    "Shared44": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.",
       "discriminator": {
@@ -812,157 +1014,144 @@
       "title": "Activation Key",
       "type": "object"
     },
-    "Shared37": {
+    "Shared45": {
       "description": "Estimated time to activate if not live, or to complete activation if in progress",
       "minimum": 0,
       "type": "number"
     },
-    "Shared38": {
+    "Shared46": {
       "description": "Timestamp when activation completed (if is_live=true)",
       "format": "date-time",
       "type": "string"
     },
-    "Shared39": {
+    "Shared47": {
       "const": "product"
     },
-    "Shared4": {
-      "additionalProperties": true,
-      "description": "Optional buyer-actionable classification of the failure. Use this when the enclosing error code or message is too coarse or contains producer-internal context that must not cross the buyer trust boundary. `code` reuses the comprehensive standard vocabulary and recovery classifications published in `enums/error-code.json`, including policy, governance, account, commercial, inventory, and creative failures. The wire field remains open for forward compatibility. `message` MUST be safe to show to the buyer and MUST NOT contain vendor identifiers, ad-server type names, internal object names, internal IDs, stack traces, or other producer-private implementation details. When present, the enclosing `error.recovery` MUST classify the buyer-actionable reason. If both the enclosing code and buyer reason are registered, their standard recovery classifications MUST agree with each other and with `error.recovery`; sellers MUST choose the closest compatible enclosing code rather than retain a conflicting upstream transport wrapper. One buyer_reason classifies one error object. If a rejection contains independently actionable failures from different classes, sellers MUST emit separate error objects or omit buyer_reason rather than select a misleading single class.",
-      "properties": {
-        "code": {
-          "description": "Machine-readable buyer-actionable reason from the standard `enums/error-code.json` vocabulary or a producer-specific extension. Extensions MUST follow the standard `X_{VENDOR}_{CODE}` naming rule. The wire field is open for forward compatibility. Receivers MUST accept unknown values and use the enclosing `error.recovery` plus this object's `message` as the fallback.",
-          "maxLength": 64,
-          "minLength": 1,
-          "type": "string"
-        },
-        "message": {
-          "description": "Buyer-safe explanation of the actionable failure. MUST NOT expose vendor identifiers, ad-server type names, internal object names, internal IDs, stack traces, or other producer-private implementation details.",
-          "minLength": 1,
-          "type": "string"
-        }
-      },
-      "required": [
-        "code",
-        "message"
-      ],
-      "type": "object"
-    },
-    "Shared40": {
-      "const": "age"
-    },
-    "Shared41": {
+    "Shared48": {
       "items": {
-        "$ref": "#/definitions/Shared20"
+        "$ref": "#/definitions/Shared24"
       },
       "type": "array"
     },
-    "Shared42": {
+    "Shared49": {
       "format": "email",
       "type": "string"
     },
-    "Shared43": {
+    "Shared5": {
+      "description": "Field path associated with the error in JSONPath-lite format (e.g., 'packages[0].targeting'). When `issues[]` is also present, sellers MUST set this to `issues[0].pointer` translated from RFC 6901 to JSONPath-lite (e.g., '/packages/0/targeting' \u2192 'packages[0].targeting') so pre-3.1 consumers reading `field` only get deterministic behavior. Will be deprecated in a future major version in favor of `issues[].pointer`.",
+      "type": "string",
+      "x-max-length-4.0": 256
+    },
+    "Shared50": {
       "required": [
         "url"
       ]
     },
-    "Shared44": {
+    "Shared51": {
       "required": [
         "email"
       ]
     },
-    "Shared45": {
+    "Shared52": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 4217 currency code",
       "pattern": "^[A-Z]{3}$",
       "title": "Currency Code",
       "type": "string"
     },
-    "Shared46": {
+    "Shared53": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared47": {
+    "Shared54": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared51"
+          "$ref": "#/definitions/Shared59"
         },
         {
-          "$ref": "#/definitions/Shared52"
+          "$ref": "#/definitions/Shared60"
         }
       ],
       "description": "A forecast value with optional confidence bounds. Either mid (point estimate) or both low and high (range) must be provided. mid represents the most likely outcome. low and high represent conservative and optimistic estimates. All three can be provided together.",
       "properties": {
         "high": {
-          "$ref": "#/definitions/Shared50"
+          "$ref": "#/definitions/Shared58"
         },
         "low": {
-          "$ref": "#/definitions/Shared48"
+          "$ref": "#/definitions/Shared56"
         },
         "mid": {
-          "$ref": "#/definitions/Shared49"
+          "$ref": "#/definitions/Shared57"
         }
       },
       "title": "Forecast Range",
       "type": "object"
     },
-    "Shared48": {
+    "Shared55": {
+      "required": [
+        "access_expires_at"
+      ]
+    },
+    "Shared56": {
       "description": "Conservative (low-end) forecast value",
       "minimum": 0,
       "type": "number"
     },
-    "Shared49": {
+    "Shared57": {
       "description": "Expected (most likely) forecast value",
       "minimum": 0,
       "type": "number"
     },
-    "Shared5": {
-      "description": "Field path associated with the error in JSONPath-lite format (e.g., 'packages[0].targeting'). When `issues[]` is also present, sellers MUST set this to `issues[0].pointer` translated from RFC 6901 to JSONPath-lite (e.g., '/packages/0/targeting' \u2192 'packages[0].targeting') so pre-3.1 consumers reading `field` only get deterministic behavior. Will be deprecated in a future major version in favor of `issues[].pointer`.",
-      "type": "string"
-    },
-    "Shared50": {
+    "Shared58": {
       "description": "Optimistic (high-end) forecast value",
       "minimum": 0,
       "type": "number"
     },
-    "Shared51": {
+    "Shared59": {
       "required": [
         "mid"
       ]
     },
-    "Shared52": {
+    "Shared6": {
+      "description": "Suggested fix for the error. A suggestion, and the recovery a correctable error's code documents, SHOULD name only operations and fields the agent declares it accepts or the schema requires it to accept, so a buyer agent can follow a correctable refusal without risking a second refusal. A recovery that depends on a declared capability names the capability, for example an assignment_operations replace only where creative.assignment_operations lists replace.",
+      "type": "string",
+      "x-max-length-4.0": 1024
+    },
+    "Shared60": {
       "required": [
         "low",
         "high"
       ]
     },
-    "Shared53": {
+    "Shared61": {
       "properties": {
         "high": {
-          "$ref": "#/definitions/Shared60"
+          "$ref": "#/definitions/Shared68"
         },
         "low": {
-          "$ref": "#/definitions/Shared60"
+          "$ref": "#/definitions/Shared68"
         },
         "mid": {
-          "$ref": "#/definitions/Shared60"
+          "$ref": "#/definitions/Shared68"
         }
       }
     },
-    "Shared54": {
+    "Shared62": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
       "title": "Domain Name",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 253
     },
-    "Shared55": {
+    "Shared63": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+      "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
       "examples": [
         "tide",
         "cheerios",
@@ -973,64 +1162,71 @@
       "pattern": "^[a-z0-9_]+$",
       "title": "Brand ID",
       "type": "string",
-      "x-entity": "advertiser_brand"
+      "x-entity": "advertiser_brand",
+      "x-max-length-4.0": 64
     },
-    "Shared56": {
-      "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+    "Shared64": {
+      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
       "items": {
-        "$ref": "#/definitions/Shared27"
+        "$ref": "#/definitions/Shared35"
       },
       "minItems": 1,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "x-max-items-4.0": 256
     },
-    "Shared57": {
+    "Shared65": {
       "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
       "items": {
-        "$ref": "#/definitions/Shared20"
+        "$ref": "#/definitions/Shared69"
       },
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 32
     },
-    "Shared58": {
-      "additionalProperties": false,
+    "Shared66": {
+      "additionalProperties": true,
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared43"
+          "$ref": "#/definitions/Shared50"
         },
         {
-          "$ref": "#/definitions/Shared44"
+          "$ref": "#/definitions/Shared51"
         }
       ],
       "description": "Inline override for the brand's contestation contact point. Useful when the operator does not control brand.json but needs to discharge Art 22(3) for this plan. brand.json is canonical; when omitted, governance agents resolve brand \u2192 house \u2192 missing.",
       "properties": {
         "email": {
-          "$ref": "#/definitions/Shared42"
+          "$ref": "#/definitions/Shared49"
         },
         "languages": {
-          "$ref": "#/definitions/Shared41"
+          "items": {
+            "$ref": "#/definitions/Shared69"
+          },
+          "type": "array",
+          "x-max-items-4.0": 32
         },
         "url": {
-          "$ref": "#/definitions/Shared28"
+          "$ref": "#/definitions/Shared36"
         }
       },
       "type": "object"
     },
-    "Shared59": {
+    "Shared67": {
       "additionalProperties": true,
-      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
       "properties": {
         "colors": {
           "additionalProperties": true,
           "description": "Override brand colors (hex strings).",
           "properties": {
             "accent": {
-              "$ref": "#/definitions/Shared61"
+              "$ref": "#/definitions/Shared70"
             },
             "primary": {
-              "$ref": "#/definitions/Shared61"
+              "$ref": "#/definitions/Shared70"
             },
             "secondary": {
-              "$ref": "#/definitions/Shared61"
+              "$ref": "#/definitions/Shared70"
             }
           },
           "type": "object"
@@ -1043,7 +1239,8 @@
             "alt_text": {
               "description": "Alternative text for accessibility",
               "type": "string",
-              "x-accessibility": true
+              "x-accessibility": true,
+              "x-max-length-4.0": 512
             },
             "asset_type": {
               "const": "image",
@@ -1052,7 +1249,8 @@
             },
             "breakpoint_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "file_size_bytes": {
               "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -1072,7 +1270,8 @@
             },
             "format": {
               "description": "Image file format (jpg, png, gif, webp, etc.)",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "height": {
               "description": "Height in pixels",
@@ -1093,15 +1292,18 @@
                   "properties": {
                     "name": {
                       "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "provider": {
                       "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "version": {
                       "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 32
                     }
                   },
                   "required": [
@@ -1202,19 +1404,23 @@
                         "properties": {
                           "country": {
                             "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "label_text": {
                             "description": "Required disclosure label text for this jurisdiction, in the local language",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 256
                           },
                           "region": {
                             "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "regulation": {
                             "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "render_guidance": {
                             "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -1277,7 +1483,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 8
                     },
                     "required": {
                       "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -1314,14 +1521,16 @@
                       },
                       "provider": {
                         "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "standard": {
                         "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                         "properties": {
                           "agent_url": {
@@ -1334,7 +1543,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -1350,7 +1560,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "ext": {
                   "$ref": "#/definitions/Shared0"
@@ -1404,7 +1615,8 @@
                       },
                       "verified_by": {
                         "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verified_time": {
                         "description": "When the verification was performed (ISO 8601)",
@@ -1419,7 +1631,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "watermarks": {
                   "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -1464,10 +1677,11 @@
                       },
                       "provider": {
                         "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                         "properties": {
                           "agent_url": {
@@ -1480,7 +1694,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -1496,7 +1711,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 }
               },
               "title": "Provenance",
@@ -1504,7 +1720,8 @@
             },
             "state_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "url": {
               "description": "URL to the image asset",
@@ -1528,27 +1745,35 @@
         },
         "tagline": {
           "description": "Override tagline.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 256
         },
         "voice": {
           "description": "Override brand-voice description for surface-composed text/audio output.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 512
         }
       },
       "type": "object"
     },
-    "Shared6": {
-      "description": "Suggested fix for the error",
-      "type": "string"
-    },
-    "Shared60": {
+    "Shared68": {
       "maximum": 1
     },
-    "Shared61": {
+    "Shared69": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared7": {
+      "description": "Seconds to wait before retrying the operation. AdCP 3.2 producers MUST emit an integer from 1 through 3600. The 3.x schema continues to accept finite fractional values for backward compatibility with earlier producers; consumers receiving one MUST round up to the next whole second before clamping so the retry is never scheduled earlier than intended. Non-finite values are treated as absent.",
+      "maximum": 3600,
+      "minimum": 1,
+      "type": "number"
+    },
+    "Shared70": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
     },
-    "Shared62": {
+    "Shared71": {
       "anyOf": [
         {
           "required": [
@@ -1556,20 +1781,14 @@
           ]
         },
         {
-          "$ref": "#/definitions/Shared63"
+          "$ref": "#/definitions/Shared72"
         }
       ]
     },
-    "Shared63": {
+    "Shared72": {
       "required": [
         "country"
       ]
-    },
-    "Shared7": {
-      "description": "Seconds to wait before retrying the operation. AdCP 3.2 producers MUST emit an integer from 1 through 3600. The 3.x schema continues to accept finite fractional values for backward compatibility with earlier producers; consumers receiving one MUST round up to the next whole second before clamping so the retry is never scheduled earlier than intended. Non-finite values are treated as absent.",
-      "maximum": 3600,
-      "minimum": 1,
-      "type": "number"
     },
     "Shared8": {
       "description": "Structured list of validation failures. Primary use is `VALIDATION_ERROR`, where multi-field rejections are common and `field` (singular) cannot carry the full pointer map. MAY appear on other error codes that reject multiple fields at once. When `issues` is present, sellers MUST also populate `field` from `issues[0]` for backward compatibility with pre-3.1 consumers that read `field` only \u2014 translating the RFC 6901 `pointer` format to the JSONPath-lite format `field` uses (e.g., `/packages/0/targeting` \u2192 `packages[0].targeting`). MUST (not SHOULD) so consumers reading `field` get deterministic behavior across sellers \u2014 the cost is one line of dual-write per seller; the cost of SHOULD is a long tail of seller-A-vs-seller-B inconsistency. Future major versions will deprecate `field` in favor of `issues[].pointer`.",
@@ -1579,11 +1798,12 @@
           "discriminator": {
             "description": "Optional. Const-discriminator property/value pair(s) identifying the variant the validator selected from values present in the payload. Sellers MUST populate only when (a) the rejecting schema is a const-discriminated `oneOf` / `anyOf` and (b) the discriminator property is present in the payload \u2014 emission on partial-match inference would fingerprint the seller's validator implementation. MUST omit when zero variants survive. Compound discriminators (e.g. `(type, value_type)`) produce multiple entries ordered by declaration in the rejecting schema's `properties` block. Same private-extensions / version-skew carve-out as `schema_id`. See error-handling.mdx.",
             "items": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "property_name": {
                   "description": "Discriminator property name (e.g., `type`, `value_type`). Aligns with OpenAPI 3.x `discriminator.propertyName`.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 128
                 },
                 "value": {
                   "description": "Value the caller sent at `property_name`. Typically a string for const-discriminated unions; numeric/boolean/null permitted. Object and array values are forbidden \u2014 const discriminators are scalars, and emitting a structured value would conflate 'caller sent a complex shape' with 'validator inferred from a structural match'.",
@@ -1592,7 +1812,8 @@
                     "number",
                     "boolean",
                     "null"
-                  ]
+                  ],
+                  "x-max-length-4.0": 128
                 }
               },
               "required": [
@@ -1601,27 +1822,33 @@
               ],
               "type": "object"
             },
-            "type": "array"
+            "type": "array",
+            "x-max-items-4.0": 8
           },
           "keyword": {
             "description": "Schema keyword that rejected the payload, drawn from the JSON Schema vocabulary (e.g., 'required', 'type', 'format', 'enum', 'pattern', 'minimum', 'maxLength'). Matches the keyword names emitted by JSON Schema validators (Ajv, jsonschema, etc.) so agents can pattern-match on rejection class without parsing message text. Implementers SHOULD use the validator's native keyword name; do not invent custom values here.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 64
           },
           "message": {
             "description": "Human-readable description of why this specific field was rejected.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 512
           },
           "pointer": {
             "description": "RFC 6901 JSON Pointer to the offending field in the request payload (e.g., '/packages/0/targeting/geo_countries/2'). Format chosen to match Ajv's native validation output (`instancePath`); standardized and unambiguous on keys containing `/` or `~`. NOTE: this differs from the legacy top-level `field` which uses JSONPath-lite (`packages[0].targeting.geo_countries[2]`). When sellers populate `field` from `issues[0].pointer` for backward compatibility (see `field` description), they MUST translate the format \u2014 `/packages/0/x` \u2192 `packages[0].x`. Future major versions will deprecate `field` in favor of `issues[].pointer`.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 256
           },
           "schemaPath": {
             "description": "Optional. JSON Schema tree path of the rejecting keyword (e.g. '#/properties/packages/items/oneOf/1'). 3.1+ consumers SHOULD prefer `schema_id`; `schemaPath` is retained for 3.0.x compatibility (renamed to `schema_path` in a future major). See error-handling.mdx for the validator-internals production-emit rules.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 256
           },
           "schema_id": {
             "description": "Optional. `$id` of the rejecting (sub-)schema (e.g. `/schemas/3.1.0/core/activation-key.json`). MUST resolve to a `$id` published in the spec at the version the seller advertises via `get_adcp_capabilities` \u2014 either a deep sub-schema (the typical case) or the response-root `$id` (the bundled-tree fallback for tools served from bundles built before #3868). Sellers MUST NOT emit when the rejection occurred against a private extension, server-only sub-schema, or pre-release element \u2014 the public-spec replay rationale only holds when the rejecting element is reachable from the public bundle. Sellers populating `schemaPath` SHOULD also populate `schema_id` when they have it so 3.1+ readers don't get strictly less than 3.0.x readers. See error-handling.mdx for resolution guidance and the bundled-tree caveat.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 256
           }
         },
         "required": [
@@ -1631,7 +1858,8 @@
         ],
         "type": "object"
       },
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 10
     },
     "Shared9": {
       "additionalProperties": true,
@@ -1721,6 +1949,9 @@
           "message": {
             "$ref": "#/definitions/Shared3"
           },
+          "mutation_outcome": {
+            "$ref": "#/definitions/Shared11"
+          },
           "recovery": {
             "$ref": "#/definitions/Shared10"
           },
@@ -1728,10 +1959,10 @@
             "$ref": "#/definitions/Shared7"
           },
           "sdk_id": {
-            "$ref": "#/definitions/Shared12"
+            "$ref": "#/definitions/Shared13"
           },
           "source": {
-            "$ref": "#/definitions/Shared11"
+            "$ref": "#/definitions/Shared12"
           },
           "suggestion": {
             "$ref": "#/definitions/Shared6"
@@ -1752,7 +1983,7 @@
     "incomplete": {
       "description": "Declares what the agent could not finish within the caller's time_budget or due to internal limits. Each entry identifies a scope that is missing or partial. Absent when the response is fully complete.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "description": {
             "description": "Human-readable explanation of what is missing and why.",
@@ -1762,7 +1993,7 @@
             "allOf": [
               {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
                 "properties": {
                   "interval": {
@@ -1813,7 +2044,7 @@
     },
     "pagination": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Standard cursor-based pagination metadata for list responses",
       "properties": {
         "cursor": {
@@ -1844,6 +2075,43 @@
       "description": "When true, this response contains simulated data from sandbox mode.",
       "type": "boolean"
     },
+    "signal_pricing_group_rules": {
+      "description": "Experimental (signals.pricing_groups). Signal-agent default rules for how fees of signals sharing a pricing_group combine. Product-scoped signal_targeting_rules.signal_pricing_group_rules override these for the same pricing_group. A group with no rule is charged 'each'.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "Declares how the fees of signals sharing one pricing_group combine when selected in the same package. A group with no rule is charged 'each'. Only the selected cpm options of one currency are compared per thousand impressions; flat_fee, per_unit, custom and percent_of_media options are not comparable and are always charged 'each'. At most one rule per pricing_group. Experimental (x-status: experimental): sellers declaring this MUST list signals.pricing_groups in experimental_features.",
+        "properties": {
+          "pricing_combination": {
+            "description": "'highest': charge only the highest selected cpm fee in the group; the seller applies this and the buyer still sends pricing_option_id for every priced signal it selects. 'each': charge every selected signal's fee.",
+            "enum": [
+              "highest",
+              "each"
+            ],
+            "type": "string"
+          },
+          "pricing_group": {
+            "description": "The pricing_group key this rule applies to.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "pricing_group",
+          "pricing_combination"
+        ],
+        "title": "Signal Pricing Group Rule",
+        "type": "object",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "type": "array",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "signals": {
       "description": "Array of matching signals",
       "items": {
@@ -1854,13 +2122,16 @@
             "additionalProperties": true,
             "allOf": [
               {
+                "$ref": "#/definitions/Shared17"
+              },
+              {
                 "description": "Product-local signal listings define the signal inline, so they need a display name and value type.",
                 "if": {
                   "properties": {
                     "signal_ref": {
                       "properties": {
                         "scope": {
-                          "$ref": "#/definitions/Shared39"
+                          "$ref": "#/definitions/Shared47"
                         }
                       },
                       "required": [
@@ -1881,38 +2152,37 @@
                 }
               },
               {
-                "if": {
-                  "$ref": "#/definitions/Shared26"
-                },
-                "then": {
-                  "properties": {
-                    "restricted_attributes": {
-                      "contains": {
-                        "$ref": "#/definitions/Shared40"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "restricted_attributes"
-                  ]
-                }
+                "$ref": "#/definitions/Shared18"
+              },
+              {
+                "$ref": "#/definitions/Shared19"
               }
             ],
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared14"
+                "$ref": "#/definitions/Shared15"
               },
               {
-                "$ref": "#/definitions/Shared15"
+                "$ref": "#/definitions/Shared16"
               }
             ],
             "description": "Shared signal identity and definition metadata used when a signal is listed outside its authoritative definition. New listings carry signal_ref; legacy listings may carry deprecated signal_id during the SignalRef migration window. Product-local signals use the listing as the definition boundary and MUST include name and value_type. Data-provider and signal-source refs MAY omit definition metadata when the buyer can resolve it from the referenced provider-published definition or source; any supplied name, description, value_type, categories, range, methodology_url, or last_updated is product/account/source context and does not replace the authoritative definition.",
             "properties": {
+              "age_determination_bases": {
+                "description": "User-level bases by which the ages of this signal's members were established: verified, declared, and/or inferred. Sibling of demographic_predicate, not nested in it; only valid when demographic_predicate.age is present. Population estimates are out of scope (aggregate composition cannot establish an individual's age; use audience_evidence). Absent means the signal makes no basis claim (for a listing that projects a data_provider or signal_source definition, resolve the value from that definition; only the resolved value counts), and a buyer whose request names accepted_bases MUST NOT treat a signal with no resolved basis as satisfying the age predicate. A signal satisfies a requested age predicate with accepted_bases only when its demographic_predicate.age is within the request AND every value in age_determination_bases is in accepted_bases. The bases describe how known ages were established; unknown-age membership is governed only by include_unknown. Forward note: when gender targeting (#7925, experimental) graduates, gender will need an equivalent disclosure; this field is age-specific and the enum is not generalized. For product-scoped listings this listing is authoritative; for data_provider and signal_source refs, any projected value MUST match the referenced authoritative definition, the same rule demographic_predicate follows.",
+                "items": {
+                  "$ref": "#/definitions/Shared33"
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true,
+                "x-added-in": "3.3.0"
+              },
               "categories": {
                 "description": "Valid values for categorical signals. Present when value_type is 'categorical'.",
                 "items": {
-                  "$ref": "#/definitions/Shared20"
+                  "$ref": "#/definitions/Shared24"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -1920,15 +2190,23 @@
               "demographic_predicate": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
                 "additionalProperties": true,
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared31"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared32"
+                  }
+                ],
                 "description": "Machine-readable demographic meaning. For product-local signals this listing is authoritative; for data-provider and signal-source refs, any projected value MUST match the referenced authoritative definition. Signal names alone never establish demographic semantics.",
                 "properties": {
                   "age": {
-                    "$ref": "#/definitions/Shared25"
+                    "$ref": "#/definitions/Shared29"
+                  },
+                  "gender": {
+                    "$ref": "#/definitions/Shared30"
                   }
                 },
-                "required": [
-                  "age"
-                ],
                 "title": "Demographic Predicate",
                 "type": "object"
               },
@@ -1950,8 +2228,16 @@
                 "description": "Human-readable signal name. Required when signal_ref.scope is 'product'. For data_provider and signal_source refs, this is optional contextual display text; the referenced definition or source remains authoritative.",
                 "type": "string"
               },
+              "pricing_group": {
+                "description": "Experimental (signals.pricing_groups). Optional seller-defined key naming the set of signals whose fees combine under one signal_pricing_group_rules entry when selected in the same package. The key is scoped to the listing surface (product options or the get_signals agent) it appears on. A product-scoped value overrides the get_signals value, as product-scoped pricing_options do; an option omitting it inherits. Omit when the fee is independent. Distinct from selection_group, which governs targeting composability, not fees.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
+              },
               "range": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Valid range for numeric signals. Present when value_type is 'numeric'.",
                 "properties": {
                   "max": {
@@ -1970,15 +2256,15 @@
                 "type": "object"
               },
               "restricted_attributes": {
-                "description": "Restricted attribute categories this listing touches. Required with demographic_predicate and must include age. For referenced provider/source signals, any projected values must match the authoritative definition.",
+                "description": "Restricted attribute categories this listing touches. Required with demographic_predicate and must include age for age predicates and sex_gender for gender predicates. For referenced provider/source signals, any projected values must match the authoritative definition.",
                 "items": {
-                  "$ref": "#/definitions/Shared24"
+                  "$ref": "#/definitions/Shared28"
                 },
                 "minItems": 1,
                 "type": "array"
               },
               "signal_id": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared14"
               },
               "signal_ref": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1988,13 +2274,13 @@
                 },
                 "oneOf": [
                   {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared25"
                   },
                   {
-                    "$ref": "#/definitions/Shared22"
+                    "$ref": "#/definitions/Shared26"
                   },
                   {
-                    "$ref": "#/definitions/Shared23"
+                    "$ref": "#/definitions/Shared27"
                   }
                 ],
                 "title": "Signal Ref",
@@ -2025,25 +2311,28 @@
             "additionalProperties": true,
             "allOf": [
               {
-                "if": {
-                  "$ref": "#/definitions/Shared26"
-                },
-                "then": {
-                  "properties": {
-                    "restricted_attributes": {
-                      "contains": {
-                        "$ref": "#/definitions/Shared40"
-                      }
-                    }
-                  },
-                  "required": [
-                    "restricted_attributes"
-                  ]
-                }
+                "$ref": "#/definitions/Shared17"
+              },
+              {
+                "$ref": "#/definitions/Shared18"
+              },
+              {
+                "$ref": "#/definitions/Shared19"
               }
             ],
             "description": "Optional signal-definition enrichment fields that may be projected inline on signal listings when requested through get_signals.fields. This schema intentionally excludes signal identity and required definition fields so source-native, private, or compact listings can include typed partial disclosure without becoming a full adagents.json signal definition.",
             "properties": {
+              "age_determination_bases": {
+                "description": "User-level bases by which the ages of this signal's members were established: verified, declared, and/or inferred. Sibling of demographic_predicate, not nested in it; only valid when demographic_predicate.age is present. Population estimates are out of scope (aggregate composition cannot establish an individual's age; use audience_evidence). Absent means the signal makes no basis claim (for a listing that projects a data_provider or signal_source definition, resolve the value from that definition; only the resolved value counts), and a buyer whose request names accepted_bases MUST NOT treat a signal with no resolved basis as satisfying the age predicate. A signal satisfies a requested age predicate with accepted_bases only when its demographic_predicate.age is within the request AND every value in age_determination_bases is in accepted_bases. The bases describe how known ages were established; unknown-age membership is governed only by include_unknown. Forward note: when gender targeting (#7925, experimental) graduates, gender will need an equivalent disclosure; this field is age-specific and the enum is not generalized. When projected from another provider, this MUST match the provider's definition exactly, the same rule demographic_predicate follows.",
+                "items": {
+                  "$ref": "#/definitions/Shared33"
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true,
+                "x-added-in": "3.3.0"
+              },
               "art9_basis": {
                 "description": "Data provider's declared GDPR Article 9 basis for the underlying signal definition when special-category data is involved and Article 9 applies, projected into this get_signals response row when requested. Sellers and federating agents that pass through another provider's signal MUST NOT substitute their own Article 9 basis for the provider-declared basis.",
                 "enum": [
@@ -2055,7 +2344,7 @@
                 "type": "string"
               },
               "audience_expansion": {
-                "$ref": "#/definitions/Shared17"
+                "$ref": "#/definitions/Shared21"
               },
               "consent_basis": {
                 "description": "Data provider's declared GDPR Article 6 lawful basis or consent basis for the underlying signal definition, projected into this get_signals response row when requested. Sellers and federating agents that pass through another provider's signal MUST NOT substitute their own processing basis for the provider-declared basis.",
@@ -2075,10 +2364,10 @@
                 "type": "array"
               },
               "countries": {
-                "$ref": "#/definitions/Shared19"
+                "$ref": "#/definitions/Shared23"
               },
               "criteria_url": {
-                "$ref": "#/definitions/Shared16"
+                "$ref": "#/definitions/Shared20"
               },
               "data_sources": {
                 "items": {
@@ -2107,11 +2396,11 @@
                 "type": "array"
               },
               "data_subject_rights": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Per-signal data-subject-rights routing. This is a contact/routing reference, not a machine-callable AdCP API.",
                 "properties": {
                   "ccpa_opt_out_url": {
-                    "$ref": "#/definitions/Shared28"
+                    "$ref": "#/definitions/Shared36"
                   },
                   "channels": {
                     "contains": {
@@ -2133,27 +2422,27 @@
                       "type": "object"
                     },
                     "items": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "anyOf": [
                         {
-                          "$ref": "#/definitions/Shared43"
+                          "$ref": "#/definitions/Shared50"
                         },
                         {
-                          "$ref": "#/definitions/Shared44"
+                          "$ref": "#/definitions/Shared51"
                         }
                       ],
                       "properties": {
                         "countries": {
                           "items": {
-                            "$ref": "#/definitions/Shared27"
+                            "$ref": "#/definitions/Shared35"
                           },
                           "type": "array"
                         },
                         "email": {
-                          "$ref": "#/definitions/Shared42"
+                          "$ref": "#/definitions/Shared49"
                         },
                         "languages": {
-                          "$ref": "#/definitions/Shared41"
+                          "$ref": "#/definitions/Shared48"
                         },
                         "rights": {
                           "items": {
@@ -2171,7 +2460,7 @@
                           "uniqueItems": true
                         },
                         "url": {
-                          "$ref": "#/definitions/Shared28"
+                          "$ref": "#/definitions/Shared36"
                         }
                       },
                       "required": [
@@ -2201,23 +2490,31 @@
               "demographic_predicate": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
                 "additionalProperties": true,
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared31"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared32"
+                  }
+                ],
                 "description": "Projected authoritative demographic meaning for the signal. When projected from another provider, this MUST match the provider's definition exactly. Signal names alone never establish demographic semantics.",
                 "properties": {
                   "age": {
-                    "$ref": "#/definitions/Shared25"
+                    "$ref": "#/definitions/Shared29"
+                  },
+                  "gender": {
+                    "$ref": "#/definitions/Shared30"
                   }
                 },
-                "required": [
-                  "age"
-                ],
                 "title": "Demographic Predicate",
                 "type": "object"
               },
               "device_expansion": {
-                "$ref": "#/definitions/Shared17"
+                "$ref": "#/definitions/Shared21"
               },
               "dts_compliant_version": {
-                "$ref": "#/definitions/Shared20"
+                "$ref": "#/definitions/Shared24"
               },
               "last_updated": {
                 "description": "When this definition record was last updated. This indicates freshness of the definition record, not an attestation that the underlying data or model was refreshed at that time.",
@@ -2225,7 +2522,7 @@
                 "type": "string"
               },
               "lookback_window": {
-                "$ref": "#/definitions/Shared18"
+                "$ref": "#/definitions/Shared22"
               },
               "methodology": {
                 "enum": [
@@ -2238,7 +2535,7 @@
                 "type": "string"
               },
               "modeling": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "ai_act_risk_class": {
                     "enum": [
@@ -2250,7 +2547,7 @@
                   },
                   "disclosure": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -2275,7 +2572,7 @@
                       "jurisdictions": {
                         "description": "Jurisdictions where a modeling or AI-use disclosure applies.",
                         "items": {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "audience": {
                               "description": "Primary audience for this disclosure entry.",
@@ -2288,7 +2585,7 @@
                               "type": "string"
                             },
                             "country": {
-                              "$ref": "#/definitions/Shared46"
+                              "$ref": "#/definitions/Shared53"
                             },
                             "disclosure_text": {
                               "description": "Human-readable disclosure text or summary the provider expects buyers or reviewers to see.",
@@ -2343,7 +2640,7 @@
                     "type": "string"
                   },
                   "seed_source": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "provider_signed": {
                         "description": "Provider assertion that the seed source carries a signed attestation. Consumers MUST NOT treat this boolean alone as cryptographic proof.",
@@ -2367,7 +2664,7 @@
                     "type": "object"
                   },
                   "training_data_jurisdictions": {
-                    "$ref": "#/definitions/Shared19"
+                    "$ref": "#/definitions/Shared23"
                   }
                 },
                 "required": [
@@ -2379,9 +2676,10 @@
                 "type": "object"
               },
               "onboarder": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "match_keys": {
+                    "description": "Identifiers the onboarder matched on. `full_name` replaces `name`, which is deprecated in 3.3 and removed in 4.0; receivers treat the two as the same key.",
                     "items": {
                       "enum": [
                         "name",
@@ -2393,18 +2691,31 @@
                         "cookie_id",
                         "ip",
                         "customer_id",
-                        "phone"
+                        "phone",
+                        "full_name"
                       ],
-                      "type": "string"
+                      "enumMetadata": {
+                        "name": {
+                          "deprecated": true,
+                          "x-deprecated-in": "3.3.0",
+                          "x-removed-in": "4.0.0",
+                          "x-superseded-by": "full_name"
+                        }
+                      },
+                      "type": "string",
+                      "x-deprecated-enum-values": [
+                        "name"
+                      ],
+                      "x-deprecated-enum-values-doc": "Deprecated in 3.3 and removed in 4.0 (#8791): `name` collides with the enum member protocol in Python and Java (`Enum.name`). Use `full_name`. Receivers accept both values through 3.x. Send the replacement only when the release served is 3.3 or later; a 3.2 receiver treats it as an unknown value. A published file, such as `adagents.json`, keeps the original through 3.x."
                     },
                     "minItems": 1,
                     "type": "array"
                   },
                   "pre_onboarding_audience_expansion": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared21"
                   },
                   "pre_onboarding_device_expansion": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared21"
                   },
                   "pre_onboarding_precision_level": {
                     "enum": [
@@ -2424,18 +2735,18 @@
               "policy_categories": {
                 "description": "Policy categories this signal is sensitive for.",
                 "items": {
-                  "$ref": "#/definitions/Shared20"
+                  "$ref": "#/definitions/Shared24"
                 },
                 "minItems": 1,
                 "type": "array"
               },
               "refresh_cadence": {
-                "$ref": "#/definitions/Shared18"
+                "$ref": "#/definitions/Shared22"
               },
               "restricted_attributes": {
                 "description": "Restricted attribute categories this signal touches.",
                 "items": {
-                  "$ref": "#/definitions/Shared24"
+                  "$ref": "#/definitions/Shared28"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -2445,11 +2756,11 @@
                 "type": "string"
               },
               "taxonomy": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy.",
                 "properties": {
                   "etag": {
-                    "$ref": "#/definitions/Shared20"
+                    "$ref": "#/definitions/Shared24"
                   },
                   "parent_match_behavior": {
                     "enum": [
@@ -2460,7 +2771,7 @@
                     "type": "string"
                   },
                   "ref": {
-                    "$ref": "#/definitions/Shared16"
+                    "$ref": "#/definitions/Shared20"
                   },
                   "segtax": {
                     "minimum": 1,
@@ -2468,19 +2779,19 @@
                   },
                   "value_mappings": {
                     "items": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "properties": {
                         "modifiers": {
-                          "$ref": "#/definitions/Shared41"
+                          "$ref": "#/definitions/Shared48"
                         },
                         "path": {
-                          "$ref": "#/definitions/Shared20"
+                          "$ref": "#/definitions/Shared24"
                         },
                         "taxonomy_value_id": {
-                          "$ref": "#/definitions/Shared20"
+                          "$ref": "#/definitions/Shared24"
                         },
                         "value": {
-                          "$ref": "#/definitions/Shared20"
+                          "$ref": "#/definitions/Shared24"
                         }
                       },
                       "required": [
@@ -2494,17 +2805,17 @@
                   },
                   "values": {
                     "items": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "properties": {
                         "id": {
                           "minLength": 1,
                           "type": "string"
                         },
                         "modifiers": {
-                          "$ref": "#/definitions/Shared41"
+                          "$ref": "#/definitions/Shared48"
                         },
                         "path": {
-                          "$ref": "#/definitions/Shared20"
+                          "$ref": "#/definitions/Shared24"
                         }
                       },
                       "required": [
@@ -2516,7 +2827,7 @@
                     "type": "array"
                   },
                   "version": {
-                    "$ref": "#/definitions/Shared20"
+                    "$ref": "#/definitions/Shared24"
                   }
                 },
                 "required": [
@@ -2532,23 +2843,23 @@
         ],
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared14"
+            "$ref": "#/definitions/Shared15"
           },
           {
-            "$ref": "#/definitions/Shared15"
+            "$ref": "#/definitions/Shared16"
           }
         ],
         "properties": {
           "categories": {
             "description": "Valid values for categorical signals. Present when value_type is 'categorical'. Buyers must use one of these values in SignalTargeting.values.",
             "items": {
-              "$ref": "#/definitions/Shared20"
+              "$ref": "#/definitions/Shared24"
             },
             "type": "array"
           },
           "coverage_forecast": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -2556,7 +2867,7 @@
                     "scope": {
                       "properties": {
                         "kind": {
-                          "$ref": "#/definitions/Shared39"
+                          "$ref": "#/definitions/Shared47"
                         }
                       },
                       "required": [
@@ -2634,8 +2945,24 @@
                     {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "additionalProperties": true,
+                      "dependencies": {
+                        "impression_basis_breakdown": {
+                          "not": {
+                            "required": [
+                              "impression_basis"
+                            ]
+                          }
+                        }
+                      },
                       "description": "A forecast data point. When budget is present, the point pairs a spend level with expected delivery \u2014 multiple points at ascending budgets form a curve. When budget is omitted, the point represents total available inventory for the requested targeting and dates, independent of spend.",
                       "properties": {
+                        "audience_multiplier": {
+                          "description": "Experimental (media_buy.dooh_impression_basis). The planning multiplier of a single-tier DOOH point: `metrics.impressions.mid / metrics.plays.mid`, rounded. The impressions are authoritative: a receiver MUST NOT reject a multiplier that differs from that ratio only by rounding. A point that reports `impression_basis_breakdown` SHOULD omit it and give each entry's planning multiplier instead: a multiplier blended across tiers mixes different units and misleads. A declaration, not a forecastable metric, so it sits outside `metrics`.",
+                          "minimum": 0,
+                          "type": "number",
+                          "x-added-in": "3.3.0",
+                          "x-status": "experimental"
+                        },
                         "availability_status": {
                           "$schema": "http://json-schema.org/draft-07/schema#",
                           "description": "Bookability of the inventory this row describes, as of the forecast's generated_at. Most meaningful on rows with a time dimension in an availability forecast (forecast_range_unit 'availability'). This is a snapshot, not a hold: valid_until bounds freshness, and proposal finalization or purchase remains the commitment boundary. When omitted, the row makes no bookability claim. 'unavailable' rows may carry empty metrics.",
@@ -2677,11 +3004,11 @@
                                     },
                                     "then": {
                                       "not": {
-                                        "$ref": "#/definitions/Shared62"
+                                        "$ref": "#/definitions/Shared71"
                                       },
                                       "properties": {
                                         "geo_code": {
-                                          "$ref": "#/definitions/Shared46"
+                                          "$ref": "#/definitions/Shared53"
                                         }
                                       }
                                     }
@@ -2699,7 +3026,7 @@
                                     },
                                     "then": {
                                       "not": {
-                                        "$ref": "#/definitions/Shared62"
+                                        "$ref": "#/definitions/Shared71"
                                       },
                                       "properties": {
                                         "geo_code": {
@@ -2723,7 +3050,7 @@
                                     },
                                     "then": {
                                       "not": {
-                                        "$ref": "#/definitions/Shared63"
+                                        "$ref": "#/definitions/Shared72"
                                       },
                                       "properties": {
                                         "system": {
@@ -2895,7 +3222,7 @@
                                           "description": "Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.",
                                           "properties": {
                                             "country": {
-                                              "$ref": "#/definitions/Shared46"
+                                              "$ref": "#/definitions/Shared53"
                                             },
                                             "system": {
                                               "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2938,7 +3265,7 @@
                                         },
                                         {
                                           "not": {
-                                            "$ref": "#/definitions/Shared63"
+                                            "$ref": "#/definitions/Shared72"
                                           },
                                           "properties": {
                                             "system": {
@@ -3227,10 +3554,10 @@
                                 ],
                                 "anyOf": [
                                   {
-                                    "$ref": "#/definitions/Shared14"
+                                    "$ref": "#/definitions/Shared15"
                                   },
                                   {
-                                    "$ref": "#/definitions/Shared15"
+                                    "$ref": "#/definitions/Shared16"
                                   }
                                 ],
                                 "description": "A signal value or signal-presence dimension for a ForecastPoint row. Variant of ForecastPoint dimensions; see forecast-point-dimensions.json for dispatch rules.",
@@ -3266,13 +3593,13 @@
                                     },
                                     "oneOf": [
                                       {
-                                        "$ref": "#/definitions/Shared21"
+                                        "$ref": "#/definitions/Shared25"
                                       },
                                       {
-                                        "$ref": "#/definitions/Shared22"
+                                        "$ref": "#/definitions/Shared26"
                                       },
                                       {
-                                        "$ref": "#/definitions/Shared23"
+                                        "$ref": "#/definitions/Shared27"
                                       }
                                     ],
                                     "title": "Signal Ref",
@@ -3341,6 +3668,102 @@
                             ]
                           }
                         },
+                        "impression_basis": {
+                          "$schema": "http://json-schema.org/draft-07/schema#",
+                          "description": "Experimental (media_buy.dooh_impression_basis). On a DOOH point that forecasts `impressions` from `plays`, the methodology tier the forecast uses, when it is the same for every expected play. When the point covers plays expected on different tiers, including the fallback plays a sensor-equipped screen is expected to estimate on `seller_modeled` while its sensor is not reporting, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a point never carries both. Lets forecast and delivery reconcile on the same declaration. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
+                          "enum": [
+                            "currency_measured",
+                            "seller_modeled",
+                            "sensor_measured",
+                            "hybrid"
+                          ],
+                          "enumDescriptions": {
+                            "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+                            "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+                            "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+                            "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+                          },
+                          "title": "Impression Estimation Basis",
+                          "type": "string",
+                          "x-added-in": "3.3.0",
+                          "x-status": "experimental"
+                        },
+                        "impression_basis_breakdown": {
+                          "description": "Experimental (media_buy.dooh_impression_basis). For a DOOH point covering plays expected on different tiers, one entry per tier with the expected plays and impressions behind the point's midpoints: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to `metrics.plays.mid` and `metrics.impressions.mid`, which a point carrying a breakdown therefore carries. It SHOULD include the fallback the seller expects: the plays sensor-equipped screens are expected to estimate on `seller_modeled` while their sensor is not reporting. A point never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same metric), and plays and spend across tiers.",
+                          "items": {
+                            "$schema": "http://json-schema.org/draft-07/schema#",
+                            "additionalProperties": true,
+                            "description": "Experimental (media_buy.dooh_impression_basis). The plays of a DOOH row, or of a forecast point, whose audience was estimated on one tier, and the impressions they produced. A row that aggregates plays estimated on different tiers (sensor-equipped screens and screens without a sensor, or one screen whose sensor stopped reporting for part of the flight) lists one entry per tier instead of a row-level `impression_basis`: at least two entries, at most one per tier. In a delivery row the entries' `plays` and `impressions` sum exactly to the row's `plays` and `impressions`; in a forecast point they are the expected values behind the point's midpoints. Entries of different tiers are different units with no exchange rate.",
+                            "examples": [
+                              {
+                                "audience_multiplier": 18.64,
+                                "impression_basis": "sensor_measured",
+                                "impressions": 397808,
+                                "plays": 21340
+                              },
+                              {
+                                "audience_multiplier": 14.7,
+                                "impression_basis": "seller_modeled",
+                                "impressions": 951545,
+                                "plays": 64732
+                              }
+                            ],
+                            "properties": {
+                              "audience_multiplier": {
+                                "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries.",
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "ext": {
+                                "$ref": "#/definitions/Shared0"
+                              },
+                              "impression_basis": {
+                                "$schema": "http://json-schema.org/draft-07/schema#",
+                                "description": "Tier the audience of these plays was estimated on.",
+                                "enum": [
+                                  "currency_measured",
+                                  "seller_modeled",
+                                  "sensor_measured",
+                                  "hybrid"
+                                ],
+                                "enumDescriptions": {
+                                  "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+                                  "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+                                  "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+                                  "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+                                },
+                                "title": "Impression Estimation Basis",
+                                "type": "string",
+                                "x-added-in": "3.3.0",
+                                "x-status": "experimental"
+                              },
+                              "impressions": {
+                                "description": "Impressions those plays produced. Authoritative: `audience_multiplier` is derived from it, not the other way round.",
+                                "minimum": 0,
+                                "type": "number"
+                              },
+                              "plays": {
+                                "description": "Plays whose audience was estimated on this tier. A number like the row's `plays`, so that a forecast's fractional expected values can sum exactly.",
+                                "minimum": 0,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "impression_basis",
+                              "plays",
+                              "impressions"
+                            ],
+                            "title": "Impression Basis Breakdown Entry",
+                            "type": "object",
+                            "x-added-in": "3.3.0",
+                            "x-status": "experimental"
+                          },
+                          "maxItems": 100,
+                          "minItems": 2,
+                          "type": "array",
+                          "x-added-in": "3.3.0",
+                          "x-status": "experimental"
+                        },
                         "label": {
                           "description": "Human-readable name for this forecast point. Required when forecast_range_unit is 'package' so buyer agents can identify and reference individual packages. Optional for other forecast types.",
                           "examples": [
@@ -3353,68 +3776,68 @@
                         },
                         "metrics": {
                           "additionalProperties": {
-                            "$ref": "#/definitions/Shared47"
+                            "$ref": "#/definitions/Shared54"
                           },
-                          "description": "Forecasted metric values. Keys are forecastable-metric enum values for delivery/engagement or event-type enum values for outcomes. Values are ForecastRange objects (low/mid/high). Use { \"mid\": value } for point estimates. When budget is present, these are the expected metrics at that spend level. When budget is omitted, these represent total available inventory \u2014 use spend to express the estimated cost. Additional keys beyond the documented properties are allowed for event-type values (purchase, lead, app_install, etc.).",
+                          "description": "Forecasted metric values. Keys are forecastable-metric enum values for delivery/engagement or event-type enum values for outcomes; vendor metrics use vendor_metric_values. Values are ForecastRange objects (low/mid/high). Use { \"mid\": value } for point estimates. When budget is present, these are the expected metrics at that spend level. When budget is omitted, these represent total available inventory \u2014 use spend to express the estimated cost. Additional keys beyond the documented properties are allowed for event-type values (purchase, lead, app_install, etc.).",
                           "properties": {
                             "audience_size": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "clicks": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "completed_views": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "coverage_rate": {
                               "allOf": [
                                 {
-                                  "$ref": "#/definitions/Shared47"
+                                  "$ref": "#/definitions/Shared54"
                                 },
                                 {
-                                  "$ref": "#/definitions/Shared53"
+                                  "$ref": "#/definitions/Shared61"
                                 }
                               ],
                               "description": "Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0."
                             },
                             "downloads": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "engagements": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "follows": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "frequency": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "grps": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "impressions": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "measured_impressions": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "plays": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "profile_visits": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "reach": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "saves": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "spend": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             },
                             "views": {
-                              "$ref": "#/definitions/Shared47"
+                              "$ref": "#/definitions/Shared54"
                             }
                           },
                           "type": "object"
@@ -3425,10 +3848,10 @@
                           "x-entity": "product"
                         },
                         "vendor_metric_values": {
-                          "description": "Forecasted values for vendor-defined metrics that the product's reporting_capabilities.vendor_metrics declared. Mirrors delivery-metrics.vendor_metric_values, but value and measurable_impressions use ForecastRange. These forecasted measurement values are independent of pricing_options.",
+                          "description": "Forecasted values for vendor-defined metrics that the product's reporting_capabilities.vendor_metrics or vendor_metric_optimization declared. For an outcome_target vendor_metric goal, value is the flight total at this point's budget. Mirrors delivery-metrics.vendor_metric_values, but value and measurable_impressions use ForecastRange. These forecasted measurement values are independent of pricing_options.",
                           "items": {
                             "$schema": "http://json-schema.org/draft-07/schema#",
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "description": "A forecasted value for a vendor-defined metric, emitted on ForecastPoint.vendor_metric_values parallel to delivery-metrics vendor_metric_values. The envelope mirrors VendorMetricValue but uses ForecastRange for value and the coverage denominators (measurable_impressions, measurable_plays, measurable_play_seconds) because forecasts may carry low/mid/high bounds instead of actual delivered values.",
                             "examples": [
                               {
@@ -3458,22 +3881,22 @@
                                 "additionalProperties": true,
                                 "anyOf": [
                                   {
-                                    "$ref": "#/definitions/Shared51"
+                                    "$ref": "#/definitions/Shared59"
                                   },
                                   {
-                                    "$ref": "#/definitions/Shared52"
+                                    "$ref": "#/definitions/Shared60"
                                   }
                                 ],
                                 "description": "Forecasted number of impressions the vendor expects to be able to measure. Coverage denominator for the vendor metric; buyers compute estimated coverage as measurable_impressions / impressions when both are present. For play-based channels (DOOH, cinema, place-based) forecast measurable_plays or measurable_play_seconds instead.",
                                 "properties": {
                                   "high": {
-                                    "$ref": "#/definitions/Shared50"
+                                    "$ref": "#/definitions/Shared58"
                                   },
                                   "low": {
-                                    "$ref": "#/definitions/Shared48"
+                                    "$ref": "#/definitions/Shared56"
                                   },
                                   "mid": {
-                                    "$ref": "#/definitions/Shared49"
+                                    "$ref": "#/definitions/Shared57"
                                   }
                                 },
                                 "title": "Forecast Range",
@@ -3484,22 +3907,22 @@
                                 "additionalProperties": true,
                                 "anyOf": [
                                   {
-                                    "$ref": "#/definitions/Shared51"
+                                    "$ref": "#/definitions/Shared59"
                                   },
                                   {
-                                    "$ref": "#/definitions/Shared52"
+                                    "$ref": "#/definitions/Shared60"
                                   }
                                 ],
                                 "description": "Forecasted play-seconds (creative playout seconds summed across endpoints \u2014 screens, speakers, players) the vendor expects to be able to measure. Coverage denominator when the vendor meters exposure duration rather than discrete plays.",
                                 "properties": {
                                   "high": {
-                                    "$ref": "#/definitions/Shared50"
+                                    "$ref": "#/definitions/Shared58"
                                   },
                                   "low": {
-                                    "$ref": "#/definitions/Shared48"
+                                    "$ref": "#/definitions/Shared56"
                                   },
                                   "mid": {
-                                    "$ref": "#/definitions/Shared49"
+                                    "$ref": "#/definitions/Shared57"
                                   }
                                 },
                                 "title": "Forecast Range",
@@ -3510,22 +3933,22 @@
                                 "additionalProperties": true,
                                 "anyOf": [
                                   {
-                                    "$ref": "#/definitions/Shared51"
+                                    "$ref": "#/definitions/Shared59"
                                   },
                                   {
-                                    "$ref": "#/definitions/Shared52"
+                                    "$ref": "#/definitions/Shared60"
                                   }
                                 ],
                                 "description": "Forecasted number of plays the vendor expects to be able to measure. Coverage denominator for channels where a play, not an impression, is the atomic observation unit; buyers compute estimated coverage as measurable_plays / plays when both are present.",
                                 "properties": {
                                   "high": {
-                                    "$ref": "#/definitions/Shared50"
+                                    "$ref": "#/definitions/Shared58"
                                   },
                                   "low": {
-                                    "$ref": "#/definitions/Shared48"
+                                    "$ref": "#/definitions/Shared56"
                                   },
                                   "mid": {
-                                    "$ref": "#/definitions/Shared49"
+                                    "$ref": "#/definitions/Shared57"
                                   }
                                 },
                                 "title": "Forecast Range",
@@ -3566,22 +3989,22 @@
                                 "additionalProperties": true,
                                 "anyOf": [
                                   {
-                                    "$ref": "#/definitions/Shared51"
+                                    "$ref": "#/definitions/Shared59"
                                   },
                                   {
-                                    "$ref": "#/definitions/Shared52"
+                                    "$ref": "#/definitions/Shared60"
                                   }
                                 ],
                                 "description": "Forecasted vendor metric value. Unit semantics are vendor-defined; see unit and the vendor's measurement-agent metric definition.",
                                 "properties": {
                                   "high": {
-                                    "$ref": "#/definitions/Shared50"
+                                    "$ref": "#/definitions/Shared58"
                                   },
                                   "low": {
-                                    "$ref": "#/definitions/Shared48"
+                                    "$ref": "#/definitions/Shared56"
                                   },
                                   "mid": {
-                                    "$ref": "#/definitions/Shared49"
+                                    "$ref": "#/definitions/Shared57"
                                   }
                                 },
                                 "title": "Forecast Range",
@@ -3589,7 +4012,7 @@
                               },
                               "vendor": {
                                 "$schema": "http://json-schema.org/draft-07/schema#",
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "description": "Vendor that defines and forecasts this metric. Matches a reporting_capabilities.vendor_metrics declaration on the product.",
                                 "examples": [
                                   {
@@ -3612,22 +4035,22 @@
                                 ],
                                 "properties": {
                                   "brand_id": {
-                                    "$ref": "#/definitions/Shared55"
+                                    "$ref": "#/definitions/Shared63"
                                   },
                                   "brand_kit_override": {
-                                    "$ref": "#/definitions/Shared59"
+                                    "$ref": "#/definitions/Shared67"
                                   },
                                   "countries": {
-                                    "$ref": "#/definitions/Shared56"
+                                    "$ref": "#/definitions/Shared64"
                                   },
                                   "data_subject_contestation": {
-                                    "$ref": "#/definitions/Shared58"
+                                    "$ref": "#/definitions/Shared66"
                                   },
                                   "domain": {
-                                    "$ref": "#/definitions/Shared54"
+                                    "$ref": "#/definitions/Shared62"
                                   },
                                   "industries": {
-                                    "$ref": "#/definitions/Shared57"
+                                    "$ref": "#/definitions/Shared65"
                                   }
                                 },
                                 "required": [
@@ -3689,22 +4112,22 @@
                               "additionalProperties": true,
                               "anyOf": [
                                 {
-                                  "$ref": "#/definitions/Shared51"
+                                  "$ref": "#/definitions/Shared59"
                                 },
                                 {
-                                  "$ref": "#/definitions/Shared52"
+                                  "$ref": "#/definitions/Shared60"
                                 }
                               ],
                               "description": "Forecasted impressions where viewability can be measured. Coverage denominator for viewable_rate and viewed_seconds.",
                               "properties": {
                                 "high": {
-                                  "$ref": "#/definitions/Shared50"
+                                  "$ref": "#/definitions/Shared58"
                                 },
                                 "low": {
-                                  "$ref": "#/definitions/Shared48"
+                                  "$ref": "#/definitions/Shared56"
                                 },
                                 "mid": {
-                                  "$ref": "#/definitions/Shared49"
+                                  "$ref": "#/definitions/Shared57"
                                 }
                               },
                               "title": "Forecast Range",
@@ -3726,7 +4149,7 @@
                             },
                             "vendor": {
                               "$schema": "http://json-schema.org/draft-07/schema#",
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "description": "Vendor expected to produce or verify these viewability values.",
                               "examples": [
                                 {
@@ -3749,22 +4172,22 @@
                               ],
                               "properties": {
                                 "brand_id": {
-                                  "$ref": "#/definitions/Shared55"
+                                  "$ref": "#/definitions/Shared63"
                                 },
                                 "brand_kit_override": {
-                                  "$ref": "#/definitions/Shared59"
+                                  "$ref": "#/definitions/Shared67"
                                 },
                                 "countries": {
-                                  "$ref": "#/definitions/Shared56"
+                                  "$ref": "#/definitions/Shared64"
                                 },
                                 "data_subject_contestation": {
-                                  "$ref": "#/definitions/Shared58"
+                                  "$ref": "#/definitions/Shared66"
                                 },
                                 "domain": {
-                                  "$ref": "#/definitions/Shared54"
+                                  "$ref": "#/definitions/Shared62"
                                 },
                                 "industries": {
-                                  "$ref": "#/definitions/Shared57"
+                                  "$ref": "#/definitions/Shared65"
                                 }
                               },
                               "required": [
@@ -3778,22 +4201,22 @@
                               "additionalProperties": true,
                               "anyOf": [
                                 {
-                                  "$ref": "#/definitions/Shared51"
+                                  "$ref": "#/definitions/Shared59"
                                 },
                                 {
-                                  "$ref": "#/definitions/Shared52"
+                                  "$ref": "#/definitions/Shared60"
                                 }
                               ],
                               "description": "Forecasted impressions expected to meet the viewability threshold defined by standard.",
                               "properties": {
                                 "high": {
-                                  "$ref": "#/definitions/Shared50"
+                                  "$ref": "#/definitions/Shared58"
                                 },
                                 "low": {
-                                  "$ref": "#/definitions/Shared48"
+                                  "$ref": "#/definitions/Shared56"
                                 },
                                 "mid": {
-                                  "$ref": "#/definitions/Shared49"
+                                  "$ref": "#/definitions/Shared57"
                                 }
                               },
                               "title": "Forecast Range",
@@ -3802,10 +4225,10 @@
                             "viewable_rate": {
                               "allOf": [
                                 {
-                                  "$ref": "#/definitions/Shared47"
+                                  "$ref": "#/definitions/Shared54"
                                 },
                                 {
-                                  "$ref": "#/definitions/Shared53"
+                                  "$ref": "#/definitions/Shared61"
                                 }
                               ],
                               "description": "Forecasted viewable impression rate (viewable_impressions / measurable_impressions). Range 0.0 to 1.0."
@@ -3815,22 +4238,22 @@
                               "additionalProperties": true,
                               "anyOf": [
                                 {
-                                  "$ref": "#/definitions/Shared51"
+                                  "$ref": "#/definitions/Shared59"
                                 },
                                 {
-                                  "$ref": "#/definitions/Shared52"
+                                  "$ref": "#/definitions/Shared60"
                                 }
                               ],
                               "description": "Forecasted average in-view duration per measurable impression, in seconds.",
                               "properties": {
                                 "high": {
-                                  "$ref": "#/definitions/Shared50"
+                                  "$ref": "#/definitions/Shared58"
                                 },
                                 "low": {
-                                  "$ref": "#/definitions/Shared48"
+                                  "$ref": "#/definitions/Shared56"
                                 },
                                 "mid": {
-                                  "$ref": "#/definitions/Shared49"
+                                  "$ref": "#/definitions/Shared57"
                                 }
                               },
                               "title": "Forecast Range",
@@ -3883,7 +4306,7 @@
                   "countries": {
                     "description": "Countries included in the denominator, as ISO 3166-1 alpha-2 codes.",
                     "items": {
-                      "$ref": "#/definitions/Shared27"
+                      "$ref": "#/definitions/Shared35"
                     },
                     "minItems": 1,
                     "type": "array",
@@ -3929,7 +4352,7 @@
                   "line_item_types": {
                     "description": "Seller or ad-server line item types included in the denominator.",
                     "items": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared24"
                     },
                     "minItems": 1,
                     "type": "array",
@@ -3997,19 +4420,19 @@
                   "additionalProperties": true,
                   "properties": {
                     "account": {
-                      "$ref": "#/definitions/Shared34"
+                      "$ref": "#/definitions/Shared42"
                     },
                     "activation_key": {
-                      "$ref": "#/definitions/Shared36"
+                      "$ref": "#/definitions/Shared44"
                     },
                     "deployed_at": {
-                      "$ref": "#/definitions/Shared38"
+                      "$ref": "#/definitions/Shared46"
                     },
                     "estimated_activation_duration_minutes": {
-                      "$ref": "#/definitions/Shared37"
+                      "$ref": "#/definitions/Shared45"
                     },
                     "is_live": {
-                      "$ref": "#/definitions/Shared35"
+                      "$ref": "#/definitions/Shared43"
                     },
                     "platform": {
                       "description": "Platform identifier for DSPs",
@@ -4032,24 +4455,401 @@
                   "additionalProperties": true,
                   "properties": {
                     "account": {
-                      "$ref": "#/definitions/Shared34"
+                      "$ref": "#/definitions/Shared42"
                     },
                     "activation_key": {
-                      "$ref": "#/definitions/Shared36"
+                      "$ref": "#/definitions/Shared44"
                     },
                     "agent_url": {
                       "description": "URL identifying the deployment agent",
                       "format": "uri",
                       "type": "string"
                     },
+                    "audience_size": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "additionalProperties": true,
+                      "description": "People matched, as a range with stated precision (the #8024 shape), for platforms that report an interval. May replace matched_count. Omit when match_status is too_small.",
+                      "properties": {
+                        "as_of": {
+                          "description": "ISO 8601 timestamp of when the seller or its platform computed this size. Omitted when the seller does not know. Sizes drift as membership and matching change, so buyers comparing two reads should compare as_of first.",
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "lower_bound": {
+                          "description": "Lowest number of people the size can be. Equals upper_bound when precision is 'exact'.",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "precision": {
+                          "$schema": "http://json-schema.org/draft-07/schema#",
+                          "description": "How precisely lower_bound and upper_bound are reported.",
+                          "enum": [
+                            "exact",
+                            "approximate",
+                            "bucketed"
+                          ],
+                          "enumDescriptions": {
+                            "approximate": "The seller reports an approximation, or an interval it computed or was given for privacy or freshness reasons. The true size is expected to fall within lower_bound and upper_bound, but the seller does not commit to exact values.",
+                            "bucketed": "The seller reports a coarse size bucket. lower_bound and upper_bound are the bucket edges and carry no information beyond the bucket the audience falls in.",
+                            "exact": "The seller reports a single exact value. lower_bound MUST equal upper_bound."
+                          },
+                          "title": "Audience Size Precision",
+                          "type": "string",
+                          "x-added-in": "3.3.0"
+                        },
+                        "upper_bound": {
+                          "description": "Highest number of people the size can be. MUST be greater than or equal to lower_bound.",
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "lower_bound",
+                        "upper_bound",
+                        "precision"
+                      ],
+                      "title": "Audience Size",
+                      "type": "object",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
+                    },
+                    "delivery": {
+                      "allOf": [
+                        {
+                          "$schema": "http://json-schema.org/draft-07/schema#",
+                          "description": "External source reference for an audience: a pointer to buyer data that the seller ingests over a declared activation rail, instead of inline member deltas. The data never transits AdCP \u2014 the protocol carries the reference; ingestion happens on the vendor's rails. kind discriminates the entry. A buyer MUST only send a source kind whose corresponding activation pattern (dataset_query for dataset, platform_distribution for platform_segment) the seller has declared via audience_activation; sellers reject undeclared kinds with UNSUPPORTED_FEATURE. References are never credentials: grant-based paths are in-protocol only when the vendor flow is grantee-identified (the grant names a principal; no secret is conveyed), and requests carrying credential material are rejected with CREDENTIAL_IN_ARGS. Experimental (x-status: experimental): part of the media_buy.audience_activation surface \u2014 sellers implementing external sources MUST list media_buy.audience_activation in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice. Each kind rejects the fields only the other defines: a dataset source rejects `segment_ref`, and a platform segment rejects `locator` and `access_expires_at`.",
+                          "examples": [
+                            {
+                              "access_expires_at": "2026-12-01T00:00:00Z",
+                              "kind": "dataset",
+                              "locator": "PINNACLE.AUDIENCES.HIGH_VALUE_V3",
+                              "vendor": {
+                                "domain": "data-cloud.example"
+                              }
+                            },
+                            {
+                              "kind": "platform_segment",
+                              "segment_ref": "seg_88213",
+                              "vendor": {
+                                "domain": "activation-hub.example"
+                              }
+                            }
+                          ],
+                          "oneOf": [
+                            {
+                              "additionalProperties": true,
+                              "description": "The seller reads a table or share the buyer has granted access to through the vendor's grantee-identified sharing mechanism (Snowflake Secure Data Sharing, Databricks Delta Sharing using D2D or OIDC token federation, BigQuery authorized views). The grant MUST name a principal without conveying a secret through AdCP; classic bearer-token recipient profiles are excluded. The buyer grants the seller's declared consumer identity in the vendor's system before calling; a missing or revoked grant at read time is a retryable per-audience failure (SOURCE_ACCESS_FAILED), not a lifecycle state. The shared object MUST expose the canonical AdCP identifier columns mirroring core/audience-member.json.",
+                              "not": {
+                                "required": [
+                                  "segment_ref"
+                                ]
+                              },
+                              "properties": {
+                                "access_expires_at": {
+                                  "description": "ISO 8601 time after which the buyer will revoke the grant. Declarative \u2014 tells the seller when the pipe closes so re-read behavior is predictable. Expiry bounds the access window, not retention: revocation does not claw back matched membership, and retention remains governed by the buyer-seller data processing agreement.",
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "const": "dataset",
+                                  "type": "string"
+                                },
+                                "locator": {
+                                  "description": "Vendor-native reference to the shared object (share/database/table path). Opaque to AdCP; meaningful to the vendor. Never a credential. For the Databricks path, the locator convention is share://<provider-sharing-identifier>/<share-name>/<schema>.<object>; this identifies what to read and is distinct from the seller's recipient identity in consumer_identities[].",
+                                  "maxLength": 512,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "vendor": {
+                                  "$schema": "http://json-schema.org/draft-07/schema#",
+                                  "additionalProperties": true,
+                                  "description": "Data-sharing platform hosting the shared object.",
+                                  "examples": [
+                                    {
+                                      "brand_id": "spark",
+                                      "domain": "nova-brands.com"
+                                    },
+                                    {
+                                      "brand_id": "glow",
+                                      "domain": "nova-brands.com"
+                                    },
+                                    {
+                                      "domain": "acme-corp.com"
+                                    },
+                                    {
+                                      "countries": [
+                                        "NL"
+                                      ],
+                                      "domain": "nova-athletics.example"
+                                    }
+                                  ],
+                                  "properties": {
+                                    "brand_id": {
+                                      "$ref": "#/definitions/Shared63"
+                                    },
+                                    "brand_kit_override": {
+                                      "$ref": "#/definitions/Shared67"
+                                    },
+                                    "countries": {
+                                      "$ref": "#/definitions/Shared64"
+                                    },
+                                    "data_subject_contestation": {
+                                      "$ref": "#/definitions/Shared66"
+                                    },
+                                    "domain": {
+                                      "$ref": "#/definitions/Shared62"
+                                    },
+                                    "industries": {
+                                      "$ref": "#/definitions/Shared65"
+                                    }
+                                  },
+                                  "required": [
+                                    "domain"
+                                  ],
+                                  "title": "Brand Reference",
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "vendor",
+                                "locator"
+                              ],
+                              "title": "Dataset",
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": true,
+                              "description": "The vendor's rails deliver the segment to the seller's declared platform_distribution destination; the buyer initiates distribution in the vendor's system and this reference binds the arriving segment to an audience_id. Order-independent: if the bind arrives before the segment, the audience sits in processing. Sellers MAY expire an unfulfilled bind after their declared bind_expiry_days (per-audience action: failed).",
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "required": [
+                                      "locator"
+                                    ]
+                                  },
+                                  {
+                                    "$ref": "#/definitions/Shared55"
+                                  }
+                                ]
+                              },
+                              "properties": {
+                                "kind": {
+                                  "const": "platform_segment",
+                                  "type": "string"
+                                },
+                                "segment_ref": {
+                                  "description": "The vendor's segment identifier as issued to the buyer (the ID observable in the vendor's console/API). The seller owns the mapping to whatever identifier its ingest minted \u2014 it configured the destination and is the only party that can see both sides.",
+                                  "maxLength": 256,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "vendor": {
+                                  "$schema": "http://json-schema.org/draft-07/schema#",
+                                  "additionalProperties": true,
+                                  "description": "Distribution platform delivering the segment.",
+                                  "examples": [
+                                    {
+                                      "brand_id": "spark",
+                                      "domain": "nova-brands.com"
+                                    },
+                                    {
+                                      "brand_id": "glow",
+                                      "domain": "nova-brands.com"
+                                    },
+                                    {
+                                      "domain": "acme-corp.com"
+                                    },
+                                    {
+                                      "countries": [
+                                        "NL"
+                                      ],
+                                      "domain": "nova-athletics.example"
+                                    }
+                                  ],
+                                  "properties": {
+                                    "brand_id": {
+                                      "$ref": "#/definitions/Shared63"
+                                    },
+                                    "brand_kit_override": {
+                                      "$ref": "#/definitions/Shared67"
+                                    },
+                                    "countries": {
+                                      "$ref": "#/definitions/Shared64"
+                                    },
+                                    "data_subject_contestation": {
+                                      "$ref": "#/definitions/Shared66"
+                                    },
+                                    "domain": {
+                                      "$ref": "#/definitions/Shared62"
+                                    },
+                                    "industries": {
+                                      "$ref": "#/definitions/Shared65"
+                                    }
+                                  },
+                                  "required": [
+                                    "domain"
+                                  ],
+                                  "title": "Brand Reference",
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "vendor",
+                                "segment_ref"
+                              ],
+                              "title": "Platform segment",
+                              "type": "object"
+                            }
+                          ],
+                          "title": "Audience Source",
+                          "type": "object",
+                          "x-status": "experimental"
+                        },
+                        {
+                          "not": {
+                            "$ref": "#/definitions/Shared55"
+                          }
+                        }
+                      ],
+                      "description": "What the signal agent shipped, as a core/audience-source.json reference: the destination-side join key. No access_expires_at. Omitted when the rail has no vendor-addressable artifact. Never a credential.",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
+                    },
+                    "delivery_error": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "additionalProperties": true,
+                      "dependencies": {
+                        "buyer_reason": [
+                          "recovery"
+                        ]
+                      },
+                      "description": "Why delivery failed; present when delivery_status is failed. UNSUPPORTED_FEATURE when no declared rail intersects or the pin does not match.",
+                      "properties": {
+                        "buyer_reason": {
+                          "$ref": "#/definitions/Shared4"
+                        },
+                        "code": {
+                          "$ref": "#/definitions/Shared2"
+                        },
+                        "details": {
+                          "$ref": "#/definitions/Shared9"
+                        },
+                        "field": {
+                          "$ref": "#/definitions/Shared5"
+                        },
+                        "issues": {
+                          "$ref": "#/definitions/Shared8"
+                        },
+                        "message": {
+                          "$ref": "#/definitions/Shared3"
+                        },
+                        "mutation_outcome": {
+                          "$ref": "#/definitions/Shared11"
+                        },
+                        "recovery": {
+                          "$ref": "#/definitions/Shared10"
+                        },
+                        "retry_after": {
+                          "$ref": "#/definitions/Shared7"
+                        },
+                        "sdk_id": {
+                          "$ref": "#/definitions/Shared13"
+                        },
+                        "source": {
+                          "$ref": "#/definitions/Shared12"
+                        },
+                        "suggestion": {
+                          "$ref": "#/definitions/Shared6"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "title": "Error",
+                      "type": "object",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
+                    },
+                    "delivery_status": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Arrival of provider-initiated membership delivery; separate from is_live (addressability) and match_status.",
+                      "enum": [
+                        "awaiting_read",
+                        "delivered",
+                        "failed"
+                      ],
+                      "enumDescriptions": {
+                        "awaiting_read": "Shipped; the destination has not read it yet. Normal and possibly days-long on some rails.",
+                        "delivered": "The destination has read the membership. Not an addressability claim.",
+                        "failed": "Delivery did not complete (no rail intersection, pin mismatch, rail error); delivery_error carries the reason."
+                      },
+                      "title": "Signal Delivery Status",
+                      "type": "string",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
+                    },
                     "deployed_at": {
-                      "$ref": "#/definitions/Shared38"
+                      "$ref": "#/definitions/Shared46"
+                    },
+                    "effective_match_rate": {
+                      "description": "Deduplicated match rate; absence is not zero.",
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
                     },
                     "estimated_activation_duration_minutes": {
-                      "$ref": "#/definitions/Shared37"
+                      "$ref": "#/definitions/Shared45"
                     },
                     "is_live": {
-                      "$ref": "#/definitions/Shared35"
+                      "$ref": "#/definitions/Shared43"
+                    },
+                    "match_rate_basis": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Where effective_match_rate came from, as on sync_audiences.",
+                      "enum": [
+                        "platform_reported",
+                        "derived"
+                      ],
+                      "enumDescriptions": {
+                        "derived": "The seller computed the match rate from other counts it holds, for example a size or matched count divided by the number of members uploaded. When any input is approximate or bucketed the rate is itself approximate.",
+                        "platform_reported": "The destination platform reported the match rate itself. The seller passes it through without recomputing it."
+                      },
+                      "title": "Audience Match Rate Basis",
+                      "type": "string",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
+                    },
+                    "match_status": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Match outcome in the audience-status vocabulary sync_audiences reports; optional and rail-independent. too_small implies is_live false.",
+                      "enum": [
+                        "processing",
+                        "ready",
+                        "too_small",
+                        "suspended"
+                      ],
+                      "enumDescriptions": {
+                        "processing": "Platform is matching submitted members against its user base, or is holding the audience in a consent/policy-review queue before matching begins (e.g., clean-room flows). Transitions to 'ready' when matching completes with a matched set at or above the platform's minimum, or to 'too_small' when matching completes with too few matches.",
+                        "ready": "Audience is available for targeting. `matched_count` and `effective_match_rate` are populated when the seller can report them and MAY be absent when it cannot (buyers MUST NOT read absence as zero); `audience_size` and `targetable_size` carry the size as a range when the seller can report one. Sellers MAY re-enter 'processing' on a subsequent re-sync while re-matching runs, and MAY transition to 'too_small' if matched counts later fall below `minimum_size`, or to 'suspended' on a seller-initiated offline transition.",
+                        "suspended": "Seller has taken the audience offline for targeting \u2014 consent expiry, PII audit failure, TTL expiry, or policy enforcement. Sellers MUST include a reason via the sync response and MUST surface a corresponding impairment on any active media buy that targets this audience (see impairment.json, impairment-reason-code.json). Not terminal \u2014 sellers MAY return the audience to 'processing' or 'ready' if the underlying cause clears (e.g., consent refreshed). MUST NOT be emitted as a synonym for 'too_small' or 'processing'; reserved for seller-initiated offline transitions.",
+                        "too_small": "Matched audience is below the platform's minimum size for targeting. `minimum_size` is populated. Not terminal \u2014 buyers add more members and re-sync, which MAY return the audience to 'processing' while re-matching runs or directly to 'ready' when the re-matched count clears the minimum. Sellers MUST emit 'too_small' (not 'ready' with a low `matched_count`) whenever `matched_count < minimum_size`, so buyers have a programmatic signal that targeting will fail."
+                      },
+                      "title": "Audience Status",
+                      "type": "string",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
+                    },
+                    "matched_count": {
+                      "description": "Members matched; absence is not zero.",
+                      "minimum": 0,
+                      "type": "integer",
+                      "x-added-in": "3.3.0",
+                      "x-status": "experimental"
                     },
                     "type": {
                       "const": "agent",
@@ -4133,7 +4933,8 @@
                           "id": {
                             "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
                             "pattern": "^[a-zA-Z0-9_-]+$",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "pixel_ratio": {
                             "description": "Required intrinsic-pixel density for a parameterized visual format, expressed as intrinsic pixels per logical pixel. Requires `width` and `height`. Example: `{id: \"display_image\", width: 300, height: 250, pixel_ratio: 2}` identifies a 300\u00d7250 logical render supplied by a 600\u00d7500 image. Omit for the backward-compatible 1x variant.",
@@ -4185,7 +4986,7 @@
                           "type": "number"
                         },
                         "currency": {
-                          "$ref": "#/definitions/Shared45"
+                          "$ref": "#/definitions/Shared52"
                         },
                         "ext": {
                           "$ref": "#/definitions/Shared0"
@@ -4251,7 +5052,7 @@
                           "type": "number"
                         },
                         "currency": {
-                          "$ref": "#/definitions/Shared45"
+                          "$ref": "#/definitions/Shared52"
                         },
                         "ext": {
                           "$ref": "#/definitions/Shared0"
@@ -4285,7 +5086,7 @@
                       "description": "Fixed price per unit of work. Used for creative transformation (per format), AI generation (per image, per token), and rendering (per variant). The unit field describes what is counted; unit_price is the cost per one unit.",
                       "properties": {
                         "currency": {
-                          "$ref": "#/definitions/Shared45"
+                          "$ref": "#/definitions/Shared52"
                         },
                         "ext": {
                           "$ref": "#/definitions/Shared0"
@@ -4370,7 +5171,7 @@
             "type": "array"
           },
           "range": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Valid range for numeric signals. Present when value_type is 'numeric'.",
             "properties": {
               "max": {
@@ -4394,7 +5195,7 @@
             "x-entity": "signal_activation_id"
           },
           "signal_id": {
-            "$ref": "#/definitions/Shared13"
+            "$ref": "#/definitions/Shared14"
           },
           "signal_ref": {
             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -4404,17 +5205,35 @@
             },
             "oneOf": [
               {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared25"
               },
               {
-                "$ref": "#/definitions/Shared22"
+                "$ref": "#/definitions/Shared26"
               },
               {
-                "$ref": "#/definitions/Shared23"
+                "$ref": "#/definitions/Shared27"
               }
             ],
             "title": "Signal Ref",
             "x-entity": "signal"
+          },
+          "signal_status": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Construction readiness of this signal: 'processing' (still being built, for example a custom or lookalike segment derived from a seed audience), 'ready', or 'failed'. Absent means 'ready', so agents that do not build segments on demand are unchanged. Agents MUST NOT report is_live: true or return an activation_key for a signal that is not 'ready'. Buyers SHOULD NOT call activate_signal for, or target in create_media_buy, a signal whose signal_status is 'processing' or 'failed'. Agents that emit 'processing' or 'failed' and return wholesale_feed_version MUST change it when a signal's signal_status changes; the rule binds only agents that emit those values. Distinct from the response's top-level status discriminator. Experimental (x-status: experimental): part of the signals.signal_lifecycle surface \u2014 agents that emit signal_status MUST list signals.signal_lifecycle in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice. See docs/signals/tasks/get_signals for the re-read and Submitted-arm rules.",
+            "enum": [
+              "processing",
+              "ready",
+              "failed"
+            ],
+            "enumDescriptions": {
+              "failed": "Construction failed and this signal will not become ready. Terminal. The agent MAY offer a replacement under a new signal_ref. Agents MUST NOT report is_live: true or return an activation_key for a failed signal.",
+              "processing": "The signal agent is still building the segment (for example, a custom or lookalike segment derived from a seed audience). The signal is not usable yet. Transitions to 'ready' or 'failed'. Agents MUST NOT report is_live: true or return an activation_key while a signal is 'processing'.",
+              "ready": "The segment is built and can be activated or targeted. This is the implicit value when signal_status is absent, so agents that do not build segments on demand are unchanged."
+            },
+            "title": "Signal Status",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
           },
           "signal_type": {
             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -4431,6 +5250,14 @@
             },
             "title": "Signal Availability Type",
             "type": "string"
+          },
+          "source_audience_id": {
+            "description": "Seed audience this signal was derived from, for example a lookalike or custom segment built from a first-party seed. When present, this is the audience_id the buyer synced with sync_audiences (typically audience_type 'lookalike_seed') on the same account, at the agent that holds the seed. Lineage only: AdCP does not transport seed membership through get_signals, and the audience remains governed by its sync_audiences consent and residency terms. Agents MUST NOT return it to a caller that did not supply an account, or in a response with cache_scope 'public', because the value is buyer-scoped. Experimental (x-status: experimental): part of the signals.signal_lifecycle surface. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice.",
+            "maxLength": 255,
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-entity": "audience",
+            "x-status": "experimental"
           },
           "value_type": {
             "$schema": "http://json-schema.org/draft-07/schema#",

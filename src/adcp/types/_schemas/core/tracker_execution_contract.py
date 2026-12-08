@@ -16,7 +16,7 @@ class TrackerExecutionContract(AdCPBaseModel):
     Seller-authored production commitment for first-class buyer-supplied tracker occurrences accepted by one effective product format option. Listed selectors are affirmative commitments. When complete is true, every unlisted combination is explicitly unsupported; when false, omissions are undeclared.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tracker-execution-contract.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

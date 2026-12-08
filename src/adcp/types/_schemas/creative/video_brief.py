@@ -35,4 +35,4 @@ class VideoBrief(AdCPBaseModel):
 Segment = Item
 
 
-__all__ = ["VideoBrief"]
+__all__ = ["Item", "VideoBrief"]

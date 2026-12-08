@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "A publisher-controlled element that renders on top of buyer creative content within the ad placement. Creative agents should avoid placing critical content (CTAs, logos, key copy) within overlay bounds.",
   "properties": {
     "bounds": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Position and size of the overlay relative to the asset's own top-left corner. See 'unit' for coordinate interpretation.",
       "properties": {
         "height": {
@@ -56,7 +56,7 @@
       "type": "string"
     },
     "visual": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Optional visual reference for this overlay element. Useful for creative agents compositing previews and for buyers understanding what will appear over their content. Must include at least one of: url, light, or dark.",
       "minProperties": 1,
       "properties": {

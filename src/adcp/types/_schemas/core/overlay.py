@@ -16,7 +16,7 @@ class Visual(AdCPBaseModel):
     Optional visual reference for this overlay element. Useful for creative agents compositing previews and for buyers understanding what will appear over their content. Must include at least one of: url, light, or dark.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/overlay.json', pointer='#/properties/visual')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -61,7 +61,7 @@ class Bounds(AdCPBaseModel):
     Position and size of the overlay relative to the asset's own top-left corner. See 'unit' for coordinate interpretation.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/overlay.json', pointer='#/properties/bounds')
     x: Annotated[StrictFloat, Field(description="Horizontal offset from the asset's left edge")]
@@ -76,7 +76,7 @@ class Overlay(AdCPBaseModel):
     A publisher-controlled element that renders on top of buyer creative content within the ad placement. Creative agents should avoid placing critical content (CTAs, logos, key copy) within overlay bounds.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/overlay.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
     ReportingAdjustmentReceiptRejectionCode,
     StrIdempotencyKey,
@@ -34,7 +34,7 @@ class ReportingAdjustmentReceipt(AdCPBaseModel):
     Authenticated consumer acceptance or rejection of one exact post-official adjustment. It does not alter the original official revision or its receipt.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-adjustment-receipt.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -43,12 +43,12 @@ class ReportingAdjustmentReceipt(AdCPBaseModel):
         NegatedConditional((Match('status', True, ('rejected',)),), require=(), forbid=('rejection_codes',)),
     )
     reporting_receipt_id: StrIdempotencyKey
-    reporting_adjustment_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    adjusts_reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    reporting_adjustment_id: ComplyTestControllerRequestParamsOpportunityId
+    adjusts_reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId
     supersedes_reporting_receipt_id: Annotated[StrIdempotencyKey | None, Field(description='Optional immutable rejected receipt replaced by this new receipt for the same adjustment. Accepted current receipts are terminal.')] = None
     status: Status
     observed_adjustment_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest recomputed from the adjustment using its canonical evidence rule.')]
-    rejection_codes: Annotated[list[ReportingAdjustmentRejectionCode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    rejection_codes: Annotated[list[ReportingAdjustmentRejectionCode] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=100, min_length=1)] = None
     observed_at: WireDatetime
     received_at: WireDatetime | None = None
 

@@ -14,11 +14,25 @@ class Scope(StrEnum):
     What the limit applies to
     """
     ACCOUNT = 'account'
+    """The limit applies to the calling account."""
+
+
     account = MemberAlias('ACCOUNT')
     TOOL = 'tool'
+    """The limit applies to the tool that was called."""
+
+
     tool = MemberAlias('TOOL')
     GLOBAL = 'global'
+    """**Deprecated in 3.3**, removed in 4.0: use `all`. The limit applies across the whole agent."""
+
+
     global_ = MemberAlias('GLOBAL')
+    ALL = 'all'
+    """The limit applies to all traffic the agent receives, from every caller, account and tool. Replaces the deprecated `global`; a receiver on AdCP 3.2 or earlier treats it as an unknown value. Not the same as `agent` in `enums/error-scope.json`, which means the calling buyer agent."""
+
+
+    all = MemberAlias('ALL')
 
 
 class RateLimitedDetails(AdCPBaseModel):

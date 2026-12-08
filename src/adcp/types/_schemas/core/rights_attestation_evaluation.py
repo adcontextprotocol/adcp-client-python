@@ -18,10 +18,10 @@ from .rights_constraint import ObjTypeResourceType
 
 class Reference(AttestationReference):
     """
-    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.
+    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-attestation-evaluation.json', pointer='#/properties/reference')
     issuer: AttestationBrandIssuer
@@ -34,7 +34,7 @@ class ActionBinding(AdCPBaseModel):
     Optional binding to the consuming action or readback. Domain consumers that rely on an evaluation MUST carry either an action id or an action digest so the result cannot be transplanted to an unrelated decision.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-attestation-evaluation.json', pointer='#/properties/evaluation/allOf/1/properties/action_binding')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -50,7 +50,7 @@ class Evaluation(AttestationEvaluation):
     Evaluator-of-record result for one portable attestation presentation. The result binds to the exact presentation through reference_digest and may also pin the credential bytes. It records evaluation, not issuer evidence: domain consumers attach this object to the governance context, evidence snapshot, rights decision, or other action that relied on it.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-attestation-evaluation.json', pointer='#/properties/evaluation')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -64,7 +64,7 @@ class RightsAttestationEvaluation(AdCPBaseModel):
     Seller-produced readback for one rights-grant presentation and its verifier-of-record evaluation. Buyers carry AttestationReference values in rights constraints but MUST NOT author this object or assert outcome verified. A seller trusts verified readback only when it retrieves the byte-identical result from its own local evaluation store; evaluated_by is descriptive and is not proof of provenance.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-attestation-evaluation.json', pointer='#')
     rights_id: Annotated[StrMinLen1, Field(description='Rights grant identifier. MUST equal reference.subject.id and evaluation.action_binding.action_id.')]

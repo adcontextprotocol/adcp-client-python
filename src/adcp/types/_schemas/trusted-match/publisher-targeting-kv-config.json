@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Publisher-owned deployment configuration that maps each context provider's local targeting keys to the publisher's ad-server targeting destinations on one surface. The mapping never travels on either Trusted Match protocol hop. Providers emit `{key, value}` pairs in their own vocabulary, the router preserves those pairs under the registered `provider_id` in `signals_by_provider`, and the publisher resolves each `(provider_id, key)` through this configuration before setting ad-server targeting. Unmapped tuples are dropped and provider-local keys are never treated as publisher-owned destinations by default.",
   "examples": [
     {

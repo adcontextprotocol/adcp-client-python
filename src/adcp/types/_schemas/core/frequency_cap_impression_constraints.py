@@ -17,7 +17,7 @@ class FrequencyCapImpressionConstraints(BranchDispatchMixin, AdCPBaseModel):
     Exact supported values for max_impressions, declared as either an exhaustive preset list or an inclusive integer range. The two forms are mutually exclusive.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-impression-constraints.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -38,7 +38,7 @@ class FrequencyCapImpressionConstraints(BranchDispatchMixin, AdCPBaseModel):
 
 class AllowedValues(FrequencyCapImpressionConstraints):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-impression-constraints.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -49,7 +49,7 @@ class AllowedValues(FrequencyCapImpressionConstraints):
 
 class MaximumMinimum(FrequencyCapImpressionConstraints):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-impression-constraints.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

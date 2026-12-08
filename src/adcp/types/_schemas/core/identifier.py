@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 
 from ..enums.identifier_types import PropertyIdentifierTypes
 
@@ -15,11 +15,15 @@ class Identifier(AdCPBaseModel):
     A property identifier with type and value. Used to identify properties across platforms (domains, app store IDs, etc.).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/identifier.json', pointer='#')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/identifier.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'type': {'const': 'domain'}}, 'required': ['type']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/identifier.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'type': {'const': 'subdomain'}}, 'required': ['type']}, reason='no-rule-carries-the-conditional'),
+    )
     type: Annotated[PropertyIdentifierTypes, Field(description='Type of identifier')]
-    value: Annotated[str, Field(description="The identifier value. For domain type: 'example.com' matches base domain plus www and m subdomains; 'edition.example.com' matches that specific subdomain; '*.example.com' matches ALL subdomains but NOT base domain")]
+    value: Annotated[str, Field(description="The identifier value. Domain and subdomain values MUST be lowercase ASCII hostnames (IDNs use lowercase A-label/punycode form), without scheme, path, port, whitespace, or trailing dot. Domain permits one leading '*.'; subdomain does not. For domain: 'example.com' matches base plus www and m; 'edition.example.com' matches that subdomain; '*.example.com' matches all subdomains but not the base. Invalid values MUST cause rejection of the containing request; receivers MUST NOT silently discard identifiers.")]
 
 
 __all__ = ["Identifier"]

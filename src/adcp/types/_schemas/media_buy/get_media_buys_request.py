@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
-from adcp.types.constraints import IncludeHistory, IntMin1Max200, NonEmptyList
+from adcp.types.constraints import IncludeHistory, IntMin1Max200, NonEmptyList, StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.account_ref import AccountReference
@@ -32,7 +32,8 @@ class GetMediaBuysRequest(AdCPVersionEnvelope, AdcpRequest):
     )
     account: Annotated[AccountReference | None, Field(description='Account to retrieve media buys for. When omitted, returns data across all accessible accounts.')] = None
     media_buy_ids: Annotated[list[str] | None, Field(description='Array of media buy IDs to retrieve. When omitted, returns a paginated set of accessible media buys matching status_filter.', min_length=1)] = None
-    status_filter: Annotated[MediaBuyStatus | NonEmptyList[MediaBuyStatus] | None, Field(description='Filter by status. Can be a single status or array of statuses. Defaults to ["active"] when media_buy_ids is omitted. When media_buy_ids is provided, no implicit status filter is applied.')] = None
+    predecessor_media_buy_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Return only the direct successors of this buy: media buys created with this `predecessor_media_buy_id`. Composes with other filters (AND) and, like `media_buy_ids`, suppresses the implicit `["active"]` status default. An unknown or inaccessible ID returns an empty page, not an error. Experimental in AdCP 3.3 (`media_buy.lineage`): send it only to sellers that list that feature id.')] = None
+    status_filter: Annotated[MediaBuyStatus | NonEmptyList[MediaBuyStatus] | None, Field(description='Filter by status. Can be a single status or array of statuses. Defaults to ["active"] when both media_buy_ids and predecessor_media_buy_id are omitted. When either is provided, no implicit status filter is applied.')] = None
     indicator_types: Annotated[list[IndicatorType] | None, Field(description='Return media buys with at least one matching current indicator on the media buy, a package, or a package–creative assignment. Values within this field use OR logic; this field composes with status_filter using AND logic. Buyers MUST NOT send this filter unless the seller advertises every requested type in get_adcp_capabilities.media_buy.supported_indicator_types. A seller MAY reject a request that violates this precondition with UNSUPPORTED_FEATURE rather than silently returning an unfiltered superset.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     include_snapshot: Annotated[StrictBool | None, Field(description='When true, include a near-real-time delivery snapshot for each package. Snapshots reflect the latest available entity-level stats from the platform (e.g., updated every ~15 minutes on GAM, ~1 hour on batch-only platforms). The staleness_seconds field on each snapshot indicates data freshness. If a snapshot cannot be returned, package.snapshot_unavailable_reason explains why. Defaults to false.')] = False
     include_history: Annotated[IncludeHistory | None, Field(description='When present, include the last N revision history entries for each media buy (returns min(N, available entries)). Each entry contains revision number, timestamp, actor, and a summary of what changed. Omit or set to 0 to exclude history (default). Recommended: 5-10 for monitoring, 50+ for audit.')] = 0

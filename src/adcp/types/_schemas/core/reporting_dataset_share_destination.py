@@ -9,13 +9,13 @@ from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, 
 from adcp.types._runtime import Dependencies, Rule
 from adcp.types.constraints import (
     AgentReportingDestinationFileTransferDestinationTransport,
+    BrandDiscoveryCollectionsItemPublisherDomain,
     StrMinLen1MaxLen128,
     StrMinLen1MaxLen255,
     StrMinLen1MaxLen512,
 )
 
 from ..enums.delivery_recipient_cloud import DeliveryRecipientCloud
-from .domain_name import DomainName
 
 
 class ReportingDatasetShareDestination(BranchDispatchMixin, AdCPBaseModel):
@@ -40,7 +40,7 @@ class ReportingDatasetShareDestinationExisting(ReportingDatasetShareDestination)
     destination_ref: Annotated[StrMinLen1MaxLen255, Field(description='Seller-issued immutable recipient/destination-generation reference returned by sync_agent_configuration, an earlier sync, or bilateral setup.')]
 
 
-class ObjDomain(AdCPBaseModel):
+class Provider(AdCPBaseModel):
     """
     Data-sharing platform, such as databricks.com or snowflake.com.
     """
@@ -48,7 +48,7 @@ class ObjDomain(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-dataset-share-destination.json', pointer='#/oneOf/1/properties/provider')
-    domain: DomainName
+    domain: BrandDiscoveryCollectionsItemPublisherDomain
 
 
 ReportingCloud = DeliveryRecipientCloud
@@ -77,16 +77,13 @@ class ProvisionRecipient(ReportingDatasetShareDestination):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-dataset-share-destination.json', pointer='#/oneOf/1')
     mode: Annotated[Literal['provision'], PinnedDefault]
-    provider: Annotated[ObjDomain, Field(description='Data-sharing platform, such as databricks.com or snowflake.com.')]
+    provider: Annotated[Provider, Field(description='Data-sharing platform, such as databricks.com or snowflake.com.')]
     access_mode: Annotated[AgentReportingDestinationFileTransferDestinationTransport, Field(description='Provider access family, such as databricks_to_databricks, open_sharing, or secure_data_sharing.')]
     recipient: Annotated[Recipient, Field(description='Intended buyer principal. The identity is interpreted by the provider and access mode; for example, a Databricks sharing identifier, Snowflake organization/account pair, or Open Sharing recipient email. It is an identifier, never a credential.')]
 
 
 ReportingDatasetShareDestination._branch_models = (ReportingDatasetShareDestinationExisting, ProvisionRecipient,)
 ReportingDatasetShareDestination.model_rebuild(force=True)
-
-
-Provider = ObjDomain
 
 
 ReportingDatasetShareDestination1 = ReportingDatasetShareDestinationExisting

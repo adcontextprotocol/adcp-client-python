@@ -121,13 +121,13 @@ class Individual(LegacyFormatAssetsItem):
 
 class BaseIndividualAsset(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/$defs/baseIndividualAsset')
+    asset_type: Any
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_id: Annotated[str, Field(description='Unique identifier for this asset. Creative manifests MUST use this exact value as the key in the assets object.')]
     asset_role: Annotated[str | None, Field(description="Descriptive label for this asset's purpose (e.g., 'hero_image', 'logo', 'third_party_tracking'). For documentation and UI display only — manifests key assets by asset_id, not asset_role.")] = None
     required: Annotated[StrictBool, Field(description='Whether this asset is required (true) or optional (false). Required assets must be provided for a valid creative. Optional assets enhance the creative but are not mandatory.')]
     overlays: Annotated[list[Overlay] | None, Field(description="Publisher-controlled elements rendered on top of buyer content at this asset's position (e.g., video player controls, publisher logos). Creative agents should avoid placing critical content (CTAs, logos, key copy) within overlay bounds.")] = None
     asset_group_id: Annotated[str | None, Field(description="Optional canonical asset_group_id this slot fills, drawn from /schemas/core/asset-group-vocabulary.json. Lets buyers and migration tools resolve v1 author-invented slot names (e.g., `click_url`) to canonical names (e.g., `landing_page_url`). Validators MAY soft-warn when a v1 slot's asset_id is a known alias but no asset_group_id is declared.")] = None
-    asset_type: Any
 
 
 class IndividualImageAsset(Individual, BaseIndividualAsset):
@@ -268,11 +268,20 @@ class IndividualBriefAsset(Individual, BaseIndividualAsset):
     asset_type: Annotated[Literal['brief'], PinnedDefault]
 
 
+class IndividualVideoBriefAsset(Individual, BaseIndividualAsset):
+    """
+    Structured video brief asset
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/14')
+    item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
+    asset_type: Annotated[Literal['video_brief'], PinnedDefault]
+
+
 class IndividualCatalogAsset(Individual, BaseIndividualAsset):
     """
     Catalog asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/14')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/15')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['catalog'], PinnedDefault]
     requirements: CatalogRequirements | None = None
@@ -282,7 +291,7 @@ class IndividualDisplayTagAsset(Individual, BaseIndividualAsset):
     """
     Third-party display tag asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/15')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/16')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['display_tag'], PinnedDefault]
 
@@ -291,7 +300,7 @@ class IndividualPublishedPostAsset(Individual, BaseIndividualAsset):
     """
     Published post asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/16')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/17')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['published_post'], PinnedDefault]
 
@@ -300,7 +309,7 @@ class IndividualCardAsset(Individual, BaseIndividualAsset):
     """
     Card asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/17')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/18')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['card'], PinnedDefault]
 
@@ -309,7 +318,7 @@ class IndividualPixelTrackerAsset(Individual, BaseIndividualAsset):
     """
     Pixel tracker asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/18')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/19')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['pixel_tracker'], PinnedDefault]
 
@@ -318,7 +327,7 @@ class IndividualVastTrackerAsset(Individual, BaseIndividualAsset):
     """
     VAST tracker asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/19')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/20')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['vast_tracker'], PinnedDefault]
 
@@ -327,12 +336,12 @@ class IndividualDaastTrackerAsset(Individual, BaseIndividualAsset):
     """
     DAAST tracker asset
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/20')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/0/oneOf/21')
     item_type: Annotated[Literal['individual'], Field(description='Discriminator indicating this is an individual asset'), PinnedDefault]
     asset_type: Annotated[Literal['daast_tracker'], PinnedDefault]
 
 
-Individual._branch_models = (IndividualImageAsset, IndividualVideoAsset, IndividualAudioAsset, IndividualTextAsset, IndividualMarkdownAsset, IndividualHtmlAsset, IndividualCssAsset, IndividualJavaScriptAsset, IndividualZipAsset, IndividualVastAsset, IndividualDaastAsset, IndividualUrlAsset, IndividualWebhookAsset, IndividualBriefAsset, IndividualCatalogAsset, IndividualDisplayTagAsset, IndividualPublishedPostAsset, IndividualCardAsset, IndividualPixelTrackerAsset, IndividualVastTrackerAsset, IndividualDaastTrackerAsset,)
+Individual._branch_models = (IndividualImageAsset, IndividualVideoAsset, IndividualAudioAsset, IndividualTextAsset, IndividualMarkdownAsset, IndividualHtmlAsset, IndividualCssAsset, IndividualJavaScriptAsset, IndividualZipAsset, IndividualVastAsset, IndividualDaastAsset, IndividualUrlAsset, IndividualWebhookAsset, IndividualBriefAsset, IndividualVideoBriefAsset, IndividualCatalogAsset, IndividualDisplayTagAsset, IndividualPublishedPostAsset, IndividualCardAsset, IndividualPixelTrackerAsset, IndividualVastTrackerAsset, IndividualDaastTrackerAsset,)
 Individual.model_rebuild(force=True)
 
 
@@ -358,12 +367,12 @@ class RepeatableGroupAssetAssetsItem(BranchDispatchMixin, AdCPBaseModel):
 
 class BaseGroupAsset(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/$defs/baseGroupAsset')
+    asset_type: Any
     asset_id: Annotated[str, Field(description='Identifier for this asset within the group')]
     asset_role: Annotated[str | None, Field(description="Descriptive label for this asset's purpose. For documentation and UI display only — manifests key assets by asset_id, not asset_role.")] = None
     asset_group_id: Annotated[str | None, Field(description='Optional canonical asset_group_id this slot fills, drawn from /schemas/core/asset-group-vocabulary.json. Same semantics as on baseIndividualAsset — lets buyers and migration tools resolve v1 author-invented slot names to canonical names.')] = None
     required: Annotated[StrictBool, Field(description='Whether this asset is required within each repetition of the group')]
     overlays: Annotated[list[Overlay] | None, Field(description="Publisher-controlled elements rendered on top of buyer content at this asset's position (e.g., carousel navigation arrows, slide indicators). Creative agents should avoid placing critical content within overlay bounds.")] = None
-    asset_type: Any
 
 
 class GroupImageAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
@@ -490,11 +499,19 @@ class GroupBriefAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     asset_type: Annotated[Literal['brief'], PinnedDefault]
 
 
+class GroupVideoBriefAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
+    """
+    Structured video brief asset in group
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/14')
+    asset_type: Annotated[Literal['video_brief'], PinnedDefault]
+
+
 class GroupCatalogAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     Catalog asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/14')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/15')
     asset_type: Annotated[Literal['catalog'], PinnedDefault]
     requirements: CatalogRequirements | None = None
 
@@ -503,7 +520,7 @@ class GroupDisplayTagAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     Third-party display tag asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/15')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/16')
     asset_type: Annotated[Literal['display_tag'], PinnedDefault]
 
 
@@ -511,7 +528,7 @@ class GroupPublishedPostAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     Published post asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/16')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/17')
     asset_type: Annotated[Literal['published_post'], PinnedDefault]
 
 
@@ -519,7 +536,7 @@ class GroupCardAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     Card asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/17')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/18')
     asset_type: Annotated[Literal['card'], PinnedDefault]
 
 
@@ -527,7 +544,7 @@ class GroupPixelTrackerAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     Pixel tracker asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/18')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/19')
     asset_type: Annotated[Literal['pixel_tracker'], PinnedDefault]
 
 
@@ -535,7 +552,7 @@ class GroupVastTrackerAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     VAST tracker asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/19')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/20')
     asset_type: Annotated[Literal['vast_tracker'], PinnedDefault]
 
 
@@ -543,11 +560,11 @@ class GroupDaastTrackerAsset(RepeatableGroupAssetAssetsItem, BaseGroupAsset):
     """
     DAAST tracker asset in group
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/20')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/format.json', pointer='#/properties/assets/items/oneOf/1/properties/assets/items/oneOf/21')
     asset_type: Annotated[Literal['daast_tracker'], PinnedDefault]
 
 
-RepeatableGroupAssetAssetsItem._branch_models = (GroupImageAsset, GroupVideoAsset, GroupAudioAsset, GroupTextAsset, GroupMarkdownAsset, GroupHtmlAsset, GroupCssAsset, GroupJavaScriptAsset, GroupZipAsset, GroupVastAsset, GroupDaastAsset, GroupUrlAsset, GroupWebhookAsset, GroupBriefAsset, GroupCatalogAsset, GroupDisplayTagAsset, GroupPublishedPostAsset, GroupCardAsset, GroupPixelTrackerAsset, GroupVastTrackerAsset, GroupDaastTrackerAsset,)
+RepeatableGroupAssetAssetsItem._branch_models = (GroupImageAsset, GroupVideoAsset, GroupAudioAsset, GroupTextAsset, GroupMarkdownAsset, GroupHtmlAsset, GroupCssAsset, GroupJavaScriptAsset, GroupZipAsset, GroupVastAsset, GroupDaastAsset, GroupUrlAsset, GroupWebhookAsset, GroupBriefAsset, GroupVideoBriefAsset, GroupCatalogAsset, GroupDisplayTagAsset, GroupPublishedPostAsset, GroupCardAsset, GroupPixelTrackerAsset, GroupVastTrackerAsset, GroupDaastTrackerAsset,)
 RepeatableGroupAssetAssetsItem.model_rebuild(force=True)
 
 

@@ -560,6 +560,14 @@ class Target:
     #: the record's own precedence: the referrer's own wins over this, and this over the
     #: declarer's.
     described: str | None = None
+    #: **Every symbol the target's class INHERITS, transitively, as its declarer spells
+    #: them** -- so a row standing this target beside another can ask whether one of the
+    #: two is already an ancestor of the other (``lower.composition.inherited_bases``).
+    #: A base list is an ANTICHAIN of that order and the walk cannot derive it: a base
+    #: another module declares arrives as an imported symbol with no declaration here to
+    #: read.  Built by ``emit.ancestry`` off the declaring module's own ``ClassDecl``
+    #: bases -- the emitter's decision and not a second reading of the documents.
+    ancestors: frozenset[str] = frozenset()
 
     # **The target's own NODE is not here and is ``Module.referenced``'s now.**  §2's
     # intersection rule asked of two declarations that are each a bare ``$ref`` is the
@@ -1251,6 +1259,13 @@ class Module:
     #: is unrepresentable; read by ``emit.resolve``, which turns it into the
     #: :class:`Importable` table a module composing this one is handed.
     imported: dict[str, str] = field(default_factory=dict)
+    #: **Imported symbol -> what its class INHERITS** (:attr:`Target.ancestors`), written
+    #: by :meth:`target` for every reference the run resolves and read by
+    #: :func:`the_bases_nothing_inherits`.  A base list is an antichain of the inheritance
+    #: order and a base another module declares arrives as a symbol with no declaration
+    #: here to read, so this is the half that cannot be derived locally.  Empty for a
+    #: module lowered outside a run, where no other document is in view.
+    lineage: dict[str, frozenset[str]] = field(default_factory=dict)
     #: **Every declaration this module holds, in DECLARATION ORDER**
     #: (``docs/plan/architecture.md`` §7).  This was a list of rendered text BLOCKS, and
     #: a module accumulating text beside its decision memo is the two-layers-one-object
@@ -1518,7 +1533,7 @@ class Module:
         a run (:func:`unresolved`), which is the refusing default the binder had.
         """
         self.asked.add((uri, pointer))
-        return (
+        answer = (
             self.targets.get((uri, pointer))
             # **A site §2's intersection rule produced, answered by URI**
             # (:attr:`inherited_targets`): a conjunct restating a property the base
@@ -1528,6 +1543,14 @@ class Module:
             or self.inherited_targets.get(uri)
             or unresolved(uri, pointer)
         )
+        # **THE ONE DOOR A RESOLVED TARGET COMES THROUGH, so the inheritance order is
+        # recorded for every route that may stand one as a BASE** rather than at each
+        # route's own line (:attr:`lineage`).  A side effect on a lookup, beside the one
+        # :attr:`asked` already is, and for the same reason: the fact belongs to the
+        # resolution and not to whichever row happens to read it.
+        if isinstance(answer, Target) and answer.ancestors:
+            self.lineage.setdefault(answer.symbol, answer.ancestors)
+        return answer
 
     def importing(self, symbol: str, where: Importable) -> str:
         """Record that this module imports ``symbol`` from ``where``, and return it.
@@ -1903,6 +1926,103 @@ def rules_at(
             if len(group) == 1
         ),
     )
+
+
+def inherited_bases(base: ir.TypeRef, mod: Module) -> frozenset[str]:
+    """Every base ONE base already inherits, transitively, in the slot's own spelling.
+
+    **THE ONE ANCESTOR READING, and both questions about a base list are asked of it**:
+    whether a base already carries the dispatch mixin
+    (``lower.composition.dispatching_bases``), and whether one base of a list is already
+    inherited by another (:func:`the_bases_nothing_inherits`).  Two hand-written special
+    cases of one relation is how the second question went unasked for a whole bundle.
+
+    A declaration travels by POINTER in its name slot until ``lower/names.py`` binds a
+    symbol (§7), so a base this module DECLARES is looked up by whatever spelling the slot
+    holds -- no census over the run, and :attr:`Module.declarations` is all that is read.
+    **A base another MODULE declares is answered from** :attr:`Module.lineage`, which
+    :meth:`Module.target` records from :attr:`Target.ancestors`; empty for a module
+    lowered outside a run, where no other document is in view.
+
+    ``seen`` is not a parameter because the recursion closes over it: a declaration naming
+    itself among its bases answers once rather than recurring.
+    """
+
+    def close(path: str, seen: frozenset[str]) -> frozenset[str]:
+        if path in seen:
+            return frozenset()
+        declared = next(
+            (
+                d
+                for d in mod.declarations
+                if isinstance(d, ir.ClassDecl) and d.name == path
+            ),
+            None,
+        )
+        if declared is None:
+            return mod.lineage.get(path, frozenset())
+        above: set[str] = set()
+        for one in declared.bases:
+            above.add(one.path)
+            above |= close(one.path, seen | {path})
+        return frozenset(above)
+
+    return close(base.path, frozenset())
+
+
+def the_bases_nothing_inherits(
+    bases: tuple[ir.TypeRef, ...], mod: Module
+) -> tuple[ir.TypeRef, ...]:
+    """``bases`` with every slot another slot ALREADY INHERITS dropped.
+
+    **A BASE LIST IS AN ANTICHAIN OF THE INHERITANCE ORDER, AND NOTHING COMPUTED THAT.**
+    A composing row appends one slot per class-kind conjunct in the document's own
+    ``allOf`` order and never asks how the slots relate to each other, so a node composing
+    two documents where one of them composes the other named BOTH -- and Python's verdict
+    on that is a function of the ORDER alone:
+
+        class X(Sub, Base): ...   # accepted; the linearisation exists
+        class X(Base, Sub): ...   # TypeError: Cannot create a consistent MRO
+
+    So one order is a latent defect that imports cleanly and the other is a module nobody
+    can import, which is why the repair DROPS the subsumed slot rather than reordering it:
+    a class whose base supplies every field another of its bases supplies owes ONE base,
+    whichever order the document happened to write.
+
+    **MEASURED, by ``survey/redundant_bases.py``.**  Bundle 3.2 stated
+    ``core/protocol-envelope.json`` and ``core/version-envelope.json`` as unrelated
+    documents; 3.3 makes the first compose the second.  Eleven documents name both at
+    their root, version envelope first, and their modules stopped importing -- plus
+    ``core/postal-area.json#/anyOf/0``, which names ``AdCPBaseModel`` beside a union base
+    that already derives it and is the ACCEPTED arm, latent in the 3.2 tree.
+
+    **APPLIED IN :func:`lower.objects.declare_object` AND NOWHERE ELSE**, because that is
+    the one place every class's base list funnels through: six rows build one -- a
+    composition, a union base, a union branch, a reference, a distributed branch -- and
+    the first attempt put this in the composing row alone, which left the eleven broken
+    modules broken because a dispatching union base is declared from ``lower/union.py``.
+
+    **The two special cases of this reading that already existed** are
+    ``lower.composition.dispatching_bases`` and ``base_if_none_composes``, and neither
+    generalises: the first asks about ONE symbol and decides an IMPORT as well, the second
+    reads whether the conjunct list is EMPTY rather than what is in it.  Both are left
+    where they are -- this runs where the list is FINAL, so an eager decision that was
+    already right stays right and one that was not is corrected here.
+
+    No import bookkeeping follows a drop: ``render._import_section`` drops an import the
+    body does not name, which is the one place that reading is taken.
+
+    Where every slot is subsumed the list is returned UNCHANGED -- a cycle in the order is
+    a tree nobody can build, and this is the refusing arm rather than a class with no base.
+    """
+    above = {base.path: inherited_bases(base, mod) for base in bases}
+    kept = tuple(
+        base
+        for i, base in enumerate(bases)
+        if not any(base.path in above[other] for other in above if other != base.path)
+        and base.path not in {b.path for b in bases[:i]}
+    )
+    return kept or bases
 
 
 def kind_for(key: str, position: Position) -> Kind:

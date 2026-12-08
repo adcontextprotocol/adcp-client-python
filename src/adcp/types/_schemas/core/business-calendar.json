@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "format": "date",
+      "type": "string"
+    }
+  },
+  "description": "Immutable seller working-time calendar, declared before use. A changed schedule, timezone, closure list, or coverage requires a new calendar_id. Retain declarations while requests using them are pending. Non-working dates are complete over the inclusive coverage dates. Sellers MUST NOT offer a business commitment whose deadline falls beyond this coverage.",
+  "properties": {
+    "business_day_minutes": {
+      "description": "Working minutes represented by P1D. P1DT4H consumes this many minutes plus four working hours, even with unequal daily schedules.",
+      "maximum": 1440,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "calendar_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "business_calendar"
+    },
+    "non_working_dates": {
+      "description": "Complete list of local non-working dates within coverage, overriding weekly periods. An empty list explicitly means no additional closures in that interval.",
+      "items": {
+        "$ref": "#/definitions/Shared0"
+      },
+      "maxItems": 1024,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "timezone": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Concrete timezone identifier in the implementation's supported IANA Time Zone Database, such as America/New_York, CET, or UTC.",
+      "maxLength": 255,
+      "minLength": 1,
+      "not": {
+        "const": "inventory_local"
+      },
+      "pattern": "^[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$",
+      "title": "IANA Timezone Identifier",
+      "type": "string",
+      "x-adcp-validation": {
+        "iana_timezone": "value_must_resolve_in_the_implementations_supported_IANA_TZDB"
+      },
+      "x-added-in": "3.2.0"
+    },
+    "valid_from": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "valid_through": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "working_periods": {
+      "description": "Non-overlapping half-open local-time periods. start_time MUST precede end_time. Split overnight periods at midnight; 24:00 is accepted only as an end. On DST transitions nonexistent local boundaries advance to the first existing instant; ambiguous starts use the earlier instant and ambiguous ends the later instant. Count actual elapsed seconds within the resulting union of working intervals.",
+      "items": {
+        "additionalProperties": true,
+        "properties": {
+          "days": {
+            "items": {
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "end_time": {
+            "pattern": "^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$",
+            "type": "string"
+          },
+          "start_time": {
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "start_time",
+          "end_time"
+        ],
+        "type": "object"
+      },
+      "maxItems": 14,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "calendar_id",
+    "timezone",
+    "valid_from",
+    "valid_through",
+    "business_day_minutes",
+    "working_periods",
+    "non_working_dates"
+  ],
+  "title": "Business Calendar",
+  "type": "object",
+  "x-adcp-validation": {
+    "verifier_constraints": {
+      "calendar_integrity": "valid_from <= valid_through; working periods have start < end and never overlap on a shared weekday; all non_working_dates are within coverage; timezone resolves in IANA TZDB; calendar_id is immutable and unique within the seller."
+    }
+  },
+  "x-added-in": "3.3.0"
+}

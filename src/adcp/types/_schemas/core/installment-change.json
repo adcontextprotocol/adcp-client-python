@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "One installment-level action in a refine_proposals request (media_buy.installment_refinement). It names a product by product_id and an installment by its closed canonical reference. It is a request, not a term: nothing in commercial_terms changes shape.",
+  "properties": {
+    "action": {
+      "description": "include puts the installment in the selection and omit takes it out. It is required, because a drop that silently defaulted to include is the expensive failure. Swapping a slot is one omit plus one include in the same request.",
+      "enum": [
+        "include",
+        "omit"
+      ],
+      "type": "string"
+    },
+    "installment_ref": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "description": "Installment the action applies to. An omit names one in the product's installments. An include names an installment of a collection the product's collections name. A reference the seller cannot resolve fails the request at task level with REFERENCE_NOT_FOUND, not as an unsatisfied change.",
+      "properties": {
+        "collection_ref": {
+          "additionalProperties": false,
+          "description": "Closed parent collection identity. Collection IDs are scoped to the adagents.json at publisher_domain, so both members participate in identity.",
+          "properties": {
+            "collection_id": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string",
+              "x-entity": "collection"
+            },
+            "publisher_domain": {
+              "maxLength": 253,
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "publisher_domain",
+            "collection_id"
+          ],
+          "title": "Canonical Collection Reference",
+          "type": "object"
+        },
+        "installment_id": {
+          "description": "Installment ID within the referenced collection.",
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string",
+          "x-entity": "installment"
+        }
+      },
+      "required": [
+        "collection_ref",
+        "installment_id"
+      ],
+      "title": "Canonical Installment Reference",
+      "type": "object",
+      "x-added-in": "3.3.0"
+    },
+    "product_id": {
+      "description": "A product the source proposal purchases, or one that product_changes includes in the same request. The seller checks this membership before it resolves installment_ref, so an unauthorized caller never causes reference resolution.",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "product"
+    }
+  },
+  "required": [
+    "product_id",
+    "installment_ref",
+    "action"
+  ],
+  "title": "Installment Change",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

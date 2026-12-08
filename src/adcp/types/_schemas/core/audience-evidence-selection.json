@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "minLength": 1,
@@ -12,7 +12,7 @@
     },
     "Shared10": {
       "additionalProperties": true,
-      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
       "properties": {
         "colors": {
           "additionalProperties": true,
@@ -38,7 +38,8 @@
             "alt_text": {
               "description": "Alternative text for accessibility",
               "type": "string",
-              "x-accessibility": true
+              "x-accessibility": true,
+              "x-max-length-4.0": 512
             },
             "asset_type": {
               "const": "image",
@@ -47,7 +48,8 @@
             },
             "breakpoint_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "file_size_bytes": {
               "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -67,7 +69,8 @@
             },
             "format": {
               "description": "Image file format (jpg, png, gif, webp, etc.)",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "height": {
               "description": "Height in pixels",
@@ -88,15 +91,18 @@
                   "properties": {
                     "name": {
                       "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "provider": {
                       "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "version": {
                       "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 32
                     }
                   },
                   "required": [
@@ -197,19 +203,23 @@
                         "properties": {
                           "country": {
                             "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "label_text": {
                             "description": "Required disclosure label text for this jurisdiction, in the local language",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 256
                           },
                           "region": {
                             "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "regulation": {
                             "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "render_guidance": {
                             "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -272,7 +282,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 8
                     },
                     "required": {
                       "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -309,14 +320,16 @@
                       },
                       "provider": {
                         "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "standard": {
                         "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                         "properties": {
                           "agent_url": {
@@ -329,7 +342,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -345,7 +359,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "ext": {
                   "$ref": "#/definitions/Shared2"
@@ -399,7 +414,8 @@
                       },
                       "verified_by": {
                         "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verified_time": {
                         "description": "When the verification was performed (ISO 8601)",
@@ -414,7 +430,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "watermarks": {
                   "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -459,10 +476,11 @@
                       },
                       "provider": {
                         "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                         "properties": {
                           "agent_url": {
@@ -475,7 +493,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -491,7 +510,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 }
               },
               "title": "Provenance",
@@ -499,7 +519,8 @@
             },
             "state_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "url": {
               "description": "URL to the image asset",
@@ -523,18 +544,20 @@
         },
         "tagline": {
           "description": "Override tagline.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 256
         },
         "voice": {
           "description": "Override brand-voice description for surface-composed text/audio output.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 512
         }
       },
       "type": "object"
     },
     "Shared11": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -562,7 +585,7 @@
           ]
         }
       ],
-      "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+      "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
       "examples": [
         {
           "claim_type": "https://claims.example/audience/methodology-reviewed",
@@ -584,6 +607,20 @@
           }
         }
       ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "decision"
+            ]
+          },
+          {
+            "required": [
+              "confidence"
+            ]
+          }
+        ]
+      },
       "properties": {
         "claim_type": {
           "description": "Open, absolute URI identifying the claim vocabulary. The URI is an identifier and need not be dereferenceable. AdCP does not maintain an enum of approved claims.",
@@ -602,7 +639,7 @@
           "type": "string"
         },
         "embedded_credential": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Optional inline credential for private, authenticated, or offline delivery. It may accompany locator or be the only delivery path. Its format must be supported by the evaluator, and the evaluator MUST verify the credential exactly as it would a resolved credential.",
           "properties": {
             "ext": {
@@ -656,7 +693,7 @@
           ],
           "oneOf": [
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "brand": {
                   "$ref": "#/definitions/Shared19"
@@ -678,12 +715,14 @@
               "type": "object"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "agent_url": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
                   "description": "Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules.",
                   "format": "uri",
-                  "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                  "pattern": "^https://",
+                  "title": "HTTPS URL",
                   "type": "string"
                 },
                 "ext": {
@@ -703,7 +742,7 @@
               "type": "object"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "ext": {
                   "$ref": "#/definitions/Shared2"
@@ -737,12 +776,14 @@
           },
           "oneOf": [
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "credential_uri": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
                   "description": "HTTPS URI of the credential. Before any fetch, evaluators MUST match its canonical origin to credential_origins on the accepted issuer capability and then apply the attestation fetch contract.",
                   "format": "uri",
-                  "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                  "pattern": "^https://",
+                  "title": "HTTPS URL",
                   "type": "string"
                 },
                 "ext": {
@@ -761,7 +802,7 @@
               "type": "object"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "credential_id": {
                   "description": "Stable credential identifier in the issuer's namespace. It is meaningful only together with issuer and resolver_id.",
@@ -799,7 +840,7 @@
           "$ref": "#/definitions/Shared15"
         },
         "validity_hint": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Optional planning-time validity hint copied from issuer metadata. Evaluators MUST use the resolved or embedded credential's signed validity and revocation state as authoritative.",
           "minProperties": 1,
           "properties": {
@@ -813,13 +854,11 @@
           "type": "object"
         },
         "verify_agent": {
-          "additionalProperties": false,
-          "description": "Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally.",
+          "additionalProperties": true,
+          "description": "Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally. A verifier call goes to the matched accepted_verifiers[] entry's agent_url, never to the presented string.",
           "properties": {
             "agent_url": {
-              "format": "uri",
-              "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
-              "type": "string"
+              "$ref": "#/definitions/Shared3"
             }
           },
           "required": [
@@ -843,7 +882,8 @@
       "type": "number"
     },
     "Shared14": {
-      "type": "boolean"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared15": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -868,7 +908,7 @@
       ],
       "oneOf": [
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "brand": {
               "$ref": "#/definitions/Shared19"
@@ -889,12 +929,14 @@
           "type": "object"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "agent_url": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
               "description": "Canonical HTTPS endpoint of the agent the claim concerns.",
               "format": "uri",
-              "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+              "pattern": "^https://",
+              "title": "HTTPS URL",
               "type": "string"
             },
             "ext": {
@@ -913,7 +955,7 @@
           "type": "object"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "content_digest": {
               "description": "Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes.",
@@ -970,8 +1012,8 @@
     },
     "Shared19": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Reference to a brand by domain and optional brand_id. The domain hosts /.well-known/brand.json or is registered in the brand registry. For single-brand domains, brand_id can be omitted. For house-of-brands domains, brand_id identifies the specific brand. For creative production, brand.json is the canonical source of master brand identity (logo, palette, fonts, voice, and visual guidelines), subject only to the supported per-call fields in brand_kit_override. Catalogs supply product or item payload; catalog item asset groups, including property- or franchise-level logos, are item identity and do not override these master brand fields.",
+      "additionalProperties": true,
+      "description": "Reference to a brand by domain and optional brand_id. The domain hosts /.well-known/brand.json or is registered in the brand registry. For single-brand domains, brand_id can be omitted. For a brand.json that lists several brands, brand_id identifies the specific brand. For creative production, brand.json is the canonical source of master brand identity (logo, palette, fonts, voice, and visual guidelines), subject only to the supported per-call fields in brand_kit_override. Catalogs supply product or item payload; catalog item asset groups, including property- or franchise-level logos, are item identity and do not override these master brand fields.",
       "examples": [
         {
           "brand_id": "spark",
@@ -1020,7 +1062,7 @@
     "Shared2": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -1040,11 +1082,12 @@
       "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
       "title": "Domain Name",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 253
     },
     "Shared6": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+      "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
       "examples": [
         "tide",
         "cheerios",
@@ -1055,10 +1098,11 @@
       "pattern": "^[a-z0-9_]+$",
       "title": "Brand ID",
       "type": "string",
-      "x-entity": "advertiser_brand"
+      "x-entity": "advertiser_brand",
+      "x-max-length-4.0": 64
     },
     "Shared7": {
-      "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -1068,17 +1112,19 @@
       },
       "minItems": 1,
       "type": "array",
-      "uniqueItems": true
+      "uniqueItems": true,
+      "x-max-items-4.0": 256
     },
     "Shared8": {
       "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
       "items": {
-        "$ref": "#/definitions/Shared4"
+        "$ref": "#/definitions/Shared14"
       },
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 32
     },
     "Shared9": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -1099,9 +1145,10 @@
         },
         "languages": {
           "items": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared14"
           },
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 32
         },
         "url": {
           "$ref": "#/definitions/Shared3"
@@ -1115,13 +1162,13 @@
     "attestation_evaluations": {
       "description": "Exact reference/evaluation pairs used in the decision. The reference MUST be one of the selected evidence snapshot's attestation_refs, evaluation.reference_digest MUST equal the digest of that same reference, reference.subject.content_digest and evaluation.action_binding.action_digest MUST equal this selection's content_digest, evaluation.action_binding.action_id MUST equal snapshot_id, and action_type MUST be https://adcontextprotocol.org/actions/audience-evidence-evaluation.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "evaluation": {
             "allOf": [
               {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -1179,7 +1226,7 @@
                 ],
                 "properties": {
                   "action_binding": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "anyOf": [
                       {
                         "required": [
@@ -1232,9 +1279,11 @@
                     "$ref": "#/definitions/Shared17"
                   },
                   "evaluated_by": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
                     "description": "Canonical agent URL of the evaluator-of-record that produced this result, even when it delegated proof checking to an accepted verifier.",
                     "format": "uri",
-                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
                     "type": "string"
                   },
                   "ext": {
@@ -1289,9 +1338,11 @@
                     "type": "string"
                   },
                   "verifier_agent_url": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
                     "description": "Accepted verifier agent actually used, when verification was delegated. Omit for local verification or when no verifier was called.",
                     "format": "uri",
-                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
                     "type": "string"
                   }
                 },
@@ -1307,7 +1358,7 @@
               {
                 "properties": {
                   "action_binding": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "action_digest": {
                         "$ref": "#/definitions/Shared1"
@@ -1364,7 +1415,7 @@
     },
     "evidence": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -1479,7 +1530,7 @@
         },
         "audience": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "if": {
@@ -1495,7 +1546,7 @@
               "then": {
                 "properties": {
                   "range": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "minProperties": 1,
                     "properties": {
                       "max": {
@@ -1510,7 +1561,12 @@
                   "value": {
                     "oneOf": [
                       {
-                        "$ref": "#/definitions/Shared18"
+                        "deprecated": true,
+                        "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+                        "minimum": 0,
+                        "type": "integer",
+                        "x-deprecated-in": "3.3.0",
+                        "x-removed-in": "4.0.0"
                       },
                       {
                         "items": {
@@ -1568,7 +1624,7 @@
               "type": "string"
             },
             "range": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Inclusive numeric interval. For dimension `age`, values are completed years and MUST be non-negative integers, and min MUST be less than or equal to max. JSON Schema enforces the age value and bound types; implementations enforce the relational min <= max constraint.",
               "minProperties": 1,
               "properties": {
@@ -1582,7 +1638,7 @@
               "type": "object"
             },
             "taxonomy": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "External system that defines the dimension or value. Taxonomy metadata is descriptive and does not create exact demographic targeting semantics.",
               "properties": {
                 "system": {
@@ -1604,13 +1660,25 @@
               "description": "Scalar or set value for the dimension.",
               "oneOf": [
                 {
-                  "$ref": "#/definitions/Shared4"
+                  "deprecated": true,
+                  "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+                  "type": "string",
+                  "x-deprecated-in": "3.3.0",
+                  "x-removed-in": "4.0.0"
                 },
                 {
-                  "$ref": "#/definitions/Shared13"
+                  "deprecated": true,
+                  "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+                  "type": "number",
+                  "x-deprecated-in": "3.3.0",
+                  "x-removed-in": "4.0.0"
                 },
                 {
-                  "$ref": "#/definitions/Shared14"
+                  "deprecated": true,
+                  "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+                  "type": "boolean",
+                  "x-deprecated-in": "3.3.0",
+                  "x-removed-in": "4.0.0"
                 },
                 {
                   "items": {
@@ -1622,7 +1690,7 @@
                         "$ref": "#/definitions/Shared13"
                       },
                       {
-                        "$ref": "#/definitions/Shared14"
+                        "type": "boolean"
                       }
                     ]
                   },
@@ -1640,7 +1708,7 @@
           "type": "object"
         },
         "baseline": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Reference population against which the estimate was calculated.",
           "properties": {
             "description": {
@@ -1744,7 +1812,7 @@
         },
         "provider": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Brand responsible for producing the evidence.",
           "examples": [
             {

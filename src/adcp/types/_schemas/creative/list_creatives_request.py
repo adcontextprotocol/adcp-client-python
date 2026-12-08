@@ -63,6 +63,8 @@ class Item(StrEnum):
     updated_date = MemberAlias('UPDATED_DATE')
     TAGS = 'tags'
     tags = MemberAlias('TAGS')
+    PROVENANCE = 'provenance'
+    provenance = MemberAlias('PROVENANCE')
     RIGHTS = 'rights'
     rights = MemberAlias('RIGHTS')
     RIGHTS_ATTESTATION_EVALUATIONS = 'rights_attestation_evaluations'
@@ -83,6 +85,8 @@ class Item(StrEnum):
     concept = MemberAlias('CONCEPT')
     PRICING_OPTIONS = 'pricing_options'
     pricing_options = MemberAlias('PRICING_OPTIONS')
+    STAGED_UPDATE = 'staged_update'
+    staged_update = MemberAlias('STAGED_UPDATE')
 
 
 class ListCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -114,12 +118,9 @@ class ListCreativesRequest(AdCPVersionEnvelope, AdcpRequest):
     include_webhook_activity: Annotated[StrictBool | None, Field(description='Include recent webhook activity per creative. When true, each returned creative carries a `webhook_activity[]` array of the most recent fires scoped to that creative — `creative.status_changed` and `creative.purged` deliveries. Adoption of the `webhook_activity[]` pattern per `snapshot-and-log.mdx § Webhook activity log pattern`. Retention is 30 days from `completed_at` (MUST). Three-state presence applies: omitted = seller does not surface; `[]` = persists but no recent fires; non-empty = actual records.')] = False
     webhook_activity_limit: Annotated[IntMin1Max200 | None, Field(description="Maximum number of `webhook_activity[]` records to return per creative. Only meaningful when `include_webhook_activity: true`. Sellers MUST respect the cap; structural enforcement is provided by the response schema's `maxItems: 200` on the array.")] = 50
     account: Annotated[AccountReference | None, Field(description="Account reference for pricing and access. When provided with include_pricing, the agent returns pricing_options from this account's rate card on each creative.")] = None
-    fields: Annotated[list[Item] | None, Field(description="Specific fields to include in response (omit for all fields). The 'concept' value returns both concept_id and concept_name. `format_id` is a deprecated 3.x compatibility projection; new integrations request `format_kind` and `format_option_ref`. Selecting localization automatically includes creative_id, status, assets, the selected format identity, and localization_unavailable when applicable. Selecting rights_attestation_evaluations automatically includes rights so each seller-produced result can be reconciled with the exact retained constraint and reference.", min_length=1)] = None
+    fields: Annotated[list[Item] | None, Field(description="Specific fields to include in response (omit for all fields). The 'concept' value returns both concept_id and concept_name. `format_id` is a deprecated 3.x compatibility projection; new integrations request `format_kind` and `format_option_ref`. Selecting localization automatically includes creative_id, status, assets, the selected format identity, and localization_unavailable when applicable. Selecting rights_attestation_evaluations automatically includes rights so each seller-produced result can be reconciled with the exact retained constraint and reference. staged_update is experimental (creative.live_updates); selecting it automatically includes status so the serving state and the staged update are read together.", min_length=1)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-
-
-Field1 = Item
 
 
 __all__ = ["ListCreativesRequest"]

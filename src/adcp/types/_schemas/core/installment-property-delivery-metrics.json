@@ -242,11 +242,224 @@
         },
         "dooh_metrics": {
           "additionalProperties": true,
+          "dependencies": {
+            "impression_basis_breakdown": {
+              "not": {
+                "required": [
+                  "impression_basis"
+                ]
+              }
+            }
+          },
           "description": "DOOH-specific metrics (only included for DOOH campaigns)",
           "properties": {
+            "audience_multiplier": {
+              "description": "Experimental (media_buy.dooh_impression_basis). The row's `impressions / plays`, rounded, so a buyer can compare rows. `impressions` is authoritative: a receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. On `sensor_measured` and `hybrid` rows sellers SHOULD include it, and it is the realised ratio for the period, which varies by row. On `currency_measured` rows it is optional. A row that reports `impression_basis_breakdown` SHOULD omit it and give each entry's multiplier instead: a multiplier blended across tiers mixes different units and misleads.",
+              "minimum": 0,
+              "type": "number",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
+            "basis_metric": {
+              "additionalProperties": true,
+              "description": "Experimental (media_buy.dooh_impression_basis). On rows whose impressions are, wholly or through an `impression_basis_breakdown` entry, `sensor_measured` or `hybrid`, the `vendor_metric_values[]` row the sensor audience derives from, joined on `(vendor, metric_id, qualifier)`. That row carries the coverage (`measurable_plays`) and the seller\u2013vendor relationship, and the vendor catalog the methodology. When `basis_metric` is present, a matching row MUST be present in the `vendor_metric_values[]` of the delivery row that carries this `dooh_metrics`. Totals and package rows MAY omit it when the rows below them carry it.",
+              "properties": {
+                "metric_id": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "description": "Metric of the `vendor_metric_values[]` row. Matches the row's `metric_id`.",
+                  "examples": [
+                    "attention_units",
+                    "gco2e_per_impression",
+                    "demographic_reach",
+                    "co_view_index",
+                    "incremental_lift_percent"
+                  ],
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "^[a-z][a-z0-9_]*$",
+                  "title": "Vendor Metric ID",
+                  "type": "string",
+                  "x-entity": "vendor_metric"
+                },
+                "qualifier": {
+                  "additionalProperties": false,
+                  "description": "The row's `qualifier`, repeated verbatim when the row carries one. Omit when the row has none.",
+                  "properties": {
+                    "attribution_methodology": {
+                      "$ref": "#/definitions/Shared16"
+                    },
+                    "attribution_window": {
+                      "$ref": "#/definitions/Shared1"
+                    },
+                    "completion_source": {
+                      "$ref": "#/definitions/Shared15"
+                    },
+                    "lift_dimension": {
+                      "$ref": "#/definitions/Shared17"
+                    },
+                    "viewability_standard": {
+                      "$ref": "#/definitions/Shared14"
+                    }
+                  },
+                  "type": "object"
+                },
+                "vendor": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "additionalProperties": true,
+                  "description": "Vendor of the `vendor_metric_values[]` row. Matches the row's `vendor`.",
+                  "examples": [
+                    {
+                      "brand_id": "spark",
+                      "domain": "nova-brands.com"
+                    },
+                    {
+                      "brand_id": "glow",
+                      "domain": "nova-brands.com"
+                    },
+                    {
+                      "domain": "acme-corp.com"
+                    },
+                    {
+                      "countries": [
+                        "NL"
+                      ],
+                      "domain": "nova-athletics.example"
+                    }
+                  ],
+                  "properties": {
+                    "brand_id": {
+                      "$ref": "#/definitions/Shared8"
+                    },
+                    "brand_kit_override": {
+                      "$ref": "#/definitions/Shared12"
+                    },
+                    "countries": {
+                      "$ref": "#/definitions/Shared9"
+                    },
+                    "data_subject_contestation": {
+                      "$ref": "#/definitions/Shared11"
+                    },
+                    "domain": {
+                      "$ref": "#/definitions/Shared7"
+                    },
+                    "industries": {
+                      "$ref": "#/definitions/Shared10"
+                    }
+                  },
+                  "required": [
+                    "domain"
+                  ],
+                  "title": "Brand Reference",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "vendor",
+                "metric_id"
+              ],
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
             "calculation_notes": {
               "description": "Per-row supplementary methodology notes for DOOH impression calculation (e.g., 'rotation-based; 6-second slot weighted by 70% audience overlap'). Free-form prose for context that doesn't fit the structured measurement-vendor surface. Canonical methodology declarations belong on the measurement vendor's `get_adcp_capabilities.measurement.metrics[]` block where they're discoverable once and inherited across delivery rows; this field is for row-specific context (a particular daypart's calculation, a venue-mix exception) rather than the seller's general methodology.",
               "type": "string"
+            },
+            "impression_basis": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier of the row's `impressions` when every play in the row was estimated on that tier. SHOULD be present whenever a DOOH row reports `impressions`. When the row's plays were estimated on different tiers, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a row never carries both. A buyer filtering on this field therefore misses mixed rows and has to read the breakdown. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
+              "enum": [
+                "currency_measured",
+                "seller_modeled",
+                "sensor_measured",
+                "hybrid"
+              ],
+              "enumDescriptions": {
+                "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+                "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+                "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+                "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+              },
+              "title": "Impression Estimation Basis",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
+            "impression_basis_breakdown": {
+              "description": "Experimental (media_buy.dooh_impression_basis). For a row that aggregates plays estimated on different tiers \u2014 a product mixing sensor-equipped screens and screens without a sensor, or a sensor-equipped screen whose fallback plays, estimated while its sensor was not reporting, are `seller_modeled` \u2014 one entry per tier present: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to the row's. Each entry of a parent row (totals, a package) MUST equal the sum of its child rows' entries for that tier, a single-tier child counting as one entry. A row never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same `basis_metric`), and plays and spend across tiers. Billing is unchanged: a CPM bills the row's total `impressions`, all tiers together. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
+              "items": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "additionalProperties": true,
+                "description": "Experimental (media_buy.dooh_impression_basis). The plays of a DOOH row, or of a forecast point, whose audience was estimated on one tier, and the impressions they produced. A row that aggregates plays estimated on different tiers (sensor-equipped screens and screens without a sensor, or one screen whose sensor stopped reporting for part of the flight) lists one entry per tier instead of a row-level `impression_basis`: at least two entries, at most one per tier. In a delivery row the entries' `plays` and `impressions` sum exactly to the row's `plays` and `impressions`; in a forecast point they are the expected values behind the point's midpoints. Entries of different tiers are different units with no exchange rate.",
+                "examples": [
+                  {
+                    "audience_multiplier": 18.64,
+                    "impression_basis": "sensor_measured",
+                    "impressions": 397808,
+                    "plays": 21340
+                  },
+                  {
+                    "audience_multiplier": 14.7,
+                    "impression_basis": "seller_modeled",
+                    "impressions": 951545,
+                    "plays": 64732
+                  }
+                ],
+                "properties": {
+                  "audience_multiplier": {
+                    "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries.",
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/Shared13"
+                  },
+                  "impression_basis": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "Tier the audience of these plays was estimated on.",
+                    "enum": [
+                      "currency_measured",
+                      "seller_modeled",
+                      "sensor_measured",
+                      "hybrid"
+                    ],
+                    "enumDescriptions": {
+                      "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+                      "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+                      "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+                      "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+                    },
+                    "title": "Impression Estimation Basis",
+                    "type": "string",
+                    "x-added-in": "3.3.0",
+                    "x-status": "experimental"
+                  },
+                  "impressions": {
+                    "description": "Impressions those plays produced. Authoritative: `audience_multiplier` is derived from it, not the other way round.",
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "plays": {
+                    "description": "Plays whose audience was estimated on this tier. A number like the row's `plays`, so that a forecast's fractional expected values can sum exactly.",
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "impression_basis",
+                  "plays",
+                  "impressions"
+                ],
+                "title": "Impression Basis Breakdown Entry",
+                "type": "object",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
+              },
+              "maxItems": 100,
+              "minItems": 2,
+              "type": "array",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             },
             "loop_plays": {
               "description": "Number of times ad played in rotation",
@@ -274,6 +487,26 @@
               "items": {
                 "additionalProperties": true,
                 "properties": {
+                  "impression_basis": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "Experimental (media_buy.dooh_impression_basis). Methodology tier of this venue's impressions, when it differs across venues of the row. Sellers MUST omit it on a venue whose plays were estimated on different tiers.",
+                    "enum": [
+                      "currency_measured",
+                      "seller_modeled",
+                      "sensor_measured",
+                      "hybrid"
+                    ],
+                    "enumDescriptions": {
+                      "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+                      "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+                      "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+                      "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+                    },
+                    "title": "Impression Estimation Basis",
+                    "type": "string",
+                    "x-added-in": "3.3.0",
+                    "x-status": "experimental"
+                  },
                   "impressions": {
                     "description": "Impressions delivered at this venue",
                     "minimum": 0,
@@ -283,6 +516,13 @@
                     "description": "Loop plays at this venue",
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "plays": {
+                    "description": "Experimental (media_buy.dooh_impression_basis). Plays at this venue, counted like the delivery row's `plays`: raw plays before any impression multiplier, not `loop_plays`. Each screen that played the spot counts one play, so a spot shown at once on three synchronized screens is three plays. A venue row carries no multiplier; its audience per play is `impressions / plays`.",
+                    "minimum": 0,
+                    "type": "number",
+                    "x-added-in": "3.3.0",
+                    "x-status": "experimental"
                   },
                   "screens_used": {
                     "description": "Number of screens used at this venue",
@@ -350,7 +590,7 @@
           "type": "number"
         },
         "impressions": {
-          "description": "Impressions delivered",
+          "description": "Impressions delivered. Optional from 3.3 on delivery rows. An absent value means the seller did not measure impressions for the row; it does not mean zero. Receivers MUST NOT treat absence as zero or derive impression-denominated values for the row (cpm, ctr, completion_rate, viewable_rate and similar), and senders MUST omit impression-denominated rates on a row that omits it. Senders MUST NOT put views, plays, downloads or any other count here; use views, completed_views, plays, downloads or vendor_metric_values. When impressions is a committed metric for the package, absence is disclosed through by_package[].missing_metrics. Sellers MUST NOT omit it from daily_breakdown, by_format, by_device_type, by_device_platform, by_audience, by_demographic or the per-dimension delivery-metrics rows toward callers pinned below AdCP 3.3; a caller with no declared pin is treated as pinned below 3.3, and toward those callers a seller with no impression count omits the row. aggregated_totals still requires it.",
           "minimum": 0,
           "type": "number"
         },
@@ -412,6 +652,7 @@
             },
             "calculation_notes": {
               "description": "Row-specific methodology context that doesn't fit the structured fields (e.g., a partial-period proration or a market-specific estimate adjustment). Same role as dooh_metrics.calculation_notes \u2014 canonical methodology declarations belong on the measurement vendor's discoverable surfaces, not here.",
+              "maxLength": 2000,
               "type": "string"
             },
             "estimated_impressions": {
@@ -449,6 +690,7 @@
                       "properties": {
                         "id": {
                           "description": "Panel/face identifier within the id_type namespace",
+                          "maxLength": 255,
                           "type": "string"
                         },
                         "id_type": {
@@ -468,11 +710,13 @@
                       ],
                       "type": "object"
                     },
+                    "maxItems": 32,
                     "minItems": 1,
                     "type": "array"
                   },
                   "name": {
                     "description": "Human-readable location description (e.g., 'I-95 N of Exit 12, right-hand read')",
+                    "maxLength": 255,
                     "type": "string"
                   }
                 },
@@ -481,6 +725,7 @@
                 ],
                 "type": "object"
               },
+              "maxItems": 100,
               "type": "array"
             },
             "posting_period_end": {
@@ -515,30 +760,19 @@
                     "description": "Evidence artifact for this event (completion photograph); capture time and location ride the artifact",
                     "properties": {
                       "captured_at": {
-                        "description": "When the artifact was captured",
-                        "format": "date-time",
-                        "type": "string"
+                        "$ref": "#/definitions/Shared3"
                       },
                       "latitude": {
-                        "description": "Capture location latitude",
-                        "maximum": 90,
-                        "minimum": -90,
-                        "type": "number"
+                        "$ref": "#/definitions/Shared4"
                       },
                       "longitude": {
-                        "description": "Capture location longitude",
-                        "maximum": 180,
-                        "minimum": -180,
-                        "type": "number"
+                        "$ref": "#/definitions/Shared5"
                       },
                       "notes": {
-                        "description": "Context that doesn't fit the structured fields (e.g., 'shot from the eastbound approach at 40mph equivalent')",
-                        "type": "string"
+                        "$ref": "#/definitions/Shared6"
                       },
                       "url": {
-                        "description": "The evidence artifact \u2014 photograph, scanned tearsheet, or evidence package",
-                        "format": "uri",
-                        "type": "string"
+                        "$ref": "#/definitions/Shared2"
                       }
                     },
                     "required": [
@@ -546,6 +780,7 @@
                     ],
                     "title": "Placement Evidence",
                     "type": "object",
+                    "x-added-in": "3.2.0",
                     "x-status": "experimental"
                   },
                   "occurred_at": {
@@ -555,6 +790,7 @@
                   },
                   "panel_id": {
                     "description": "Panel reference matching one of panels[].identifiers[].id",
+                    "maxLength": 255,
                     "type": "string"
                   }
                 },
@@ -564,6 +800,7 @@
                 ],
                 "type": "object"
               },
+              "maxItems": 100,
               "type": "array"
             },
             "share_of_voice_contracted": {
@@ -580,6 +817,67 @@
           "description": "Number of times the ad creative was displayed or played on DOOH or broadcast inventory. Raw play count before any impression multiplier is applied. Mirrors `forecastable-metric.json`'s `plays` token for forecast\u2194delivery reconciliation. Distinct from `dooh_metrics.loop_plays` (scheduled-rotation count) and from `impressions` (multiplied audience figure).",
           "minimum": 0,
           "type": "number"
+        },
+        "print_metrics": {
+          "additionalProperties": true,
+          "description": "Print-specific metrics (only included for print campaigns). Experimental in AdCP 3.3. Report one object per installment (issue) on `by_installment` rows, which inherit this schema; the object is not meaningful at package, daily, or total grain. It describes one insertion per row and carries the proof the insertion ran and the circulation it ran against. Sellers SHOULD populate `evidence` for guaranteed print products; when a seller cannot, the gap is reported through `by_package[].missing_metrics` rather than by silently omitting the field. Nothing here is schema-required.",
+          "properties": {
+            "circulation_basis": {
+              "description": "Methodology tier of circulation_delivered: audited (a third-party circulation audit figure, with the auditor named in the row-level measurement_source) or seller_modeled (the seller's own count or estimate). Tier, not provider, mirroring ooh_metrics.estimation_basis.",
+              "enum": [
+                "audited",
+                "seller_modeled"
+              ],
+              "type": "string"
+            },
+            "circulation_delivered": {
+              "description": "Circulation of the issue this row covers, in copies. Absent a per-issue figure, sellers omit this field and buyers rely on the circulation declared on the product (`delivery_measurement`, typically `notes`); audited circulation (e.g., IVW, AAM) is commonly a quarterly figure, so sellers need not remeasure it per issue.",
+              "minimum": 0,
+              "type": "number"
+            },
+            "evidence": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": true,
+              "description": "Tearsheet or equivalent proof of insertion for this installment. Capture time and notes ride the artifact.",
+              "properties": {
+                "captured_at": {
+                  "$ref": "#/definitions/Shared3"
+                },
+                "latitude": {
+                  "$ref": "#/definitions/Shared4"
+                },
+                "longitude": {
+                  "$ref": "#/definitions/Shared5"
+                },
+                "notes": {
+                  "$ref": "#/definitions/Shared6"
+                },
+                "url": {
+                  "$ref": "#/definitions/Shared2"
+                }
+              },
+              "required": [
+                "url"
+              ],
+              "title": "Placement Evidence",
+              "type": "object",
+              "x-added-in": "3.2.0",
+              "x-status": "experimental"
+            },
+            "page_delivered": {
+              "description": "Page number on which the insertion actually ran, as confirmed by the tearsheet or the publisher's own production record.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "position_delivered": {
+              "description": "Position in which the insertion actually ran (e.g., 'right_hand', 'outside_back_cover'). Unconstrained free-form text until a shared print position vocabulary exists; compare against the position the buyer booked.",
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          "type": "object",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
         },
         "profile_visits": {
           "description": "Visits to the brand's in-platform page (profile, artist page, channel, or storefront) attributed to this delivery. Does not include external website clicks.",
@@ -765,11 +1063,174 @@
           "minimum": 0,
           "type": "number"
         },
+        "vendor_metric_provenance": {
+          "description": "Experimental (media_buy.measurement_provenance). Collection-mechanism provenance for rows of `vendor_metric_values` in this object, one entry per `(vendor, metric_id, qualifier)` and joined on that key. A sibling of the closed rows, not a field on them. Sellers that emit it declare `media_buy.measurement_provenance` in `experimental_features`. Omit when no row has provenance to report.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "description": "Experimental (media_buy.measurement_provenance). Provenance for one `vendor_metric_values[]` row of the same `delivery-metrics.json` object, joined on `(vendor, metric_id, qualifier)`: which collection mechanisms built the value and whether the vendor deduplicated across them (not `measurement_source`, which names the provider). It is a sibling array rather than a field on the row because `vendor-metric-value.json` is a closed row envelope (DR-0019, DR-0036). The join key is the row's own key: `vendor` and `metric_id` match the row's, and `qualifier` MUST be present exactly when the row's qualifier is, with the identical value. An entry that matches no row is ignored. At most one entry per key; a seller MUST NOT emit two. It does not partition rows and is not a `qualifier` key, so it stays out of the `(vendor, metric_id, qualifier)` reconciliation join. When no entry matches a row, provenance is unspecified, never an implicit source; see the vendor's `methodology_url`. Open per DR-0009; vendor-specific detail belongs in the row's `breakdown`.",
+            "examples": [
+              {
+                "deduplicated": true,
+                "mechanisms": [
+                  "set_top_box",
+                  "panel"
+                ],
+                "metric_id": "demographic_reach",
+                "vendor": {
+                  "domain": "panelmeasurement.example"
+                }
+              }
+            ],
+            "properties": {
+              "deduplicated": {
+                "description": "Whether the vendor deduplicated across all feeds behind the listed `mechanisms` (if only some, omit and describe in the methodology). `false` means a simple union, so overlap may be double-counted; senders MUST serialize an explicit `false`. Absent means unspecified, never `false`. SHOULD be omitted for a single feed. Says nothing about dedup level (household, person, device).",
+                "type": "boolean"
+              },
+              "ext": {
+                "$ref": "#/definitions/Shared13"
+              },
+              "mechanisms": {
+                "description": "Mechanisms whose events enter the row's value; not every mechanism the vendor operates, and not cross-check mechanisms. `mechanisms` is the union across the row's aggregation scope. A set: order carries no meaning and values MUST NOT repeat.",
+                "items": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "description": "Collection mechanism a count is built from \u2014 what was observed and how. Not `measurement_source`, which names the provider. Not who observed it (a BrandRef carries the party), how an outcome was attributed (`attribution_methodology`), or the maturation or IVT stage (`measurement_window`). Neutral, not a quality ranking. Used by `vendor_metric_provenance[].mechanisms[]` on delivery metrics. Experimental in AdCP 3.3 (`media_buy.measurement_provenance`). Broadcast as-run logs and station affidavits are airing evidence (proof that a spot ran), not a counting source for audience measurement, so they are not values; delivery reports carry as-run data in `by_spot[]`, separately from audience rows. Ownership labels are not values: ad-server and publisher logs are both `server_logs`.",
+                  "enum": [
+                    "set_top_box",
+                    "acr",
+                    "panel",
+                    "server_logs",
+                    "client_tracker",
+                    "sdk"
+                  ],
+                  "enumDescriptions": {
+                    "acr": "Automatic content recognition from smart TVs or companion devices.",
+                    "client_tracker": "Declarative tracking URLs (pixels, beacons, VAST/DAAST tracking URLs) requested by the player or browser; no measurement code executes. Server-fired URLs are `server_logs`; executing code is `sdk`.",
+                    "panel": "Recruited respondent panel (meter or diary) projected to a population.",
+                    "sdk": "Measurement code executing in the player, app, or page (OM SDK, vendor JavaScript tags, mobile and CTV SDKs).",
+                    "server_logs": "Events observed server-side in the decision or delivery path (ad server, SSAI stitcher, publisher backend), including tracking URLs a server fires on the player's behalf. Not a render confirmation.",
+                    "set_top_box": "Set-top-box return-path tuning events from cable, satellite, or IPTV devices."
+                  },
+                  "title": "Collection Mechanism",
+                  "type": "string",
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "metric_id": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Metric of the row this entry describes. Matches the row's `metric_id`.",
+                "examples": [
+                  "attention_units",
+                  "gco2e_per_impression",
+                  "demographic_reach",
+                  "co_view_index",
+                  "incremental_lift_percent"
+                ],
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "title": "Vendor Metric ID",
+                "type": "string",
+                "x-entity": "vendor_metric"
+              },
+              "qualifier": {
+                "additionalProperties": false,
+                "description": "The row's `qualifier`, repeated verbatim when the row carries one, so provenance joins on `(vendor, metric_id, qualifier)`. Omit when the row has none.",
+                "properties": {
+                  "attribution_methodology": {
+                    "$ref": "#/definitions/Shared16"
+                  },
+                  "attribution_window": {
+                    "$ref": "#/definitions/Shared1"
+                  },
+                  "completion_source": {
+                    "$ref": "#/definitions/Shared15"
+                  },
+                  "lift_dimension": {
+                    "$ref": "#/definitions/Shared17"
+                  },
+                  "viewability_standard": {
+                    "$ref": "#/definitions/Shared14"
+                  }
+                },
+                "type": "object"
+              },
+              "vendor": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "additionalProperties": true,
+                "description": "Vendor of the row this entry describes. Matches the row's `vendor`.",
+                "examples": [
+                  {
+                    "brand_id": "spark",
+                    "domain": "nova-brands.com"
+                  },
+                  {
+                    "brand_id": "glow",
+                    "domain": "nova-brands.com"
+                  },
+                  {
+                    "domain": "acme-corp.com"
+                  },
+                  {
+                    "countries": [
+                      "NL"
+                    ],
+                    "domain": "nova-athletics.example"
+                  }
+                ],
+                "properties": {
+                  "brand_id": {
+                    "$ref": "#/definitions/Shared8"
+                  },
+                  "brand_kit_override": {
+                    "$ref": "#/definitions/Shared12"
+                  },
+                  "countries": {
+                    "$ref": "#/definitions/Shared9"
+                  },
+                  "data_subject_contestation": {
+                    "$ref": "#/definitions/Shared11"
+                  },
+                  "domain": {
+                    "$ref": "#/definitions/Shared7"
+                  },
+                  "industries": {
+                    "$ref": "#/definitions/Shared10"
+                  }
+                },
+                "required": [
+                  "domain"
+                ],
+                "title": "Brand Reference",
+                "type": "object"
+              }
+            },
+            "required": [
+              "vendor",
+              "metric_id",
+              "mechanisms"
+            ],
+            "title": "Vendor Metric Provenance",
+            "type": "object",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
         "vendor_metric_values": {
           "description": "Reported values for vendor-defined metrics that the product's `reporting_capabilities.vendor_metrics` declared. Each entry carries the vendor (BrandRef), the metric identifier within the vendor's vocabulary, the value, optional unit, and `measurable_impressions` as the coverage denominator \u2014 vendor measurement is rarely 100% of delivered impressions, since vendors only score impressions where their SDK fires or their panel matches. When a declared vendor metric is omitted from this array, buyers infer no measurement happened (no integration). One row per `(vendor.domain, vendor.brand_id, metric_id, qualifier)` per reporting period \u2014 the same vendor metric MAY appear in multiple rows only when each carries a distinct qualifier (e.g., 7-day and 30-day attribution windows); sellers MUST de-duplicate before emission and MUST NOT emit two rows with the same tuple; buyers MAY treat duplicate rows as a seller-side conformance bug. The structured `vendor_metric_values` array is the recommended path for vendor metrics; `additionalProperties: true` on this parent object is preserved so existing free-form vendor emissions remain conformant during migration.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "A reported value for a vendor-defined metric, emitted in `delivery-metrics.json` `vendor_metric_values` parallel to standard scalars. Identifies the vendor (BrandRef), the metric name within that vendor's vocabulary, the value, and the coverage denominator (`measurable_impressions`) \u2014 vendor measurement is rarely 100% coverage. Channels whose atomic observation unit is a play or screen-second rather than an impression (DOOH, cinema, place-based) use the sibling denominators `measurable_plays` / `measurable_play_seconds`. `vendor_relationship` optionally echoes the seller's declared relationship to the vendor (`first_party` / `affiliated` / `third_party`) so a row is self-describing without a discovery hop. The `breakdown` slot accommodates vendors that emit structured payloads beyond a single scalar (panel demographic breakouts, co-view ratios, incremental decompositions). To add fields beyond what this schema defines, vendors place them inside `breakdown` rather than alongside the standard envelope.",
             "examples": [
               {
@@ -859,73 +1320,19 @@
                 "description": "Optional qualifier disambiguating this row from sibling rows for the same (vendor, metric_id) \u2014 e.g., the same vendor outcome metric reported under 7-day and 30-day attribution windows. Same closed key set as `committed-metric`. When the matching `committed_metrics` entry carries a qualifier, this row MUST carry the identical qualifier so reconciliation joins on `(vendor, metric_id, qualifier)`.",
                 "properties": {
                   "attribution_methodology": {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "How attribution between ad exposure and outcome events was computed. Used as a `qualifier.attribution_methodology` key on `committed_metrics`, `missing_metrics`, package-level delivery values (`metric_values` or `vendor_metric_values`), and `performance-feedback.metric` to disambiguate the same outcome metric reported under different methodologies \u2014 `conversion_value` measured deterministically (matched purchase IDs) is not the same number as `conversion_value` measured probabilistically (modeled match) and should never be summed across methodologies. The retail-media closed-loop pattern typically reports under `deterministic_purchase`; MMM and clean-room outputs typically report under `modeled` or `probabilistic`; panel-based measurement (Nielsen, comScore, Edison) reports under `panel_based`.",
-                    "enum": [
-                      "deterministic_purchase",
-                      "probabilistic",
-                      "panel_based",
-                      "modeled"
-                    ],
-                    "enumDescriptions": {
-                      "deterministic_purchase": "1:1 deterministic match between exposed users and purchasers, typically via shared identifier (loyalty card, logged-in account, hashed email). Standard in retail-media closed-loop measurement (Walmart Connect, Kroger Precision, Amazon DSP attribution).",
-                      "modeled": "Modeled output \u2014 Media Mix Modeling (MMM), Multi-Touch Attribution (MTA), incrementality testing, or other statistical inference that produces an estimated outcome rather than a directly-observed match. Includes most clean-room outputs.",
-                      "panel_based": "Panel methodology \u2014 outcomes measured against a recruited respondent panel and projected to the population. Standard for Nielsen, comScore, Edison Research, and similar panel providers.",
-                      "probabilistic": "Probabilistic match using statistical models over device graphs, IP/UA fingerprinting, or behavioral signals. No 1:1 identifier link."
-                    },
-                    "title": "Attribution Methodology",
-                    "type": "string"
+                    "$ref": "#/definitions/Shared16"
                   },
                   "attribution_window": {
                     "$ref": "#/definitions/Shared1"
                   },
                   "completion_source": {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Trust-source disambiguator for `completion_rate` \u2014 *who* attested to the completion event, not *how* (methodology granularity is a separate dimension; future qualifier keys may add it if buyer demand surfaces). The two paths can yield materially different rates, particularly in SSAI environments where the player's view of completion may differ from a vendor's. Used as a `qualifier.completion_source` key on `committed_metrics`, `missing_metrics`, and package-level delivery values (`metric_values` or `vendor_metric_values`) to disambiguate which trust source the row represents. Edge cases: walled gardens where the seller is also the measurement vendor (YouTube, Spotify) collapse to `seller_attested` by trust-model logic \u2014 the same party served and counted. IAB-certified first-party podcast measurement (Podtrac, Triton on their own platforms; Art19 on its own platform) likewise collapses to `seller_attested`. The same vendor's offering on a third-party platform (Podtrac on a publisher who isn't Podtrac) is `vendor_attested`. The trust axis is *not* who runs the SDK \u2014 it's who is independent of the seller's revenue interest.",
-                    "enum": [
-                      "seller_attested",
-                      "vendor_attested"
-                    ],
-                    "enumDescriptions": {
-                      "seller_attested": "The party serving the ad witnessed and counted the completion event. Includes ad-server / player completion beacons, walled-garden first-party measurement, and IAB-certified first-party podcast measurement on the platform's own inventory. Source of truth is the seller's delivery infrastructure.",
-                      "vendor_attested": "An independent third-party measurement vendor (Nielsen, DV, IAS, Moat, HUMAN, Podtrac on third-party inventory, Edison Research panel, etc.) attested to the completion via SDK callbacks, server-beacon validation, or panel methodology. Source of truth is the vendor; vendor identity SHOULD be anchored on a matching `performance_standard.vendor` BrandRef in the buy contract \u2014 if a buyer wants vendor-attested completion for transparency without an accountability gate, they MAY commit a vendor metric via `vendor_metrics` on the product rather than `committed_metrics` with this qualifier."
-                    },
-                    "title": "Completion Source",
-                    "type": "string"
+                    "$ref": "#/definitions/Shared15"
                   },
                   "lift_dimension": {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Brand-lift dimension disambiguator. Brand lift is multidimensional in production \u2014 Kantar, Upwave, Cint, DoubleVerify, and similar vendors report awareness, consideration, favorability, purchase intent, and ad recall as separate measurements with their own sample sizes and confidence intervals. Used as a `qualifier.lift_dimension` key on `committed_metrics`, `missing_metrics`, package-level delivery values (`metric_values` or `vendor_metric_values`), and `performance-feedback.metric` to disambiguate which dimension of `brand_lift` a row represents. Two `brand_lift` rows under different lift dimensions represent different surveyed outcomes and must not be combined into a single number.",
-                    "enum": [
-                      "awareness",
-                      "consideration",
-                      "favorability",
-                      "purchase_intent",
-                      "ad_recall"
-                    ],
-                    "enumDescriptions": {
-                      "ad_recall": "Lift in unaided or aided ad recall \u2014 'do you remember seeing an ad for [brand]'.",
-                      "awareness": "Lift in unaided or aided brand awareness \u2014 typically measured as 'have you heard of [brand]'.",
-                      "consideration": "Lift in brand consideration \u2014 'would you consider buying [brand] next time'.",
-                      "favorability": "Lift in brand favorability or affinity \u2014 'how favorable is your view of [brand]'.",
-                      "purchase_intent": "Lift in stated purchase intent \u2014 'are you likely to buy [brand] in the next [N] days'."
-                    },
-                    "title": "Lift Dimension",
-                    "type": "string"
+                    "$ref": "#/definitions/Shared17"
                   },
                   "viewability_standard": {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Viewability measurement standard applied to determine whether an impression qualifies as viewable. These are materially different thresholds and should not be compared across standards.",
-                    "enum": [
-                      "mrc",
-                      "groupm"
-                    ],
-                    "enumDescriptions": {
-                      "groupm": "GroupM standard: 100% of pixels in view for 1 continuous second (display) or 50% of video duration.",
-                      "mrc": "MRC/IAB standard: 50% of pixels in view for 1 continuous second (display) or 2 continuous seconds (video)."
-                    },
-                    "title": "Viewability Standard",
-                    "type": "string"
+                    "$ref": "#/definitions/Shared14"
                   }
                 },
                 "type": "object"
@@ -949,7 +1356,7 @@
               },
               "vendor": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Vendor that produced this value. Matches a `vendor_metrics[].vendor` declaration on the product.",
                 "examples": [
                   {
@@ -972,22 +1379,22 @@
                 ],
                 "properties": {
                   "brand_id": {
-                    "$ref": "#/definitions/Shared3"
+                    "$ref": "#/definitions/Shared8"
                   },
                   "brand_kit_override": {
-                    "$ref": "#/definitions/Shared7"
+                    "$ref": "#/definitions/Shared12"
                   },
                   "countries": {
-                    "$ref": "#/definitions/Shared4"
+                    "$ref": "#/definitions/Shared9"
                   },
                   "data_subject_contestation": {
-                    "$ref": "#/definitions/Shared6"
+                    "$ref": "#/definitions/Shared11"
                   },
                   "domain": {
-                    "$ref": "#/definitions/Shared2"
+                    "$ref": "#/definitions/Shared7"
                   },
                   "industries": {
-                    "$ref": "#/definitions/Shared5"
+                    "$ref": "#/definitions/Shared10"
                   }
                 },
                 "required": [
@@ -1089,7 +1496,7 @@
             },
             "vendor": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Vendor that produced these viewability values. Optional but RECOMMENDED so the row is self-describing \u2014 buyer agents reading delivery in isolation can attribute the numbers without joining back to `package.committed_metrics` or `package.performance_standards`. The vendor's `brand.json` `agents[type='measurement']` is the discovery anchor; the metric definitions live on the agent's `get_adcp_capabilities.measurement.metrics[]` block. Same shape as `vendor_metric_value.vendor` for symmetry across vendor-attested surfaces.",
               "examples": [
                 {
@@ -1112,22 +1519,22 @@
               ],
               "properties": {
                 "brand_id": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared8"
                 },
                 "brand_kit_override": {
-                  "$ref": "#/definitions/Shared7"
+                  "$ref": "#/definitions/Shared12"
                 },
                 "countries": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared9"
                 },
                 "data_subject_contestation": {
-                  "$ref": "#/definitions/Shared6"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "domain": {
-                  "$ref": "#/definitions/Shared2"
+                  "$ref": "#/definitions/Shared7"
                 },
                 "industries": {
-                  "$ref": "#/definitions/Shared5"
+                  "$ref": "#/definitions/Shared10"
                 }
               },
               "required": [
@@ -1155,7 +1562,7 @@
             "viewed_seconds_histogram": {
               "description": "Bucketed counts of the per-impression in-view durations whose arithmetic mean is reported in `viewed_seconds`. Buckets MUST be ordered by ascending lower bound, MUST NOT overlap, and MUST partition every impression in the same `measurable_impressions` population exactly once; therefore the sum of `impressions` MUST equal `measurable_impressions`. Buckets need not be contiguous: a gap between consecutive bucket boundaries is permitted when no impressions fall within that range \u2014 the sum constraint enforces this implicitly, and validators MUST NOT independently require contiguity. Each bucket is half-open `[lower_bound_seconds, upper_bound_seconds)`; only the final bucket MAY omit `upper_bound_seconds`, representing an unbounded upper range. Sellers choose boundaries, but buyers MUST combine histograms only when the complete boundary sequence, measurement vendor, and viewability `standard` match. The structured metric identity `viewed_seconds_histogram` makes this optional surface discoverable and requestable; it is not sortable and this nested array remains the canonical carrier.",
               "items": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "impressions": {
                     "description": "Number of measurable impressions whose in-view duration falls in this bucket.",
@@ -1183,7 +1590,7 @@
               "type": "array"
             },
             "viewed_seconds_percentiles": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Percentile summary of the per-impression in-view durations whose arithmetic mean is reported in `viewed_seconds`. This object MUST use the same reporting row, measurement vendor, viewability `standard`, and `measurable_impressions` population as `viewed_seconds`; sellers MUST omit it when `measurable_impressions` is zero. Percentiles use the nearest-rank definition: sort the N observed durations in ascending order and select rank `ceil(p \u00d7 N)` (one-based) for percentile p. Values MUST be non-decreasing from p25 through p95. The structured metric identity `viewed_seconds_percentiles` makes this optional surface discoverable and requestable; it is not sortable and the nested object remains the canonical carrier.",
               "properties": {
                 "p25": {
@@ -1245,7 +1652,59 @@
       "properties": {
         "identifier": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "domain"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "value": {
+                    "allOf": [
+                      {
+                        "else": {
+                          "maxLength": 253
+                        },
+                        "if": {
+                          "pattern": "^\\*\\."
+                        }
+                      }
+                    ],
+                    "maxLength": 255,
+                    "pattern": "^(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "subdomain"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "value": {
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+                  }
+                }
+              }
+            }
+          ],
           "description": "Operational identity of the property that delivered the installment.",
           "properties": {
             "type": {
@@ -1309,7 +1768,7 @@
               "type": "string"
             },
             "value": {
-              "description": "The identifier value. For domain type: 'example.com' matches base domain plus www and m subdomains; 'edition.example.com' matches that specific subdomain; '*.example.com' matches ALL subdomains but NOT base domain",
+              "description": "The identifier value. Domain and subdomain values MUST be lowercase ASCII hostnames (IDNs use lowercase A-label/punycode form), without scheme, path, port, whitespace, or trailing dot. Domain permits one leading '*.'; subdomain does not. For domain: 'example.com' matches base plus www and m; 'edition.example.com' matches that subdomain; '*.example.com' matches all subdomains but not the base. Invalid values MUST cause rejection of the containing request; receivers MUST NOT silently discard identifiers.",
               "type": "string"
             }
           },
@@ -1424,7 +1883,6 @@
         "installment_ref",
         "publisher_domain",
         "identifier",
-        "impressions",
         "spend"
       ],
       "type": "object"
@@ -1437,7 +1895,7 @@
     },
     "Shared1": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
       "properties": {
         "interval": {
@@ -1465,56 +1923,15 @@
       "type": "object"
     },
     "Shared10": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
-      "title": "Extension Object",
-      "type": "object"
-    },
-    "Shared2": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
-      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
-      "title": "Domain Name",
-      "type": "string"
-    },
-    "Shared3": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
-      "examples": [
-        "tide",
-        "cheerios",
-        "air_jordan",
-        "nike",
-        "pampers"
-      ],
-      "pattern": "^[a-z0-9_]+$",
-      "title": "Brand ID",
-      "type": "string",
-      "x-entity": "advertiser_brand"
-    },
-    "Shared4": {
-      "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
-      "items": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
-        "pattern": "^[A-Z]{2}$",
-        "title": "Country Code",
-        "type": "string"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared5": {
       "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
       "items": {
-        "$ref": "#/definitions/Shared8"
+        "$ref": "#/definitions/Shared18"
       },
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 32
     },
-    "Shared6": {
-      "additionalProperties": false,
+    "Shared11": {
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -1535,9 +1952,10 @@
         },
         "languages": {
           "items": {
-            "$ref": "#/definitions/Shared8"
+            "$ref": "#/definitions/Shared18"
           },
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 32
         },
         "url": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1550,22 +1968,22 @@
       },
       "type": "object"
     },
-    "Shared7": {
+    "Shared12": {
       "additionalProperties": true,
-      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
       "properties": {
         "colors": {
           "additionalProperties": true,
           "description": "Override brand colors (hex strings).",
           "properties": {
             "accent": {
-              "$ref": "#/definitions/Shared9"
+              "$ref": "#/definitions/Shared19"
             },
             "primary": {
-              "$ref": "#/definitions/Shared9"
+              "$ref": "#/definitions/Shared19"
             },
             "secondary": {
-              "$ref": "#/definitions/Shared9"
+              "$ref": "#/definitions/Shared19"
             }
           },
           "type": "object"
@@ -1578,7 +1996,8 @@
             "alt_text": {
               "description": "Alternative text for accessibility",
               "type": "string",
-              "x-accessibility": true
+              "x-accessibility": true,
+              "x-max-length-4.0": 512
             },
             "asset_type": {
               "const": "image",
@@ -1587,7 +2006,8 @@
             },
             "breakpoint_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "file_size_bytes": {
               "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -1607,7 +2027,8 @@
             },
             "format": {
               "description": "Image file format (jpg, png, gif, webp, etc.)",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "height": {
               "description": "Height in pixels",
@@ -1628,15 +2049,18 @@
                   "properties": {
                     "name": {
                       "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "provider": {
                       "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "version": {
                       "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 32
                     }
                   },
                   "required": [
@@ -1737,26 +2161,30 @@
                         "properties": {
                           "country": {
                             "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "label_text": {
                             "description": "Required disclosure label text for this jurisdiction, in the local language",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 256
                           },
                           "region": {
                             "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "regulation": {
                             "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "render_guidance": {
                             "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
                             "minProperties": 1,
                             "properties": {
                               "ext": {
-                                "$ref": "#/definitions/Shared10"
+                                "$ref": "#/definitions/Shared13"
                               },
                               "min_duration_ms": {
                                 "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
@@ -1812,7 +2240,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 8
                     },
                     "required": {
                       "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -1849,14 +2278,16 @@
                       },
                       "provider": {
                         "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "standard": {
                         "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                         "properties": {
                           "agent_url": {
@@ -1869,7 +2300,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -1885,10 +2317,11 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "ext": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared13"
                 },
                 "human_oversight": {
                   "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
@@ -1939,7 +2372,8 @@
                       },
                       "verified_by": {
                         "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verified_time": {
                         "description": "When the verification was performed (ISO 8601)",
@@ -1954,7 +2388,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "watermarks": {
                   "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -1999,10 +2434,11 @@
                       },
                       "provider": {
                         "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                         "properties": {
                           "agent_url": {
@@ -2015,7 +2451,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -2031,7 +2468,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 }
               },
               "title": "Provenance",
@@ -2039,7 +2477,8 @@
             },
             "state_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "url": {
               "description": "URL to the image asset",
@@ -2063,21 +2502,162 @@
         },
         "tagline": {
           "description": "Override tagline.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 256
         },
         "voice": {
           "description": "Override brand-voice description for surface-composed text/audio output.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 512
         }
       },
       "type": "object"
     },
-    "Shared8": {
+    "Shared13": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "Shared14": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Viewability measurement standard applied to determine whether an impression qualifies as viewable. These are materially different thresholds and should not be compared across standards.",
+      "enum": [
+        "mrc",
+        "groupm"
+      ],
+      "enumDescriptions": {
+        "groupm": "GroupM standard: 100% of pixels in view for 1 continuous second (display) or 50% of video duration.",
+        "mrc": "MRC/IAB standard: 50% of pixels in view for 1 continuous second (display) or 2 continuous seconds (video)."
+      },
+      "title": "Viewability Standard",
       "type": "string"
     },
-    "Shared9": {
+    "Shared15": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Trust-source disambiguator for `completion_rate` \u2014 *who* attested to the completion event, not *how* (methodology granularity is a separate dimension; future qualifier keys may add it if buyer demand surfaces). The two paths can yield materially different rates, particularly in SSAI environments where the player's view of completion may differ from a vendor's. Used as a `qualifier.completion_source` key on `committed_metrics`, `missing_metrics`, and package-level delivery values (`metric_values` or `vendor_metric_values`) to disambiguate which trust source the row represents. Edge cases: walled gardens where the seller is also the measurement vendor (YouTube, Spotify) collapse to `seller_attested` by trust-model logic \u2014 the same party served and counted. IAB-certified first-party podcast measurement (Podtrac, Triton on their own platforms; Art19 on its own platform) likewise collapses to `seller_attested`. The same vendor's offering on a third-party platform (Podtrac on a publisher who isn't Podtrac) is `vendor_attested`. The trust axis is *not* who runs the SDK \u2014 it's who is independent of the seller's revenue interest.",
+      "enum": [
+        "seller_attested",
+        "vendor_attested"
+      ],
+      "enumDescriptions": {
+        "seller_attested": "The party serving the ad witnessed and counted the completion event. Includes ad-server / player completion beacons, walled-garden first-party measurement, and IAB-certified first-party podcast measurement on the platform's own inventory. Source of truth is the seller's delivery infrastructure.",
+        "vendor_attested": "An independent third-party measurement vendor (Nielsen, DV, IAS, Moat, HUMAN, Podtrac on third-party inventory, Edison Research panel, etc.) attested to the completion via SDK callbacks, server-beacon validation, or panel methodology. Source of truth is the vendor; vendor identity SHOULD be anchored on a matching `performance_standard.vendor` BrandRef in the buy contract \u2014 if a buyer wants vendor-attested completion for transparency without an accountability gate, they MAY commit a vendor metric via `vendor_metrics` on the product rather than `committed_metrics` with this qualifier."
+      },
+      "title": "Completion Source",
+      "type": "string"
+    },
+    "Shared16": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "How attribution between ad exposure and outcome events was computed. Used as a `qualifier.attribution_methodology` key on `committed_metrics`, `missing_metrics`, package-level delivery values (`metric_values` or `vendor_metric_values`), and `performance-feedback.metric` to disambiguate the same outcome metric reported under different methodologies \u2014 `conversion_value` measured deterministically (matched purchase IDs) is not the same number as `conversion_value` measured probabilistically (modeled match) and should never be summed across methodologies. The retail-media closed-loop pattern typically reports under `deterministic_purchase`; MMM and clean-room outputs typically report under `modeled` or `probabilistic`; panel-based measurement (Nielsen, comScore, Edison) reports under `panel_based`.",
+      "enum": [
+        "deterministic_purchase",
+        "probabilistic",
+        "panel_based",
+        "modeled"
+      ],
+      "enumDescriptions": {
+        "deterministic_purchase": "1:1 deterministic match between exposed users and purchasers, typically via shared identifier (loyalty card, logged-in account, hashed email). Standard in retail-media closed-loop measurement (Walmart Connect, Kroger Precision, Amazon DSP attribution).",
+        "modeled": "Modeled output \u2014 Media Mix Modeling (MMM), Multi-Touch Attribution (MTA), incrementality testing, or other statistical inference that produces an estimated outcome rather than a directly-observed match. Includes most clean-room outputs.",
+        "panel_based": "Panel methodology \u2014 outcomes measured against a recruited respondent panel and projected to the population. Standard for Nielsen, comScore, Edison Research, and similar panel providers.",
+        "probabilistic": "Probabilistic match using statistical models over device graphs, IP/UA fingerprinting, or behavioral signals. No 1:1 identifier link."
+      },
+      "title": "Attribution Methodology",
+      "type": "string"
+    },
+    "Shared17": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Brand-lift dimension disambiguator. Brand lift is multidimensional in production \u2014 Kantar, Upwave, Cint, DoubleVerify, and similar vendors report awareness, consideration, favorability, purchase intent, and ad recall as separate measurements with their own sample sizes and confidence intervals. Used as a `qualifier.lift_dimension` key on `committed_metrics`, `missing_metrics`, package-level delivery values (`metric_values` or `vendor_metric_values`), and `performance-feedback.metric` to disambiguate which dimension of `brand_lift` a row represents. Two `brand_lift` rows under different lift dimensions represent different surveyed outcomes and must not be combined into a single number.",
+      "enum": [
+        "awareness",
+        "consideration",
+        "favorability",
+        "purchase_intent",
+        "ad_recall"
+      ],
+      "enumDescriptions": {
+        "ad_recall": "Lift in unaided or aided ad recall \u2014 'do you remember seeing an ad for [brand]'.",
+        "awareness": "Lift in unaided or aided brand awareness \u2014 typically measured as 'have you heard of [brand]'.",
+        "consideration": "Lift in brand consideration \u2014 'would you consider buying [brand] next time'.",
+        "favorability": "Lift in brand favorability or affinity \u2014 'how favorable is your view of [brand]'.",
+        "purchase_intent": "Lift in stated purchase intent \u2014 'are you likely to buy [brand] in the next [N] days'."
+      },
+      "title": "Lift Dimension",
+      "type": "string"
+    },
+    "Shared18": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared19": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
+    },
+    "Shared2": {
+      "description": "The evidence artifact \u2014 photograph, scanned tearsheet, or evidence package",
+      "format": "uri",
+      "type": "string"
+    },
+    "Shared3": {
+      "description": "When the artifact was captured",
+      "format": "date-time",
+      "type": "string"
+    },
+    "Shared4": {
+      "description": "Capture location latitude",
+      "maximum": 90,
+      "minimum": -90,
+      "type": "number"
+    },
+    "Shared5": {
+      "description": "Capture location longitude",
+      "maximum": 180,
+      "minimum": -180,
+      "type": "number"
+    },
+    "Shared6": {
+      "description": "Context that doesn't fit the structured fields (e.g., 'shot from the eastbound approach at 40mph equivalent')",
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "Shared7": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+      "title": "Domain Name",
+      "type": "string",
+      "x-max-length-4.0": 253
+    },
+    "Shared8": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
+      "examples": [
+        "tide",
+        "cheerios",
+        "air_jordan",
+        "nike",
+        "pampers"
+      ],
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Brand ID",
+      "type": "string",
+      "x-entity": "advertiser_brand",
+      "x-max-length-4.0": 64
+    },
+    "Shared9": {
+      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+        "pattern": "^[A-Z]{2}$",
+        "title": "Country Code",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true,
+      "x-max-items-4.0": 256
     }
   },
   "description": "Delivery metrics at the intersection of one installment and one publisher property. The property operational key is (publisher_domain, identifier.type, identifier.value). This row proves where a specific airing, episode, issue, or programming block delivered; independent by_installment and by_property marginals do not.",

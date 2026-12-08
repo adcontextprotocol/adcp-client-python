@@ -20,10 +20,10 @@
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared28"
+            "$ref": "#/definitions/Shared12"
           },
           {
-            "$ref": "#/definitions/Shared41"
+            "$ref": "#/definitions/Shared43"
           }
         ]
       }
@@ -211,15 +211,21 @@
       "type": "object"
     },
     "Shared12": {
+      "required": [
+        "country"
+      ]
+    },
+    "Shared13": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
       "title": "Domain Name",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 253
     },
-    "Shared13": {
+    "Shared14": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+      "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
       "examples": [
         "tide",
         "cheerios",
@@ -230,26 +236,29 @@
       "pattern": "^[a-z0-9_]+$",
       "title": "Brand ID",
       "type": "string",
-      "x-entity": "advertiser_brand"
+      "x-entity": "advertiser_brand",
+      "x-max-length-4.0": 64
     },
-    "Shared14": {
-      "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+    "Shared15": {
+      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
       "items": {
         "$ref": "#/definitions/Shared1"
       },
       "minItems": 1,
       "type": "array",
-      "uniqueItems": true
-    },
-    "Shared15": {
-      "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
-      "items": {
-        "$ref": "#/definitions/Shared33"
-      },
-      "type": "array"
+      "uniqueItems": true,
+      "x-max-items-4.0": 256
     },
     "Shared16": {
-      "additionalProperties": false,
+      "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
+      "items": {
+        "$ref": "#/definitions/Shared38"
+      },
+      "type": "array",
+      "x-max-items-4.0": 32
+    },
+    "Shared17": {
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -270,9 +279,10 @@
         },
         "languages": {
           "items": {
-            "$ref": "#/definitions/Shared33"
+            "$ref": "#/definitions/Shared38"
           },
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 32
         },
         "url": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -285,22 +295,22 @@
       },
       "type": "object"
     },
-    "Shared17": {
+    "Shared18": {
       "additionalProperties": true,
-      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
       "properties": {
         "colors": {
           "additionalProperties": true,
           "description": "Override brand colors (hex strings).",
           "properties": {
             "accent": {
-              "$ref": "#/definitions/Shared42"
+              "$ref": "#/definitions/Shared44"
             },
             "primary": {
-              "$ref": "#/definitions/Shared42"
+              "$ref": "#/definitions/Shared44"
             },
             "secondary": {
-              "$ref": "#/definitions/Shared42"
+              "$ref": "#/definitions/Shared44"
             }
           },
           "type": "object"
@@ -313,7 +323,8 @@
             "alt_text": {
               "description": "Alternative text for accessibility",
               "type": "string",
-              "x-accessibility": true
+              "x-accessibility": true,
+              "x-max-length-4.0": 512
             },
             "asset_type": {
               "const": "image",
@@ -322,7 +333,8 @@
             },
             "breakpoint_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "file_size_bytes": {
               "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -340,7 +352,8 @@
             },
             "format": {
               "description": "Image file format (jpg, png, gif, webp, etc.)",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "height": {
               "description": "Height in pixels",
@@ -361,15 +374,18 @@
                   "properties": {
                     "name": {
                       "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "provider": {
                       "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "version": {
                       "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 32
                     }
                   },
                   "required": [
@@ -470,19 +486,23 @@
                         "properties": {
                           "country": {
                             "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "label_text": {
                             "description": "Required disclosure label text for this jurisdiction, in the local language",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 256
                           },
                           "region": {
                             "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "regulation": {
                             "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "render_guidance": {
                             "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -545,7 +565,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 8
                     },
                     "required": {
                       "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -582,14 +603,16 @@
                       },
                       "provider": {
                         "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "standard": {
                         "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                         "properties": {
                           "agent_url": {
@@ -602,7 +625,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -618,7 +642,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "ext": {
                   "$ref": "#/definitions/Shared4"
@@ -672,7 +697,8 @@
                       },
                       "verified_by": {
                         "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verified_time": {
                         "description": "When the verification was performed (ISO 8601)",
@@ -687,7 +713,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "watermarks": {
                   "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -732,10 +759,11 @@
                       },
                       "provider": {
                         "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                         "properties": {
                           "agent_url": {
@@ -748,7 +776,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -764,7 +793,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 }
               },
               "title": "Provenance",
@@ -772,7 +802,8 @@
             },
             "state_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "url": {
               "description": "URL to the image asset",
@@ -796,53 +827,28 @@
         },
         "tagline": {
           "description": "Override tagline.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 256
         },
         "voice": {
           "description": "Override brand-voice description for surface-composed text/audio output.",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "Shared18": {
-      "additionalProperties": false,
-      "allOf": [
-        {
-          "$ref": "#/definitions/Shared26"
-        },
-        {
-          "$ref": "#/definitions/Shared27"
-        }
-      ],
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared24"
-        },
-        {
-          "$ref": "#/definitions/Shared25"
-        }
-      ],
-      "description": "Policies supported when budget allocation is fixed or omitted.",
-      "properties": {
-        "cost_per_strengths": {
-          "$ref": "#/definitions/Shared21"
-        },
-        "modes": {
-          "$ref": "#/definitions/Shared20"
-        },
-        "roas_strengths": {
-          "$ref": "#/definitions/Shared22"
-        },
-        "supported_combinations": {
-          "$ref": "#/definitions/Shared23"
+          "type": "string",
+          "x-max-length-4.0": 512
         }
       },
       "type": "object"
     },
     "Shared19": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
+        {
+          "$ref": "#/definitions/Shared28"
+        },
+        {
+          "$ref": "#/definitions/Shared29"
+        }
+      ],
+      "anyOf": [
         {
           "$ref": "#/definitions/Shared26"
         },
@@ -850,27 +856,19 @@
           "$ref": "#/definitions/Shared27"
         }
       ],
-      "anyOf": [
-        {
-          "$ref": "#/definitions/Shared24"
-        },
-        {
-          "$ref": "#/definitions/Shared25"
-        }
-      ],
-      "description": "Policies supported when budget_allocation.mode is seller_optimized.",
+      "description": "Policies supported when budget allocation is fixed or omitted.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared21"
+          "$ref": "#/definitions/Shared23"
         },
         "modes": {
-          "$ref": "#/definitions/Shared20"
-        },
-        "roas_strengths": {
           "$ref": "#/definitions/Shared22"
         },
+        "roas_strengths": {
+          "$ref": "#/definitions/Shared24"
+        },
         "supported_combinations": {
-          "$ref": "#/definitions/Shared23"
+          "$ref": "#/definitions/Shared25"
         }
       },
       "type": "object"
@@ -880,6 +878,57 @@
       "type": "string"
     },
     "Shared20": {
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "$ref": "#/definitions/Shared28"
+        },
+        {
+          "$ref": "#/definitions/Shared29"
+        }
+      ],
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared26"
+        },
+        {
+          "$ref": "#/definitions/Shared27"
+        }
+      ],
+      "description": "Policies supported when budget_allocation.mode is seller_optimized.",
+      "properties": {
+        "cost_per_strengths": {
+          "$ref": "#/definitions/Shared23"
+        },
+        "modes": {
+          "$ref": "#/definitions/Shared22"
+        },
+        "roas_strengths": {
+          "$ref": "#/definitions/Shared24"
+        },
+        "supported_combinations": {
+          "$ref": "#/definitions/Shared25"
+        }
+      },
+      "type": "object"
+    },
+    "Shared21": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared26"
+        },
+        {
+          "$ref": "#/definitions/Shared39"
+        },
+        {
+          "$ref": "#/definitions/Shared40"
+        },
+        {
+          "$ref": "#/definitions/Shared27"
+        }
+      ]
+    },
+    "Shared22": {
       "description": "Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.",
       "items": {
         "enum": [
@@ -895,25 +944,25 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared21": {
+    "Shared23": {
       "description": "Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.",
       "items": {
-        "$ref": "#/definitions/Shared37"
+        "$ref": "#/definitions/Shared41"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared22": {
+    "Shared24": {
       "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
       "items": {
-        "$ref": "#/definitions/Shared38"
+        "$ref": "#/definitions/Shared42"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared23": {
+    "Shared25": {
       "description": "Multi-field policies supported in this exact scope and allocation context. Each entry independently qualifies the strengths supported in that combination; standalone strength support does not imply combination support. Absence means no multi-field combination is claimed.",
       "items": {
         "oneOf": [
@@ -926,19 +975,20 @@
         ]
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 32
     },
-    "Shared24": {
+    "Shared26": {
       "required": [
         "modes"
       ]
     },
-    "Shared25": {
+    "Shared27": {
       "required": [
         "supported_combinations"
       ]
     },
-    "Shared26": {
+    "Shared28": {
       "else": {
         "not": {
           "$ref": "#/definitions/Shared39"
@@ -960,7 +1010,7 @@
         "$ref": "#/definitions/Shared39"
       }
     },
-    "Shared27": {
+    "Shared29": {
       "else": {
         "not": {
           "$ref": "#/definitions/Shared40"
@@ -982,12 +1032,12 @@
         "$ref": "#/definitions/Shared40"
       }
     },
-    "Shared28": {
-      "required": [
-        "country"
-      ]
+    "Shared3": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
     },
-    "Shared29": {
+    "Shared30": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "The signal to target. New targeting constraints SHOULD use signal_ref.",
       "discriminator": {
@@ -1000,12 +1050,6 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared43"
-              },
-              {
-                "$ref": "#/definitions/Shared44"
-              },
-              {
                 "$ref": "#/definitions/Shared45"
               },
               {
@@ -1013,6 +1057,12 @@
               },
               {
                 "$ref": "#/definitions/Shared47"
+              },
+              {
+                "$ref": "#/definitions/Shared48"
+              },
+              {
+                "$ref": "#/definitions/Shared49"
               }
             ]
           },
@@ -1040,16 +1090,16 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared45"
-              },
-              {
-                "$ref": "#/definitions/Shared44"
+                "$ref": "#/definitions/Shared47"
               },
               {
                 "$ref": "#/definitions/Shared46"
               },
               {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared48"
+              },
+              {
+                "$ref": "#/definitions/Shared49"
               }
             ]
           },
@@ -1085,16 +1135,16 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared43"
-              },
-              {
                 "$ref": "#/definitions/Shared45"
               },
               {
-                "$ref": "#/definitions/Shared46"
+                "$ref": "#/definitions/Shared47"
               },
               {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared48"
+              },
+              {
+                "$ref": "#/definitions/Shared49"
               }
             ]
           },
@@ -1126,12 +1176,7 @@
       "title": "Signal Ref",
       "x-entity": "signal"
     },
-    "Shared3": {
-      "maximum": 1,
-      "minimum": 0,
-      "type": "number"
-    },
-    "Shared30": {
+    "Shared31": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "deprecated": true,
       "description": "DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.",
@@ -1199,47 +1244,37 @@
       "title": "Signal ID",
       "x-entity": "signal"
     },
-    "Shared31": {
+    "Shared32": {
       "required": [
         "signal_ref"
       ]
     },
-    "Shared32": {
+    "Shared33": {
       "required": [
         "signal_id"
       ]
     },
-    "Shared33": {
+    "Shared34": {
       "type": "string"
     },
-    "Shared34": {
+    "Shared35": {
       "required": [
         "radius"
       ]
     },
-    "Shared35": {
+    "Shared36": {
       "required": [
         "geometry"
       ]
     },
-    "Shared36": {
+    "Shared37": {
       "required": [
         "travel_time"
       ]
     },
-    "Shared37": {
-      "enum": [
-        "cap",
-        "target"
-      ],
-      "type": "string"
-    },
     "Shared38": {
-      "enum": [
-        "floor",
-        "target"
-      ],
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared39": {
       "required": [
@@ -1249,7 +1284,7 @@
     "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -1259,35 +1294,49 @@
       ]
     },
     "Shared41": {
-      "required": [
-        "system"
-      ]
+      "enum": [
+        "cap",
+        "target"
+      ],
+      "type": "string"
     },
     "Shared42": {
-      "pattern": "^#[0-9a-fA-F]{6}$",
+      "enum": [
+        "floor",
+        "target"
+      ],
       "type": "string"
     },
     "Shared43": {
       "required": [
-        "data_provider_domain"
+        "system"
       ]
     },
     "Shared44": {
-      "required": [
-        "signal_source_url"
-      ]
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "type": "string"
     },
     "Shared45": {
       "required": [
-        "agent_url"
+        "data_provider_domain"
       ]
     },
     "Shared46": {
       "required": [
-        "source"
+        "signal_source_url"
       ]
     },
     "Shared47": {
+      "required": [
+        "agent_url"
+      ]
+    },
+    "Shared48": {
+      "required": [
+        "source"
+      ]
+    },
+    "Shared49": {
       "required": [
         "id"
       ]
@@ -1308,8 +1357,8 @@
     },
     "Shared6": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Reference to a brand by domain and optional brand_id. The domain hosts /.well-known/brand.json or is registered in the brand registry. For single-brand domains, brand_id can be omitted. For house-of-brands domains, brand_id identifies the specific brand. For creative production, brand.json is the canonical source of master brand identity (logo, palette, fonts, voice, and visual guidelines), subject only to the supported per-call fields in brand_kit_override. Catalogs supply product or item payload; catalog item asset groups, including property- or franchise-level logos, are item identity and do not override these master brand fields.",
+      "additionalProperties": true,
+      "description": "Reference to a brand by domain and optional brand_id. The domain hosts /.well-known/brand.json or is registered in the brand registry. For single-brand domains, brand_id can be omitted. For a brand.json that lists several brands, brand_id identifies the specific brand. For creative production, brand.json is the canonical source of master brand identity (logo, palette, fonts, voice, and visual guidelines), subject only to the supported per-call fields in brand_kit_override. Catalogs supply product or item payload; catalog item asset groups, including property- or franchise-level logos, are item identity and do not override these master brand fields.",
       "examples": [
         {
           "brand_id": "spark",
@@ -1331,22 +1380,22 @@
       ],
       "properties": {
         "brand_id": {
-          "$ref": "#/definitions/Shared13"
-        },
-        "brand_kit_override": {
-          "$ref": "#/definitions/Shared17"
-        },
-        "countries": {
           "$ref": "#/definitions/Shared14"
         },
+        "brand_kit_override": {
+          "$ref": "#/definitions/Shared18"
+        },
+        "countries": {
+          "$ref": "#/definitions/Shared15"
+        },
         "data_subject_contestation": {
-          "$ref": "#/definitions/Shared16"
+          "$ref": "#/definitions/Shared17"
         },
         "domain": {
-          "$ref": "#/definitions/Shared12"
+          "$ref": "#/definitions/Shared13"
         },
         "industries": {
-          "$ref": "#/definitions/Shared15"
+          "$ref": "#/definitions/Shared16"
         }
       },
       "required": [
@@ -1357,7 +1406,7 @@
     },
     "Shared7": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Require the method's vendor to match this reference.",
       "examples": [
         {
@@ -1380,22 +1429,22 @@
       ],
       "properties": {
         "brand_id": {
-          "$ref": "#/definitions/Shared13"
-        },
-        "brand_kit_override": {
-          "$ref": "#/definitions/Shared17"
-        },
-        "countries": {
           "$ref": "#/definitions/Shared14"
         },
+        "brand_kit_override": {
+          "$ref": "#/definitions/Shared18"
+        },
+        "countries": {
+          "$ref": "#/definitions/Shared15"
+        },
         "data_subject_contestation": {
-          "$ref": "#/definitions/Shared16"
+          "$ref": "#/definitions/Shared17"
         },
         "domain": {
-          "$ref": "#/definitions/Shared12"
+          "$ref": "#/definitions/Shared13"
         },
         "industries": {
-          "$ref": "#/definitions/Shared15"
+          "$ref": "#/definitions/Shared16"
         }
       },
       "required": [
@@ -1405,12 +1454,12 @@
       "type": "object"
     },
     "Shared8": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "cost_per_strengths": {
           "description": "cost_per strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared37"
+            "$ref": "#/definitions/Shared41"
           },
           "minItems": 1,
           "type": "array",
@@ -1428,7 +1477,7 @@
       "type": "object"
     },
     "Shared9": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "max_bid_with_roas",
@@ -1437,7 +1486,7 @@
         "roas_strengths": {
           "description": "roas strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared38"
+            "$ref": "#/definitions/Shared42"
           },
           "minItems": 1,
           "type": "array",
@@ -1458,7 +1507,7 @@
       "items": {
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Filter by AdCP audience sync path.",
             "properties": {
               "pattern": {
@@ -1472,11 +1521,11 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Filter by TMP identity-match path, optionally pinned to a specific buyer agent.",
             "properties": {
               "buyer_agent": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.",
                 "properties": {
                   "agent_url": {
@@ -1499,7 +1548,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Filter by bucket-addressed file exchange, optionally pinning transport, directions, or vendor.",
             "properties": {
               "directions": {
@@ -1511,6 +1560,7 @@
                   ],
                   "type": "string"
                 },
+                "maxItems": 32,
                 "minItems": 1,
                 "type": "array",
                 "uniqueItems": true
@@ -1540,7 +1590,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Filter by vendor-mediated dataset query path.",
             "properties": {
               "pattern": {
@@ -1557,7 +1607,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Filter by clean-room path.",
             "properties": {
               "pattern": {
@@ -1574,7 +1624,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Filter by platform distribution path.",
             "properties": {
               "pattern": {
@@ -1592,6 +1642,7 @@
           }
         ]
       },
+      "maxItems": 32,
       "minItems": 1,
       "type": "array",
       "uniqueItems": true,
@@ -1599,7 +1650,7 @@
     },
     "audience_evidence_requirements": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -1657,7 +1708,7 @@
             ],
             "oneOf": [
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "brand": {
                     "$ref": "#/definitions/Shared6"
@@ -1679,12 +1730,14 @@
                 "type": "object"
               },
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "agent_url": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
                     "description": "Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules.",
                     "format": "uri",
-                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
                     "type": "string"
                   },
                   "ext": {
@@ -1704,7 +1757,7 @@
                 "type": "object"
               },
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "ext": {
                     "$ref": "#/definitions/Shared4"
@@ -1839,7 +1892,7 @@
           "allOf": [
             {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
               "properties": {
                 "interval": {
@@ -2116,7 +2169,8 @@
           "id": {
             "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
             "pattern": "^[a-zA-Z0-9_-]+$",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "pixel_ratio": {
             "description": "Required intrinsic-pixel density for a parameterized visual format, expressed as intrinsic pixels per logical pixel. Requires `width` and `height`. Example: `{id: \"display_image\", width: 300, height: 250, pixel_ratio: 2}` identifies a 300\u00d7250 logical render supplied by a 600\u00d7500 image. Omit for the backward-compatible 1x variant.",
@@ -2145,7 +2199,7 @@
       "description": "Filter to products accepting any of these canonical format kinds.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. A seller responding to a 3.1-or-earlier request MUST project away 3.2-only kinds and emit a compatible legacy declaration; a strict older schema correctly rejects an unprojected newer kind. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
+        "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. In a product format declaration, `format_kind` is the discriminator: each kind has its own branch in `product-format-declaration.json`, and an older release has no branch for a newer kind. A seller serving 3.1 or earlier MUST project a declaration with a 3.2-only kind to a compatible legacy declaration or omit it; a strict older schema correctly rejects an unprojected declaration. Everywhere else, a newer kind is a new enum value: it is exempt from projection ([Serving an older pin](/docs/reference/versioning#serving-an-older-pin)), and clients tolerate it under the [Enums](/docs/reference/versioning#3-x-stability-guarantees) rule. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
         "enum": [
           "image",
           "html5",
@@ -2252,10 +2306,10 @@
             "not": {
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared34"
+                  "$ref": "#/definitions/Shared35"
                 },
                 {
-                  "$ref": "#/definitions/Shared35"
+                  "$ref": "#/definitions/Shared36"
                 }
               ]
             },
@@ -2270,10 +2324,10 @@
             "not": {
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared36"
+                  "$ref": "#/definitions/Shared37"
                 },
                 {
-                  "$ref": "#/definitions/Shared35"
+                  "$ref": "#/definitions/Shared36"
                 }
               ]
             },
@@ -2287,10 +2341,10 @@
             "not": {
               "anyOf": [
                 {
-                  "$ref": "#/definitions/Shared36"
+                  "$ref": "#/definitions/Shared37"
                 },
                 {
-                  "$ref": "#/definitions/Shared34"
+                  "$ref": "#/definitions/Shared35"
                 }
               ]
             },
@@ -2301,7 +2355,7 @@
         ],
         "properties": {
           "geometry": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Pre-computed GeoJSON geometry defining the proximity boundary",
             "properties": {
               "coordinates": {
@@ -2340,7 +2394,7 @@
             "type": "number"
           },
           "radius": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Simple radius from the point",
             "properties": {
               "unit": {
@@ -2390,7 +2444,7 @@
             "type": "string"
           },
           "travel_time": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Travel time limit for isochrone calculation",
             "properties": {
               "unit": {
@@ -2433,7 +2487,7 @@
       "deprecated": true,
       "description": "DEPRECATED legacy product eligibility filter. Retained get_products handlers MUST preserve the requested keyword eligibility and match_type (default broad). This is not an instruction to add package keyword targeting. Native buyers use criteria.targeting_overlay.keyword_targets only when they intend a delivery constraint, or criteria.required_overlay_support.keyword_targets for future selectability.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "keyword": {
             "description": "The keyword to target",
@@ -2470,7 +2524,7 @@
       "deprecated": true,
       "description": "DEPRECATED legacy coverage filter. On compact discovery tasks use criteria.offer_filters.metros. Return products whose inventory covers at least one requested area; this does not impose delivery targeting or require selectable targeting support. Retained get_products handlers MUST preserve the original coverage predicate.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "code": {
             "description": "Metro code within the system (e.g., '501' for NYC DMA)",
@@ -2511,7 +2565,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "anyOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "$ref": "#/definitions/Shared11"
@@ -2559,7 +2613,7 @@
               "values": {
                 "description": "Postal codes within the country and system.",
                 "items": {
-                  "$ref": "#/definitions/Shared33"
+                  "$ref": "#/definitions/Shared34"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -2574,8 +2628,12 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "deprecated": true,
+            "description": "Rejects `country`: the fused legacy system already names the country.",
+            "not": {
+              "$ref": "#/definitions/Shared12"
+            },
             "properties": {
               "system": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2600,7 +2658,7 @@
               "values": {
                 "description": "Postal codes within the legacy system.",
                 "items": {
-                  "$ref": "#/definitions/Shared33"
+                  "$ref": "#/definitions/Shared34"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -2683,7 +2741,7 @@
           "allOf": [
             {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "definitions": {
                 "max_bid_with_cost_per": {
                   "$ref": "#/definitions/Shared8"
@@ -2692,8 +2750,16 @@
                   "$ref": "#/definitions/Shared9"
                 },
                 "policy_profile": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "allOf": [
+                    {
+                      "$ref": "#/definitions/Shared28"
+                    },
+                    {
+                      "$ref": "#/definitions/Shared29"
+                    }
+                  ],
+                  "anyOf": [
                     {
                       "$ref": "#/definitions/Shared26"
                     },
@@ -2701,40 +2767,35 @@
                       "$ref": "#/definitions/Shared27"
                     }
                   ],
-                  "anyOf": [
-                    {
-                      "$ref": "#/definitions/Shared24"
-                    },
-                    {
-                      "$ref": "#/definitions/Shared25"
-                    }
-                  ],
                   "properties": {
                     "cost_per_strengths": {
-                      "$ref": "#/definitions/Shared21"
+                      "$ref": "#/definitions/Shared23"
                     },
                     "modes": {
-                      "$ref": "#/definitions/Shared20"
-                    },
-                    "roas_strengths": {
                       "$ref": "#/definitions/Shared22"
                     },
+                    "roas_strengths": {
+                      "$ref": "#/definitions/Shared24"
+                    },
                     "supported_combinations": {
-                      "$ref": "#/definitions/Shared23"
+                      "$ref": "#/definitions/Shared25"
                     }
                   },
                   "type": "object"
                 },
                 "scope_capability": {
-                  "additionalProperties": false,
-                  "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+                  "additionalProperties": true,
+                  "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
                   "minProperties": 1,
+                  "not": {
+                    "$ref": "#/definitions/Shared21"
+                  },
                   "properties": {
                     "fixed": {
-                      "$ref": "#/definitions/Shared18"
+                      "$ref": "#/definitions/Shared19"
                     },
                     "seller_optimized": {
-                      "$ref": "#/definitions/Shared19"
+                      "$ref": "#/definitions/Shared20"
                     }
                   },
                   "type": "object"
@@ -2744,29 +2805,35 @@
               "minProperties": 1,
               "properties": {
                 "media_buy": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Policies accepted at media-buy scope and inherited by packages that omit a package override.",
                   "minProperties": 1,
+                  "not": {
+                    "$ref": "#/definitions/Shared21"
+                  },
                   "properties": {
                     "fixed": {
-                      "$ref": "#/definitions/Shared18"
+                      "$ref": "#/definitions/Shared19"
                     },
                     "seller_optimized": {
-                      "$ref": "#/definitions/Shared19"
+                      "$ref": "#/definitions/Shared20"
                     }
                   },
                   "type": "object"
                 },
                 "package": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Policies accepted as package-authored policies, including explicit automatic overrides.",
                   "minProperties": 1,
+                  "not": {
+                    "$ref": "#/definitions/Shared21"
+                  },
                   "properties": {
                     "fixed": {
-                      "$ref": "#/definitions/Shared18"
+                      "$ref": "#/definitions/Shared19"
                     },
                     "seller_optimized": {
-                      "$ref": "#/definitions/Shared19"
+                      "$ref": "#/definitions/Shared20"
                     }
                   },
                   "type": "object"
@@ -2779,6 +2846,174 @@
           ],
           "description": "Structured support for canonical bidding by authored scope, allocation context, mode, strength, and strength-qualified multi-field combination. Presence does not imply support for both scopes, both allocation modes, or every policy shape. Sellers MUST preserve every advertised semantic exactly and reject unadvertised policies rather than translating them."
         },
+        "catalog_ingestion": {
+          "allOf": [
+            {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": true,
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "ingestion_modes": {
+                        "contains": {
+                          "const": "feed_url"
+                        }
+                      }
+                    },
+                    "required": [
+                      "ingestion_modes"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "supported_feed_formats"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "required": [
+                      "max_inline_items_per_request"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "ingestion_modes": {
+                        "contains": {
+                          "const": "inline_items"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "description": "Seller-wide ingestion contract for buyer-managed catalogs sent through sync_catalogs. Presence in media_buy.features requires catalog_management: true. A seller MUST reject an unlisted catalog type, ingestion mode, feed format, or explicitly supplied content_id_type outside a declared supported_content_id_types list with UNSUPPORTED_FEATURE before mutation, including on dry runs. A missing declaration means support is unknown, not unrestricted. Product catalog_types remains authoritative for serving eligibility.",
+              "properties": {
+                "accepted_catalog_types": {
+                  "description": "Catalog types accepted by sync_catalogs. The agent-wide union of product catalog_types; accepting a type does not mean every product can serve it.",
+                  "items": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "The type of catalog feed. Determines the item schema and how the platform resolves catalog items. Multiple catalog types can be synced to the same account and referenced together in creatives.",
+                    "enum": [
+                      "offering",
+                      "product",
+                      "inventory",
+                      "store",
+                      "promotion",
+                      "hotel",
+                      "flight",
+                      "job",
+                      "vehicle",
+                      "real_estate",
+                      "education",
+                      "destination",
+                      "app"
+                    ],
+                    "title": "Catalog Type",
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "ingestion_modes": {
+                  "description": "Supported catalog sources: feed_url fetches Catalog.url; inline_items accepts Catalog.items. Catalog references without either field are not a new ingestion mode.",
+                  "items": {
+                    "enum": [
+                      "feed_url",
+                      "inline_items"
+                    ],
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "item_status_reporting": {
+                  "description": "per_item: terminal results for created, updated, or unchanged catalogs MUST include exactly one catalogs[].item_issues entry for every item in the resulting catalog, including approved and pending items, with its canonical item_id and catalog-item-status. This includes discovery-only reads of accessible buyer-managed catalogs, which MUST return current statuses without re-ingestion or restarting review. The number of unique item_id entries MUST equal item_count. Buyers use a fresh idempotency_key for each current read; replayed results are historical snapshots. feed_level: only catalog/feed registration is confirmed, without complete item outcomes. Neither mode guarantees that every item is approved; feed_level does not prove a fetched revision. Dry-run statuses are previews, not live eligibility.",
+                  "enum": [
+                    "per_item",
+                    "feed_level"
+                  ],
+                  "type": "string"
+                },
+                "max_inline_items_per_request": {
+                  "description": "Maximum total number of inline items across all catalogs in one sync_catalogs request. Applicable only with inline_items support. A seller MUST reject excess items with INVALID_REQUEST before mutation. Absence means the limit is unknown, not unlimited.",
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "supported_content_id_types": {
+                  "description": "Identifier types the seller can key catalog items by for conversion matching. When declared, an explicitly supplied Catalog.content_id_type MUST be listed. An empty list accepts none of the named types. Absence leaves identifier support unknown; buyers using custom identifiers continue to omit content_id_type.",
+                  "items": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "Identifier type used in content_ids on conversion events to match back to catalog items. Omit when the identifier type is custom or not listed here.",
+                    "enum": [
+                      "sku",
+                      "gtin",
+                      "offering_id",
+                      "job_id",
+                      "hotel_id",
+                      "flight_id",
+                      "vehicle_id",
+                      "listing_id",
+                      "store_id",
+                      "program_id",
+                      "destination_id",
+                      "app_id"
+                    ],
+                    "title": "Content ID Type",
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "supported_feed_formats": {
+                  "description": "External feed formats the seller parses. Required when feed_url is supported; an empty list means no external formats are accepted. Native AdCP offering feeds omit feed_format and are governed by accepted_catalog_types and ingestion_modes. custom uses the existing buyer-supplied feed_field_mappings contract.",
+                  "items": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "Catalog feed formats. Determines how the platform (seller) parses items from an external feed URL. Each named value is an externally-documented feed specification a seller parses natively without buyer-supplied feed_field_mappings; values are vendor spec names (proper nouns), not semantic categories. Use `custom` + feed_field_mappings for any feed whose shape is not one of the named formats.",
+                    "enum": [
+                      "google_merchant_center",
+                      "facebook_catalog",
+                      "shopify",
+                      "linkedin_jobs",
+                      "tiktok_shop",
+                      "pinterest_catalog",
+                      "openai_product_feed",
+                      "custom"
+                    ],
+                    "enumDescriptions": {
+                      "custom": "A feed whose shape is not one of the named formats above. The buyer MUST supply feed_field_mappings to normalize it to the AdCP catalog item schema.",
+                      "facebook_catalog": "Meta (Facebook / Instagram) product catalog feed \u2014 a Google-Merchant-Center-derived dialect, the closest clone of the GMC field set.",
+                      "google_merchant_center": "Google Merchant Center / Google Shopping product data specification \u2014 the de-facto e-commerce product-feed lingua franca that the other named commerce formats derive from.",
+                      "linkedin_jobs": "LinkedIn job-posting feed (XML).",
+                      "openai_product_feed": "OpenAI Commerce product feed for ChatGPT shopping \u2014 a GMC-derived dialect adding ChatGPT-specific eligibility flags (is_eligible_search / is_eligible_checkout / is_eligible_ads). Spec: https://developers.openai.com/commerce/specs/file-upload/products",
+                      "pinterest_catalog": "Pinterest product catalog feed \u2014 a GMC-derived dialect with stricter serialization (composite-encoded price and shipping, a mandatory google_product_category, space-delimited availability enums) that a strict GMC parser would mis-handle.",
+                      "shopify": "Shopify product feed export.",
+                      "tiktok_shop": "TikTok Shop product catalog feed \u2014 a GMC-derived dialect with material deltas (sku_id as the primary identifier rather than id, and a first-class video_link) that a GMC parser keyed on id would mis-parse."
+                    },
+                    "title": "Feed Format",
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "accepted_catalog_types",
+                "ingestion_modes",
+                "item_status_reporting"
+              ],
+              "title": "Catalog Ingestion Capability",
+              "type": "object",
+              "x-adcp-hoist": true,
+              "x-added-in": "3.3.0"
+            }
+          ],
+          "description": "Optional catalog ingestion details: accepted types, sources, feed formats, item identifiers, batch limit, and status reporting. Seller declarations require catalog_management: true. Absence means these details are unknown. This object is seller metadata; buyer required_features filters use catalog_management: true and buyers inspect ingestion details separately.",
+          "x-added-in": "3.3.0"
+        },
         "catalog_item_availability_updates": {
           "description": "Supports buyer-pushed item_availability_updates and item_availability_queries on sync_catalogs for immediate suppression/restoration and current-state readback in buyer-managed catalogs. Seller declarations may be true only with catalog_management: true; buyer required_features filters may request this feature alone. Requests containing availability operations are synchronous and accept at most 1,000 combined update and query entries. A successful suppress covers selection, dynamic rendering, and cached or pre-generated creatives materialized from the item. Internal lineage MUST retain resolved_account_id, catalog_id, catalog_generation, and item_id. Static creatives supplied or promoted by the buyer without catalog lineage remain outside this automatic guarantee. Suppression persists across feed refreshes and ordinary upserts until restore, expires_at, or catalog deletion. A seller that does not declare true MUST reject availability operations with UNSUPPORTED_FEATURE before lookup or mutation and MUST NOT interpret them as discovery. This does not control seller-owned wholesale inventory or let restore bypass seller controls.",
           "type": "boolean"
@@ -2790,6 +3025,12 @@
         "committed_metrics_supported": {
           "description": "Seller has per-package snapshot infrastructure for the reporting contract. When true, the seller MUST populate `package.committed_metrics` on committed `create_media_buy` responses where `confirmed_at` is non-null, MUST omit `package.committed_metrics` while `confirmed_at` is null for a provisional buy, and MUST honor append-only mid-flight metric additions via `update_media_buy`. The unified `committed_metrics` array (per the metric-accountability design) covers both standard and vendor-defined metric entries, so a single flag is load-bearing. Buyers filtering on this flag are detecting 'this seller can stamp the reporting contract,' which closes the audit gap from PR #3510 where absence of `committed_metrics` was indistinguishable between 'didn't snapshot' and 'snapshot infrastructure not implemented.'",
           "type": "boolean"
+        },
+        "creative_start_policy": {
+          "default": false,
+          "description": "Supports the package start_requires_all_creatives_approved initial-serving gate through control_media_buy package controls. When true, the seller MUST honor and echo the policy, retain pending-review and rejected assignments, and expose the package-scoped update_creative_start_policy action before first enablement so the buyer can set or clear it outside commercial proposal negotiation. Buyers MUST NOT send true without this capability. Sellers that do not declare true MUST reject an opted-in request atomically with UNSUPPORTED_FEATURE; explicit false is the ordinary default. This capability can be checked before booking; it does not alter inventory guarantees or create a reservation on non-guaranteed inventory.",
+          "type": "boolean",
+          "x-added-in": "3.3.0"
         },
         "inline_creative_management": {
           "deprecated": true,
@@ -2816,16 +3057,27 @@
         "seller_optimized_package_pacing": {
           "description": "Honors package `pacing` as subordinate per-package pacing inside a seller-optimized buy, in addition to the media-buy-level pacing covered by seller_optimized_budget: packages[].pacing and new_packages[].pacing on create_media_buy and update_media_buy, purchases[].pacing on buy_products, package pacing controls on control_media_buy, and allocation pacing on seller-optimized proposals. Package pacing MUST NOT cause delivery to exceed aggregate media-buy pacing. Meaningful only with seller_optimized_budget: true; seller declarations may be true only with seller_optimized_budget: true, while buyer required_features filters may request this feature alone. Package pacing equal to the effective media-buy pacing adds no subordinate constraint and does not require this feature; buyers SHOULD omit package pacing on seller-optimized buys unless this feature is advertised. A seller that declares seller_optimized_budget without this feature MUST reject a request that would leave package pacing differing from media-buy pacing on a seller-optimized buy, including an allocation-mode switch that retains such fixed-mode package pacing (the buyer can align it in the same update), with `UNSUPPORTED_FEATURE` before any provider mutation, and MUST NOT issue seller-optimized proposals carrying allocation pacing. Does not govern package pacing in fixed allocation.",
           "type": "boolean"
+        },
+        "supports_installment_property_breakdown": {
+          "description": "Seller-wide rollup for installment \u00d7 property delivery reporting. When true, the seller supports installment \u00d7 property reporting and MUST return `by_installment_property` (with `by_installment_property_truncated`, `by_installment_property_suppressed`, `by_installment_property_sorted_by`, and `by_installment_property_sort_direction`) from `get_media_buy_delivery` on every product whose `reporting_capabilities.supports_installment_property_breakdown` is `true` (on sandbox accounts this includes products seeded by a test controller) when `reporting_dimensions.installment_property` is requested. The per-product flag remains authoritative and binds on its own, even when this rollup is false or absent. When false or absent the seller makes no seller-wide claim and gated conformance scenarios grade `not_applicable`.",
+          "type": "boolean",
+          "x-added-in": "3.3.0"
+        },
+        "supports_property_breakdown": {
+          "description": "Seller-wide rollup for property-grain delivery reporting. When true, the seller supports property-grain reporting and MUST return `by_property` (with `by_property_truncated`, `by_property_suppressed`, `by_property_sorted_by`, and `by_property_sort_direction`) from `get_media_buy_delivery` on every product whose `reporting_capabilities.supports_property_breakdown` is `true` (on sandbox accounts this includes products seeded by a test controller) when `reporting_dimensions.property` is requested. The per-product flag remains authoritative and binds on its own: a product declaring it is bound even when this rollup is false or absent, and a buyer MUST NOT infer support on a product from the rollup. The rollup lets a buyer or conformance runner detect support before discovering products and is the grading gate: when false or absent the seller makes no seller-wide claim and gated conformance scenarios grade `not_applicable`.",
+          "type": "boolean",
+          "x-added-in": "3.3.0"
         }
       },
       "title": "Media Buy Features",
-      "type": "object"
+      "type": "object",
+      "x-max-properties-4.0": 256
     },
     "required_geo_targeting": {
       "deprecated": true,
       "description": "DEPRECATED. Use get_products.required_overlay_support, which is product-scoped and applies consistently to geographic and non-geographic targeting dimensions.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "allOf": [
           {
             "if": {
@@ -2860,7 +3112,7 @@
               "anyOf": [
                 {
                   "not": {
-                    "$ref": "#/definitions/Shared41"
+                    "$ref": "#/definitions/Shared43"
                   }
                 },
                 {
@@ -2885,7 +3137,7 @@
                 }
               ],
               "not": {
-                "$ref": "#/definitions/Shared28"
+                "$ref": "#/definitions/Shared12"
               }
             }
           },
@@ -2910,7 +3162,7 @@
                 },
                 {
                   "not": {
-                    "$ref": "#/definitions/Shared28"
+                    "$ref": "#/definitions/Shared12"
                   },
                   "properties": {
                     "system": {
@@ -3032,6 +3284,8 @@
           "time_based_views",
           "dooh_metrics",
           "ooh_metrics",
+          "print_metrics",
+          "publication",
           "cost_per_click",
           "cost_per_completed_view",
           "cpm",
@@ -3101,7 +3355,7 @@
           },
           "vendor": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Vendor measuring this metric (e.g., { domain: 'doubleverify.com' }). The vendor's brand.json agents array (type: 'measurement') is the discovery point for their measurement agent. When specified on a confirmed package, creatives MUST include tracker_script or tracker_pixel assets from this vendor.",
             "examples": [
               {
@@ -3124,22 +3378,22 @@
             ],
             "properties": {
               "brand_id": {
-                "$ref": "#/definitions/Shared13"
-              },
-              "brand_kit_override": {
-                "$ref": "#/definitions/Shared17"
-              },
-              "countries": {
                 "$ref": "#/definitions/Shared14"
               },
+              "brand_kit_override": {
+                "$ref": "#/definitions/Shared18"
+              },
+              "countries": {
+                "$ref": "#/definitions/Shared15"
+              },
               "data_subject_contestation": {
-                "$ref": "#/definitions/Shared16"
+                "$ref": "#/definitions/Shared17"
               },
               "domain": {
-                "$ref": "#/definitions/Shared12"
+                "$ref": "#/definitions/Shared13"
               },
               "industries": {
-                "$ref": "#/definitions/Shared15"
+                "$ref": "#/definitions/Shared16"
               }
             },
             "required": [
@@ -3192,7 +3446,7 @@
         ]
       ],
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "anyOf": [
           {
             "required": [
@@ -3225,7 +3479,7 @@
           },
           "vendor": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Pin to a specific vendor. Optional \u2014 omit to match any vendor offering this `metric_id`.",
             "examples": [
               {
@@ -3248,22 +3502,22 @@
             ],
             "properties": {
               "brand_id": {
-                "$ref": "#/definitions/Shared13"
-              },
-              "brand_kit_override": {
-                "$ref": "#/definitions/Shared17"
-              },
-              "countries": {
                 "$ref": "#/definitions/Shared14"
               },
+              "brand_kit_override": {
+                "$ref": "#/definitions/Shared18"
+              },
+              "countries": {
+                "$ref": "#/definitions/Shared15"
+              },
               "data_subject_contestation": {
-                "$ref": "#/definitions/Shared16"
+                "$ref": "#/definitions/Shared17"
               },
               "domain": {
-                "$ref": "#/definitions/Shared12"
+                "$ref": "#/definitions/Shared13"
               },
               "industries": {
-                "$ref": "#/definitions/Shared15"
+                "$ref": "#/definitions/Shared16"
               }
             },
             "required": [
@@ -3294,19 +3548,19 @@
                 "additionalProperties": true,
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared31"
+                    "$ref": "#/definitions/Shared32"
                   },
                   {
-                    "$ref": "#/definitions/Shared32"
+                    "$ref": "#/definitions/Shared33"
                   }
                 ],
                 "description": "Binary signal targeting - user either matches or doesn't",
                 "properties": {
                   "signal_id": {
-                    "$ref": "#/definitions/Shared30"
+                    "$ref": "#/definitions/Shared31"
                   },
                   "signal_ref": {
-                    "$ref": "#/definitions/Shared29"
+                    "$ref": "#/definitions/Shared30"
                   },
                   "value": {
                     "description": "Whether to include (true) or exclude (false) users matching this signal",
@@ -3328,19 +3582,19 @@
                 "additionalProperties": true,
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared31"
+                    "$ref": "#/definitions/Shared32"
                   },
                   {
-                    "$ref": "#/definitions/Shared32"
+                    "$ref": "#/definitions/Shared33"
                   }
                 ],
                 "description": "Categorical signal targeting - target users with specific values",
                 "properties": {
                   "signal_id": {
-                    "$ref": "#/definitions/Shared30"
+                    "$ref": "#/definitions/Shared31"
                   },
                   "signal_ref": {
-                    "$ref": "#/definitions/Shared29"
+                    "$ref": "#/definitions/Shared30"
                   },
                   "value_type": {
                     "const": "categorical",
@@ -3350,7 +3604,7 @@
                   "values": {
                     "description": "Values to target. Users with any of these values will be included.",
                     "items": {
-                      "$ref": "#/definitions/Shared33"
+                      "$ref": "#/definitions/Shared34"
                     },
                     "minItems": 1,
                     "type": "array"
@@ -3366,10 +3620,10 @@
                 "additionalProperties": true,
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared31"
+                    "$ref": "#/definitions/Shared32"
                   },
                   {
-                    "$ref": "#/definitions/Shared32"
+                    "$ref": "#/definitions/Shared33"
                   }
                 ],
                 "description": "Numeric signal targeting - target users within a value range. If min_value is provided, it must be <= max_value. Values should be within the signal's defined range (see signal definition).",
@@ -3383,10 +3637,10 @@
                     "type": "number"
                   },
                   "signal_id": {
-                    "$ref": "#/definitions/Shared30"
+                    "$ref": "#/definitions/Shared31"
                   },
                   "signal_ref": {
-                    "$ref": "#/definitions/Shared29"
+                    "$ref": "#/definitions/Shared30"
                   },
                   "value_type": {
                     "const": "numeric",
@@ -3479,7 +3733,7 @@
       "type": "string"
     },
     "trusted_match": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.",
       "properties": {
         "providers": {

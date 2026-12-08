@@ -14,7 +14,6 @@ from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.collection_kind import CollectionKind
 from ..enums.genre_taxonomy import GenreTaxonomy
 from .base_collection_source import Item
@@ -23,7 +22,7 @@ from .collection_list import CollectionList
 
 class CollectionsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/get-collection-list-response.json', pointer='#/properties/collections/items')
     collection_rid: Annotated[str | None, Field(description='Registry-assigned stable identifier for this collection. Present when the collection has been registered in the collection registry.')] = None
@@ -37,7 +36,7 @@ class CollectionsItem(AdCPBaseModel):
     kind: CollectionKind | None = None
 
 
-class GetCollectionListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetCollectionListResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_collection_list task. Returns resolved collection entries with identification and key metadata for matching. Consumers should cache the resolved collections and refresh based on cache_valid_until.
     """

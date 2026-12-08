@@ -16,7 +16,7 @@ class GeographicBreakdownSupport(AdCPBaseModel):
     Declares which geographic levels and classification systems are available for by_geo reporting breakdowns in product-level reporting_capabilities.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-breakdown-support.json', pointer='#')
     country: Annotated[StrictBool | None, Field(description='Supports country-level geo breakdown (ISO 3166-1 alpha-2)')] = None

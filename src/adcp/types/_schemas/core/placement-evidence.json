@@ -22,6 +22,7 @@
     },
     "notes": {
       "description": "Context that doesn't fit the structured fields (e.g., 'shot from the eastbound approach at 40mph equivalent')",
+      "maxLength": 2000,
       "type": "string"
     },
     "url": {
@@ -35,5 +36,6 @@
   ],
   "title": "Placement Evidence",
   "type": "object",
+  "x-added-in": "3.2.0",
   "x-status": "experimental"
 }

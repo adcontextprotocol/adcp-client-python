@@ -36,9 +36,6 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1"
 
-from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductDiscoveryProductId
-from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductId
-from adcp.types._schemas.media_buy.product_purchase import ProductId as RequestProposalsProductId
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsErrorResponse
 from adcp.types.account import GetAccountFinancialsError as GetAccountFinancialsResponse2
 from adcp.types.account import GetAccountFinancialsSuccess as GetAccountFinancialsResponse1
@@ -73,9 +70,6 @@ from adcp.types.brand import AcquireRightsRejected as AcquireRightsResponse3
 from adcp.types.brand import BrandDiscoveryBrand as BrandIdentity
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityErrorResponse
 from adcp.types.brand import GetBrandIdentityError as GetBrandIdentityResponse2
-from adcp.types.brand import GetBrandIdentityRequestFieldsItem as Field1
-from adcp.types.brand import GetBrandIdentityRequestFieldsItem as GetBrandIdentityField
-from adcp.types.brand import GetBrandIdentityRequestFieldsItem as ListCreativesField
 from adcp.types.brand import GetBrandIdentitySuccess as GetBrandIdentityResponse1
 from adcp.types.brand import GetBrandIdentitySuccess as GetBrandIdentitySuccessResponse
 from adcp.types.brand import GetRightsError as GetRightsErrorResponse
@@ -91,9 +85,7 @@ from adcp.types.common import ErrorRecovery as Recovery
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as CapabilitiesPreviewRenderingOrigin
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as PreviewRenderingOrigin
 from adcp.types.common import PreviewRendererMetadataRenderingOrigin as RenderingOrigin
-from adcp.types.common import PushNotificationConfigAuthentication as CreateMediaBuyAuthentication
 from adcp.types.common import PushNotificationConfigAuthentication as PushNotificationAuthentication
-from adcp.types.common import PushNotificationConfigAuthentication as ReportingWebhookAuthentication
 from adcp.types.common import TasksListRequestSort as ListTasksSort
 from adcp.types.common import TasksListRequestSort as Sort
 from adcp.types.common import TasksListRequestSort as TasksListSort
@@ -109,6 +101,8 @@ from adcp.types.constraints import StrMinLen1 as DownstreamConnectionRequiredFor
 from adcp.types.constraints import StrMinLen1 as RequiredForItem
 from adcp.types.content_standards import ArtifactsMediaBuyId as GetMediaBuyArtifactsResponse1
 from adcp.types.content_standards import ArtifactsMediaBuyId as GetMediaBuyArtifactsSuccessResponse
+from adcp.types.content_standards import CalibrateContentResponseErrors as CalibrateContentErrorResponse
+from adcp.types.content_standards import CalibrateContentResponseErrors as CalibrateContentResponse2
 from adcp.types.content_standards import CreateContentStandardsResponseErrors as CreateContentStandardsErrorResponse
 from adcp.types.content_standards import CreateContentStandardsResponseErrors as CreateContentStandardsResponse2
 from adcp.types.content_standards import GetContentStandardsResponseErrors as GetContentStandardsErrorResponse
@@ -119,8 +113,6 @@ from adcp.types.content_standards import GetMediaBuyArtifactsResponseErrors as G
 from adcp.types.content_standards import GetMediaBuyArtifactsResponseErrors as GetMediaBuyArtifactsResponse2
 from adcp.types.content_standards import ListContentStandardsResponseErrors as ListContentStandardsErrorResponse
 from adcp.types.content_standards import ListContentStandardsResponseErrors as ListContentStandardsResponse2
-from adcp.types.content_standards import ObjErrorsContextExt as CalibrateContentErrorResponse
-from adcp.types.content_standards import ObjErrorsContextExt as CalibrateContentResponse2
 from adcp.types.content_standards import ResultsSummary as ValidateContentDeliveryResponse1
 from adcp.types.content_standards import ResultsSummary as ValidateContentDeliverySuccessResponse
 from adcp.types.content_standards import Standards as ListContentStandardsResponse1
@@ -154,7 +146,6 @@ from adcp.types.core import CanonicalProjectionReference as CanonicalProjectionR
 from adcp.types.core import CanonicalProjectionSlotOverride as CanonicalProjectionSlotOverride
 from adcp.types.core import CanonicalProjectionSlotOverride as CanonicalSlotOverride
 from adcp.types.core import CanonicalProposalTotalBudgetGuidance as CanonicalProposalTotalBudgetGuidance
-from adcp.types.core import CanonicalProposalTotalBudgetGuidance as RefineProposalsTotalBudgetGuidance
 from adcp.types.core import CanonicalProposalTotalBudgetGuidance as TotalBudgetGuidance
 from adcp.types.core import CardAsset as CardAsset
 from adcp.types.core import CatalogAsset as CatalogAsset
@@ -167,9 +158,9 @@ from adcp.types.core import DAASTAssetInline as InlineDaastAsset
 from adcp.types.core import DAASTAssetUrl as UrlDaastAsset
 from adcp.types.core import DAASTTrackerAsset as DaastTrackerAsset
 from adcp.types.core import Deployment as Deployment
-from adcp.types.core import DeploymentAgent as AgentDeployment
-from adcp.types.core import DeploymentAgent as Deployment2
+from adcp.types.core import DeploymentPlatform as AgentDeployment
 from adcp.types.core import DeploymentPlatform as Deployment1
+from adcp.types.core import DeploymentPlatform as Deployment2
 from adcp.types.core import DeploymentPlatform as PlatformDeployment
 from adcp.types.core import Destination as Destination
 from adcp.types.core import DestinationAgent as AgentDestination
@@ -179,6 +170,8 @@ from adcp.types.core import DestinationPlatform as PlatformDestination
 from adcp.types.core import ErrorSource as Source
 from adcp.types.core import FlatFee as FlatFeeVendorPricingOption
 from adcp.types.core import FlatFee as VendorPricingOption3
+from adcp.types.core import Identifier as Identifier
+from adcp.types.core import Identifier as PropertyIdentifier
 from adcp.types.core import KeyValue as ActivationKey2
 from adcp.types.core import KeyValue as KeyValueActivationKey
 from adcp.types.core import KeyValue as PropertyTagActivationKey
@@ -263,8 +256,8 @@ from adcp.types.creative import GetCreativeDeliveryResponseCreativesItem as Crea
 from adcp.types.creative import GetCreativeDeliveryResponseCreativesItem as DeliveryCreative
 from adcp.types.creative import GetCreativeFeaturesError as GetCreativeFeaturesErrorResponse
 from adcp.types.creative import GetCreativeFeaturesError as GetCreativeFeaturesResponse2
-from adcp.types.creative import GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponse1
-from adcp.types.creative import GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesSuccessResponse
+from adcp.types.creative import GetCreativeFeaturesResponseAsync as GetCreativeFeaturesResponse1
+from adcp.types.creative import GetCreativeFeaturesResponseAsync as GetCreativeFeaturesSuccessResponse
 from adcp.types.creative import Html as HtmlPreviewRender
 from adcp.types.creative import Html as PreviewRender2
 from adcp.types.creative import ListCreativesRequestSort as ListCreativesSort
@@ -288,8 +281,6 @@ from adcp.types.creative import PreviewCreativeVariantResponse as LegacyPreviewC
 from adcp.types.creative import PreviewCreativeVariantResponse as PreviewCreativeResponse3
 from adcp.types.creative import SyncCreativesError as SyncCreativesErrorResponse
 from adcp.types.creative import SyncCreativesError as SyncCreativesResponse2
-from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesResponse3
-from adcp.types.creative import SyncCreativesResponseSubmitted as SyncCreativesSubmittedResponse
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesResponse1
 from adcp.types.creative import SyncCreativesSuccess as SyncCreativesSuccessResponse
 from adcp.types.creative import SyncCreativesSuccessCreativesItem as SyncCreativeResult
@@ -324,10 +315,6 @@ from adcp.types.media_buy import BuildCreativeMultiSuccess as BuildCreativeRespo
 from adcp.types.media_buy import BuildCreativeMultiSuccess as LegacyBuildCreativeResponse3
 from adcp.types.media_buy import BuildCreativeRequest as BuildCreativeRequest
 from adcp.types.media_buy import BuildCreativeRequest as LegacyBuildCreativeRequest
-from adcp.types.media_buy import BuildCreativeResponse as LegacyBuildCreativeResponse
-from adcp.types.media_buy import BuildCreativeResponseSubmitted as BuildCreativeResponse6
-from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeResponse6
-from adcp.types.media_buy import BuildCreativeResponseSubmitted as LegacyBuildCreativeSubmittedResponse
 from adcp.types.media_buy import BuildCreativeSuccess as BuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeResponse1
 from adcp.types.media_buy import BuildCreativeSuccess as LegacyBuildCreativeSuccessResponse
@@ -336,9 +323,9 @@ from adcp.types.media_buy import BuildCreativeVariantSuccess as LegacyBuildCreat
 from adcp.types.media_buy import BuildCreativeVariantSuccessCreativesItem as BuildCreativeCreative
 from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyErrorResponse
 from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse2
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuyResponse3
+from adcp.types.media_buy import CreateMediaBuyError as CreateMediaBuySubmittedResponse
 from adcp.types.media_buy import CreateMediaBuyRequest as CreateMediaBuyRequest
-from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuyResponse3
-from adcp.types.media_buy import CreateMediaBuyResponseSubmitted as CreateMediaBuySubmittedResponse
 from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuyResponse1
 from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
 from adcp.types.media_buy import EffectiveTimingConstraints as EffectiveTimingChangeConstraints
@@ -372,6 +359,9 @@ from adcp.types.media_buy import MediaBuyDeliveryWebhookResultMediaBuyDeliveries
 from adcp.types.media_buy import MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemStatus as Status
 from adcp.types.media_buy import PackageCountConstraints as MediaBuyChangeTermConstraints3
 from adcp.types.media_buy import PackageCountConstraints as PackageCountChangeConstraints
+from adcp.types.media_buy import ProductId as ProductDiscoveryProductId
+from adcp.types.media_buy import ProductId as ProductId
+from adcp.types.media_buy import ProductId as RequestProposalsProductId
 from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerformanceFeedbackErrorResponse
 from adcp.types.media_buy import ProvidePerformanceFeedbackError as ProvidePerformanceFeedbackResponse2
 from adcp.types.media_buy import ProvidePerformanceFeedbackRequest as ProvidePerformanceFeedbackByBuyerRefRequest
@@ -385,13 +375,9 @@ from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesErrorRespons
 from adcp.types.media_buy import SyncAudiencesError as SyncAudiencesResponse2
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as Audience
 from adcp.types.media_buy import SyncAudiencesRequestAudiencesItem as SyncAudiencesAudience
-from adcp.types.media_buy import SyncAudiencesSubmitted as SyncAudiencesResponse3
-from adcp.types.media_buy import SyncAudiencesSubmitted as SyncAudiencesSubmittedResponse
 from adcp.types.media_buy import SyncAudiencesSuccess as SyncAudiencesResponse1
 from adcp.types.media_buy import SyncAudiencesSuccess as SyncAudiencesSuccessResponse
 from adcp.types.media_buy import SyncCatalogsError as SyncCatalogsErrorResponse
-from adcp.types.media_buy import SyncCatalogsResponseSubmitted as SyncCatalogsResponse3
-from adcp.types.media_buy import SyncCatalogsResponseSubmitted as SyncCatalogsSubmittedResponse
 from adcp.types.media_buy import SyncCatalogsSuccess as SyncCatalogsResponse1
 from adcp.types.media_buy import SyncCatalogsSuccess as SyncCatalogsSuccessResponse
 from adcp.types.media_buy import SyncCatalogsSuccessCatalogsItem as Catalog
@@ -407,9 +393,6 @@ from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPackagesRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyPropertiesRequest
 from adcp.types.media_buy import UpdateMediaBuyRequest as UpdateMediaBuyRequest
-from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuyResponse3
-from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as LegacyUpdateMediaBuySubmittedResponse
-from adcp.types.media_buy import UpdateMediaBuyResponseSubmitted as UpdateMediaBuyResponse3
 from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuyResponse1
 from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuySuccessResponse
 from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
@@ -527,7 +510,6 @@ __all__ = [
     "BuildCreativeResponse3",
     "BuildCreativeResponse4",
     "BuildCreativeResponse5",
-    "BuildCreativeResponse6",
     "CalibrateContentErrorResponse",
     "CalibrateContentResponse1",
     "CalibrateContentResponse2",
@@ -584,7 +566,6 @@ __all__ = [
     "CreateContentStandardsResponse1",
     "CreateContentStandardsResponse2",
     "CreateContentStandardsSuccessResponse",
-    "CreateMediaBuyAuthentication",
     "CreateMediaBuyErrorResponse",
     "CreateMediaBuyRequest",
     "CreateMediaBuyResponse1",
@@ -612,7 +593,6 @@ __all__ = [
     "DownstreamConnectionRequiredForItem",
     "EffectiveTimingChangeConstraints",
     "FailureCode",
-    "Field1",
     "FieldModel",
     "FlatFeeVendorPricingOption",
     "FlightChangeConstraints",
@@ -621,7 +601,6 @@ __all__ = [
     "GetAccountFinancialsResponse2",
     "GetAccountFinancialsSuccessResponse",
     "GetBrandIdentityErrorResponse",
-    "GetBrandIdentityField",
     "GetBrandIdentityResponse1",
     "GetBrandIdentityResponse2",
     "GetBrandIdentitySuccessResponse",
@@ -674,6 +653,7 @@ __all__ = [
     "GovernanceAgent",
     "GovernanceAuthentication",
     "HtmlPreviewRender",
+    "Identifier",
     "InlineAccountReference",
     "InlineDaastAsset",
     "InlineVastAsset",
@@ -681,14 +661,11 @@ __all__ = [
     "KeyValueActivationKey",
     "LegacyBuildCreativeErrorResponse",
     "LegacyBuildCreativeRequest",
-    "LegacyBuildCreativeResponse",
     "LegacyBuildCreativeResponse1",
     "LegacyBuildCreativeResponse2",
     "LegacyBuildCreativeResponse3",
     "LegacyBuildCreativeResponse4",
     "LegacyBuildCreativeResponse5",
-    "LegacyBuildCreativeResponse6",
-    "LegacyBuildCreativeSubmittedResponse",
     "LegacyBuildCreativeSuccessResponse",
     "LegacyPackage",
     "LegacyPreviewCreativeBatchResponse",
@@ -703,8 +680,6 @@ __all__ = [
     "LegacyUpdateMediaBuyErrorResponse",
     "LegacyUpdateMediaBuyResponse1",
     "LegacyUpdateMediaBuyResponse2",
-    "LegacyUpdateMediaBuyResponse3",
-    "LegacyUpdateMediaBuySubmittedResponse",
     "LegacyUpdateMediaBuySuccessResponse",
     "ListContentStandardsErrorResponse",
     "ListContentStandardsResponse1",
@@ -713,7 +688,6 @@ __all__ = [
     "ListCreativesCanonicalCreative",
     "ListCreativesCreative",
     "ListCreativesCreativeItem",
-    "ListCreativesField",
     "ListCreativesLegacyCreative",
     "ListCreativesSort",
     "ListTasksSort",
@@ -773,6 +747,7 @@ __all__ = [
     "ProductId",
     "PropertyId",
     "PropertyIdActivationKey",
+    "PropertyIdentifier",
     "PropertyTag",
     "PropertyTagActivationKey",
     "Provenance",
@@ -798,7 +773,6 @@ __all__ = [
     "RecommendedAction",
     "Recovery",
     "ReferenceRendererProvenance",
-    "RefineProposalsTotalBudgetGuidance",
     "RenderingOrigin",
     "ReportingAuthoritativeParty",
     "ReportingConsumerFailureCode",
@@ -808,7 +782,6 @@ __all__ = [
     "ReportingIssueState",
     "ReportingObligationCounts",
     "ReportingOperationsContact",
-    "ReportingWebhookAuthentication",
     "RequestProposalsProductId",
     "RequiredForItem",
     "Result",
@@ -839,22 +812,16 @@ __all__ = [
     "SyncAudiencesErrorResponse",
     "SyncAudiencesResponse1",
     "SyncAudiencesResponse2",
-    "SyncAudiencesResponse3",
-    "SyncAudiencesSubmittedResponse",
     "SyncAudiencesSuccessResponse",
     "SyncCatalogResult",
     "SyncCatalogsErrorResponse",
     "SyncCatalogsResponse1",
-    "SyncCatalogsResponse3",
-    "SyncCatalogsSubmittedResponse",
     "SyncCatalogsSuccessResponse",
     "SyncCreativeResult",
     "SyncCreativesCreative",
     "SyncCreativesErrorResponse",
     "SyncCreativesResponse1",
     "SyncCreativesResponse2",
-    "SyncCreativesResponse3",
-    "SyncCreativesSubmittedResponse",
     "SyncCreativesSuccessResponse",
     "SyncEventSourcesErrorResponse",
     "SyncEventSourcesResponse1",
@@ -876,7 +843,6 @@ __all__ = [
     "UpdateMediaBuyRequest",
     "UpdateMediaBuyResponse1",
     "UpdateMediaBuyResponse2",
-    "UpdateMediaBuyResponse3",
     "UrlDaastAsset",
     "UrlPreviewRender",
     "UrlVastAsset",
@@ -925,7 +891,7 @@ __adcp_refused__ = {
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
+    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is BOUND-WITHOUT-A-KEY",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "VendorPricingOptionUnion": "NO-DOCUMENT-NO-SUBJECT: upstream's expression carries Annotated metadata to port",
 }

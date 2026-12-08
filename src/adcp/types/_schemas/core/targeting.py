@@ -10,11 +10,13 @@ from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, Sc
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule, UniqueItems
 from adcp.types.constraints import (
     AgeRestrictionMin,
+    CreativeBriefComplianceRequiredDisclosuresItemJurisdictionsItem,
+    DOOHInventorySummaryDoohVenueCountGeoCode,
     FloatGt0,
     FloatMin1,
     FloatMinNeg90Max90,
     FloatMinNeg180Max180,
-    GeoForecastDimensionCode,
+    StrMinLen1,
 )
 
 from ..enums.age_verification_method import AgeVerificationMethod
@@ -48,10 +50,13 @@ GeoCountries = Annotated[list[CountryCode], Field(description="Restrict delivery
 GeoCountriesExclude = Annotated[list[CountryCode], Field(description="Exclude specific countries from delivery. ISO 3166-1 alpha-2 codes (e.g., 'US', 'GB', 'DE').", min_length=1)]
 
 
-GeoRegions = Annotated[list[GeoForecastDimensionCode], Field(description='Restrict delivery to exact canonical ISO 3166-2 subdivisions (states, provinces, regions, departments, or other subdivision categories). Unknown identifiers are invalid. At create or update, sellers MUST reject unsupported identifiers and MUST NOT silently widen, drop, or partially apply the list. During get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome. Exact internal translation preserves accepted identifiers in package readback.', min_length=1)]
+GeoRegions = Annotated[list[DOOHInventorySummaryDoohVenueCountGeoCode], Field(description='Restrict delivery to exact canonical ISO 3166-2 subdivisions (states, provinces, regions, departments, or other subdivision categories). Unknown identifiers are invalid. At create or update, sellers MUST reject unsupported identifiers and MUST NOT silently widen, drop, or partially apply the list. During get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome. Exact internal translation preserves accepted identifiers in package readback.', min_length=1)]
 
 
-GeoRegionsExclude = Annotated[list[GeoForecastDimensionCode], Field(description='Exclude exact canonical ISO 3166-2 subdivisions. Support is independent from geo_regions inclusion support. Unknown identifiers and values also present in geo_regions are invalid. At create or update, sellers MUST reject unsupported identifiers and partial application; during get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome.', min_length=1)]
+GeoRegionsExclude = Annotated[list[DOOHInventorySummaryDoohVenueCountGeoCode], Field(description='Exclude exact canonical ISO 3166-2 subdivisions. Support is independent from geo_regions inclusion support. Unknown identifiers and values also present in geo_regions are invalid. At create or update, sellers MUST reject unsupported identifiers and partial application; during get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome.', min_length=1)]
+
+
+GeoValueLabels = Annotated[dict[CreativeBriefComplianceRequiredDisclosuresItemJurisdictionsItem, StrMinLen1], Field(description='Optional human-readable diagnostic labels for the ISO codes in geo_countries, geo_countries_exclude, geo_regions, and geo_regions_exclude, keyed by code (e.g., { "DE": "Germany", "US-CA": "California" }). Every key MUST appear in one of those four arrays; extra keys are a conformance error. Labels are not a targeting dimension: they are non-authoritative, MUST NOT be used to resolve or apply targeting, and are ignored when comparing targeting for equality or readback. Metro and place labels live in value_labels on their own entries.')]
 
 
 GeoMetrosExclude = Annotated[list[GeoMetro], Field(description='Exclude specific metro areas from delivery. Each entry specifies the classification system and excluded values. Seller must declare supported systems in get_adcp_capabilities.', min_length=1)]
@@ -84,12 +89,18 @@ AudienceInclude = Annotated[list[str], Field(description='Restrict delivery to m
 AudienceExclude = Annotated[list[str], Field(description='Suppress delivery to members of these first-party CRM audiences. Matched users are excluded regardless of other targeting. References audience_id values from sync_audiences on the same seller account — audience IDs are not portable across sellers. Seller must declare support in get_adcp_capabilities.', min_length=1)]
 
 
+CollectionLists = Annotated[list[CollectionListReference], Field(description='Experimental. Several collection_list refs: intersection. Not with collection_list. Over max_references is rejected, never truncated. On an undisclosed roster a seller MAY accept them.', min_length=1)]
+
+
+CollectionListsExclude = Annotated[list[CollectionListReference], Field(description='Experimental. Several collection_list_exclude refs: union. Not with collection_list_exclude. Over max_references is rejected, never truncated. On an undisclosed roster the same rule as collection_list_exclude applies.', min_length=1)]
+
+
 class AgeRestriction(AdCPBaseModel):
     """
     Age restriction for compliance. Use for legal requirements (alcohol, gambling), not audience targeting.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#/properties/age_restriction')
     min: Annotated[AgeRestrictionMin, Field(description='Minimum age required')]
@@ -133,7 +144,7 @@ class TravelTime(AdCPBaseModel):
     Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#/properties/geo_proximity/items/properties/travel_time')
     value: Annotated[FloatMin1, Field(description='Travel time limit.')]
@@ -145,7 +156,7 @@ class Radius(AdCPBaseModel):
     Simple radius from the point. The platform draws a circle of this distance around the coordinates.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#/properties/geo_proximity/items/properties/radius')
     value: Annotated[FloatGt0, Field(description='Radius distance.')]
@@ -167,7 +178,7 @@ class ObjTypeCoordinates(AdCPBaseModel):
     Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#/properties/geo_proximity/items/properties/geometry')
     type: Annotated[GeometryType, Field(description='GeoJSON geometry type.')]
@@ -250,6 +261,9 @@ class TargetingOverlay(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('collection_list', 'collection_lists'), ('collection_list_exclude', 'collection_lists_exclude'))),
+        UniqueItems('collection_lists'),
+        UniqueItems('collection_lists_exclude'),
         UniqueItems('browser'),
         UniqueItems('browser_exclude'),
     )
@@ -257,6 +271,7 @@ class TargetingOverlay(AdCPBaseModel):
     geo_countries_exclude: Annotated[GeoCountriesExclude | None, Field(description="Exclude specific countries from delivery. ISO 3166-1 alpha-2 codes (e.g., 'US', 'GB', 'DE').")] = None
     geo_regions: Annotated[GeoRegions | None, Field(description='Restrict delivery to exact canonical ISO 3166-2 subdivisions (states, provinces, regions, departments, or other subdivision categories). Unknown identifiers are invalid. At create or update, sellers MUST reject unsupported identifiers and MUST NOT silently widen, drop, or partially apply the list. During get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome. Exact internal translation preserves accepted identifiers in package readback.')] = None
     geo_regions_exclude: Annotated[GeoRegionsExclude | None, Field(description='Exclude exact canonical ISO 3166-2 subdivisions. Support is independent from geo_regions inclusion support. Unknown identifiers and values also present in geo_regions are invalid. At create or update, sellers MUST reject unsupported identifiers and partial application; during get_products, a seller may instead return a sparse, buyer-reviewable targeting_resolution modification for a valid but unsupported requested outcome.')] = None
+    geo_value_labels: Annotated[GeoValueLabels | None, Field(description='Optional human-readable diagnostic labels for the ISO codes in geo_countries, geo_countries_exclude, geo_regions, and geo_regions_exclude, keyed by code (e.g., { "DE": "Germany", "US-CA": "California" }). Every key MUST appear in one of those four arrays; extra keys are a conformance error. Labels are not a targeting dimension: they are non-authoritative, MUST NOT be used to resolve or apply targeting, and are ignored when comparing targeting for equality or readback. Metro and place labels live in value_labels on their own entries.')] = None
     geo_metros: Annotated[list[GeoMetro] | None, Field(description='Restrict delivery to specific metro areas. Each entry specifies the classification system and target values. Seller must declare supported systems in get_adcp_capabilities.', min_length=1)] = None
     geo_metros_exclude: Annotated[GeoMetrosExclude | None, Field(description='Exclude specific metro areas from delivery. Each entry specifies the classification system and excluded values. Seller must declare supported systems in get_adcp_capabilities.')] = None
     geo_postal_areas: Annotated[GeoPostalAreas | None, Field(description='Restrict delivery to specific postal areas. Prefer the native country + postal system form. The deprecated legacy country-fused postal-system tokens remain accepted for compatibility. Seller must declare supported systems in get_adcp_capabilities.')] = None
@@ -270,12 +285,14 @@ class TargetingOverlay(AdCPBaseModel):
     audience_exclude: Annotated[AudienceExclude | None, Field(description='Suppress delivery to members of these first-party CRM audiences. Matched users are excluded regardless of other targeting. References audience_id values from sync_audiences on the same seller account — audience IDs are not portable across sellers. Seller must declare support in get_adcp_capabilities.')] = None
     signal_targeting_groups: Annotated[PackageSignalTargetingGroups | None, Field(description="Basic Boolean grouping for seller-offered signals. v1 supports a required top-level operator 'all' and child groups with operator 'any' for include groups or 'none' for exclusion groups. Example semantics: group 1 any(A, B) plus group 2 none(C, D) means (A OR B) AND NOT (C OR D). Signal entries reference named signal definitions with signal_ref scope 'product' for product-local signal options or scope 'data_provider' for external signals published in adagents.json signals[]. For simple include-only targeting, send one child group with operator 'any'. Sellers SHOULD reject entries that are not available for the product through inline signal_targeting_options or get_signals, are not active for the account, or exceed the product's signal_targeting_allowed/signal_targeting_rules/product terms. Signal targeting limits are product-scoped, not declared in get_adcp_capabilities, because products may be backed by different ad servers. Sellers MUST echo applied signal_targeting_groups on the resulting package state, including fixed/default selections. Sellers MAY return REQUOTE_REQUIRED when a targeting mutation changes commercial terms.")] = None
     signal_targeting: Annotated[list[SignalTargeting] | None, Field(deprecated=True, description='DEPRECATED. Use signal_targeting_groups for package-level signal targeting. Legacy flat signal_targeting remains accepted during the SignalRef migration window but cannot express grouped include/exclude composition or product-scoped pricing.', min_length=1)] = None
-    demographics: Annotated[DemographicTargetingIntent | None, Field(description='Canonical demographic audience targeting intent with optional constraints on how age may be determined. This is distinct from age_restriction: demographics selects an audience, while age_restriction expresses a legal eligibility or verification floor. Fresh create/update targeting MUST compile exactly or be rejected. During get_products, a seller may offer a different configured predicate only through sparse targeting_resolution modifications on a distinguishable product_id; selecting that product accepts the alternative. Sellers never silently broaden, narrow, default, drop, or substitute the basis.')] = None
+    demographics: Annotated[DemographicTargetingIntent | None, Field(description='Canonical age and gender audience targeting, distinct from age_restriction legal eligibility. Named dimensions compose with AND and have independent explicit unknown handling. Age determination constraints remain age-specific. Fresh create/update requests MUST compile exactly or be rejected; get_products may offer a configured alternative only with sparse targeting_resolution modifications and a distinguishable product_id. A non-null request-side demographics value replaces the entire demographics dimension, including both age and gender; retain age when changing only gender. Sellers MUST NOT silently drop, broaden, narrow, or substitute a predicate.')] = None
     frequency_cap: FrequencyCap | None = None
-    property_list: Annotated[PropertyListReference | None, Field(description="Reference to a property list for targeting specific properties within this product. The package runs on the intersection of the product's publisher_properties and this list. Sellers SHOULD return a validation error if the product has property_targeting_allowed: false.")] = None
-    property_list_exclude: Annotated[PropertyListReference | None, Field(description="Reference to a property list whose properties must not carry the buyer's ads. Matched properties are removed from delivery. Use for brand-safety do-not-run lists (apps, sites). Exclude wins on overlap with property_list, and applies regardless of the product's property_targeting_allowed flag. Seller must declare support in get_adcp_capabilities.")] = None
-    collection_list: Annotated[CollectionListReference | None, Field(description='Reference to a collection list for including specific collections (programs, publications, channels) within this product. The package runs on the intersection of matched collections and this list. Use for inclusion-based collection targeting. Seller must declare support in get_adcp_capabilities.')] = None
-    collection_list_exclude: Annotated[CollectionListReference | None, Field(description="Reference to a collection list for excluding specific collections (programs, publications, channels) from this product. Matched collections must not carry the buyer's ads. Use for brand safety do-not-air lists. Seller must declare support in get_adcp_capabilities.")] = None
+    property_list: Annotated[PropertyListReference | None, Field(description="Reference to a property list for targeting specific properties within this product. The package runs on the intersection of the product's publisher_properties and this list. Sellers SHOULD return a validation error if the product has property_targeting_allowed: false. On an undisclosed roster (empty publisher_properties) a seller MAY accept it and runs only on the properties it matches.")] = None
+    property_list_exclude: Annotated[PropertyListReference | None, Field(description="Reference to a property list whose properties must not carry the buyer's ads. Matched properties are removed from delivery. Use for brand-safety do-not-run lists (apps, sites). Exclude wins on overlap with property_list, and applies regardless of the product's property_targeting_allowed flag. Seller must declare support in get_adcp_capabilities. On an undisclosed roster (empty publisher_properties) a seller MAY accept it and MUST then apply it against its full internal roster; a seller that cannot rejects it with UNSUPPORTED_FEATURE.")] = None
+    collection_list: Annotated[CollectionListReference | None, Field(description='Reference to a collection list for including specific collections (programs, publications, channels) within this product. The package runs on the intersection of matched collections and this list. Use for inclusion-based collection targeting. Seller must declare support in get_adcp_capabilities. On an undisclosed roster (empty collections) a seller MAY accept it and runs only on the collections it matches.')] = None
+    collection_list_exclude: Annotated[CollectionListReference | None, Field(description="Reference to a collection list for excluding specific collections (programs, publications, channels) from this product. Matched collections must not carry the buyer's ads. Use for brand safety do-not-air lists. Seller must declare support in get_adcp_capabilities. On an undisclosed roster (empty collections) a seller MAY accept it and MUST then apply it against its full internal roster; a seller that cannot rejects it with UNSUPPORTED_FEATURE.")] = None
+    collection_lists: Annotated[CollectionLists | None, Field(description='Experimental. Several collection_list refs: intersection. Not with collection_list. Over max_references is rejected, never truncated. On an undisclosed roster a seller MAY accept them.', json_schema_extra={'uniqueItems': True})] = None
+    collection_lists_exclude: Annotated[CollectionListsExclude | None, Field(description='Experimental. Several collection_list_exclude refs: union. Not with collection_list_exclude. Over max_references is rejected, never truncated. On an undisclosed roster the same rule as collection_list_exclude applies.', json_schema_extra={'uniqueItems': True})] = None
     placement_selection: Annotated[PlacementSelection | None, Field(description='Purchased placement selection within the product. This constrains package inventory; it is distinct from creative_assignments[].placement_refs, which only route individual creatives within the purchased set. On create, mode selected supplies the complete selected set and mode default uses the product default. In request-side Targeting Input, a non-null value replaces this dimension, omission preserves or inherits it, and null clears it when the product permits that broader inventory set.')] = None
     collection_selection: Annotated[CollectionSelection | None, Field(description="Purchased collection selection within the product. On create, mode selected supplies the complete selected set and mode default uses the product's full bundle. On package readback this is the committed selection sellers MUST echo as concrete selectors, materializing any collection_list composition; collection_list fields remain the buyer-managed list mechanism. In request-side Targeting Input, a non-null value replaces this dimension, omission preserves or inherits it, and null clears it when the product permits that broader inventory set.")] = None
     age_restriction: Annotated[AgeRestriction | None, Field(description='Age restriction for compliance. Use for legal requirements (alcohol, gambling), not audience targeting.')] = None
@@ -298,4 +315,4 @@ Geometry = ObjTypeCoordinates
 StoreCatchment = StoreCatchmentsItem
 
 
-__all__ = ["AgeRestriction", "AudienceExclude", "AudienceInclude", "AxeExcludeSegment", "AxeIncludeSegment", "Browser", "BrowserExclude", "DaypartTargets", "DevicePlatformExclude", "DeviceTypeExclude", "GeoCountries", "GeoCountriesExclude", "GeoMetrosExclude", "GeoPlaces", "GeoPlacesExclude", "GeoPostalAreas", "GeoPostalAreasExclude", "GeoRegions", "GeoRegionsExclude", "StoreCatchments", "TargetingOverlay", "TargetingOverlayDevicePlatform", "TargetingOverlayDeviceType", "TargetingOverlayGeoProximity"]
+__all__ = ["AgeRestriction", "AudienceExclude", "AudienceInclude", "AxeExcludeSegment", "AxeIncludeSegment", "Browser", "BrowserExclude", "CollectionLists", "CollectionListsExclude", "DaypartTargets", "DevicePlatformExclude", "DeviceTypeExclude", "GeoCountries", "GeoCountriesExclude", "GeoMetrosExclude", "GeoPlaces", "GeoPlacesExclude", "GeoPostalAreas", "GeoPostalAreasExclude", "GeoRegions", "GeoRegionsExclude", "GeoValueLabels", "StoreCatchments", "TargetingOverlay", "TargetingOverlayDevicePlatform", "TargetingOverlayDeviceType", "TargetingOverlayGeoProximity"]

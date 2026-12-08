@@ -1,0 +1,554 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "else": {
+        "not": {
+          "required": [
+            "pending_action"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "$ref": "#/definitions/Shared1"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "excluded": {
+            "$ref": "#/definitions/Shared2"
+          }
+        },
+        "required": [
+          "pending_action"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "excluded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "excluded": {
+            "contains": {
+              "$ref": "#/definitions/Shared4"
+            },
+            "not": {
+              "$ref": "#/definitions/Shared2"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "active"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "excluded": {
+            "not": {
+              "contains": {
+                "$ref": "#/definitions/Shared4"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "else": {
+        "not": {
+          "$ref": "#/definitions/Shared0"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "inactive"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "$ref": "#/definitions/Shared0"
+      }
+    }
+  ],
+  "definitions": {
+    "ReportingSubscriptionExclusionReason": {
+      "description": "offering_unsupported: no offering matching the selector is available on this account's or buy's products. capacity: refused for a seller limit such as max_accounts. overridden: the caller's own sync_accounts delivery config, or its own account_ids subscription replacing an all-accounts one, takes this account and feed_purpose; or, at buy level with package_ids, another of its pacing or analytics subscriptions with a lower subscription_id resolved the same offering for those packages. excluded_by_buyer: the buyer took the account out, in place, by listing it in exclude_account_ids or removing it from account_ids, or it joined account_ids after the version's accepted_at (reporting-subscription.json membership). action_required: the account is not served until pending_action completes; account-level only.",
+      "enum": [
+        "offering_unsupported",
+        "capacity",
+        "overridden",
+        "excluded_by_buyer",
+        "action_required"
+      ],
+      "title": "Reporting Subscription Exclusion Reason",
+      "type": "string",
+      "x-adcp-model-context-inline": true
+    },
+    "Shared0": {
+      "required": [
+        "deactivated_at"
+      ]
+    },
+    "Shared1": {
+      "const": "action_required"
+    },
+    "Shared2": {
+      "contains": {
+        "not": {
+          "$ref": "#/definitions/Shared6"
+        },
+        "properties": {
+          "reason": {
+            "$ref": "#/definitions/Shared1"
+          }
+        }
+      }
+    },
+    "Shared3": {
+      "required": [
+        "overridden_by"
+      ]
+    },
+    "Shared4": {
+      "not": {
+        "$ref": "#/definitions/Shared6"
+      }
+    },
+    "Shared5": {
+      "required": [
+        "media_buy_id"
+      ]
+    },
+    "Shared6": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared5"
+        },
+        {
+          "required": [
+            "until"
+          ]
+        }
+      ]
+    }
+  },
+  "description": "Exceptions to one principal-level reporting subscription's coverage of one account (experimental, media_buy.reporting_subscriptions), returned in get_reporting_status. Coverage itself is computable by the buyer without asking, by the rule in reporting-subscription.json: each visible confirmed buy and resolved offering is owed the complete periods of that offering's published schedule that start on or after the first boundary at or after the later of the version's accepted_at and the account's authorized_at, that end after the buy's confirmed_at (for a package added later, after that package's added_at), and that overlap the buy's flight. The seller reports only exceptions. Each removes the periods whose start falls in the half-open interval [from, until) of cutover instants; none adds one. Readable only while the caller is authorized for the account; loss of authority is reported in the caller's own get_principal subscription state.",
+  "examples": [
+    {
+      "data": {
+        "excluded": [
+          {
+            "from": "2026-11-03T05:00:00Z",
+            "media_buy_id": "mb_dooh_test",
+            "reason": "offering_unsupported"
+          },
+          {
+            "from": "2026-11-03T05:00:00Z",
+            "reason": "capacity",
+            "until": "2026-11-10T05:00:00Z"
+          }
+        ],
+        "status": "active",
+        "subscription_id": "analytics-daily",
+        "subscription_version": 1
+      },
+      "description": "Active account: one buy's products carry no matching offering, and an earlier capacity refusal has ended"
+    },
+    {
+      "data": {
+        "excluded": [
+          {
+            "from": "2026-11-05T00:00:00Z",
+            "overridden_by": {
+              "delivery_config_id": "acme-pacing"
+            },
+            "reason": "overridden"
+          }
+        ],
+        "status": "excluded",
+        "subscription_id": "pacing-hourly",
+        "subscription_version": 2
+      },
+      "description": "Account taken by an account-level sync_accounts delivery config"
+    }
+  ],
+  "properties": {
+    "deactivated_at": {
+      "description": "When the subscription was deactivated. Present when and only when status is inactive.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "excluded": {
+      "description": "Exceptions that remove periods. An entry without media_buy_id applies to the whole account. Opening or closing one fires principal.changed with reason reporting_subscription_changed. Retained for status_retention_days after until. When the account's covered offerings have different period boundaries, the seller lists one entry per offering_id, each with that offering's cutover instants, as for gaps and timezone_cutovers.",
+      "items": {
+        "additionalProperties": true,
+        "allOf": [
+          {
+            "else": {
+              "not": {
+                "$ref": "#/definitions/Shared3"
+              }
+            },
+            "if": {
+              "properties": {
+                "reason": {
+                  "const": "overridden"
+                }
+              },
+              "required": [
+                "reason"
+              ]
+            },
+            "then": {
+              "$ref": "#/definitions/Shared3"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "reason": {
+                  "$ref": "#/definitions/Shared1"
+                }
+              },
+              "required": [
+                "reason"
+              ]
+            },
+            "then": {
+              "not": {
+                "$ref": "#/definitions/Shared5"
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "package_ids"
+              ]
+            },
+            "then": {
+              "properties": {
+                "reason": {
+                  "enum": [
+                    "offering_unsupported",
+                    "overridden"
+                  ]
+                }
+              },
+              "required": [
+                "media_buy_id"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "from": {
+            "description": "Cutover instant: periods starting at or after it are removed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "media_buy_id": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reporting Media Buy ID",
+            "type": "string",
+            "x-adcp-model-context-inline": true,
+            "x-entity": "media_buy"
+          },
+          "offering_id": {
+            "description": "The offering whose periods this exception removes, when the account's covered offerings have different period boundaries; from and until are then that offering's cutover instants. Absent: the exception applies to every offering on the account (or buy, with media_buy_id).",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "overridden_by": {
+            "additionalProperties": true,
+            "description": "The caller's own sync_accounts delivery config or subscription that takes this account; never another principal's. Present when and only when reason is overridden.",
+            "maxProperties": 1,
+            "minProperties": 1,
+            "properties": {
+              "delivery_config_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string",
+                "x-entity": "reporting_delivery_config"
+              },
+              "subscription_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string",
+                "x-entity": "reporting_subscription"
+              }
+            },
+            "type": "object"
+          },
+          "package_ids": {
+            "description": "With media_buy_id and reason offering_unsupported: only these packages lack a matching offering. With reason overridden: only these packages resolved an offering another subscription of the caller owes. The buy stays covered for its other packages; these are removed from its coverage rather than its periods. When the entry names every package of the buy that resolves an offering (with offering_id, that offering) and is owed the period, nothing keeps the buy covered for it, so the buy's periods for that offering that start in [from, until) are not owed. A package added after the buy's confirmed_at is owed only the periods that end after its added_at, so it does not keep the buy covered for earlier periods.",
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "title": "Reporting Package ID",
+              "type": "string",
+              "x-adcp-model-context-inline": true,
+              "x-entity": "package"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "reason": {
+            "$ref": "#/definitions/ReportingSubscriptionExclusionReason"
+          },
+          "until": {
+            "description": "Cutover instant at which the exception ended; periods starting at or after it are owed again. Absent while still in effect.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "from"
+        ],
+        "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+    },
+    "gaps": {
+      "description": "Intervals between a loss of authority and re-grant that the seller did not backfill (backfill_on_regrant false or absent). Periods starting in [from, until) are not owed. With backfill_on_regrant true no gap is recorded. A re-grant after the accounts_unauthorized entry expired is a fresh coverage start from authorized_at, with no gap. Retained for status_retention_days after until. Period boundaries differ between offerings, so when the account's covered offerings have different boundaries the seller lists one entry per offering_id, each with that offering's boundaries; an entry without offering_id applies to every offering on the account.",
+      "items": {
+        "additionalProperties": true,
+        "properties": {
+          "from": {
+            "description": "Last period boundary at or before unauthorized_at.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "offering_id": {
+            "description": "The offering whose boundaries from and until use, when covered offerings have different boundaries. Absent: the gap applies to every offering on the account.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unauthorized"
+            ],
+            "type": "string"
+          },
+          "until": {
+            "description": "First period boundary at or after the re-grant, authorization.regranted_at.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "until",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+    },
+    "pending_action": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "What must happen before the seller serves this account. Present when and only when status is action_required.",
+      "examples": [
+        {
+          "data": {
+            "kind": "review",
+            "message": "Checking for an existing Renault France relationship. Usually one business day.",
+            "waiting_on": "seller"
+          },
+          "description": "Seller sales ops matching the request against existing advertiser records"
+        },
+        {
+          "data": {
+            "expires_at": "2026-11-15T00:00:00Z",
+            "kind": "sign_up",
+            "message": "Register WPP Media France as an advertiser and accept the StreamHaus terms.",
+            "url": "https://advertisers.streamhaus.example/register?ref=areq_01K4F8",
+            "waiting_on": "buyer"
+          },
+          "description": "No relationship exists; a buyer-side human must register"
+        }
+      ],
+      "if": {
+        "properties": {
+          "waiting_on": {
+            "const": "buyer"
+          }
+        },
+        "required": [
+          "waiting_on"
+        ]
+      },
+      "properties": {
+        "expires_at": {
+          "description": "When this action lapses. A request still waiting on the buyer at this time moves to rejected.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "kind": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.",
+          "enum": [
+            "review",
+            "sign_up",
+            "accept_terms",
+            "credit_application",
+            "add_payment",
+            "grant",
+            "connect_credentials"
+          ],
+          "title": "Pending Action Kind",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-extensible": true,
+          "x-pattern": "^[a-z][a-z0-9_]*$",
+          "x-status": "experimental"
+        },
+        "message": {
+          "description": "Human-readable description of what is needed. Treat as untrusted text.",
+          "maxLength": 1000,
+          "type": "string"
+        },
+        "url": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Where a human completes the action. Required when waiting_on is buyer. MAY be present when waiting_on is seller, for example to show review status.",
+          "format": "uri",
+          "pattern": "^https://",
+          "title": "HTTPS URL",
+          "type": "string"
+        },
+        "waiting_on": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Whose turn it is. seller: the seller is reviewing; poll or wait for the webhook. buyer: a buyer-side human must complete the action.",
+          "enum": [
+            "seller",
+            "buyer"
+          ],
+          "title": "Pending Action Party",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "waiting_on",
+        "kind",
+        "message"
+      ],
+      "then": {
+        "required": [
+          "url"
+        ]
+      },
+      "title": "Pending Action",
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "status": {
+      "description": "Current account-level state. active: no account-level exclusion is in effect; individual buys may still be excluded. excluded: an open account-level entry is in effect and none has reason action_required. action_required: an open account-level entry with reason action_required is in effect and pending_action says what must happen. inactive: the subscription is deactivated (active false or omitted); periods that started before deactivated_at stay owed, and no later periods are. Takes precedence over the other values. An inactive subscription appears only while it still has retained obligations for this account; after that its entry is omitted.",
+      "enum": [
+        "active",
+        "excluded",
+        "action_required",
+        "inactive"
+      ],
+      "type": "string"
+    },
+    "subscription_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "type": "string",
+      "x-entity": "reporting_subscription"
+    },
+    "subscription_version": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "timezone_cutovers": {
+      "description": "Account timezone changes affecting account_timezone-aligned periods, retained for status_retention_days. A cutover: periods under the old timezone are owed when they start before the change, so they end by effective_at; periods under the new timezone are owed when they start at or after effective_at. Any stretch from effective_at to the first new-timezone boundary is owed under neither, except on a billing offering, where it is owed as one stub period [effective_at, first new-timezone boundary) whose obligation carries stub true, so no billable hour goes unreported. Period boundaries differ between offerings, so when the account's covered offerings have different boundaries the seller lists one entry per offering_id; an entry without offering_id applies to every offering on the account.",
+      "items": {
+        "additionalProperties": true,
+        "properties": {
+          "effective_at": {
+            "description": "End of the last old-timezone period that started before the change.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "offering_id": {
+            "description": "The offering whose account_timezone periods this cutover applies to, when covered offerings have different boundaries. Absent: every account_timezone offering on the account.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "previous_timezone": {
+            "description": "The IANA timezone in effect before the change. Sellers MUST include it: the account's current timezone already shows the new zone, so a buyer cannot otherwise recover the old schedule.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timezone": {
+            "description": "The account's new IANA timezone, as list_accounts shows it.",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "effective_at",
+          "timezone"
+        ],
+        "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+    }
+  },
+  "required": [
+    "subscription_id",
+    "subscription_version",
+    "status",
+    "excluded"
+  ],
+  "title": "Reporting Subscription Coverage",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

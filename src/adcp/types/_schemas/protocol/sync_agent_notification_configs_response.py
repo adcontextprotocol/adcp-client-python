@@ -14,7 +14,6 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
 class Action(StrEnum):
@@ -31,7 +30,7 @@ class Action(StrEnum):
     failed = MemberAlias('FAILED')
 
 
-class SyncAgentNotificationConfigsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncAgentNotificationConfigsResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response from caller-scoped agent-level notification subscriber replacement. Echoes the authenticated caller's persisted subscriber set with legacy credentials redacted, or reports operation-level errors when the replacement failed.
     """

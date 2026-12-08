@@ -7,18 +7,19 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1
+from adcp.types.constraints import StrMinLen1
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.task_id import TaskID
+from ..core.task_submitted import TaskSubmitted
 from .get_creative_features_terminal_success import GetCreativeFeaturesSuccess
 
 
-class GetCreativeFeaturesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetCreativeFeaturesResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload for the get_creative_features task. Exactly one shape is returned: terminal success with results, terminal error, or a submitted acknowledgement carrying the pollable task identity. In AdCP 3.x providers SHOULD also include a stable evaluation_id on accepted work; it becomes required in AdCP 4.0.
     """
@@ -63,7 +64,7 @@ class GetCreativeFeaturesError(GetCreativeFeaturesResponse):
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-class GetCreativeFeaturesResponseSubmitted(GetCreativeFeaturesResponse):
+class GetCreativeFeaturesResponseAsync(GetCreativeFeaturesResponse, TaskSubmitted):
     """
     Async acknowledgement returned after the provider accepts an evaluation but cannot complete it within the response window. Exact keyed request replays return this original acknowledgement with replayed: true and the same task_id. In AdCP 3.x providers SHOULD also return evaluation_id; it becomes required in AdCP 4.0. When present, exact replays and terminal results preserve it. The caller polls get_task_status using task_id.
     """
@@ -74,15 +75,13 @@ class GetCreativeFeaturesResponseSubmitted(GetCreativeFeaturesResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('results',), ('errors',), ('detail_url',), ('pricing_option_id',), ('vendor_cost',), ('currency',), ('consumption',))),
     )
-    status: Annotated[Literal['submitted'], Field(description='Task-level status literal that discriminates this acknowledgement from terminal success and error responses.'), PinnedDefault]
-    task_id: Annotated[StrMinLen1, Field(description='AdCP task handle used to poll get_task_status or correlate terminal webhook delivery. Distinct from evaluation_id.')]
     evaluation_id: Annotated[StrMinLen1 | None, Field(description='Provider-generated identity allocated when the evaluation is accepted. Optional in AdCP 3.x and required in AdCP 4.0. Providers SHOULD emit it in 3.x; when present, exact replays and the terminal result MUST carry this same value. Distinct from task_id and idempotency_key.')] = None
-    message: Annotated[StrMaxLen2000 | None, Field(description='Optional human-readable explanation of why the evaluation is submitted. Plain text only; callers treat it as untrusted provider input.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
+    task_id: TaskID
 
 
-GetCreativeFeaturesResponse._branch_models = (Completed, GetCreativeFeaturesError, GetCreativeFeaturesResponseSubmitted,)
+GetCreativeFeaturesResponse._branch_models = (Completed, GetCreativeFeaturesError, GetCreativeFeaturesResponseAsync,)
 GetCreativeFeaturesResponse.model_rebuild(force=True)
 
 
@@ -92,7 +91,7 @@ GetCreativeFeaturesResponse1 = Completed
 GetCreativeFeaturesResponse2 = GetCreativeFeaturesError
 
 
-GetCreativeFeaturesResponse3 = GetCreativeFeaturesResponseSubmitted
+GetCreativeFeaturesResponse3 = GetCreativeFeaturesResponseAsync
 
 
 __all__ = ["GetCreativeFeaturesResponse"]

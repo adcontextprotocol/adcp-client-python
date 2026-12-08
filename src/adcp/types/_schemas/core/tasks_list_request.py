@@ -17,6 +17,7 @@ from .account_ref import AccountReference
 from .context import ContextObject
 from .ext import ExtensionObject
 from .pagination_request import PaginationRequest
+from .task_id import TaskID
 from .version_envelope import AdCPVersionEnvelope
 
 
@@ -38,7 +39,7 @@ class Filters(AdCPBaseModel):
     created_before: Annotated[WireDatetime | None, Field(description='Filter tasks created before this date (ISO 8601)')] = None
     updated_after: Annotated[WireDatetime | None, Field(description='Filter tasks last updated after this date (ISO 8601)')] = None
     updated_before: Annotated[WireDatetime | None, Field(description='Filter tasks last updated before this date (ISO 8601)')] = None
-    task_ids: Annotated[list[str] | None, Field(description='Filter by specific task IDs', max_length=100, min_length=1)] = None
+    task_ids: Annotated[list[TaskID] | None, Field(description='Filter by specific task IDs', max_length=100, min_length=1)] = None
     context_contains: Annotated[str | None, Field(description='Filter tasks where context contains this text (searches media_buy_id, signal_id, etc.)')] = None
     has_webhook: Annotated[StrictBool | None, Field(description='Filter tasks that have webhook configuration when true')] = None
 

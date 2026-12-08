@@ -6,6 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrIdempotencyKey
 from adcp.types.envelopes import AdcpResponse
@@ -16,10 +17,12 @@ from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.reporting_adjustment_receipt import ReportingAdjustmentReceipt
 from ..core.reporting_receipt import ReportingReceipt
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
 class Item(BranchDispatchMixin, AdCPBaseModel):
+    """
+    A result carries a receipt or an adjustment receipt, never both, and a failed result carries neither.
+    """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -34,7 +37,7 @@ class RecordedReportingReceiptReceipt(ReportingReceipt):
     Authenticated consumer evidence for one materialization. A receipt closes the knowledge gap between producer availability and consumer reconciliation. Buyer and governance consumers submit independently; neither consumer's receipt implies acceptance by another principal.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/0/properties/receipt')
     received_at: WireDatetime
@@ -42,9 +45,12 @@ class RecordedReportingReceiptReceipt(ReportingReceipt):
 
 class RecordedReportingReceipt(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('adjustment_receipt',),)),
+    )
     result: Annotated[Literal['recorded'], PinnedDefault]
     receipt: RecordedReportingReceiptReceipt
 
@@ -54,9 +60,12 @@ UnchangedReportingReceiptReceipt = RecordedReportingReceiptReceipt
 
 class UnchangedReportingReceipt(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('adjustment_receipt',),)),
+    )
     result: Annotated[Literal['unchanged'], PinnedDefault]
     receipt: UnchangedReportingReceiptReceipt
 
@@ -66,7 +75,7 @@ class RecordedReportingAdjustmentReceiptAdjustmentReceipt(ReportingAdjustmentRec
     Authenticated consumer acceptance or rejection of one exact post-official adjustment. It does not alter the original official revision or its receipt.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/2/properties/adjustment_receipt')
     received_at: WireDatetime
@@ -74,9 +83,12 @@ class RecordedReportingAdjustmentReceiptAdjustmentReceipt(ReportingAdjustmentRec
 
 class RecordedReportingAdjustmentReceipt(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/2')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('receipt',),)),
+    )
     result: Annotated[Literal['recorded'], PinnedDefault]
     adjustment_receipt: RecordedReportingAdjustmentReceiptAdjustmentReceipt
 
@@ -86,18 +98,24 @@ UnchangedReportingAdjustmentReceiptAdjustmentReceipt = RecordedReportingAdjustme
 
 class UnchangedReportingAdjustmentReceipt(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/3')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('receipt',),)),
+    )
     result: Annotated[Literal['unchanged'], PinnedDefault]
     adjustment_receipt: UnchangedReportingAdjustmentReceiptAdjustmentReceipt
 
 
 class FailedReportingReceipt(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-receipts-response.json', pointer='#/properties/results/items/anyOf/4')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('receipt',), ('adjustment_receipt',))),
+    )
     result: Annotated[Literal['failed'], PinnedDefault]
     reporting_receipt_id: StrIdempotencyKey
     errors: Annotated[list[Error], Field(max_length=16, min_length=1)]
@@ -107,7 +125,7 @@ Item._branch_models = (RecordedReportingReceipt, UnchangedReportingReceipt, Reco
 Item.model_rebuild(force=True)
 
 
-class SyncReportingReceiptsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncReportingReceiptsResponse(ProtocolEnvelope, AdcpResponse):
     """
     Per-receipt durable recording results for revisions and post-official adjustments. Successful readback lets a consumer prove the seller recorded its reconciliation outcome; failed results expose no cross-caller or cross-account resource metadata.
     """

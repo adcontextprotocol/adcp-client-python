@@ -1,0 +1,407 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "DoohVenueCount": {
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "geo_level": {
+                "const": "country"
+              }
+            },
+            "required": [
+              "geo_level"
+            ]
+          },
+          "then": {
+            "not": {
+              "$ref": "#/definitions/Shared1"
+            },
+            "properties": {
+              "geo_code": {
+                "$ref": "#/definitions/Shared0"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "geo_level": {
+                "const": "region"
+              }
+            },
+            "required": [
+              "geo_level"
+            ]
+          },
+          "then": {
+            "not": {
+              "$ref": "#/definitions/Shared1"
+            },
+            "properties": {
+              "geo_code": {
+                "description": "ISO 3166-2 subdivision code.",
+                "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$",
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "geo_level": {
+                "const": "metro"
+              }
+            },
+            "required": [
+              "geo_level"
+            ]
+          },
+          "then": {
+            "not": {
+              "$ref": "#/definitions/Shared2"
+            },
+            "properties": {
+              "system": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Metro area classification systems for geographic targeting",
+                "enum": [
+                  "nielsen_dma",
+                  "uk_itl1",
+                  "uk_itl2",
+                  "eurostat_nuts2",
+                  "custom"
+                ],
+                "title": "Metro Area System",
+                "type": "string"
+              }
+            },
+            "required": [
+              "system"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "geo_level": {
+                "const": "postal_area"
+              }
+            },
+            "required": [
+              "geo_level"
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "anyOf": [
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "US"
+                      },
+                      "system": {
+                        "enum": [
+                          "zip",
+                          "zip_plus_four"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "GB"
+                      },
+                      "system": {
+                        "enum": [
+                          "outward",
+                          "full"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "CA"
+                      },
+                      "system": {
+                        "enum": [
+                          "fsa",
+                          "full"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "enum": [
+                          "DE",
+                          "CH",
+                          "AT"
+                        ]
+                      },
+                      "system": {
+                        "const": "plz"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "FR"
+                      },
+                      "system": {
+                        "const": "code_postal"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "AU"
+                      },
+                      "system": {
+                        "const": "postcode"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "BR"
+                      },
+                      "system": {
+                        "const": "cep"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "IN"
+                      },
+                      "system": {
+                        "const": "pin"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "const": "ZA"
+                      },
+                      "system": {
+                        "const": "postal_code"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "country": {
+                        "not": {
+                          "enum": [
+                            "US",
+                            "GB",
+                            "CA",
+                            "DE",
+                            "CH",
+                            "AT",
+                            "FR",
+                            "AU",
+                            "BR",
+                            "IN",
+                            "ZA"
+                          ]
+                        }
+                      },
+                      "system": {
+                        "enum": [
+                          "postal_code",
+                          "custom"
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "description": "Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.",
+                "properties": {
+                  "country": {
+                    "$ref": "#/definitions/Shared0"
+                  },
+                  "system": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "Country-local postal code system.",
+                    "enum": [
+                      "postal_code",
+                      "zip",
+                      "zip_plus_four",
+                      "outward",
+                      "full",
+                      "fsa",
+                      "plz",
+                      "code_postal",
+                      "postcode",
+                      "cep",
+                      "pin",
+                      "custom",
+                      "us_zip",
+                      "us_zip_plus_four",
+                      "gb_outward",
+                      "gb_full",
+                      "ca_fsa",
+                      "ca_full",
+                      "de_plz",
+                      "fr_code_postal",
+                      "au_postcode",
+                      "ch_plz",
+                      "at_plz"
+                    ],
+                    "title": "Postal Code System",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "country",
+                  "system"
+                ],
+                "title": "Postal Country System",
+                "type": "object"
+              },
+              {
+                "not": {
+                  "$ref": "#/definitions/Shared2"
+                },
+                "properties": {
+                  "system": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "deprecated": true,
+                    "description": "Deprecated country-fused postal code systems for geographic targeting. Prefer postal-system with an explicit ISO 3166-1 alpha-2 country on postal area objects.",
+                    "enum": [
+                      "us_zip",
+                      "us_zip_plus_four",
+                      "gb_outward",
+                      "gb_full",
+                      "ca_fsa",
+                      "ca_full",
+                      "de_plz",
+                      "fr_code_postal",
+                      "au_postcode",
+                      "ch_plz",
+                      "at_plz"
+                    ],
+                    "title": "Country-Fused Postal Code System",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "system"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "description": "Aggregate count of venues or screens for one geography/venue-type breakout row.",
+      "properties": {
+        "count": {
+          "description": "Number of venues or screens matching this geography/venue-type combination.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "country": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "ISO 3166-1 alpha-2 country code. Required for native postal_area rows; omitted for legacy postal rows, metro rows, country rows, and region rows.",
+          "pattern": "^[A-Z]{2}$",
+          "title": "Country Code",
+          "type": "string"
+        },
+        "geo_code": {
+          "description": "Geographic code within geo_level and system, matching forecast-dimension-geo.json's conventions: ISO 3166-1 alpha-2 for country ('US'), ISO 3166-2 with country prefix for region ('US-CA'), system-specific code for metro/postal_area ('501', '10001').",
+          "maxLength": 64,
+          "type": "string"
+        },
+        "geo_level": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Geographic level for this breakout row, reusing forecast-dimension-geo.json's vocabulary.",
+          "enum": [
+            "country",
+            "region",
+            "metro",
+            "postal_area"
+          ],
+          "title": "Geographic Targeting Level",
+          "type": "string"
+        },
+        "system": {
+          "description": "Classification system for metro or postal_area rows. Metro rows use metro-system.json values such as 'nielsen_dma'; native postal rows use country-local postal-system.json values such as 'zip' with country 'US'; deprecated legacy postal rows may use legacy-postal-system.json values such as 'us_zip'. Omit for country and region rows.",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "venue_type": {
+          "description": "OpenOOH Venue Taxonomy enumeration ID for this row, prefixed with the taxonomy authority and version for unambiguous interchange (e.g., 'openooh-1.1:20501'), matching the identifier-types.json openooh_venue_type convention. Omit when the row aggregates across venue types.",
+          "maxLength": 500,
+          "type": "string"
+        }
+      },
+      "required": [
+        "geo_level",
+        "geo_code",
+        "count"
+      ],
+      "title": "DOOH Venue Count",
+      "type": "object"
+    },
+    "Shared0": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "ISO 3166-1 alpha-2 country code.",
+      "pattern": "^[A-Z]{2}$",
+      "title": "Country Code",
+      "type": "string"
+    },
+    "Shared1": {
+      "anyOf": [
+        {
+          "required": [
+            "system"
+          ]
+        },
+        {
+          "$ref": "#/definitions/Shared2"
+        }
+      ]
+    },
+    "Shared2": {
+      "required": [
+        "country"
+      ]
+    }
+  },
+  "description": "Aggregate geographic footprint for a DOOH/OOH network product, for network/regional products where per-screen location disclosure via placement dooh_placement_attributes.location is not practical. The two are not mutually exclusive: a product may disclose concrete placement locations, an aggregate summary, or both.",
+  "properties": {
+    "venue_counts": {
+      "description": "Aggregate venue/screen counts broken out by geography and, optionally, venue type.",
+      "items": {
+        "$ref": "#/definitions/DoohVenueCount"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "venue_counts"
+  ],
+  "title": "DOOH Inventory Summary",
+  "type": "object",
+  "x-added-in": "3.3.0"
+}

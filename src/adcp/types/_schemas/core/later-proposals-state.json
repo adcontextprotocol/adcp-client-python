@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "Seller-recorded later-proposal consent for one opportunity, as the seller will enforce it. Experimental (media_buy.open_opportunities). Returned on request_proposals and list_proposals so the buyer can see whether consent was recorded and when the window ends, rather than waiting for proposals that will never arrive.",
+  "if": {
+    "properties": {
+      "accepted": {
+        "const": true
+      }
+    },
+    "required": [
+      "accepted"
+    ]
+  },
+  "properties": {
+    "accepted": {
+      "description": "Whether the seller will create later proposals for this opportunity. False when the buyer withheld or withdrew consent, and also when the seller could not record it, for example because the request resolved no account.",
+      "type": "boolean"
+    },
+    "created_count": {
+      "description": "Later proposals the seller has created under the current consent.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "max_count": {
+      "description": "Effective cap on later proposals under the current consent: the buyer's value, the protocol default of 5, or a lower seller cap. Required when accepted is true.",
+      "maximum": 50,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "min_interval": {
+      "allOf": [
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "additionalProperties": true,
+          "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
+          "properties": {
+            "interval": {
+              "description": "Number of time units. Must be 1 when unit is 'campaign'.",
+              "minimum": 1,
+              "type": "integer"
+            },
+            "unit": {
+              "description": "Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.",
+              "enum": [
+                "seconds",
+                "minutes",
+                "hours",
+                "days",
+                "campaign"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "interval",
+            "unit"
+          ],
+          "title": "Duration",
+          "type": "object"
+        },
+        {
+          "not": {
+            "properties": {
+              "unit": {
+                "const": "campaign"
+              }
+            },
+            "required": [
+              "unit"
+            ]
+          }
+        }
+      ],
+      "description": "Effective minimum time between later proposals: the buyer's value, the protocol default of 1 day, or a longer seller interval. Required when accepted is true."
+    },
+    "updated_at": {
+      "description": "When the consent was last set or changed. A change the buyer does not recognize indicates another principal on the account updated the opportunity.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "window_ends_at": {
+      "description": "Computed end of the later-proposal window: the earliest of later_proposals.until, the end of planning_horizon.end in UTC, and the seller's max_open_duration measured from the call that last set accepted true. Required when accepted is true. Closing the opportunity ends the window earlier.",
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "accepted",
+    "updated_at"
+  ],
+  "then": {
+    "required": [
+      "window_ends_at",
+      "max_count",
+      "min_interval"
+    ]
+  },
+  "title": "Later Proposals State",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

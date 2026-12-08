@@ -6,10 +6,12 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_input_required import TaskInputRequired
 
 
 class SyncCreativesInputRequiredReason(StrEnum):
@@ -21,7 +23,7 @@ class SyncCreativesInputRequiredReason(StrEnum):
     FORMAT_CLARIFICATION = 'FORMAT_CLARIFICATION'
 
 
-class SyncCreativesInputRequired(AdCPBaseModel):
+class SyncCreativesInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Payload when sync_creatives task is paused waiting for buyer clarification or approval.
     """

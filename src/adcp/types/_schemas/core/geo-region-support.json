@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Country- and value-aware support for selecting canonical ISO 3166-2 subdivisions. all_values is exhaustive for the values active in the seller's support snapshot when the declaration is issued; it does not automatically include values introduced by a later catalog revision. values is an exact finite subset. In seller-wide capabilities, each declared value is individually supported within the response scope, but the declaration does not promise that values are jointly composable or available through the same execution route or account. In Product.overlay_support, the declared values form the binding set of executable targeting permissions for that Product, subject to its declared limits; support does not itself guarantee inventory for every selection.",
   "properties": {
     "as_of": {
@@ -11,13 +11,19 @@
     "catalog_version": {
       "description": "Optional opaque ISO subdivision catalog or seller-mapping version that identifies the support snapshot. It is provenance, not part of subdivision identity.",
       "minLength": 1,
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 32
     },
     "countries": {
       "additionalProperties": {
         "anyOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "values"
+              ]
+            },
             "properties": {
               "all_values": {
                 "const": true,
@@ -31,7 +37,12 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "all_values"
+              ]
+            },
             "properties": {
               "values": {
                 "description": "Exact finite selectable subset of ISO 3166-2 identifiers for this country.",
@@ -41,7 +52,8 @@
                 },
                 "minItems": 1,
                 "type": "array",
-                "uniqueItems": true
+                "uniqueItems": true,
+                "x-max-items-4.0": 512
               }
             },
             "required": [
@@ -49,19 +61,21 @@
             ],
             "type": "object"
           }
-        ]
+        ],
+        "description": "`all_values` and `values` exclude each other."
       },
       "description": "Selectable ISO subdivision values keyed by ISO 3166-1 alpha-2 country.",
       "minProperties": 1,
       "propertyNames": {
         "pattern": "^[A-Z]{2}$"
       },
-      "type": "object"
+      "type": "object",
+      "x-max-properties-4.0": 256
     },
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },

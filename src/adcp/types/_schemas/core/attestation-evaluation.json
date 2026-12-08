@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
@@ -58,7 +58,7 @@
   ],
   "properties": {
     "action_binding": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -112,15 +112,17 @@
       "type": "string"
     },
     "evaluated_by": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Canonical agent URL of the evaluator-of-record that produced this result, even when it delegated proof checking to an accepted verifier.",
       "format": "uri",
-      "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
       "type": "string"
     },
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -173,9 +175,11 @@
       "type": "string"
     },
     "verifier_agent_url": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Accepted verifier agent actually used, when verification was delegated. Omit for local verification or when no verifier was called.",
       "format": "uri",
-      "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
       "type": "string"
     }
   },

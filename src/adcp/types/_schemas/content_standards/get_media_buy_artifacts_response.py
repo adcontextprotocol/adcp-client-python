@@ -16,11 +16,10 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .artifact import Artifact
 
 
-class GetMediaBuyArtifactsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetMediaBuyArtifactsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response containing content artifacts from a media buy for validation
     """
@@ -35,7 +34,7 @@ class GetMediaBuyArtifactsResponse(BranchDispatchMixin, AdCPVersionEnvelope, Pro
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response with artifacts', 'properties': {'media_buy_id': {'type': 'string', 'description': 'Media buy these artifacts belong to'}, 'artifacts': {'type': 'array', 'description': 'Delivery records with full artifact content', 'items': {'type': 'object', 'properties': {'record_id': {'type': 'string', 'description': 'Unique identifier for this delivery record'}, 'timestamp': {'type': 'string', 'format': 'date-time', 'description': 'When the delivery occurred'}, 'package_id': {'type': 'string', 'description': 'Which package this delivery belongs to'}, 'artifact': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/content-standards/artifact.json', 'description': 'Full artifact with content assets'}, 'country': {'type': 'string', 'description': 'ISO 3166-1 alpha-2 country code where delivery occurred'}, 'channel': {'type': 'string', 'description': 'Channel type (e.g., display, video, audio, social)'}, 'brand_context': {'type': 'object', 'description': 'Brand information for policy evaluation. Schema TBD - placeholder for brand identifiers.', 'properties': {'brand_id': {'type': 'string', 'description': 'Brand identifier'}, 'sku_id': {'type': 'string', 'description': 'Product/SKU identifier if applicable'}}}, 'local_verdict': {'type': 'string', 'enum': ['pass', 'fail', 'unevaluated'], 'description': "Seller's local model verdict for this artifact"}}, 'required': ['record_id', 'artifact']}}, 'collection_info': {'type': 'object', 'description': 'Information about artifact collection for this media buy. Sampling is configured at buy creation time — this reports what was actually collected.', 'properties': {'total_deliveries': {'type': 'integer', 'description': 'Total deliveries in the requested time range'}, 'total_collected': {'type': 'integer', 'description': "Total artifacts collected (per the buy's sampling configuration)"}, 'returned_count': {'type': 'integer', 'description': 'Number of artifacts in this response (may be less than total_collected due to pagination or filters)'}, 'effective_rate': {'type': 'number', 'description': 'Actual collection rate achieved (total_collected / total_deliveries)'}}}, 'pagination': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/pagination-response.json'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['media_buy_id', 'artifacts']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='content-standards/get-media-buy-artifacts-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response with artifacts', 'properties': {'media_buy_id': {'type': 'string', 'description': 'Media buy these artifacts belong to'}, 'artifacts': {'type': 'array', 'description': 'Delivery records with full artifact content', 'items': {'type': 'object', 'properties': {'record_id': {'type': 'string', 'description': 'Unique identifier for this delivery record'}, 'timestamp': {'type': 'string', 'format': 'date-time', 'description': 'When the delivery occurred'}, 'package_id': {'type': 'string', 'description': 'Which package this delivery belongs to'}, 'artifact': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/content-standards/artifact.json', 'description': 'Full artifact with content assets'}, 'country': {'type': 'string', 'description': 'ISO 3166-1 alpha-2 country code where delivery occurred'}, 'channel': {'type': 'string', 'description': 'Channel type (e.g., display, video, audio, social)'}, 'brand_context': {'type': 'object', 'description': 'Brand information for policy evaluation. Schema TBD - placeholder for brand identifiers.', 'properties': {'brand_id': {'type': 'string', 'description': 'Brand identifier'}, 'sku_id': {'type': 'string', 'description': 'Product/SKU identifier if applicable'}}}, 'local_verdict': {'type': 'string', 'x-deprecated-enum-values': ['pass'], 'x-deprecated-enum-values-doc': 'Deprecated in 3.3 and removed in 4.0 (#8791): `pass` is a Python keyword, so generated SDKs must rename it. Use `passed`. Receivers accept both values through 3.x. Send the replacement only when the release served is 3.3 or later; a 3.2 receiver treats it as an unknown value. A published file, such as `adagents.json`, keeps the original through 3.x.', 'enum': ['pass', 'fail', 'unevaluated', 'passed'], 'description': "Seller's local model verdict for this artifact. `passed` replaces `pass`, which is deprecated in 3.3 and removed in 4.0; buyers treat the two as the same verdict.", 'enumMetadata': {'pass': {'deprecated': True, 'x-deprecated-in': '3.3.0', 'x-removed-in': '4.0.0', 'x-superseded-by': 'passed'}}}}, 'required': ['record_id', 'artifact']}}, 'collection_info': {'type': 'object', 'description': 'Information about artifact collection for this media buy. Sampling is configured at buy creation time — this reports what was actually collected.', 'properties': {'total_deliveries': {'type': 'integer', 'description': 'Total deliveries in the requested time range'}, 'total_collected': {'type': 'integer', 'description': "Total artifacts collected (per the buy's sampling configuration)"}, 'returned_count': {'type': 'integer', 'description': 'Number of artifacts in this response (may be less than total_collected due to pagination or filters)'}, 'effective_rate': {'type': 'number', 'description': 'Actual collection rate achieved (total_collected / total_deliveries)'}}}, 'pagination': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['media_buy_id', 'artifacts']}, {'type': 'object', 'description': 'Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.', 'not': {'$ref': '#/oneOf/0'}, 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -50,7 +49,7 @@ class ObjBrandIdSkuId(AdCPBaseModel):
 
 class LocalVerdict(StrEnum):
     """
-    Seller's local model verdict for this artifact
+    Seller's local model verdict for this artifact. `passed` replaces `pass`, which is deprecated in 3.3 and removed in 4.0; buyers treat the two as the same verdict.
     """
     PASS = 'pass'
     pass_ = MemberAlias('PASS')
@@ -58,6 +57,8 @@ class LocalVerdict(StrEnum):
     fail = MemberAlias('FAIL')
     UNEVALUATED = 'unevaluated'
     unevaluated = MemberAlias('UNEVALUATED')
+    PASSED = 'passed'
+    passed = MemberAlias('PASSED')
 
 
 class Item(AdCPBaseModel):
@@ -69,7 +70,7 @@ class Item(AdCPBaseModel):
     country: Annotated[str | None, Field(description='ISO 3166-1 alpha-2 country code where delivery occurred')] = None
     channel: Annotated[str | None, Field(description='Channel type (e.g., display, video, audio, social)')] = None
     brand_context: Annotated[ObjBrandIdSkuId | None, Field(description='Brand information for policy evaluation. Schema TBD - placeholder for brand identifiers.')] = None
-    local_verdict: Annotated[LocalVerdict | None, Field(description="Seller's local model verdict for this artifact")] = None
+    local_verdict: Annotated[LocalVerdict | None, Field(description="Seller's local model verdict for this artifact. `passed` replaces `pass`, which is deprecated in 3.3 and removed in 4.0; buyers treat the two as the same verdict.")] = None
 
 
 class CollectionInfo(AdCPBaseModel):
@@ -101,7 +102,7 @@ class ArtifactsMediaBuyId(GetMediaBuyArtifactsResponse):
 
 class GetMediaBuyArtifactsResponseErrors(GetMediaBuyArtifactsResponse, FailedResponse):
     """
-    Error response
+    Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -125,4 +126,4 @@ GetMediaBuyArtifactsResponse1 = ArtifactsMediaBuyId
 GetMediaBuyArtifactsResponse2 = GetMediaBuyArtifactsResponseErrors
 
 
-__all__ = ["GetMediaBuyArtifactsResponse"]
+__all__ = ["ArtifactsMediaBuyId", "GetMediaBuyArtifactsResponse"]

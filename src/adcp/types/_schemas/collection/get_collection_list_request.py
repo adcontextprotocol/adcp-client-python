@@ -20,7 +20,7 @@ class ObjMaxResultsCursor(AdCPBaseModel):
     Pagination parameters. Uses higher limits than standard pagination because collection lists can contain thousands of entries.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/get-collection-list-request.json', pointer='#/properties/pagination')
     max_results: Annotated[PaginationMaxResults | None, Field(description='Maximum number of collections to return per page')] = 1000

@@ -7,10 +7,11 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types._runtime import Rule, UniqueItems
-from adcp.types.constraints import HostedWireUrl, StrMinLen16
+from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
+from adcp.types.constraints import ComplyTestControllerRequestParamsOpportunityId, HostedWireUrl, StrMinLen16
 
 from ..enums.available_metric import AvailableMetric
+from ..enums.webhook_signing_profile import WebhookSigningProfile
 from .push_notification_config import Authentication
 
 
@@ -35,6 +36,7 @@ class ReportingWebhook(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-webhook.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('authentication', 'signing_profile'),)),
         UniqueItems('requested_metrics'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -43,10 +45,12 @@ class ReportingWebhook(AdCPBaseModel):
         Approximation(document='core/reporting-webhook.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: Annotated[HostedWireUrl, Field(description='Webhook endpoint URL for reporting notifications')]
-    token: Annotated[StrMinLen16 | None, Field(description='Optional client-provided token for webhook validation. Echoed back in webhook payload to validate request authenticity.')] = None
-    authentication: Annotated[Authentication, Field(deprecated=True, description="Legacy authentication configuration for webhook delivery (A2A-compatible). Opts the receiver into Bearer or HMAC-SHA256 signing. Both schemes are deprecated; the preferred signing profile for new integrations is RFC 9421, where the seller signs with a key published at its brand.json agents[] entry and the buyer verifies against the seller's JWKS — no shared secret crosses the wire (see docs/building/by-layer/L1/security.mdx#webhook-callbacks). This field is required in AdCP 3.x; the requirement is removed in AdCP 4.0 when the default RFC 9421 path becomes the only path.")]
+    operation_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description="Buyer-supplied correlation identifier for the reporting registration. The seller MUST echo this value verbatim into every webhook payload's `operation_id` field on each `media_buy_delivery` report sent to this registration (see `mcp-webhook-payload.json`). Sellers MUST NOT derive `operation_id` by parsing the reporting webhook URL — the URL is opaque to the seller. This is the canonical registration channel for `operation_id` on reporting deliveries; buyers MAY additionally embed routing values in the URL path or query as an aid for their own HTTP server, but the wire-level source of truth is this field. Buyers SHOULD generate a unique value per reporting registration (UUID recommended); it is independent of any `push_notification_config.operation_id` on the same request. The member is optional in 3.x for schema compatibility, but a seller MUST NOT emit `media_buy_delivery` webhooks to a registration that omits it (fail closed) — otherwise the required webhook envelope cannot be populated. The field is expected to become required in 4.0.")] = None
+    token: Annotated[StrMinLen16 | None, Field(description="Optional client-provided token. The seller echoes it verbatim in every delivery. A receiver MUST NOT treat a valid token echo as a substitute for verifying the delivery's signature.")] = None
+    authentication: Annotated[Authentication | None, Field(deprecated=True, description="Legacy authentication for webhook delivery (A2A-compatible): Bearer or HMAC-SHA256, both deprecated and removed in AdCP 4.0 (#4288). Required on a request served below 3.3. When this block is absent, the seller signs every delivery under the profile the registration's `signing_profile` selects (`adcp/webhook-signing/v1` when it is omitted), as for `push_notification_config` (docs/building/by-layer/L1/security.mdx#webhook-callbacks).")] = None
+    signing_profile: Annotated[WebhookSigningProfile | None, Field(description='Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.')] = None
     reporting_frequency: Annotated[ReportingWebhookReportingFrequency, Field(description='Frequency for automated reporting delivery. Must be supported by all products in the media buy.')]
-    requested_metrics: Annotated[list[AvailableMetric] | None, Field(description="Optional list of metrics to include in webhook notifications. If omitted, all available metrics are included; an empty array has the same meaning as omission (it does not narrow to impressions and spend only). impressions and spend are always included regardless of this list. Must be a subset of the product's available_metrics. Subset evaluation and leaf resolution follow `enums/available-metric.json`: a numeric leaf may be covered by its container, while each structured distribution must be explicitly available. Requesting any nested identity selects its canonical carrier inside the payload's nested object. Same narrowing semantics as get_media_buy_delivery's requested_metrics (which additionally requires at least one entry when present).", json_schema_extra={'uniqueItems': True})] = None
+    requested_metrics: Annotated[list[AvailableMetric] | None, Field(description="Optional list of metrics to include in webhook notifications. If omitted, all available metrics are included; an empty array has the same meaning as omission (it does not narrow to impressions and spend only). impressions and spend are always included regardless of this list (impressions only on rows where the seller measured it). Must be a subset of the product's available_metrics. Subset evaluation and leaf resolution follow `enums/available-metric.json`: a numeric leaf may be covered by its container, while each structured distribution must be explicitly available. Requesting any nested identity selects its canonical carrier inside the payload's nested object. Same narrowing semantics as get_media_buy_delivery's requested_metrics (which additionally requires at least one entry when present).", json_schema_extra={'uniqueItems': True})] = None
 
 
 ReportingFrequency = ReportingWebhookReportingFrequency

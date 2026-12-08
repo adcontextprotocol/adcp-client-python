@@ -8,9 +8,9 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
+from adcp.types.constraints import RequestAccountRequestOperator, StrMaxLen64, StrMaxLen255, StrMaxLen500, StrMaxLen2000
 
 from ..core.brand_ref import BrandReference
-from ..core.domain_name import DomainName
 from ..core.ext import ExtensionObject
 from ..core.https_url import HTTPSURL
 from .si_context_use import SIContextUse
@@ -21,10 +21,10 @@ class PayingPrincipalAccount(AdCPBaseModel):
     Optional seller-assigned account context for the paying principal. This intentionally carries only an account_id so the canonical economic principal remains paying_principal.brand.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-sponsored-context.json', pointer='#/properties/paying_principal/properties/account')
-    account_id: Annotated[str, Field(description='Seller-assigned account identifier for the paying principal.')]
+    account_id: Annotated[StrMaxLen255, Field(description='Seller-assigned account identifier for the paying principal.')]
 
 
 class PayingPrincipal(AdCPBaseModel):
@@ -37,8 +37,8 @@ class PayingPrincipal(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-sponsored-context.json', pointer='#/properties/paying_principal')
     brand: Annotated[BrandReference, Field(description='Brand economically accountable for the sponsored context.')]
     account: Annotated[PayingPrincipalAccount | None, Field(description='Optional seller-assigned account context for the paying principal. This intentionally carries only an account_id so the canonical economic principal remains paying_principal.brand.')] = None
-    operator: Annotated[DomainName | None, Field(description='Domain of the operator acting for the paying principal, when different from the brand domain.')] = None
-    display_name: Annotated[str | None, Field(description='Human-readable label for disclosure rendering. The canonical identity remains the brand/account reference.')] = None
+    operator: Annotated[RequestAccountRequestOperator | None, Field(description='Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the operator acting for the paying principal, when different from the brand domain.')] = None
+    display_name: Annotated[StrMaxLen255 | None, Field(description='Human-readable label for disclosure rendering. The canonical identity remains the brand/account reference.')] = None
 
 
 class Timing(StrEnum):
@@ -88,9 +88,9 @@ class Item(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-sponsored-context.json', pointer='#/properties/disclosure_obligation/properties/jurisdictions/items')
-    country: Annotated[str, Field(description='ISO 3166-1 alpha-2 country code.')]
-    region: Annotated[str | None, Field(description='Optional sub-national region code.')] = None
-    regulation: Annotated[str, Field(description='Regulation or policy identifier.')]
+    country: Annotated[StrMaxLen64, Field(description='ISO 3166-1 alpha-2 country code.')]
+    region: Annotated[StrMaxLen64 | None, Field(description='Optional sub-national region code.')] = None
+    regulation: Annotated[StrMaxLen500, Field(description='Regulation or policy identifier.')]
 
 
 class DisclosureObligation(AdCPBaseModel):
@@ -102,10 +102,10 @@ class DisclosureObligation(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-sponsored-context.json', pointer='#/properties/disclosure_obligation')
     required: Annotated[StrictBool, Field(description='Whether the declaring party requires disclosure for this sponsored context.')]
-    label_text: Annotated[str | None, Field(description='Disclosure label text the host should render when disclosure is required.')] = None
+    label_text: Annotated[StrMaxLen2000 | None, Field(description='Disclosure label text the host should render when disclosure is required.')] = None
     timing: Annotated[Timing | None, Field(description="When the disclosure must be presented relative to the sponsored context's influence.")] = None
     proximity: Annotated[Proximity | None, Field(description='Where the disclosure should appear relative to the affected output.')] = None
-    jurisdictions: Annotated[list[Item] | None, Field(description='Jurisdictions where this declared disclosure obligation applies.', min_length=1)] = None
+    jurisdictions: Annotated[list[Item] | None, Field(description='Jurisdictions where this declared disclosure obligation applies.', max_length=100, min_length=1)] = None
 
 
 class Role(StrEnum):

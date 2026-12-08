@@ -5,7 +5,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     }
@@ -15,7 +15,8 @@
     "alt_text": {
       "description": "Alternative text for accessibility",
       "type": "string",
-      "x-accessibility": true
+      "x-accessibility": true,
+      "x-max-length-4.0": 512
     },
     "asset_type": {
       "const": "image",
@@ -24,7 +25,8 @@
     },
     "breakpoint_id": {
       "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "file_size_bytes": {
       "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -44,7 +46,8 @@
     },
     "format": {
       "description": "Image file format (jpg, png, gif, webp, etc.)",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "height": {
       "description": "Height in pixels",
@@ -65,15 +68,18 @@
           "properties": {
             "name": {
               "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "provider": {
               "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "version": {
               "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 32
             }
           },
           "required": [
@@ -174,19 +180,23 @@
                 "properties": {
                   "country": {
                     "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   },
                   "label_text": {
                     "description": "Required disclosure label text for this jurisdiction, in the local language",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 256
                   },
                   "region": {
                     "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   },
                   "regulation": {
                     "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   },
                   "render_guidance": {
                     "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -249,7 +259,8 @@
                 "type": "object"
               },
               "minItems": 1,
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 8
             },
             "required": {
               "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -286,14 +297,16 @@
               },
               "provider": {
                 "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "standard": {
                 "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "verify_agent": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                 "properties": {
                   "agent_url": {
@@ -306,7 +319,8 @@
                   },
                   "feature_id": {
                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   }
                 },
                 "required": [
@@ -322,7 +336,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 4
         },
         "ext": {
           "$ref": "#/definitions/Shared0"
@@ -376,7 +391,8 @@
               },
               "verified_by": {
                 "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "verified_time": {
                 "description": "When the verification was performed (ISO 8601)",
@@ -391,7 +407,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 4
         },
         "watermarks": {
           "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -436,10 +453,11 @@
               },
               "provider": {
                 "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "verify_agent": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                 "properties": {
                   "agent_url": {
@@ -452,7 +470,8 @@
                   },
                   "feature_id": {
                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   }
                 },
                 "required": [
@@ -468,7 +487,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 4
         }
       },
       "title": "Provenance",
@@ -476,7 +496,8 @@
     },
     "state_id": {
       "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "url": {
       "description": "URL to the image asset",

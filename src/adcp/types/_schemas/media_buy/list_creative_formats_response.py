@@ -15,7 +15,6 @@ from ..core.ext import ExtensionObject
 from ..core.format import LegacyFormat
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..creative.list_creative_formats_response import Item
 
 
@@ -31,7 +30,7 @@ class Source(StrEnum):
     agent_derived = MemberAlias('AGENT_DERIVED')
 
 
-class ListCreativeFormatsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListCreativeFormatsResponse(ProtocolEnvelope, AdcpResponse):
     """
     **DEPRECATED in 3.2.** Compatibility response containing legacy named-format definitions. It is not a sales-agent deliverability contract. Use Product.format_options, publisher adagents.json formats, or get_adcp_capabilities creative.supported_formats according to the question being answered.
     """

@@ -6,6 +6,8 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
+from adcp.types.constraints import IntMin1
 
 from ..provenance import Provenance
 
@@ -21,6 +23,21 @@ class Accessibility(AdCPBaseModel):
     screen_reader_tested: Annotated[StrictBool | None, Field(description='Whether the creative has been tested with screen readers')] = None
 
 
+class ObjWidthHeight(AdCPBaseModel):
+    """
+    Rejects `unit`: sizes are in pixels, and a unit would change what they mean.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/html-asset.json', pointer='#/properties/sizes/items')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('unit',),)),
+    )
+    width: IntMin1
+    height: IntMin1
+
+
 class HTMLAsset(AdCPBaseModel):
     """
     Inline HTML content asset. For seller-hosted HTML5 banner bundles, use the zip asset type. For third-party display markup or paired redirects, use the display_tag asset so the trafficking representation remains explicit.
@@ -29,10 +46,18 @@ class HTMLAsset(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/html-asset.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('height', ('width',)),
+        Dependencies('width', ('height',)),
+        ForbiddenGroups((('width', 'sizes'), ('height', 'sizes'))),
+    )
     asset_type: Annotated[Literal['html'], Field(description='Discriminator identifying this as an HTML asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
     content: Annotated[str, Field(description='HTML content')]
     version: Annotated[str | None, Field(description="HTML version (e.g., 'HTML5')")] = None
     accessibility: Annotated[Accessibility | None, Field(description='Self-declared accessibility properties for this opaque creative')] = None
+    width: Annotated[IntMin1 | None, Field(description='Rendered width in logical pixels of the entry canvas, independent of target placement and embedded image density. For expandable units, this is the initial width. When set, height must also be set. Mutually exclusive with sizes.')] = None
+    height: Annotated[IntMin1 | None, Field(description='Rendered height in logical pixels of the entry canvas. For expandable units, this is the initial height. When set, width must also be set. Mutually exclusive with sizes.')] = None
+    sizes: Annotated[list[ObjWidthHeight] | None, Field(description='Selectable entry-canvas sizes in logical pixels at which the same representation can render, rather than placement constraints or expanded states. Mutually exclusive with width/height. Omit all size fields for an unsized or responsive asset; absence does not establish compatibility with a size-constrained option.', max_length=32, min_length=1)] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
 
 

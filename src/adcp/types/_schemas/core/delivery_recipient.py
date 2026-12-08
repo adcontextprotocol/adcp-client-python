@@ -17,7 +17,7 @@ class DeliveryRecipient(AdCPBaseModel):
     Provider-interpreted recipient identity for a seller-hosted share. Examples include a sharing identifier or organization/account pair. The value is an identifier, never a credential.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-recipient.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

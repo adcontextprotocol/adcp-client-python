@@ -7,10 +7,11 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     StrMaxLen500,
 )
 
@@ -41,7 +42,7 @@ class Transition(AdCPBaseModel):
     The status transition that triggered this fire. Valid `from` values are restricted to the prior states from which a seller/system-initiated transition can fire (`processing` for processing outcomes, `pending_review` for initial review outcomes, `approved` for re-review/revocation/seller-archive/recoverable suspension, `suspended` for seller-observed recovery or terminal escalation). The post-terminal states `rejected` and `archived` MUST NOT appear as `from` — those would require a buyer-initiated unblock (`sync_creatives` resubmit / unarchive), which does not fire this event.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/creative-status-changed-webhook.json', pointer='#/properties/transition')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -57,12 +58,15 @@ class Transition(AdCPBaseModel):
 
 class CreativeStatusChangedWebhook(AdCPBaseModel):
     """
-    Account-level push notification fired when a creative in the library transitions status by seller or system initiative. Fires per registered subscriber against each `notification_configs[]` entry whose `event_types` includes `creative.status_changed`. Buyer-initiated transitions (archive, unarchive, resubmit) do NOT fire — those are acknowledged on the `sync_creatives` response path. Receivers MUST verify signing per the registered scheme (RFC 9421 webhook profile by default; legacy Bearer / HMAC-SHA256 when `authentication` was supplied at registration) and dedupe by `idempotency_key`. See docs/protocol/snapshot-and-log.mdx for the snapshot/log duality rules — the current status is always authoritative on `list_creatives`.
+    Account-level push notification fired when a creative in the library transitions status by seller or system initiative. Fires per registered subscriber against each `notification_configs[]` entry whose `event_types` includes `creative.status_changed`. Buyer-initiated transitions (archive, unarchive, resubmit) do NOT fire — those are acknowledged on the `sync_creatives` response path. Receivers MUST verify signing per the registered scheme (RFC 9421 webhook profile by default; legacy Bearer / HMAC-SHA256 when `authentication` was supplied at registration) and dedupe by `idempotency_key`. See docs/protocol/snapshot-and-log.mdx for the snapshot/log duality rules — the current status is always authoritative on `list_creatives`. Rejects `staged_update`: staged outcomes don't ride on status_changed.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/creative-status-changed-webhook.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('staged_update',),)),
+    )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='creative/creative-status-changed-webhook.json', pointer='#/properties/transition/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'from': {'enum': ['processing']}}, 'required': ['from']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='creative/creative-status-changed-webhook.json', pointer='#/properties/transition/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'from': {'enum': ['pending_review']}}, 'required': ['from']}, reason='no-rule-carries-the-conditional'),
@@ -70,7 +74,7 @@ class CreativeStatusChangedWebhook(AdCPBaseModel):
         Approximation(document='creative/creative-status-changed-webhook.json', pointer='#/properties/transition/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'from': {'enum': ['suspended']}}, 'required': ['from']}, reason='no-rule-carries-the-conditional'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same fire. Sellers MUST generate a cryptographically random value (UUID v4 recommended) per distinct fire and reuse it on every retry of the same fire. Receivers MUST dedupe by this key, scoped to the authenticated sender identity. Distinct from `notification_id` — same `notification_id` under two different `idempotency_key` values is a re-emission signal (snapshot-and-log Rule 1).')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description="Stable identifier for this logical transition event, used by buyers to correlate fires to current snapshot state. Stable across re-emissions of the same transition (e.g., the seller re-fires after the buyer's endpoint was unreachable); a fresh transition on the same creative receives a new id. Charset matches `idempotency_key` so the value is safe to log, embed in dashboard URLs, and pass into LLM prompts without escaping.")]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description="Stable identifier for this logical transition event, used by buyers to correlate fires to current snapshot state. Stable across re-emissions of the same transition (e.g., the seller re-fires after the buyer's endpoint was unreachable); a fresh transition on the same creative receives a new id. Charset matches `idempotency_key` so the value is safe to log, embed in dashboard URLs, and pass into LLM prompts without escaping.")]
     notification_type: Annotated[Literal['creative.status_changed'], Field(description="Fixed notification type discriminator. Matches the value registered on the subscriber's `event_types`."), PinnedDefault]
     fired_at: Annotated[WireDatetime, Field(description="ISO 8601 timestamp when the seller initiated this fire. Distinct from when the transition was observed (`transition.observed_at`) — fires MAY be coalesced or delayed up to the seller's declared coalescence window for `creative.status_changed`.")]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Identifies which `notification_configs[]` entry on the recipient account is receiving this fire. Echoed verbatim from the entry's `subscriber_id`. Required so multi-subscriber accounts can route by endpoint.")]

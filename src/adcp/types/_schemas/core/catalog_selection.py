@@ -18,7 +18,7 @@ class CatalogSelection(AdCPBaseModel):
     Reference and item selectors for a catalog already known to the seller. Feed URLs, mappings, schedules, and inline catalog data belong to sync_catalogs. Different selector fields combine with AND semantics; values within ids, gtins, or tags use OR semantics.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/catalog-selection.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -23,7 +23,7 @@ class MacroEncoding(AdCPBaseModel):
     Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/macro-encoding.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

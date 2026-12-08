@@ -18,7 +18,7 @@ class ProductTargetingResolution(AdCPBaseModel):
     Discovery-only targeting resolution bound to a configured Product. modifications sparsely disclose product-specific differences from get_products.targeting_overlay. Request-level brief interpretation and package execution details are not valid here.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-targeting-resolution.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

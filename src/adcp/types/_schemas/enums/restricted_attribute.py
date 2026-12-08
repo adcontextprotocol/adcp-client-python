@@ -9,7 +9,7 @@ __adcp_schema__ = SchemaRef(document='enums/restricted-attribute.json', pointer=
 
 class RestrictedAttribute(StrEnum):
     """
-    Personal data categories that may be restricted from use in audience targeting. Combines GDPR Article 9 special categories with US civil-rights protected classes (FHA familial_status, ADEA age). Used in two places: (1) on campaign plans via restricted_attributes to declare which categories are prohibited, and (2) on signal-definition.json via restricted_attributes to declare which categories a signal touches. Governance agents match plan restrictions against signal declarations for structural validation.
+    Personal data categories that may be restricted from use in audience targeting. Includes GDPR Article 9 special categories and other policy-sensitive attributes such as age, familial_status, and sex_gender. The enum does not itself prohibit an attribute or establish its legal classification. Campaign plans declare prohibited categories through restricted_attributes; signals declare categories they touch. Direct demographic age and gender predicates map to age and sex_gender, respectively. Governance agents match effective targeting against applicable plan and policy restrictions.
     """
     RACIAL_ETHNIC_ORIGIN = 'racial_ethnic_origin'
     """Race or ethnic origin. GDPR Article 9(1), US FHA/ECOA/EEOC protected class."""
@@ -61,6 +61,11 @@ class RestrictedAttribute(StrEnum):
 
 
     familial_status = MemberAlias('FAMILIAL_STATUS')
+    SEX_GENDER = 'sex_gender'
+    """Sex- or gender-based audience classifications. Core demographic gender targeting, including female, male, and non_binary, maps to this category. Distinct from sex life or sexual orientation; the applicable campaign or seller policy determines restrictions. Experimental in AdCP 3.3 as part of media_buy.gender_targeting; the 3.2 enum is unchanged."""
+
+
+    sex_gender = MemberAlias('SEX_GENDER')
 
 
 strict_validate = strict_alias(__adcp_schema__, "RestrictedAttribute", RestrictedAttribute)

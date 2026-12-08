@@ -24,7 +24,6 @@ class PlacementDeliveryMetrics(DeliveryMetrics):
     placement_name: Annotated[str | None, Field(description='Current human-readable placement name. Convenience metadata only; placement_identity is stable identity.')] = None
     placement_id: Annotated[str, Field(description='Required flat compatibility identity. It MUST equal placement_identity.placement_id when placement_identity is present.')]
     publisher_domain: Annotated[DomainName | None, Field(description='Legacy publisher attribution. For publisher_ref identity it MUST equal placement_identity.publisher_domain. For seller_inline it identifies inventory context only and is not identity authority.')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, RequiredGroups, Rule
-from adcp.types.constraints import GeoForecastDimensionCode, IntMin1Max100, StrMinLen1
+from adcp.types.constraints import DOOHInventorySummaryDoohVenueCountGeoCode, IntMin1Max100, StrMinLen1
 
 from .country_code import CountryCode
 from .geo_place_type import GeographicPlaceType
@@ -19,7 +19,7 @@ class GetGeographicPlaceResolutionRequest(AdCPBaseModel):
     Read-only query parameters for a geo-place resolver. Supply exactly one of q (unresolved human intent) or value (an existing identifier to refresh). Country is mandatory. Optional subdivision, place_type, system_version, and locale further constrain matching.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/get-geo-place-resolution-request.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -29,7 +29,7 @@ class GetGeographicPlaceResolutionRequest(AdCPBaseModel):
     q: Annotated[StrMinLen1 | None, Field(description='Unresolved place name or alias supplied by the user.')] = None
     value: Annotated[StrMinLen1 | None, Field(description='Existing identifier to look up in the requested/current catalog version for lifecycle refresh or replacement discovery. Mutually exclusive with q.')] = None
     country: Annotated[CountryCode, Field(description='ISO 3166-1 alpha-2 country code used to disambiguate the query.')]
-    subdivision: Annotated[GeoForecastDimensionCode | None, Field(description='Optional ISO 3166-2 subdivision constraint.')] = None
+    subdivision: Annotated[DOOHInventorySummaryDoohVenueCountGeoCode | None, Field(description='Optional ISO 3166-2 subdivision constraint.')] = None
     place_type: GeographicPlaceType | None = None
     system_version: Annotated[StrMinLen1 | None, Field(description='Optional exact supported catalog version to search.')] = None
     locale: Annotated[LanguageTag | None, Field(description='Optional BCP 47 language tag for returned labels.')] = None

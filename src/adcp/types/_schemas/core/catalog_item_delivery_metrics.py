@@ -21,7 +21,6 @@ class CatalogItemDeliveryMetrics(DeliveryMetrics):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/catalog-item-delivery-metrics.json', pointer='#')
     content_id: Annotated[str, Field(description='Catalog item identifier (e.g., SKU, GTIN, job_id, offering_id)')]
     content_id_type: Annotated[ContentIDType | None, Field(description='Identifier type for this content_id')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

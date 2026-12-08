@@ -1,0 +1,1142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "Shared1": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared2": {
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "type": "string"
+    }
+  },
+  "description": "Compact installment view for the AdCP compact product lifecycle \u2014 one episode, issue, event, rotation period, or creator slot within a collection. Identity is the tuple (collection_ref, installment_id), so both fields are required and the deprecated publisher-domain-free collection_id shorthand carried by the legacy get_products installment is absent. The parent collection's kind indicates how to interpret each installment. Installments inherit collection-level fields they don't override: content_rating defaults to the collection's baseline, guest_talent is additive to the collection's recurring talent, and topics add context beyond the collection's genre. Rejects `collection_id`, the deprecated shorthand; collection_ref identifies the collection.",
+  "not": {
+    "required": [
+      "collection_id"
+    ]
+  },
+  "properties": {
+    "ad_inventory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Break-based ad inventory for this installment. For non-break formats (host reads, integrations), use the product's placements.",
+      "properties": {
+        "expected_breaks": {
+          "description": "Number of planned ad breaks in the installment",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_ad_duration_seconds": {
+          "description": "Maximum duration in seconds for a single ad within a break. Buyers need this to know whether their creative fits.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "supported_formats": {
+          "description": "Ad format types supported in breaks (e.g., 'video', 'audio', 'display')",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "total_ad_seconds": {
+          "description": "Total seconds of ad time across all breaks",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unplanned_breaks": {
+          "description": "Whether ad breaks are dynamic and driven by live conditions (sports timeouts, election coverage). When false, all breaks are pre-defined.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_breaks"
+      ],
+      "title": "Ad Inventory Configuration",
+      "type": "object"
+    },
+    "collection_ref": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Canonical parent collection identity. Required: the canonical surface has no single-namespace shorthand, so every installment names the publisher domain and collection ID that scope its installment_id. The referenced collection MUST be one the enclosing product's collections selectors name.",
+      "properties": {
+        "collection_id": {
+          "description": "Collection ID from the publisher's adagents.json collection catalog.",
+          "minLength": 1,
+          "type": "string",
+          "x-entity": "collection"
+        },
+        "publisher_domain": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Domain where the adagents.json declaring this collection is hosted.",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+          "title": "Domain Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "publisher_domain",
+        "collection_id"
+      ],
+      "title": "Collection Reference",
+      "type": "object"
+    },
+    "content_rating": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Installment-specific content rating. Overrides the collection's baseline content_rating when present.",
+      "properties": {
+        "rating": {
+          "description": "Rating value within the system (e.g., 'TV-PG', 'R', 'explicit')",
+          "type": "string"
+        },
+        "system": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Rating system used",
+          "enum": [
+            "tv_parental",
+            "mpaa",
+            "podcast",
+            "esrb",
+            "bbfc",
+            "fsk",
+            "acb",
+            "chvrs",
+            "csa",
+            "pegi",
+            "custom"
+          ],
+          "enumDescriptions": {
+            "acb": "Australian Classification Board (G, PG, M, MA15+, R18+)",
+            "bbfc": "British Board of Film Classification (U, PG, 12A, 12, 15, 18, R18)",
+            "chvrs": "Canadian Home Video Rating System (G, PG, 14A, 18A, R, A)",
+            "csa": "Conseil superieur de l'audiovisuel / Arcom (-10, -12, -16, -18) \u2014 France",
+            "custom": "Publisher-defined rating system with free-form values",
+            "esrb": "Entertainment Software Rating Board (E, E10+, T, M, AO) \u2014 US/Canada",
+            "fsk": "Freiwillige Selbstkontrolle der Filmwirtschaft (0, 6, 12, 16, 18) \u2014 Germany",
+            "mpaa": "Motion Picture Association film ratings (G, PG, PG-13, R, NC-17)",
+            "pegi": "Pan European Game Information (3, 7, 12, 16, 18) \u2014 pan-European gaming",
+            "podcast": "Podcast content advisories (clean, explicit)",
+            "tv_parental": "US TV Parental Guidelines (TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA)"
+          },
+          "title": "Content Rating System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system",
+        "rating"
+      ],
+      "title": "Content Rating",
+      "type": "object"
+    },
+    "deadlines": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Booking, cancellation, and material submission deadlines for this installment. Present when the installment has time-sensitive inventory that requires advance commitment or material delivery.",
+      "minProperties": 1,
+      "properties": {
+        "booking_deadline": {
+          "description": "Last date/time to book a placement in this installment (ISO 8601). After this point, the seller will not accept new bookings.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "cancellation_deadline": {
+          "description": "Last date/time to cancel without penalty (ISO 8601). Cancellations after this point may incur fees per the seller's terms.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "change_cutoff": {
+          "description": "Last date/time at which a change to or stop of this installment (creative swap, pause, cancellation instruction) still takes operational effect: broadcast traffic/log close, OOH posting-cycle lock, print issue close, cinema reel lock. Distinct from `cancellation_deadline` (penalty-free cancel window; a cancellation after `change_cutoff` may still be billed even if within terms) and `booking_deadline` (new bookings). When both are present, `change_cutoff` SHOULD NOT precede `booking_deadline`. Absent means the seller makes no statement.",
+          "format": "date-time",
+          "type": "string",
+          "x-added-in": "3.3.0"
+        },
+        "material_deadlines": {
+          "description": "Stages for creative material submission. Items MUST be in chronological order by due_at (earliest first). Typical pattern: 'draft' for raw materials the seller will process, 'final' for production-ready assets. Print example: draft artwork then press-ready PDF. Influencer example: talking points then approved script.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "description": "A deadline for creative material submission. Sellers declare stages to distinguish draft materials (e.g., talking points, raw artwork) from production-ready assets (e.g., approved scripts, press-ready PDFs).",
+            "properties": {
+              "due_at": {
+                "description": "When materials for this stage are due (ISO 8601)",
+                "format": "date-time",
+                "type": "string"
+              },
+              "label": {
+                "description": "What the seller needs at this stage (e.g., 'Talking points and brand guidelines', 'Press-ready PDF with bleed')",
+                "type": "string"
+              },
+              "stage": {
+                "description": "Submission stage identifier. Use 'draft' for materials that need seller processing and 'final' for production-ready assets. Sellers may define additional stages.",
+                "examples": [
+                  "draft",
+                  "final"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "stage",
+              "due_at"
+            ],
+            "title": "Material Deadline",
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "title": "Installment Deadlines",
+      "type": "object"
+    },
+    "derivative_of": {
+      "additionalProperties": true,
+      "description": "When this installment is a clip, highlight, or recap derived from a full installment. Unlike the legacy form, the source is a canonical installment_ref, so a derivative may name a source in another collection.",
+      "properties": {
+        "installment_ref": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "additionalProperties": false,
+          "description": "The source installment this content is derived from.",
+          "properties": {
+            "collection_ref": {
+              "additionalProperties": false,
+              "description": "Closed parent collection identity. Collection IDs are scoped to the adagents.json at publisher_domain, so both members participate in identity.",
+              "properties": {
+                "collection_id": {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string",
+                  "x-entity": "collection"
+                },
+                "publisher_domain": {
+                  "maxLength": 253,
+                  "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "publisher_domain",
+                "collection_id"
+              ],
+              "title": "Canonical Collection Reference",
+              "type": "object"
+            },
+            "installment_id": {
+              "description": "Installment ID within the referenced collection.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string",
+              "x-entity": "installment"
+            }
+          },
+          "required": [
+            "collection_ref",
+            "installment_id"
+          ],
+          "title": "Canonical Installment Reference",
+          "type": "object",
+          "x-added-in": "3.3.0"
+        },
+        "type": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "What kind of derivative content this is",
+          "enum": [
+            "clip",
+            "highlight",
+            "recap",
+            "trailer",
+            "bonus"
+          ],
+          "enumDescriptions": {
+            "bonus": "Supplementary content (behind-the-scenes, extended interviews, deleted segments)",
+            "clip": "Short excerpt from the source installment",
+            "highlight": "Editorially curated best-of segment from the source installment",
+            "recap": "Summary of the source installment's content",
+            "trailer": "Promotional content for the source installment"
+          },
+          "title": "Derivative Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "installment_ref",
+        "type"
+      ],
+      "title": "Canonical Installment Derivation",
+      "type": "object"
+    },
+    "duration_seconds": {
+      "description": "Expected duration of the installment in seconds",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ext": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "flexible_end": {
+      "description": "Whether the end time is approximate (live events, sports)",
+      "type": "boolean"
+    },
+    "guest_talent": {
+      "description": "Installment-specific guests and talent. Additive to the collection's recurring talent.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "A person associated with a collection or installment, with an optional link to their brand.json identity",
+        "properties": {
+          "brand_ref": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "description": "Experimental (media_buy.collection_cards). Typed link to this person's brand in brand.json, for example a rights-holder brand with right_type talent. When brand_ref and brand_url are both present they MUST identify the same brand (brand_url's host equals brand_ref.domain), and brand_ref wins. Only domain and brand_id are read here; other brand_ref fields are ignored. The link is one-sided: buyers SHOULD treat it as confirmed only when that brand's get_brand_identity collections lists the same {publisher_domain, collection_id} back.",
+            "examples": [
+              {
+                "brand_id": "spark",
+                "domain": "nova-brands.com"
+              },
+              {
+                "brand_id": "glow",
+                "domain": "nova-brands.com"
+              },
+              {
+                "domain": "acme-corp.com"
+              },
+              {
+                "countries": [
+                  "NL"
+                ],
+                "domain": "nova-athletics.example"
+              }
+            ],
+            "properties": {
+              "brand_id": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
+                "examples": [
+                  "tide",
+                  "cheerios",
+                  "air_jordan",
+                  "nike",
+                  "pampers"
+                ],
+                "pattern": "^[a-z0-9_]+$",
+                "title": "Brand ID",
+                "type": "string",
+                "x-entity": "advertiser_brand",
+                "x-max-length-4.0": 64
+              },
+              "brand_kit_override": {
+                "additionalProperties": true,
+                "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+                "properties": {
+                  "colors": {
+                    "additionalProperties": true,
+                    "description": "Override brand colors (hex strings).",
+                    "properties": {
+                      "accent": {
+                        "$ref": "#/definitions/Shared2"
+                      },
+                      "primary": {
+                        "$ref": "#/definitions/Shared2"
+                      },
+                      "secondary": {
+                        "$ref": "#/definitions/Shared2"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "logo": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "additionalProperties": true,
+                    "description": "Override logo asset.",
+                    "properties": {
+                      "alt_text": {
+                        "description": "Alternative text for accessibility",
+                        "type": "string",
+                        "x-accessibility": true,
+                        "x-max-length-4.0": 512
+                      },
+                      "asset_type": {
+                        "const": "image",
+                        "description": "Discriminator identifying this as an image asset. See /schemas/creative/asset-types for the registry.",
+                        "type": "string"
+                      },
+                      "breakpoint_id": {
+                        "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
+                        "type": "string",
+                        "x-max-length-4.0": 128
+                      },
+                      "file_size_bytes": {
+                        "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "focal_point": {
+                        "description": "Normalized `[x, y]` coordinates (0\u20131 from top-left) of the image's visual anchor. Seller-side renderers crop toward the focal point when deriving renditions across breakpoints and aspect ratios; absent, cropping falls back to center-weighted defaults.",
+                        "items": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      "format": {
+                        "description": "Image file format (jpg, png, gif, webp, etc.)",
+                        "type": "string",
+                        "x-max-length-4.0": 128
+                      },
+                      "height": {
+                        "description": "Height in pixels",
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "pixel_ratio": {
+                        "description": "Intrinsic pixels per logical render pixel (for example `2` for a 600\u00d7500 image intended to render at 300\u00d7250). Optional because a validator can infer the ratio when the target format declares logical dimensions. When supplied, it MUST agree with both `width / logical_width` and `height / logical_height`; it is never a substitute for the intrinsic `width` and `height` fields.",
+                        "exclusiveMinimum": 0,
+                        "type": "number"
+                      },
+                      "provenance": {
+                        "$schema": "http://json-schema.org/draft-07/schema#",
+                        "description": "Provenance metadata for this asset, overrides manifest-level provenance",
+                        "properties": {
+                          "ai_tool": {
+                            "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
+                            "properties": {
+                              "name": {
+                                "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
+                                "type": "string",
+                                "x-max-length-4.0": 128
+                              },
+                              "provider": {
+                                "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
+                                "type": "string",
+                                "x-max-length-4.0": 128
+                              },
+                              "version": {
+                                "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
+                                "type": "string",
+                                "x-max-length-4.0": 32
+                              }
+                            },
+                            "required": [
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "c2pa": {
+                            "description": "C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.",
+                            "properties": {
+                              "manifest_url": {
+                                "description": "URL to the C2PA manifest store for this content",
+                                "format": "uri",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "manifest_url"
+                            ],
+                            "type": "object"
+                          },
+                          "created_time": {
+                            "description": "When this content was created or generated (ISO 8601)",
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "declared_at": {
+                            "description": "When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.",
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "declared_by": {
+                            "description": "Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.",
+                            "properties": {
+                              "agent_url": {
+                                "description": "URL of the agent or service that declared this provenance",
+                                "format": "uri",
+                                "type": "string"
+                              },
+                              "role": {
+                                "description": "Role of the declaring party in the supply chain",
+                                "enum": [
+                                  "creator",
+                                  "advertiser",
+                                  "agency",
+                                  "platform",
+                                  "tool"
+                                ],
+                                "enumDescriptions": {
+                                  "advertiser": "The brand or advertiser that owns the content",
+                                  "agency": "Agency acting on behalf of the advertiser",
+                                  "creator": "The party that created or generated the content",
+                                  "platform": "Ad platform or publisher that processed the content",
+                                  "tool": "Automated tool or service that attached provenance metadata"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "role"
+                            ],
+                            "type": "object"
+                          },
+                          "digital_source_type": {
+                            "$schema": "http://json-schema.org/draft-07/schema#",
+                            "description": "IPTC-aligned classification of AI involvement in producing this content",
+                            "enum": [
+                              "digital_capture",
+                              "digital_creation",
+                              "trained_algorithmic_media",
+                              "composite_with_trained_algorithmic_media",
+                              "algorithmic_media",
+                              "composite_capture",
+                              "composite_synthetic",
+                              "human_edits",
+                              "data_driven_media"
+                            ],
+                            "enumDescriptions": {
+                              "algorithmic_media": "Produced by deterministic algorithms without machine learning (procedural generation, rule-based systems)",
+                              "composite_capture": "Multiple digital captures composited together without AI",
+                              "composite_synthetic": "Composite of multiple elements where at least one is AI-generated (e.g., stock photo composited with AI-generated background)",
+                              "composite_with_trained_algorithmic_media": "Human-created content combined with AI-generated elements (e.g., photo with AI background)",
+                              "data_driven_media": "Assembled from structured data feeds (DCO templates, product catalogs, weather-triggered variants)",
+                              "digital_capture": "Captured by a digital device (camera, scanner, screen recording) with no AI involvement",
+                              "digital_creation": "Created by a human using digital tools (Photoshop, Illustrator, After Effects) without AI generation",
+                              "human_edits": "Content augmented, corrected, or enhanced by humans using non-generative tools",
+                              "trained_algorithmic_media": "Generated entirely by a trained AI model (DALL-E, Midjourney, Stable Diffusion, Sora)"
+                            },
+                            "title": "Digital Source Type",
+                            "type": "string"
+                          },
+                          "disclosure": {
+                            "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
+                            "properties": {
+                              "jurisdictions": {
+                                "description": "Jurisdictions where disclosure obligations apply",
+                                "items": {
+                                  "properties": {
+                                    "country": {
+                                      "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
+                                    },
+                                    "label_text": {
+                                      "description": "Required disclosure label text for this jurisdiction, in the local language",
+                                      "type": "string",
+                                      "x-max-length-4.0": 256
+                                    },
+                                    "region": {
+                                      "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
+                                    },
+                                    "regulation": {
+                                      "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
+                                    },
+                                    "render_guidance": {
+                                      "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
+                                      "minProperties": 1,
+                                      "properties": {
+                                        "ext": {
+                                          "$ref": "#/definitions/Shared0"
+                                        },
+                                        "min_duration_ms": {
+                                          "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "persistence": {
+                                          "$schema": "http://json-schema.org/draft-07/schema#",
+                                          "description": "How long the disclosure must persist during content playback or display",
+                                          "enum": [
+                                            "continuous",
+                                            "initial",
+                                            "flexible"
+                                          ],
+                                          "enumDescriptions": {
+                                            "continuous": "Disclosure must remain visible or audible throughout the entire content display duration. For video and audio, this means the full playback duration. For static formats (display, DOOH), this means the full display slot. For DOOH specifically, 'content duration' means the ad's display slot within the rotation, not the screen's full rotation cycle.",
+                                            "flexible": "Disclosure presence is sufficient; placement timing and duration are at the publisher's discretion",
+                                            "initial": "Disclosure must appear at the start of content for a minimum duration before it may be removed. Pair with min_duration_ms in render_guidance or creative brief to specify the required duration."
+                                          },
+                                          "title": "Disclosure Persistence",
+                                          "type": "string"
+                                        },
+                                        "positions": {
+                                          "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
+                                          "items": {
+                                            "$schema": "http://json-schema.org/draft-07/schema#",
+                                            "description": "Where a required disclosure should appear within a creative. Used by creative briefs to specify disclosure placement and by formats to declare which positions they can render.",
+                                            "enum": [
+                                              "prominent",
+                                              "footer",
+                                              "audio",
+                                              "subtitle",
+                                              "overlay",
+                                              "end_card",
+                                              "pre_roll",
+                                              "companion"
+                                            ],
+                                            "title": "Disclosure Position",
+                                            "type": "string"
+                                          },
+                                          "minItems": 1,
+                                          "type": "array",
+                                          "uniqueItems": true
+                                        }
+                                      },
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": [
+                                    "country",
+                                    "regulation"
+                                  ],
+                                  "type": "object"
+                                },
+                                "minItems": 1,
+                                "type": "array",
+                                "x-max-items-4.0": 8
+                              },
+                              "required": {
+                                "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "required"
+                            ],
+                            "type": "object"
+                          },
+                          "embedded_provenance": {
+                            "description": "Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
+                            "items": {
+                              "properties": {
+                                "embedded_at": {
+                                  "description": "When the provenance data was embedded (ISO 8601)",
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "method": {
+                                  "$schema": "http://json-schema.org/draft-07/schema#",
+                                  "description": "How provenance data is carried within the content",
+                                  "enum": [
+                                    "manifest_wrapper",
+                                    "provenance_markers"
+                                  ],
+                                  "enumDescriptions": {
+                                    "manifest_wrapper": "A provenance manifest embedded in the file container per format-specific rules (e.g., JUMBF box in JPEG, C2PATextManifestWrapper in plaintext per C2PA Section A.7). The manifest travels with the file but is tied to the file's byte structure.",
+                                    "provenance_markers": "Invisible markers embedded within the content stream that encode or reference a provenance record. Designed to survive reformatting, copy-paste, CMS ingestion, and ad-server transcoding that breaks file-level bindings."
+                                  },
+                                  "title": "Embedded Provenance Method",
+                                  "type": "string"
+                                },
+                                "provider": {
+                                  "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
+                                },
+                                "standard": {
+                                  "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
+                                },
+                                "verify_agent": {
+                                  "additionalProperties": true,
+                                  "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
+                                  "properties": {
+                                    "agent_url": {
+                                      "$schema": "http://json-schema.org/draft-07/schema#",
+                                      "description": "URL of the governance agent the buyer represents was used to embed/verify this layer. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
+                                      "format": "uri",
+                                      "pattern": "^https://",
+                                      "title": "HTTPS URL",
+                                      "type": "string"
+                                    },
+                                    "feature_id": {
+                                      "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
+                                    }
+                                  },
+                                  "required": [
+                                    "agent_url"
+                                  ],
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "method",
+                                "provider"
+                              ],
+                              "type": "object"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-max-items-4.0": 4
+                          },
+                          "ext": {
+                            "$ref": "#/definitions/Shared0"
+                          },
+                          "human_oversight": {
+                            "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
+                            "enum": [
+                              "none",
+                              "prompt_only",
+                              "selected",
+                              "edited",
+                              "directed"
+                            ],
+                            "enumDescriptions": {
+                              "directed": "Human directed the creative process with AI as an assistive tool",
+                              "edited": "Human edited or refined AI-generated output",
+                              "none": "Fully automated with no human involvement in generation",
+                              "prompt_only": "Human provided the prompt or instructions but did not review outputs",
+                              "selected": "Human selected from multiple AI-generated candidates"
+                            },
+                            "type": "string"
+                          },
+                          "synthetic_depiction": {
+                            "description": "Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.",
+                            "type": "boolean"
+                          },
+                          "verification": {
+                            "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim \u2014 verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
+                            "items": {
+                              "properties": {
+                                "confidence": {
+                                  "description": "Confidence score of the verification result (0.0 to 1.0)",
+                                  "maximum": 1,
+                                  "minimum": 0,
+                                  "type": "number"
+                                },
+                                "details_url": {
+                                  "description": "URL to the full verification report",
+                                  "format": "uri",
+                                  "type": "string"
+                                },
+                                "result": {
+                                  "description": "Verification outcome",
+                                  "enum": [
+                                    "authentic",
+                                    "ai_generated",
+                                    "ai_modified",
+                                    "inconclusive"
+                                  ],
+                                  "type": "string"
+                                },
+                                "verified_by": {
+                                  "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
+                                },
+                                "verified_time": {
+                                  "description": "When the verification was performed (ISO 8601)",
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "verified_by",
+                                "result"
+                              ],
+                              "type": "object"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-max-items-4.0": 4
+                          },
+                          "watermarks": {
+                            "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
+                            "items": {
+                              "properties": {
+                                "c2pa_action": {
+                                  "$schema": "http://json-schema.org/draft-07/schema#",
+                                  "description": "C2PA action classification for this watermark",
+                                  "enum": [
+                                    "c2pa.watermarked.bound",
+                                    "c2pa.watermarked.unbound"
+                                  ],
+                                  "enumDescriptions": {
+                                    "c2pa.watermarked.bound": "Watermark linked to a C2PA manifest for this asset. The watermark and manifest are mutually reinforcing: the manifest references the watermark, and the watermark can be used to locate the manifest.",
+                                    "c2pa.watermarked.unbound": "Watermark independent of any C2PA manifest. Applied before any provenance signing event (e.g., by the AI generator at creation time) or in pipelines where no manifest is present."
+                                  },
+                                  "title": "C2PA Watermark Action",
+                                  "type": "string"
+                                },
+                                "embedded_at": {
+                                  "description": "When the watermark was applied (ISO 8601)",
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "media_type": {
+                                  "$schema": "http://json-schema.org/draft-07/schema#",
+                                  "description": "Media category of the watermarked content",
+                                  "enum": [
+                                    "audio",
+                                    "image",
+                                    "video",
+                                    "text"
+                                  ],
+                                  "enumDescriptions": {
+                                    "audio": "Watermark applied to audio content (e.g., spread-spectrum, echo hiding)",
+                                    "image": "Watermark applied to image content (e.g., spatial domain, frequency domain)",
+                                    "text": "Watermark applied to text content (e.g., synonym substitution, structural modification)",
+                                    "video": "Watermark applied to video content (e.g., per-frame image watermarking, temporal watermarking)"
+                                  },
+                                  "title": "Watermark Media Type",
+                                  "type": "string"
+                                },
+                                "provider": {
+                                  "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
+                                },
+                                "verify_agent": {
+                                  "additionalProperties": true,
+                                  "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
+                                  "properties": {
+                                    "agent_url": {
+                                      "$schema": "http://json-schema.org/draft-07/schema#",
+                                      "description": "URL of the governance agent the buyer represents was used to apply/detect this watermark. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
+                                      "format": "uri",
+                                      "pattern": "^https://",
+                                      "title": "HTTPS URL",
+                                      "type": "string"
+                                    },
+                                    "feature_id": {
+                                      "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
+                                    }
+                                  },
+                                  "required": [
+                                    "agent_url"
+                                  ],
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "media_type",
+                                "provider"
+                              ],
+                              "type": "object"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "x-max-items-4.0": 4
+                          }
+                        },
+                        "title": "Provenance",
+                        "type": "object"
+                      },
+                      "state_id": {
+                        "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
+                        "type": "string",
+                        "x-max-length-4.0": 128
+                      },
+                      "url": {
+                        "description": "URL to the image asset",
+                        "format": "uri",
+                        "type": "string"
+                      },
+                      "width": {
+                        "description": "Width in pixels",
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "asset_type",
+                      "url",
+                      "width",
+                      "height"
+                    ],
+                    "title": "Image Asset",
+                    "type": "object"
+                  },
+                  "tagline": {
+                    "description": "Override tagline.",
+                    "type": "string",
+                    "x-max-length-4.0": 256
+                  },
+                  "voice": {
+                    "description": "Override brand-voice description for surface-composed text/audio output.",
+                    "type": "string",
+                    "x-max-length-4.0": 512
+                  }
+                },
+                "type": "object"
+              },
+              "countries": {
+                "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
+                "items": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+                  "pattern": "^[A-Z]{2}$",
+                  "title": "Country Code",
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true,
+                "x-max-items-4.0": 256
+              },
+              "data_subject_contestation": {
+                "additionalProperties": true,
+                "anyOf": [
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  }
+                ],
+                "description": "Inline override for the brand's contestation contact point. Useful when the operator does not control brand.json but needs to discharge Art 22(3) for this plan. brand.json is canonical; when omitted, governance agents resolve brand \u2192 house \u2192 missing.",
+                "properties": {
+                  "email": {
+                    "format": "email",
+                    "type": "string"
+                  },
+                  "languages": {
+                    "items": {
+                      "$ref": "#/definitions/Shared1"
+                    },
+                    "type": "array",
+                    "x-max-items-4.0": 32
+                  },
+                  "url": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
+                    "format": "uri",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "domain": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
+                "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+                "title": "Domain Name",
+                "type": "string",
+                "x-max-length-4.0": 253
+              },
+              "industries": {
+                "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
+                "items": {
+                  "$ref": "#/definitions/Shared1"
+                },
+                "type": "array",
+                "x-max-items-4.0": 32
+              }
+            },
+            "required": [
+              "domain"
+            ],
+            "title": "Brand Reference",
+            "type": "object",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "brand_url": {
+            "description": "URL to this person's brand.json entry. Enables buyer agents to evaluate the talent's brand identity and associations.",
+            "format": "uri",
+            "type": "string"
+          },
+          "name": {
+            "description": "Person's name as credited on the collection",
+            "type": "string"
+          },
+          "role": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Role of this person on the collection or installment",
+            "enum": [
+              "host",
+              "guest",
+              "creator",
+              "cast",
+              "narrator",
+              "producer",
+              "correspondent",
+              "commentator",
+              "analyst"
+            ],
+            "enumDescriptions": {
+              "analyst": "Color commentator or subject matter analyst",
+              "cast": "Regular or recurring cast member",
+              "commentator": "Play-by-play or event commentator",
+              "correspondent": "Reporter or field correspondent",
+              "creator": "Collection creator or showrunner",
+              "guest": "Guest appearing on a specific installment",
+              "host": "Primary host or anchor of the collection",
+              "narrator": "Narrator or voiceover",
+              "producer": "Executive or lead producer with on-screen presence"
+            },
+            "title": "Talent Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "name"
+        ],
+        "title": "Talent",
+        "type": "object"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array"
+    },
+    "installment_id": {
+      "description": "Installment ID within the referenced collection. Collection-scoped, not globally unique.",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "installment"
+    },
+    "installment_number": {
+      "description": "Installment number within the season (e.g., '3', '47')",
+      "maxLength": 64,
+      "type": "string"
+    },
+    "name": {
+      "description": "Installment title",
+      "maxLength": 255,
+      "type": "string"
+    },
+    "scheduled_at": {
+      "description": "When the installment airs or publishes (ISO 8601)",
+      "format": "date-time",
+      "type": "string"
+    },
+    "season": {
+      "description": "Season identifier (e.g., '1', '2024', 'spring_2026')",
+      "maxLength": 64,
+      "type": "string"
+    },
+    "special": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Installment-specific event context. When present, this installment is anchored to a real-world event. Overrides the collection-level special when present.",
+      "properties": {
+        "category": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Category of the event",
+          "enum": [
+            "awards",
+            "championship",
+            "concert",
+            "conference",
+            "election",
+            "festival",
+            "gala",
+            "holiday",
+            "premiere",
+            "product_launch",
+            "reunion",
+            "tribute"
+          ],
+          "enumDescriptions": {
+            "awards": "Awards ceremony (Grammys, Emmys, Oscars)",
+            "championship": "Championship or tournament event (Super Bowl, World Cup, Olympics)",
+            "concert": "Live concert or music event",
+            "conference": "Industry conference or summit",
+            "election": "Election coverage or political event",
+            "festival": "Festival event (film, music, cultural)",
+            "gala": "Gala, fundraiser, or formal event",
+            "holiday": "Holiday special or seasonal event",
+            "premiere": "Premiere or launch event",
+            "product_launch": "Product reveal or launch event",
+            "reunion": "Reunion or anniversary special",
+            "tribute": "Tribute or memorial special"
+          },
+          "title": "Special Category",
+          "type": "string"
+        },
+        "ends": {
+          "description": "When the event ends (ISO 8601). Omit for single-day events.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "name": {
+          "description": "Name of the event (e.g., 'Olympics 2028', 'Super Bowl LXI')",
+          "type": "string"
+        },
+        "starts": {
+          "description": "When the event starts (ISO 8601)",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Special",
+      "type": "object"
+    },
+    "status": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Lifecycle status of the installment",
+      "enum": [
+        "scheduled",
+        "tentative",
+        "live",
+        "postponed",
+        "cancelled",
+        "aired",
+        "published"
+      ],
+      "enumDescriptions": {
+        "aired": "Already broadcast (live/linear content)",
+        "cancelled": "Will not happen",
+        "live": "Currently airing or streaming right now",
+        "postponed": "Was scheduled but delayed to a future date",
+        "published": "Already released (on-demand content)",
+        "scheduled": "Confirmed, will happen as planned",
+        "tentative": "May not happen (e.g., playoff Game 7 depends on Game 6)"
+      },
+      "title": "Installment Status",
+      "type": "string"
+    },
+    "topics": {
+      "description": "Content topics for this installment. Uses the same taxonomy as the collection's genre_taxonomy when present. Enables installment-level brand safety evaluation beyond content_rating.",
+      "items": {
+        "maxLength": 500,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "type": "array"
+    },
+    "valid_until": {
+      "description": "When this installment data expires and should be re-queried. Buyers should re-query before committing budget to a product with tentative installments.",
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "installment_id",
+    "collection_ref"
+  ],
+  "title": "Canonical Installment",
+  "type": "object",
+  "x-added-in": "3.3.0"
+}

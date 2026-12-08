@@ -6,6 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types.constraints import StrMinLen1
 
 from .brand_key import BrandKey
@@ -16,7 +17,7 @@ from .operator_unit import OperatorUnit
 
 class CanonicalAccountReference(BranchDispatchMixin, AdCPBaseModel):
     """
-    Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity.
+    Compact advertiser-account reference for canonical 3.2 tools. Uses either the seller/storefront account_id, which is the account's identity, or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator; its optional brand.countries, operator_unit.id, currency, timezone, and sandbox fields are account attributes that act as lookup filters, matched as in account-ref.json. A natural key resolves only when exactly one of the caller's accounts matches; otherwise the seller returns ACCOUNT_AMBIGUOUS. brand.countries does not target delivery; operator_unit.name is display metadata and never filters. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-account-ref.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -29,22 +30,28 @@ class CanonicalAccountReference(BranchDispatchMixin, AdCPBaseModel):
 
 class CanonicalAccountReferenceAccountId(CanonicalAccountReference):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-account-ref.json', pointer='#/anyOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('brand',), ('operator',), ('operator_unit',), ('currency',), ('timezone',), ('sandbox',))),
+    )
     account_id: StrMinLen1
 
 
 class CanonicalAccountReferenceBrandOperator(CanonicalAccountReference):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-account-ref.json', pointer='#/anyOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('account_id',),)),
+    )
     brand: BrandKey
-    operator: DomainName
-    operator_unit: Annotated[OperatorUnit | None, Field(description='Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata.')] = None
-    currency: Annotated[CurrencyCode | None, Field(description='Immutable ISO 4217 transaction currency when the advertiser object is currency-bound. When present, this is part of the natural key and all media buys on the account use it. Omit for per-media-buy currency selection.')] = None
-    timezone: Annotated[StrMinLen1 | None, Field(description='Immutable account timezone. Include it in the natural key only for buyer-selected account_fixed provisioning.')] = None
+    operator: Annotated[DomainName, Field(description="Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, or the brand's domain when the brand operates directly, as in account-ref.json.")]
+    operator_unit: Annotated[OperatorUnit | None, Field(description='Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.')] = None
+    currency: Annotated[CurrencyCode | None, Field(description='ISO 4217 transaction currency when the advertiser object is currency-bound. An account attribute that acts as a lookup filter; all media buys on the account use it. Omit for per-media-buy currency selection.')] = None
+    timezone: Annotated[StrMinLen1 | None, Field(description='Account timezone. An account attribute that acts as a lookup filter, sent only for buyer-selected account_fixed accounts.')] = None
     sandbox: StrictBool | None = False
 
 

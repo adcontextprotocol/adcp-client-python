@@ -7,6 +7,8 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, OmittedWhenNone, SchemaRef
 
+from .task_message import TaskMessage
+
 
 class ProtocolResponse(AdCPBaseModel):
     """
@@ -16,7 +18,7 @@ class ProtocolResponse(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/response.json', pointer='#')
-    message: Annotated[str, Field(description='Human-readable summary')]
+    message: Annotated[TaskMessage, Field(description='Human-readable summary. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json.')]
     context_id: Annotated[str | None, Field(description='Transport-managed conversation identifier. Maps to native contextId on A2A; compatibility metadata only on MCP and not a continuation or authorization mechanism.')] = None
     data: Annotated[Any | None, Field(description='AdCP task-specific response data (see individual task response schemas)'), OmittedWhenNone] = None
 

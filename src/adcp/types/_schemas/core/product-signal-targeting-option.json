@@ -7,6 +7,17 @@
       "additionalProperties": true,
       "allOf": [
         {
+          "description": "age_determination_bases qualifies demographic_predicate.age and is invalid without it.",
+          "if": {
+            "required": [
+              "age_determination_bases"
+            ]
+          },
+          "then": {
+            "$ref": "#/definitions/Shared2"
+          }
+        },
+        {
           "description": "Product-local signal listings define the signal inline, so they need a display name and value type.",
           "if": {
             "properties": {
@@ -35,6 +46,29 @@
         },
         {
           "if": {
+            "$ref": "#/definitions/Shared2"
+          },
+          "then": {
+            "properties": {
+              "restricted_attributes": {
+                "contains": {
+                  "const": "age"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "restricted_attributes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "demographic_predicate": {
+                "$ref": "#/definitions/Shared1"
+              }
+            },
             "required": [
               "demographic_predicate"
             ]
@@ -43,7 +77,7 @@
             "properties": {
               "restricted_attributes": {
                 "contains": {
-                  "const": "age"
+                  "const": "sex_gender"
                 },
                 "type": "array"
               }
@@ -68,6 +102,30 @@
       ],
       "description": "Shared signal identity and definition metadata used when a signal is listed outside its authoritative definition. New listings carry signal_ref; legacy listings may carry deprecated signal_id during the SignalRef migration window. Product-local signals use the listing as the definition boundary and MUST include name and value_type. Data-provider and signal-source refs MAY omit definition metadata when the buyer can resolve it from the referenced provider-published definition or source; any supplied name, description, value_type, categories, range, methodology_url, or last_updated is product/account/source context and does not replace the authoritative definition.",
       "properties": {
+        "age_determination_bases": {
+          "description": "User-level bases by which the ages of this signal's members were established: verified, declared, and/or inferred. Sibling of demographic_predicate, not nested in it; only valid when demographic_predicate.age is present. Population estimates are out of scope (aggregate composition cannot establish an individual's age; use audience_evidence). Absent means the signal makes no basis claim (for a listing that projects a data_provider or signal_source definition, resolve the value from that definition; only the resolved value counts), and a buyer whose request names accepted_bases MUST NOT treat a signal with no resolved basis as satisfying the age predicate. A signal satisfies a requested age predicate with accepted_bases only when its demographic_predicate.age is within the request AND every value in age_determination_bases is in accepted_bases. The bases describe how known ages were established; unknown-age membership is governed only by include_unknown. Forward note: when gender targeting (#7925, experimental) graduates, gender will need an equivalent disclosure; this field is age-specific and the enum is not generalized. For product-scoped listings this listing is authoritative; for data_provider and signal_source refs, any projected value MUST match the referenced authoritative definition, the same rule demographic_predicate follows.",
+          "items": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "User-level bases that may resolve age for demographic targeting execution. Population estimates are deliberately absent because aggregate composition cannot establish an individual impression's age.",
+            "enum": [
+              "verified",
+              "declared",
+              "inferred"
+            ],
+            "enumDescriptions": {
+              "declared": "The user supplied an age, date of birth, or threshold affirmation without independent verification.",
+              "inferred": "The user's age was predicted from behavior, attributes, or another model.",
+              "verified": "The user's applicable age claim was established through an age-assurance or identity-verification method."
+            },
+            "title": "Age Determination Basis",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0"
+        },
         "categories": {
           "description": "Valid values for categorical signals. Present when value_type is 'categorical'.",
           "items": {
@@ -79,6 +137,14 @@
         "demographic_predicate": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Shared0"
+            },
+            {
+              "$ref": "#/definitions/Shared1"
+            }
+          ],
           "description": "Machine-readable demographic meaning. For product-local signals this listing is authoritative; for data-provider and signal-source refs, any projected value MUST match the referenced authoritative definition. Signal names alone never establish demographic semantics.",
           "properties": {
             "age": {
@@ -120,11 +186,51 @@
               ],
               "title": "Demographic Age Range",
               "type": "object"
+            },
+            "gender": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": true,
+              "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+              "properties": {
+                "include_unknown": {
+                  "description": "Include unstated/unknown gender: unavailable or explicitly withheld (prefer not to say). Required; no default. Independent of unknown age; known categories outside values are excluded.",
+                  "type": "boolean",
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                },
+                "values": {
+                  "description": "Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.",
+                  "items": {
+                    "enum": [
+                      "female",
+                      "male",
+                      "non_binary"
+                    ],
+                    "enumDescriptions": {
+                      "female": "Female gender category; distinct from sex recorded at birth.",
+                      "male": "Male gender category; distinct from sex recorded at birth.",
+                      "non_binary": "Non-binary gender category; a known category, not unknown or a mapping from Other Gender."
+                    },
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true,
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                }
+              },
+              "required": [
+                "values",
+                "include_unknown"
+              ],
+              "title": "Demographic Gender",
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             }
           },
-          "required": [
-            "age"
-          ],
           "title": "Demographic Predicate",
           "type": "object"
         },
@@ -146,8 +252,16 @@
           "description": "Human-readable signal name. Required when signal_ref.scope is 'product'. For data_provider and signal_source refs, this is optional contextual display text; the referenced definition or source remains authoritative.",
           "type": "string"
         },
+        "pricing_group": {
+          "description": "Experimental (signals.pricing_groups). Optional seller-defined key naming the set of signals whose fees combine under one signal_pricing_group_rules entry when selected in the same package. The key is scoped to the listing surface (product options or the get_signals agent) it appears on. A product-scoped value overrides the get_signals value, as product-scoped pricing_options do; an option omitting it inherits. Omit when the fee is independent. Distinct from selection_group, which governs targeting composability, not fees.",
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
         "range": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Valid range for numeric signals. Present when value_type is 'numeric'.",
           "properties": {
             "max": {
@@ -166,10 +280,10 @@
           "type": "object"
         },
         "restricted_attributes": {
-          "description": "Restricted attribute categories this listing touches. Required with demographic_predicate and must include age. For referenced provider/source signals, any projected values must match the authoritative definition.",
+          "description": "Restricted attribute categories this listing touches. Required with demographic_predicate and must include age for age predicates and sex_gender for gender predicates. For referenced provider/source signals, any projected values must match the authoritative definition.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "Personal data categories that may be restricted from use in audience targeting. Combines GDPR Article 9 special categories with US civil-rights protected classes (FHA familial_status, ADEA age). Used in two places: (1) on campaign plans via restricted_attributes to declare which categories are prohibited, and (2) on signal-definition.json via restricted_attributes to declare which categories a signal touches. Governance agents match plan restrictions against signal declarations for structural validation.",
+            "description": "Personal data categories that may be restricted from use in audience targeting. Includes GDPR Article 9 special categories and other policy-sensitive attributes such as age, familial_status, and sex_gender. The enum does not itself prohibit an attribute or establish its legal classification. Campaign plans declare prohibited categories through restricted_attributes; signals declare categories they touch. Direct demographic age and gender predicates map to age and sex_gender, respectively. Governance agents match effective targeting against applicable plan and policy restrictions.",
             "enum": [
               "racial_ethnic_origin",
               "political_opinions",
@@ -180,7 +294,8 @@
               "genetic_data",
               "biometric_data",
               "age",
-              "familial_status"
+              "familial_status",
+              "sex_gender"
             ],
             "enumDescriptions": {
               "age": "A person's age or age range. US ADEA (40+) for employment, US FHA for housing, EU AVMSD for content-directed targeting. Restricted for regulated verticals.",
@@ -191,6 +306,7 @@
               "political_opinions": "Political opinions or affiliations. GDPR Article 9(1). EU DSA Article 26 prohibits targeting on this category.",
               "racial_ethnic_origin": "Race or ethnic origin. GDPR Article 9(1), US FHA/ECOA/EEOC protected class.",
               "religious_beliefs": "Religious or philosophical beliefs. GDPR Article 9(1), US FHA/EEOC protected class.",
+              "sex_gender": "Sex- or gender-based audience classifications. Core demographic gender targeting, including female, male, and non_binary, maps to this category. Distinct from sex life or sexual orientation; the applicable campaign or seller policy determines restrictions. Experimental in AdCP 3.3 as part of media_buy.gender_targeting; the 3.2 enum is unchanged.",
               "sex_life_sexual_orientation": "Sex life or sexual orientation. GDPR Article 9(1).",
               "trade_union_membership": "Trade union membership. GDPR Article 9(1)."
             },
@@ -281,19 +397,19 @@
               "not": {
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared0"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared1"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared2"
-                  },
-                  {
                     "$ref": "#/definitions/Shared3"
                   },
                   {
                     "$ref": "#/definitions/Shared4"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared5"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared6"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared7"
                   }
                 ]
               },
@@ -321,16 +437,16 @@
               "not": {
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared2"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared1"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared3"
+                    "$ref": "#/definitions/Shared5"
                   },
                   {
                     "$ref": "#/definitions/Shared4"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared6"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared7"
                   }
                 ]
               },
@@ -366,16 +482,16 @@
               "not": {
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared0"
-                  },
-                  {
-                    "$ref": "#/definitions/Shared2"
-                  },
-                  {
                     "$ref": "#/definitions/Shared3"
                   },
                   {
-                    "$ref": "#/definitions/Shared4"
+                    "$ref": "#/definitions/Shared5"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared6"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared7"
                   }
                 ]
               },
@@ -449,40 +565,60 @@
   "definitions": {
     "Shared0": {
       "required": [
-        "data_provider_domain"
+        "age"
       ]
     },
     "Shared1": {
       "required": [
-        "signal_source_url"
+        "gender"
       ]
     },
     "Shared2": {
+      "properties": {
+        "demographic_predicate": {
+          "$ref": "#/definitions/Shared0"
+        }
+      },
       "required": [
-        "agent_url"
+        "demographic_predicate"
       ]
     },
     "Shared3": {
       "required": [
-        "source"
+        "data_provider_domain"
       ]
     },
     "Shared4": {
       "required": [
-        "id"
+        "signal_source_url"
       ]
     },
     "Shared5": {
+      "required": [
+        "agent_url"
+      ]
+    },
+    "Shared6": {
+      "required": [
+        "source"
+      ]
+    },
+    "Shared7": {
+      "required": [
+        "id"
+      ]
+    },
+    "Shared8": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 4217 currency code",
       "pattern": "^[A-Z]{3}$",
       "title": "Currency Code",
       "type": "string"
     },
-    "Shared6": {
+    "Shared9": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     }
@@ -575,7 +711,8 @@
                     "id": {
                       "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
                       "pattern": "^[a-zA-Z0-9_-]+$",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "pixel_ratio": {
                       "description": "Required intrinsic-pixel density for a parameterized visual format, expressed as intrinsic pixels per logical pixel. Requires `width` and `height`. Example: `{id: \"display_image\", width: 300, height: 250, pixel_ratio: 2}` identifies a 300\u00d7250 logical render supplied by a 600\u00d7500 image. Omit for the backward-compatible 1x variant.",
@@ -627,10 +764,10 @@
                     "type": "number"
                   },
                   "currency": {
-                    "$ref": "#/definitions/Shared5"
+                    "$ref": "#/definitions/Shared8"
                   },
                   "ext": {
-                    "$ref": "#/definitions/Shared6"
+                    "$ref": "#/definitions/Shared9"
                   },
                   "model": {
                     "const": "cpm",
@@ -657,7 +794,7 @@
                     "type": "string"
                   },
                   "ext": {
-                    "$ref": "#/definitions/Shared6"
+                    "$ref": "#/definitions/Shared9"
                   },
                   "max_cpm": {
                     "description": "Optional CPM cap. When set, the effective charge is min(percent \u00d7 media_spend_per_mille, max_cpm).",
@@ -693,10 +830,10 @@
                     "type": "number"
                   },
                   "currency": {
-                    "$ref": "#/definitions/Shared5"
+                    "$ref": "#/definitions/Shared8"
                   },
                   "ext": {
-                    "$ref": "#/definitions/Shared6"
+                    "$ref": "#/definitions/Shared9"
                   },
                   "model": {
                     "const": "flat_fee",
@@ -727,10 +864,10 @@
                 "description": "Fixed price per unit of work. Used for creative transformation (per format), AI generation (per image, per token), and rendering (per variant). The unit field describes what is counted; unit_price is the cost per one unit.",
                 "properties": {
                   "currency": {
-                    "$ref": "#/definitions/Shared5"
+                    "$ref": "#/definitions/Shared8"
                   },
                   "ext": {
-                    "$ref": "#/definitions/Shared6"
+                    "$ref": "#/definitions/Shared9"
                   },
                   "model": {
                     "const": "per_unit",
@@ -772,7 +909,7 @@
                     "type": "string"
                   },
                   "ext": {
-                    "$ref": "#/definitions/Shared6"
+                    "$ref": "#/definitions/Shared9"
                   },
                   "metadata": {
                     "additionalProperties": true,

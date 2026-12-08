@@ -66,7 +66,7 @@ class Salary(AdCPBaseModel):
     Salary range. Specify min and/or max with currency and period.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/job-item.json', pointer='#/properties/salary')
     min: Annotated[NonNegativeFloat | None, Field(description='Minimum salary.')] = None

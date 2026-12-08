@@ -1,11 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Result of validating a single delivery record against a property list.",
   "properties": {
     "authorization": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Authorization validation result (only present if sales_agent_url was provided in the delivery record)",
       "properties": {
         "publisher_domain": {
@@ -27,7 +27,7 @@
           "type": "string"
         },
         "violation": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Details about the authorization failure (only present for unauthorized status)",
           "properties": {
             "code": {
@@ -55,14 +55,14 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
     "features": {
       "description": "Per-feature breakdown for this record. SHOULD include all failed and warning features. MAY include passed features. For property validation the buyer authored the requirement, so the `requirement` that was not met MAY be echoed back on failures \u2014 this is contract data, not evaluator IP.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "confidence": {
             "description": "Optional evaluator confidence in this result (0-1). Distinguishes certain verdicts from ambiguous ones.",
@@ -84,7 +84,7 @@
             "type": "string"
           },
           "requirement": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "The feature requirement that was not met. MAY be present on failed features when the caller authored the requirement (e.g., feature_requirements on a property list). The buyer set these thresholds \u2014 echoing them back enables fix-and-retry loops without looking up the list definition.",
             "properties": {
               "allowed_values": {
@@ -132,7 +132,59 @@
     },
     "identifier": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "domain"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "allOf": [
+                  {
+                    "else": {
+                      "maxLength": 253
+                    },
+                    "if": {
+                      "pattern": "^\\*\\."
+                    }
+                  }
+                ],
+                "maxLength": 255,
+                "pattern": "^(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "subdomain"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "maxLength": 253,
+                "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+              }
+            }
+          }
+        }
+      ],
       "description": "The identifier that was validated",
       "properties": {
         "type": {
@@ -196,7 +248,7 @@
           "type": "string"
         },
         "value": {
-          "description": "The identifier value. For domain type: 'example.com' matches base domain plus www and m subdomains; 'edition.example.com' matches that specific subdomain; '*.example.com' matches ALL subdomains but NOT base domain",
+          "description": "The identifier value. Domain and subdomain values MUST be lowercase ASCII hostnames (IDNs use lowercase A-label/punycode form), without scheme, path, port, whitespace, or trailing dot. Domain permits one leading '*.'; subdomain does not. For domain: 'example.com' matches base plus www and m; 'edition.example.com' matches that subdomain; '*.example.com' matches all subdomains but not the base. Invalid values MUST cause rejection of the containing request; receivers MUST NOT silently discard identifiers.",
           "type": "string"
         }
       },

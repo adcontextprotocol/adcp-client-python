@@ -23,6 +23,7 @@ from adcp.types.constraints import (
     StrMinLen1MaxLen255,
 )
 
+from ..enums.age_determination_basis import AgeDeterminationBasis
 from ..enums.audience_resolution_method import AudienceResolutionMethod
 from ..enums.audience_subject_type import AudienceSubjectType
 from ..enums.consent_basis import ConsentBasis
@@ -40,7 +41,7 @@ class Range(AdCPBaseModel):
     For numeric signals, the valid value range
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/range')
     min: Annotated[StrictFloat, Field(description='Minimum value')]
@@ -50,7 +51,7 @@ class Range(AdCPBaseModel):
 
 class ObjIdPathModifiers(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/taxonomy/properties/values/items')
     id: Annotated[StrMinLen1, Field(description='Taxonomy node identifier.')]
@@ -60,7 +61,7 @@ class ObjIdPathModifiers(AdCPBaseModel):
 
 class ValueMappingsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/taxonomy/properties/value_mappings/items')
     value: Annotated[str, Field(description='Categorical value from allowed_values[].')]
@@ -86,7 +87,7 @@ class Taxonomy(AdCPBaseModel):
     Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy. Taxonomy metadata does not create a new value_type and does not change package targeting grammar: buyers still target the named signal according to value_type. When a taxonomy value is a parent node, parent/descendant expansion is seller behavior and must be declared through parent_match_behavior rather than assumed.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/taxonomy')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -220,6 +221,8 @@ class MatchKeysItem(StrEnum):
     customer_id = MemberAlias('CUSTOMER_ID')
     PHONE = 'phone'
     phone = MemberAlias('PHONE')
+    FULL_NAME = 'full_name'
+    full_name = MemberAlias('FULL_NAME')
 
 
 class PreOnboardingPrecisionLevel(StrEnum):
@@ -238,10 +241,10 @@ class Onboarder(AdCPBaseModel):
     Onboarder disclosure. Required when data_sources includes an offline_* or public_record_* source.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/onboarder')
-    match_keys: Annotated[list[MatchKeysItem], Field(min_length=1)]
+    match_keys: Annotated[list[MatchKeysItem], Field(description='Identifiers the onboarder matched on. `full_name` replaces `name`, which is deprecated in 3.3 and removed in 4.0; receivers treat the two as the same key.', min_length=1)]
     pre_onboarding_audience_expansion: StrictBool | None = None
     pre_onboarding_device_expansion: StrictBool | None = None
     pre_onboarding_precision_level: PreOnboardingPrecisionLevel | None = None
@@ -312,7 +315,7 @@ class SeedSourceType(StrEnum):
 
 class ObjTypeProviderSigned(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/modeling/properties/seed_source')
     type: SeedSourceType
@@ -336,7 +339,7 @@ class Modeling(AdCPBaseModel):
     Modeling disclosure for modeled data signals. Required when methodology is 'modeled' or audience_expansion is true. This describes data modeling and intentionally does not reuse creative provenance, which is content/render oriented.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/modeling')
     method: Method
@@ -361,7 +364,7 @@ class RightsItem(StrEnum):
 
 class ChannelsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/data_subject_rights/properties/channels/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -380,7 +383,7 @@ class DataSubjectRights(AdCPBaseModel):
     Per-signal data-subject-rights routing. Inline on the signal because upstream source, rights routing, and response commitments can differ by segment or may be unavailable from a public provider document for custom/private signals. This is a contact/routing reference, not a machine-callable AdCP API.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#/properties/data_subject_rights')
     upstream_source_domain: Annotated[DataSubjectRightsUpstreamSourceDomain | None, Field(description='Domain of the upstream data source whose rights process these channels reach, when different from the publishing domain.')] = None
@@ -398,10 +401,11 @@ class SignalDefinition(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-definition.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('age_determination_bases'),
+        ConditionalRequired((Match('age_determination_bases', True, None),), require=('demographic_predicate',), forbid=()),
         ConditionalRequired((Match('audience_scope', True, ('single_domain',)),), require=('originating_domain',), forbid=()),
         ConditionalRequired((Match('methodology', True, ('modeled',)),), require=('modeling',), forbid=()),
         ConditionalRequired((Match('audience_expansion', True, (True,)),), require=('modeling',), forbid=()),
-        ConditionalRequired((Match('demographic_predicate', True, None),), require=('restricted_attributes',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/signal-definition.json', pointer='#/properties/taxonomy/properties/ref', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -410,9 +414,11 @@ class SignalDefinition(AdCPBaseModel):
         Approximation(document='core/signal-definition.json', pointer='#/properties/criteria_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-definition.json', pointer='#/properties/criteria_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-definition.json', pointer='#/properties/criteria_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/signal-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'value_type': {'const': 'categorical'}}, 'required': ['value_type', 'taxonomy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/signal-definition.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'data_sources': {'type': 'array', 'contains': {'enum': ['offline_survey', 'public_record_census', 'public_record_voter_file', 'public_record_other', 'offline_transaction']}}}, 'required': ['data_sources']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/signal-definition.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['age_determination_bases']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-definition.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'value_type': {'const': 'categorical'}}, 'required': ['value_type', 'taxonomy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-definition.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'data_sources': {'type': 'array', 'contains': {'enum': ['offline_survey', 'public_record_census', 'public_record_voter_file', 'public_record_other', 'offline_transaction']}}}, 'required': ['data_sources']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-definition.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'demographic_predicate': {'required': ['age']}}, 'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-definition.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'demographic_predicate': {'required': ['gender']}}, 'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
     )
     id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description="Signal identifier within the publishing domain's adagents.json signals[]")]
     name: Annotated[StrMinLen1MaxLen255, Field(description='Human-readable signal name')]
@@ -421,7 +427,8 @@ class SignalDefinition(AdCPBaseModel):
     tags: Annotated[list[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalTagsItem] | None, Field(description="Tags for grouping and filtering this domain's published signal definitions")] = None
     allowed_values: Annotated[list[str] | None, Field(description='For categorical signals, the valid values users can be assigned', min_length=1)] = None
     restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description="Restricted attribute categories this signal touches. Data providers SHOULD declare these so governance agents can structurally match signals against a plan's restricted_attributes without relying on semantic inference from the signal name or description.", min_length=1)] = None
-    demographic_predicate: Annotated[DemographicPredicate | None, Field(description='Authoritative machine-readable demographic meaning for this signal. Signal names and taxonomy labels alone never establish exact demographic equivalence. Signals carrying this field MUST also declare restricted_attributes including age.')] = None
+    demographic_predicate: Annotated[DemographicPredicate | None, Field(description='Authoritative machine-readable age and/or gender meaning for this signal. Signal names and taxonomy labels alone never establish exact demographic equivalence. Signals MUST declare restricted_attributes containing age for age predicates and sex_gender for gender predicates; joint predicates require both.')] = None
+    age_determination_bases: Annotated[list[AgeDeterminationBasis] | None, Field(description="User-level bases by which the ages of this signal's members were established: verified, declared, and/or inferred. Sibling of demographic_predicate, not nested in it; only valid when demographic_predicate.age is present. Population estimates are out of scope (aggregate composition cannot establish an individual's age; use audience_evidence). Absent means the signal makes no basis claim (for a listing that projects a data_provider or signal_source definition, resolve the value from that definition; only the resolved value counts), and a buyer whose request names accepted_bases MUST NOT treat a signal with no resolved basis as satisfying the age predicate. A signal satisfies a requested age predicate with accepted_bases only when its demographic_predicate.age is within the request AND every value in age_determination_bases is in accepted_bases. The bases describe how known ages were established; unknown-age membership is governed only by include_unknown. Forward note: when gender targeting (#7925, experimental) graduates, gender will need an equivalent disclosure; this field is age-specific and the enum is not generalized. This definition is authoritative; listings that project it for data_provider and signal_source refs MUST match it exactly, the same rule demographic_predicate follows.", json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
     policy_categories: Annotated[list[str] | None, Field(description="Policy categories this signal is sensitive for (e.g., a children's interest signal declares ['children_directed']). Governance agents match these against a plan's policy_categories to flag sensitive data usage.", min_length=1)] = None
     range: Annotated[Range | None, Field(description='For numeric signals, the valid value range')] = None
     taxonomy: Annotated[Taxonomy | None, Field(description='Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy. Taxonomy metadata does not create a new value_type and does not change package targeting grammar: buyers still target the named signal according to value_type. When a taxonomy value is a parent node, parent/descendant expansion is seller behavior and must be declared through parent_match_behavior rather than assumed.')] = None
@@ -455,9 +462,6 @@ DataSource = DataSourcesItem
 
 
 IdType = IdTypesItem
-
-
-MatchKey = MatchKeysItem
 
 
 Right = RightsItem

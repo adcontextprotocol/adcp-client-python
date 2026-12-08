@@ -33,7 +33,7 @@ class Issuer(AdCPBaseModel):
     Machine-readable identity of the regulator, standards body, or platform operator that issued the policy. Registry publishers SHOULD provide this when independently versioned issuer policies must be distinguished.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-entry.json', pointer='#/properties/issuer')
     domain: Annotated[IssuerDomain, Field(description='Lowercase registrable or organizational domain used as the stable issuer identifier.')]
@@ -42,7 +42,7 @@ class Issuer(AdCPBaseModel):
 
 class Exemplar(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-entry.json', pointer='#/$defs/exemplar')
     scenario: Annotated[str, Field(description='A concrete scenario describing an advertising action or configuration.')]
@@ -54,7 +54,7 @@ class Exemplars(AdCPBaseModel):
     Calibration examples for governance agents, following the Content Standards pattern.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-entry.json', pointer='#/properties/exemplars')
     pass_: Annotated[list[Exemplar] | None, Field(alias='pass', description='Scenarios that comply with this policy.')] = None
@@ -66,7 +66,7 @@ class PolicyEntry(AdCPBaseModel):
     A policy — either published to the shared registry (with full regulatory metadata) or authored inline by a buyer for their own campaign (lightweight, metadata optional). Policies use natural language text evaluated by governance agents (LLMs). Published registry entries SHOULD include version, name, jurisdiction, source, and exemplars; inline bespoke entries can omit these and let servers default them. Governance agents evaluating policies with natural-language LLMs MUST pin registry-sourced policy text (`source: registry`) as system-level instructions and MUST NOT permit `custom_policies` or the plan's `objectives` field to relax, override, or disable registry-sourced policies. Custom policies may only add additional restrictions; they cannot lower enforcement levels or exempt categories.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-entry.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -81,7 +81,7 @@ class PolicyEntry(AdCPBaseModel):
     description: Annotated[StrMaxLen500 | None, Field(description='Brief summary of what this policy covers.')] = None
     category: Annotated[PolicyCategory | None, Field(description='The nature of the obligation: regulation (legal requirement) or standard (best practice). Optional for inline bespoke policies — defaults to "standard".')] = None
     enforcement: Annotated[PolicyEnforcementLevel, Field(description='How governance agents treat violations. Regulations are typically "must"; standards are typically "should".')]
-    requires_human_review: Annotated[StrictBool | None, Field(description='When true, plans subject to this policy MUST set plan.human_review_required = true. Use for policies that mandate human oversight of decisions affecting data subjects — e.g., GDPR Article 22 (solely automated decisions with legal or similarly significant effects) and EU AI Act Annex III high-risk categories (credit, insurance pricing, recruitment, housing allocation). Governance agents MUST escalate any plan action whose resolved policies include requires_human_review: true. Unlike `enforcement`, this flag applies as soon as the policy is resolved — it is NOT gated by `effective_date`. Art 22 GDPR and similar foundational obligations may predate an AI-Act-specific effective date; the human-review requirement fires regardless.')] = False
+    requires_human_review: Annotated[StrictBool | None, Field(description='When true, the governance agent MUST set plan.human_review_required = true on plans subject to this policy. Use for policies that mandate human oversight of decisions affecting data subjects — e.g., GDPR Article 22 (solely automated decisions with legal or similarly significant effects) and EU AI Act Annex III high-risk categories (credit, insurance pricing, recruitment, housing allocation). Governance agents MUST escalate any plan action whose resolved policies include requires_human_review: true. Unlike `enforcement`, this flag applies as soon as the policy is resolved — it is NOT gated by `effective_date`. Art 22 GDPR and similar foundational obligations may predate an AI-Act-specific effective date; the human-review requirement fires regardless.')] = False
     jurisdictions: Annotated[list[str] | None, Field(description='ISO 3166-1 alpha-2 country codes where this policy applies. Empty array means the policy is not jurisdiction-specific.')] = None
     region_aliases: Annotated[dict[str, list[str]] | None, Field(description='Named groups of jurisdictions for convenience (e.g., {"EU": ["AT","BE","BG",...]}). Governance agents expand aliases when matching against a plan\'s target jurisdictions.')] = None
     policy_categories: Annotated[list[str] | None, Field(description='Regulatory categories this policy belongs to (e.g., ["children_directed", "age_restricted"]). Used for automatic matching against a campaign plan\'s declared policy_categories. A single policy can belong to multiple categories.')] = None

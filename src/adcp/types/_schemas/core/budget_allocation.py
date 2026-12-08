@@ -25,7 +25,7 @@ class BudgetAllocation(BranchDispatchMixin, AdCPBaseModel):
 
 class BudgetAllocationFixed(BudgetAllocation):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/budget-allocation.json', pointer='#/oneOf/0')
     mode: Annotated[Literal['fixed'], Field(description='Packages have independent budgets. The seller does not automatically move budget between packages.'), PinnedDefault]
@@ -33,7 +33,7 @@ class BudgetAllocationFixed(BudgetAllocation):
 
 class BudgetAllocationSellerOptimized(BudgetAllocation):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/budget-allocation.json', pointer='#/oneOf/1')
     mode: Annotated[Literal['seller_optimized'], Field(description='Packages draw from a shared media-buy budget. The seller continuously allocates spend across packages to optimize the declared goals.'), PinnedDefault]

@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import FloatMinNeg90Max90, FloatMinNeg180Max180, HostedWireUrl
+from adcp.types.constraints import FloatMinNeg90Max90, FloatMinNeg180Max180, HostedWireUrl, StrMaxLen2000
 
 
 class PlacementEvidence(AdCPBaseModel):
@@ -27,7 +27,7 @@ class PlacementEvidence(AdCPBaseModel):
     captured_at: Annotated[WireDatetime | None, Field(description='When the artifact was captured')] = None
     latitude: Annotated[FloatMinNeg90Max90 | None, Field(description='Capture location latitude')] = None
     longitude: Annotated[FloatMinNeg180Max180 | None, Field(description='Capture location longitude')] = None
-    notes: Annotated[str | None, Field(description="Context that doesn't fit the structured fields (e.g., 'shot from the eastbound approach at 40mph equivalent')")] = None
+    notes: Annotated[StrMaxLen2000 | None, Field(description="Context that doesn't fit the structured fields (e.g., 'shot from the eastbound approach at 40mph equivalent')")] = None
 
 
 __all__ = ["PlacementEvidence"]

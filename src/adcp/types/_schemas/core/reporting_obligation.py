@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field, NonNegativeInt
 
@@ -11,12 +11,13 @@ from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    AccountRequestRequestId,
+    ComplyTestControllerRequestParamsOpportunityId,
     IntMin1,
     StrIdempotencyKey,
-    StrMinLen1,
     StrMinLen1MaxLen128,
     StrMinLen1MaxLen255,
+    UnpublishedDefault,
 )
 
 from ..enums.reporting_finality import ReportingFinality
@@ -62,7 +63,7 @@ class ReportingObligation(AdCPBaseModel):
     Period-level status joining what reporting was expected to any produced immutable revisions and delivery materializations. An obligation exists before its first revision or webhook, making missing-first-report detection possible. All nested revisions and materializations MUST match this obligation's authenticated caller/account, configuration generation, report definition, feed, period, and scope.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-obligation.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -71,25 +72,28 @@ class ReportingObligation(AdCPBaseModel):
         ConditionalRequired((Match('reconciliation_mode', True, ('consumer_receipt',)),Match('health', True, ('healthy', 'complete')),), require=('accepted_receipt_count', 'receipt_count', 'pending_adjustment_count'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'consumer_status_count': {'minimum': 1}}, 'required': ['consumer_status_count']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'complete']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}, 'production_status': {'const': 'published'}, 'reconciliation_status': {'const': 'pending'}}, 'required': ['reconciliation_mode', 'production_status', 'reconciliation_status']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}, 'production_status': {'const': 'published'}, 'reconciliation_status': {'const': 'rejected'}}, 'required': ['reconciliation_mode', 'production_status', 'reconciliation_status']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'complete']}}, 'required': ['health', 'destination_ref']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'production_status': {'const': 'published'}}, 'required': ['production_status']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'delivery_only'}}, 'required': ['reconciliation_mode']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}, 'health': {'enum': ['healthy', 'complete']}}, 'required': ['reconciliation_mode', 'health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['delayed', 'action_required']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'production_status': {'const': 'failed'}}, 'required': ['production_status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['stub']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'consumer_status_count': {'minimum': 1}}, 'required': ['consumer_status_count']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'complete']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}, 'production_status': {'const': 'published'}, 'reconciliation_status': {'const': 'pending'}}, 'required': ['reconciliation_mode', 'production_status', 'reconciliation_status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}, 'production_status': {'const': 'published'}, 'reconciliation_status': {'const': 'rejected'}}, 'required': ['reconciliation_mode', 'production_status', 'reconciliation_status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'complete']}}, 'required': ['health', 'destination_ref']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'production_status': {'const': 'published'}}, 'required': ['production_status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'delivery_only'}}, 'required': ['reconciliation_mode']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}, 'health': {'enum': ['healthy', 'complete']}}, 'required': ['reconciliation_mode', 'health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['delayed', 'action_required']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-obligation.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'production_status': {'const': 'failed'}}, 'required': ['production_status']}, reason='no-rule-carries-the-conditional'),
     )
-    reporting_obligation_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    reporting_obligation_id: ComplyTestControllerRequestParamsOpportunityId
     delivery_config_id: AccountChangeRecordedWebhookSubscriberId
     delivery_config_version: IntMin1
-    report_definition_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    report_definition_id: ComplyTestControllerRequestParamsOpportunityId
+    offering_id: Annotated[AccountRequestRequestId | None, Field(description="Offering this obligation was resolved to. Present on obligations derived from a reporting subscription (media_buy.reporting_subscriptions), where the seller resolves the selector per account and buy; a resolution change is a cutover, so no period is owed under two offerings. Authoritative for this obligation's timing: its schedule alignment, anchor, and delivery_sla, and so expected_at. Buyers compute which periods are owed themselves but read timing from here.")] = None
     feed_purpose: ReportingFeedPurpose
+    stub: Annotated[Literal[True] | None, Field(description="Present, and true, only on a billing stub: the stretch [E, first incoming boundary after E) that a cutover hands to a billing feed whose schedule has no boundary at E (reporting-subscription.json cutover), on a billing reporting subscription or an account-level billing configuration (reporting-delivery-config.json billing_continuity). Its period starts off the schedule's grid and is shorter than one schedule period. It is otherwise an ordinary obligation: expected_at is period.end plus schedule.delivery_sla, and revisions, receipts, and consumer status key on its exact period. Absent on every other obligation."), UnpublishedDefault] = None
     reporting_profile: StrMinLen1MaxLen128
-    account_id: StrMinLen1
-    media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(description='Exact frozen media-buy denominator resolved for this period, including buys with zero rows. An empty array is the definitive zero-buy set; omission is never used to mean all, empty, or unknown.', json_schema_extra={'uniqueItems': True})]
+    account_id: StrMinLen1MaxLen255
+    media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(description='Exact frozen media-buy denominator resolved for this period, including buys with zero rows. An empty array is the definitive zero-buy set; omission is never used to mean all, empty, or unknown.', json_schema_extra={'uniqueItems': True}, max_length=1000)]
     scope_resolved_at: Annotated[WireDatetime, Field(description='Instant at which the configured scope was resolved and frozen for this obligation. For all_media_buys, include every caller-authorized account media buy whose effective flight overlaps the half-open period and was known by this cutoff. Later-created or backdated buys do not rewrite this obligation.')]
     coverage: Annotated[ReportingCoverage, Field(description='Immutable effective coverage of the exact selected offering at this period boundary. Delivery health is evaluated separately over the covered denominator.')]
     period: ObjStartEndSourceTimezone
@@ -112,7 +116,7 @@ class ReportingObligation(AdCPBaseModel):
     adjustment_receipt_count: Annotated[NonNegativeInt | None, Field(description="Number of authenticated receipts for adjustments targeting this obligation's official revision. Reconciled Billing only.")] = None
     accepted_adjustment_receipt_count: Annotated[NonNegativeInt | None, Field(description='Number of accepted adjustment receipts. Reconciled Billing buyers do not post an adjustment until their exact digest is accepted.')] = None
     pending_adjustment_count: Annotated[NonNegativeInt | None, Field(description='Number of applicable adjustments without an accepted receipt. Reconciled Billing complete/healthy requires zero.')] = None
-    issues: list[ReportingStatusIssue]
+    issues: Annotated[list[ReportingStatusIssue], Field(max_length=100)]
     resource_retained_until: Annotated[WireDatetime | None, Field(description='Minimum time through which at least one verified materialization for a completed obligation remains readable. Managed-delivery only; Core revisions are retained per status_retention_days and readable through the existing API transports.')] = None
 
 

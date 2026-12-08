@@ -3,36 +3,17 @@
   "additionalProperties": true,
   "allOf": [
     {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
-      "properties": {
-        "adcp_major_version": {
-          "deprecated": true,
-          "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
-          "maximum": 99,
-          "minimum": 1,
-          "type": "integer",
-          "x-removed-in": "4.0.0"
-        },
-        "adcp_version": {
-          "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
-          "examples": [
-            "3.0",
-            "3.1",
-            "3.1-beta",
-            "3.1-rc.1"
-          ],
-          "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-          "type": "string"
-        }
-      },
-      "title": "AdCP Version Envelope",
-      "type": "object"
+      "$ref": "#/definitions/Shared0"
     },
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Canonical envelope field-set for AdCP task responses, normalized across transports. Defines the protocol-layer fields (status, context_id, context, task_id, timestamp, replayed, adcp_error, push_notification_config, governance_context) and the conceptual `payload` grouping for task-specific response data. The serialization rules \u2014 whether envelope fields appear as siblings of payload fields, as a nested `payload` object, or via transport-native containers \u2014 are transport-specific and normative per transport (see Transport serialization below). The `status` field is REQUIRED on every task response envelope, including synchronous metadata responses (e.g., `get_adcp_capabilities`) where the value is `completed`. Agents shipping responses without a top-level `status` are non-conformant regardless of whether the task body schema would otherwise validate.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/Shared0"
+        }
+      ],
+      "description": "Canonical envelope field-set for AdCP task responses, normalized across transports. Defines the protocol-layer fields (status, context_id, context, task_id, message, timestamp, replayed, adcp_error, push_notification_config, governance_context) and the conceptual `payload` grouping for task-specific response data, and composes `core/version-envelope.json` so the served `adcp_version` and the deprecated `adcp_major_version` are envelope fields on every response. The server framework stamps these fields; they are not task data. The serialization rules \u2014 whether envelope fields appear as siblings of payload fields, as a nested `payload` object, or via transport-native containers \u2014 are transport-specific and normative per transport (see Transport serialization below). The `status` field is REQUIRED on every task response envelope, including synchronous metadata responses (e.g., `get_adcp_capabilities`) where the value is `completed`. Agents shipping responses without a top-level `status` are non-conformant regardless of whether the task body schema would otherwise validate.",
       "examples": [
         {
           "data": {
@@ -154,7 +135,9 @@
         ]
       },
       "notes": [
-        "Task response schemas (e.g., get-products-response.json) define ONLY the body fields; protocol-layer fields live on this envelope.",
+        "Task response schemas (e.g., get-products-response.json) define ONLY the body fields. The only envelope fields a task response schema declares are a `status` `const` or `enum` that discriminates a `oneOf`/`anyOf` branch, a `context` `$ref` identical to the envelope's, and a `const` that pins a fixed value; it does not restate any other envelope field. Each one composes this envelope through its root `allOf`, and the envelope supplies the protocol-layer fields, including `adcp_version` and `adcp_major_version` through `core/version-envelope.json`. Task response schemas do not compose `core/version-envelope.json` directly.",
+        "Task response roots and status branches stay open (`additionalProperties` is not `false`). A closed root or branch would reject envelope fields, because draft-07 `additionalProperties` does not see properties declared through `allOf`.",
+        "A body for one task status composes that status's schema through `allOf`: a submitted body or `oneOf`/`anyOf` branch composes `core/task-submitted.json`, which requires `status: submitted` and a `task_id` (`core/task-id.json`, never empty); a working body composes `core/task-working.json`; an input-required body composes `core/task-input-required.json`. The envelope states no conditional rule of its own.",
         "Transport serialization (normative):",
         "  - MCP: envelope fields and task-body fields are siblings at the root of the tool response. The `payload` object is NOT serialized as a nested key \u2014 its body fields are flattened to the root alongside `status`, `context_id`, `context`, etc. This matches MCP's native `structuredContent` convention and is what shipping SDKs (@adcp/client) emit. Conformant MCP receivers parse from the flat root; receivers that expect a nested `payload` key MUST migrate.",
         "  - A2A 1.0 with the AdCP profile extension: `task.status.state` carries the transport invocation lifecycle used to select the extraction location; `task.contextId` carries `context_id`, while `task.id` is an independent A2A transport identifier. The complete AdCP response, including its protocol-level `status` and any application-layer `task_id`, is canonically carried in `task.artifacts[0].parts[].DataPart` on final states; `task.status.message.parts[].DataPart` is the fallback container used only for interim A2A states (working, native submitted, input-required) where no final artifact has been emitted yet. For a structured AdCP business rejection or Submitted response, A2A is `completed` while the DataPart carries `status: rejected` or `status: submitted` because the handler invocation succeeded. An AdCP `task_id` MUST NOT be copied into artifact metadata or inferred from `task.id`. Receivers MUST prefer artifacts when present and MUST NOT overwrite a DataPart's status with the A2A state. See `a2a-profile-extension.mdx` and `a2a-response-extraction.mdx` for the full binding and extraction algorithm.",
@@ -192,6 +175,9 @@
             "message": {
               "$ref": "#/definitions/Shared8"
             },
+            "mutation_outcome": {
+              "$ref": "#/definitions/Shared16"
+            },
             "recovery": {
               "$ref": "#/definitions/Shared15"
             },
@@ -199,10 +185,10 @@
               "$ref": "#/definitions/Shared12"
             },
             "sdk_id": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared18"
             },
             "source": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared17"
             },
             "suggestion": {
               "$ref": "#/definitions/Shared11"
@@ -224,7 +210,8 @@
         },
         "context_id": {
           "description": "Transport-managed conversation identifier. On A2A, this maps to the native Message/Task `contextId` used to associate messages with a conversation; it is not carried inside the AdCP DataPart. On MCP, a request-body `context_id`, where admitted by the selected request schema, is a compatibility-only field: servers MUST ignore it, callers MUST NOT rely on it for continuity, and it MUST NOT select session state, identity, account, authorization, task continuation, or idempotency scope. MCP continuity, if provided, comes from the transport session. Distinct from `context` (per-request opaque echo, see below) and from `task_id` (AdCP operation tracking).",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "governance_context": {
           "description": "Opaque authorization context issued only by an approved check_governance decision. Buyers attach it to governed requests across protocol roles (media buys, rights acquisitions, signal activations, creative services); receiving services persist it and forward it on subsequent execution and lifecycle checks. The context is the authoritative plan binding at service boundaries, so a service MUST NOT require a separate plan_id.\n\nGovernance agents MUST emit a compact JWS per the AdCP JWS profile. Verifiers validate standard authorization claims such as signature, issuer, audience, expiry, and replay protection, but intermediaries MUST NOT interpret embedded governance state for business logic. A conditions or denied verdict never carries an authorization context.\n\nThis is the primary correlation key for audit and reporting across the governance lifecycle.",
@@ -234,7 +221,10 @@
           "type": "string"
         },
         "message": {
-          "description": "Human-readable summary of the task result. Provides natural language explanation of what happened, suitable for display to end users or for AI agent comprehension. Generated by the protocol layer based on the task response.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json.",
+          "maxLength": 2000,
+          "title": "Task Message",
           "type": "string"
         },
         "payload": {
@@ -246,16 +236,23 @@
         "push_notification_config": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session.",
+          "not": {
+            "required": [
+              "authentication",
+              "signing_profile"
+            ]
+          },
           "properties": {
             "authentication": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "deprecated": true,
-              "description": "Legacy authentication configuration (A2A-compatible). Opts the seller into Bearer or HMAC-SHA256 signing instead of the default RFC 9421 webhook profile. Deprecated; removed in AdCP 4.0. **Precedence is a switch, not a fallback:** presence of this block selects the legacy scheme; absence selects 9421. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT attempt 'try 9421 first, fall back to HMAC' verification \u2014 signature mode is determined solely by whether this block was present at registration time. The seller's baseline 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` using `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys remain accepted during the compatibility window); it does not override this selector and is only used when `authentication` is omitted. See docs/building/by-layer/L1/security.mdx#webhook-callbacks for the full precedence and downgrade-resistance rules (including the `webhook_mode_mismatch` rejection a buyer MUST apply when a received webhook's signing mode does not match the registered mode).",
+              "description": "Legacy authentication configuration (A2A-compatible), deprecated; removed in AdCP 4.0. Sending this block asks the seller for Bearer or HMAC-SHA256 instead of RFC 9421 signing; omitting it selects the profile that `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the registration with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT try 9421 first and fall back to HMAC. The seller's 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` with `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys stay accepted during the compatibility window). See docs/building/by-layer/L1/security.mdx#webhook-callbacks, including the `webhook_mode_mismatch` rejection buyers apply on a mode mismatch.",
               "properties": {
                 "credentials": {
                   "description": "Credentials for the legacy scheme. For Bearer: token sent in Authorization header. For HMAC-SHA256: shared secret used to generate signature. Minimum 32 characters. Exchanged out-of-band during onboarding.",
                   "minLength": 32,
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 512
                 },
                 "schemes": {
                   "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
@@ -290,6 +287,18 @@
               "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
               "type": "string"
             },
+            "signing_profile": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
+              "enum": [
+                "adcp/webhook-signing/v1",
+                "web-bot-auth"
+              ],
+              "title": "Webhook Signing Profile",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
             "token": {
               "description": "Optional client-provided token for webhook validation. The seller MUST echo this value verbatim in every webhook payload's `token` field (see [`mcp-webhook-payload.json`](/schemas/core/mcp-webhook-payload.json) for the receiver-side validation obligation). Length bounds give receivers a defensive range check on the echoed value; senders SHOULD generate tokens with at least 128 bits of entropy (\u226522 base64url characters). This is a complementary authenticity mechanism that can layer on top of the RFC 9421 webhook signature \u2014 unlike the `authentication` block below, it is not on the 4.0 removal track. Receivers that registered both a signing key (RFC 9421) and a `token` MUST NOT treat a valid token echo as authorization to skip signature verification; both checks remain independent obligations.",
               "maxLength": 4096,
@@ -310,7 +319,7 @@
         },
         "replayed": {
           "default": false,
-          "description": "Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions \u2014 matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state \u2014 re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed` appears only when the request actually resolved through the idempotency cache. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.",
+          "description": "Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions \u2014 matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state \u2014 re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed: true` appears only when the request actually resolved through the idempotency cache; an absent `replayed` means `false`, and a response MAY carry `replayed: false`. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.",
           "type": "boolean"
         },
         "status": {
@@ -342,9 +351,13 @@
           "type": "string"
         },
         "task_id": {
-          "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it.",
+          "minLength": 1,
+          "title": "Task ID",
           "type": "string",
-          "x-entity": "task"
+          "x-entity": "task",
+          "x-max-length-4.0": 128
         },
         "timestamp": {
           "description": "ISO 8601 timestamp when the response was generated. Useful for debugging, logging, cache validation, and tracking async operation progress.",
@@ -360,17 +373,17 @@
     },
     {
       "if": {
-        "$ref": "#/definitions/Shared1"
+        "$ref": "#/definitions/Shared2"
       },
       "then": {
         "properties": {
           "scope": {
             "properties": {
               "coverage_complete": {
-                "$ref": "#/definitions/Shared44"
+                "$ref": "#/definitions/Shared47"
               },
               "scope_closed": {
-                "$ref": "#/definitions/Shared44"
+                "$ref": "#/definitions/Shared47"
               }
             },
             "required": [
@@ -385,7 +398,7 @@
       "if": {
         "properties": {
           "health": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared19"
           }
         },
         "required": [
@@ -398,7 +411,7 @@
             "contains": {
               "properties": {
                 "severity": {
-                  "$ref": "#/definitions/Shared18"
+                  "$ref": "#/definitions/Shared19"
                 }
               },
               "required": [
@@ -417,7 +430,7 @@
       "if": {
         "properties": {
           "health": {
-            "$ref": "#/definitions/Shared19"
+            "$ref": "#/definitions/Shared20"
           }
         },
         "required": [
@@ -428,7 +441,7 @@
         "properties": {
           "issues": {
             "items": {
-              "$ref": "#/definitions/Shared45"
+              "$ref": "#/definitions/Shared48"
             },
             "minItems": 1
           }
@@ -456,7 +469,7 @@
       "then": {
         "properties": {
           "issues": {
-            "$ref": "#/definitions/Shared20"
+            "$ref": "#/definitions/Shared21"
           }
         },
         "required": [
@@ -470,7 +483,7 @@
           "scope": {
             "properties": {
               "coverage_complete": {
-                "$ref": "#/definitions/Shared46"
+                "$ref": "#/definitions/Shared49"
               }
             },
             "required": [
@@ -485,7 +498,7 @@
       "then": {
         "properties": {
           "health": {
-            "$ref": "#/definitions/Shared18"
+            "$ref": "#/definitions/Shared19"
           },
           "issues": {
             "contains": {
@@ -494,7 +507,7 @@
                   "const": "HISTORY_UNAVAILABLE"
                 },
                 "severity": {
-                  "$ref": "#/definitions/Shared18"
+                  "$ref": "#/definitions/Shared19"
                 }
               },
               "required": [
@@ -514,28 +527,62 @@
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
+      "properties": {
+        "adcp_major_version": {
+          "deprecated": true,
+          "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
+          "maximum": 99,
+          "minimum": 1,
+          "type": "integer",
+          "x-removed-in": "4.0.0"
+        },
+        "adcp_version": {
+          "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
+          "examples": [
+            "3.0",
+            "3.1",
+            "3.1-beta",
+            "3.1-rc.1"
+          ],
+          "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
+          "type": "string",
+          "x-max-length-4.0": 32
+        }
+      },
+      "title": "AdCP Version Envelope",
+      "type": "object"
+    },
+    "Shared1": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "description": "Opaque correlation data that is echoed unchanged in responses. Used for internal tracking, UI session IDs, trace IDs, and other caller-specific identifiers that don't affect protocol behavior. Context data is never parsed by AdCP agents - it's simply preserved and returned.",
       "title": "Context Object",
       "type": "object"
     },
-    "Shared1": {
-      "properties": {
-        "health": {
-          "const": "complete"
-        }
-      },
-      "required": [
-        "health"
-      ]
-    },
     "Shared10": {
       "description": "Field path associated with the error in JSONPath-lite format (e.g., 'packages[0].targeting'). When `issues[]` is also present, sellers MUST set this to `issues[0].pointer` translated from RFC 6901 to JSONPath-lite (e.g., '/packages/0/targeting' \u2192 'packages[0].targeting') so pre-3.1 consumers reading `field` only get deterministic behavior. Will be deprecated in a future major version in favor of `issues[].pointer`.",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 256
+    },
+    "Shared100": {
+      "required": [
+        "period_anchor"
+      ]
+    },
+    "Shared101": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Credential-free, destination-relative reference to one reporting data object. For an object store, this is the decoded object key relative to the configured destination, not an absolute URI and not a URI with a version query parameter. Providers URI-encode this value only when constructing their own storage request. The 1024-character limit accommodates an S3 object key of up to 1024 UTF-8 bytes because every Unicode character occupies at least one UTF-8 byte; JSON Schema maxLength counts characters rather than bytes.",
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Reporting File Object Reference",
+      "type": "string",
+      "x-status": "experimental"
     },
     "Shared11": {
-      "description": "Suggested fix for the error",
-      "type": "string"
+      "description": "Suggested fix for the error. A suggestion, and the recovery a correctable error's code documents, SHOULD name only operations and fields the agent declares it accepts or the schema requires it to accept, so a buyer agent can follow a correctable refusal without risking a second refusal. A recovery that depends on a declared capability names the capability, for example an assignment_operations replace only where creative.assignment_operations lists replace.",
+      "type": "string",
+      "x-max-length-4.0": 1024
     },
     "Shared12": {
       "description": "Seconds to wait before retrying the operation. AdCP 3.2 producers MUST emit an integer from 1 through 3600. The 3.x schema continues to accept finite fractional values for backward compatibility with earlier producers; consumers receiving one MUST round up to the next whole second before clamping so the retry is never scheduled earlier than intended. Non-finite values are treated as absent.",
@@ -551,11 +598,12 @@
           "discriminator": {
             "description": "Optional. Const-discriminator property/value pair(s) identifying the variant the validator selected from values present in the payload. Sellers MUST populate only when (a) the rejecting schema is a const-discriminated `oneOf` / `anyOf` and (b) the discriminator property is present in the payload \u2014 emission on partial-match inference would fingerprint the seller's validator implementation. MUST omit when zero variants survive. Compound discriminators (e.g. `(type, value_type)`) produce multiple entries ordered by declaration in the rejecting schema's `properties` block. Same private-extensions / version-skew carve-out as `schema_id`. See error-handling.mdx.",
             "items": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "property_name": {
                   "description": "Discriminator property name (e.g., `type`, `value_type`). Aligns with OpenAPI 3.x `discriminator.propertyName`.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 128
                 },
                 "value": {
                   "description": "Value the caller sent at `property_name`. Typically a string for const-discriminated unions; numeric/boolean/null permitted. Object and array values are forbidden \u2014 const discriminators are scalars, and emitting a structured value would conflate 'caller sent a complex shape' with 'validator inferred from a structural match'.",
@@ -564,7 +612,8 @@
                     "number",
                     "boolean",
                     "null"
-                  ]
+                  ],
+                  "x-max-length-4.0": 128
                 }
               },
               "required": [
@@ -573,27 +622,33 @@
               ],
               "type": "object"
             },
-            "type": "array"
+            "type": "array",
+            "x-max-items-4.0": 8
           },
           "keyword": {
             "description": "Schema keyword that rejected the payload, drawn from the JSON Schema vocabulary (e.g., 'required', 'type', 'format', 'enum', 'pattern', 'minimum', 'maxLength'). Matches the keyword names emitted by JSON Schema validators (Ajv, jsonschema, etc.) so agents can pattern-match on rejection class without parsing message text. Implementers SHOULD use the validator's native keyword name; do not invent custom values here.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 64
           },
           "message": {
             "description": "Human-readable description of why this specific field was rejected.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 512
           },
           "pointer": {
             "description": "RFC 6901 JSON Pointer to the offending field in the request payload (e.g., '/packages/0/targeting/geo_countries/2'). Format chosen to match Ajv's native validation output (`instancePath`); standardized and unambiguous on keys containing `/` or `~`. NOTE: this differs from the legacy top-level `field` which uses JSONPath-lite (`packages[0].targeting.geo_countries[2]`). When sellers populate `field` from `issues[0].pointer` for backward compatibility (see `field` description), they MUST translate the format \u2014 `/packages/0/x` \u2192 `packages[0].x`. Future major versions will deprecate `field` in favor of `issues[].pointer`.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 256
           },
           "schemaPath": {
             "description": "Optional. JSON Schema tree path of the rejecting keyword (e.g. '#/properties/packages/items/oneOf/1'). 3.1+ consumers SHOULD prefer `schema_id`; `schemaPath` is retained for 3.0.x compatibility (renamed to `schema_path` in a future major). See error-handling.mdx for the validator-internals production-emit rules.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 256
           },
           "schema_id": {
             "description": "Optional. `$id` of the rejecting (sub-)schema (e.g. `/schemas/3.1.0/core/activation-key.json`). MUST resolve to a `$id` published in the spec at the version the seller advertises via `get_adcp_capabilities` \u2014 either a deep sub-schema (the typical case) or the response-root `$id` (the bundled-tree fallback for tools served from bundles built before #3868). Sellers MUST NOT emit when the rejection occurred against a private extension, server-only sub-schema, or pre-release element \u2014 the public-spec replay rationale only holds when the rejecting element is reachable from the public bundle. Sellers populating `schemaPath` SHOULD also populate `schema_id` when they have it so 3.1+ readers don't get strictly less than 3.0.x readers. See error-handling.mdx for resolution guidance and the bundled-tree caveat.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 256
           }
         },
         "required": [
@@ -603,7 +658,8 @@
         ],
         "type": "object"
       },
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 10
     },
     "Shared14": {
       "additionalProperties": true,
@@ -620,6 +676,18 @@
       "type": "string"
     },
     "Shared16": {
+      "description": "Whether the failed request changed seller state. Optional; meaningful only on an error that terminates a state-changing request (an envelope `adcp_error`, a task-level `errors[]` entry that fails the request, or the terminal error of an async task that ends in `failed`). Pure reads never carry it, and it MUST NOT be set on warnings or used to describe individual items of a partially successful response. Values: `not_applied`: the seller has pre-commit evidence that no local or downstream write was attempted or committed. 'Pre-commit evidence' means the failure was raised before the request's idempotency claim row was inserted and before any write was issued, or was a typed AdCP rejection returned by validation that runs strictly before the first write is issued. A timeout, cancellation, connection error, or exception raised from within or after a write (including an in-flight database write or the claim insert itself), or caught by a handler-level catch-all or framework wrapper, is NOT pre-commit evidence. `unknown`: the seller cannot rule out that some or all of the requested change committed, and has fenced the idempotency claim so a same-key resend cannot run the mutation again. On a compound request (several packages, creatives, or items), `unknown` covers the whole request envelope; per-item outcomes are out of scope. `applied`: the seller holds durable evidence that the requested change committed and the error reports a later failure, as with `COMMITTED_RESOURCE_PURGED`. Absent: the seller makes no claim; buyers apply the absent-field guidance in Request Safety \u2192 Idempotency. The wire type is open: receivers MUST treat an unrecognized, empty, or non-string value as `unknown`, never as a reason to discard the error. The field is independent of `code` and `recovery`. See `error-handling.mdx#mutation-outcome` for the seller and buyer obligations, which bind sellers declaring AdCP 3.3 or later.",
+      "examples": [
+        "not_applied",
+        "unknown",
+        "applied"
+      ],
+      "maxLength": 32,
+      "minLength": 1,
+      "type": "string",
+      "x-added-in": "3.3.0"
+    },
+    "Shared17": {
       "description": "Who emitted this error entry. `producer` (default when absent): emitted by the response's authoring agent (the seller for `get_products`, the creative agent for `build_creative`, etc.). `sdk`: augmented by a consuming SDK that detected a non-fatal advisory condition on consumption (e.g., `FORMAT_PROJECTION_FAILED` when the buyer SDK couldn't project a v1 format to a canonical, or `FORMAT_DECLARATION_DIVERGENT` when the SDK detected a producer bug on read). SDK-augmented entries SHOULD also set `sdk_id` so downstream consumers can identify which intermediate processor inserted the entry.\n\n**Multi-hop propagation (normative).** AdCP is a federated agent network \u2014 responses commonly traverse multiple SDKs (e.g., sales agent \u2192 interchange \u2192 DSP \u2192 buyer). When an SDK augments `errors[]` with a consumption-detected entry, the augmented response carries the entry forward to subsequent hops. Each hop that detects the same condition independently SHOULD deduplicate by `(code, field)` rather than re-emit; the existing entry's `sdk_id` identifies which earlier processor saw it first. Producer entries (those without `source: \"sdk\"`) are authoritative for what the response's authoring agent self-detected; SDK entries are observations made on top.\n\n**Replay/audit safety.** Persisted or replayed responses carry `source` and `sdk_id` so the audit trail can distinguish seller-emitted entries from SDK-augmented ones. Without `source`, a downstream consumer can't tell whether a code came from the seller or an intermediate SDK, which corrupts attribution.",
       "enum": [
         "producer",
@@ -627,17 +695,94 @@
       ],
       "type": "string"
     },
-    "Shared17": {
-      "description": "Optional identifier for the SDK that augmented this error entry. Format: `<sdk_package_name>@<version>` (e.g., `@adcontextprotocol/adcp@7.3.0`, `adcontextprotocol-adcp-python@1.2.0`). MUST be set when `source: \"sdk\"`; MUST be absent when `source: \"producer\"` or absent. Lets downstream consumers identify which intermediate processor inserted the entry, useful for debugging cross-SDK divergence (e.g., one SDK detects a projection failure that another SDK's registry version doesn't).",
-      "type": "string"
-    },
     "Shared18": {
-      "const": "action_required"
+      "description": "Optional identifier for the SDK that augmented this error entry. Format: `<sdk_package_name>@<version>` (e.g., `@adcontextprotocol/adcp@7.3.0`, `adcontextprotocol-adcp-python@1.2.0`). MUST be set when `source: \"sdk\"`; MUST be absent when `source: \"producer\"` or absent. Lets downstream consumers identify which intermediate processor inserted the entry, useful for debugging cross-SDK divergence (e.g., one SDK detects a projection failure that another SDK's registry version doesn't).",
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared19": {
-      "const": "delayed"
+      "const": "action_required"
     },
     "Shared2": {
+      "properties": {
+        "health": {
+          "const": "complete"
+        }
+      },
+      "required": [
+        "health"
+      ]
+    },
+    "Shared20": {
+      "const": "delayed"
+    },
+    "Shared21": {
+      "maxItems": 0
+    },
+    "Shared22": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "Shared23": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Reporting Media Buy ID",
+      "type": "string",
+      "x-adcp-model-context-inline": true,
+      "x-entity": "media_buy"
+    },
+    "Shared24": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Reporting Package ID",
+      "type": "string",
+      "x-adcp-model-context-inline": true,
+      "x-entity": "package"
+    },
+    "Shared25": {
+      "enum": [
+        "full",
+        "partial",
+        "none",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "Shared26": {
+      "description": "Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope.",
+      "items": {
+        "$ref": "#/definitions/Shared23"
+      },
+      "maxItems": 1000,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared27": {
+      "items": {
+        "$ref": "#/definitions/Shared23"
+      },
+      "maxItems": 1000,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared28": {
+      "description": "Exact package denominator for the evaluated media buys.",
+      "items": {
+        "$ref": "#/definitions/Shared24"
+      },
+      "maxItems": 1000,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared29": {
+      "items": {
+        "$ref": "#/definitions/Shared24"
+      },
+      "maxItems": 1000,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared3": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "dependencies": {
@@ -665,6 +810,9 @@
         "message": {
           "$ref": "#/definitions/Shared8"
         },
+        "mutation_outcome": {
+          "$ref": "#/definitions/Shared16"
+        },
         "recovery": {
           "$ref": "#/definitions/Shared15"
         },
@@ -672,10 +820,10 @@
           "$ref": "#/definitions/Shared12"
         },
         "sdk_id": {
-          "$ref": "#/definitions/Shared17"
+          "$ref": "#/definitions/Shared18"
         },
         "source": {
-          "$ref": "#/definitions/Shared16"
+          "$ref": "#/definitions/Shared17"
         },
         "suggestion": {
           "$ref": "#/definitions/Shared11"
@@ -688,76 +836,16 @@
       "title": "Error",
       "type": "object"
     },
-    "Shared20": {
-      "maxItems": 0
-    },
-    "Shared21": {
-      "format": "date-time",
-      "type": "string"
-    },
-    "Shared22": {
-      "items": {
-        "$ref": "#/definitions/Shared23"
-      },
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared23": {
-      "minLength": 1,
-      "title": "Reporting Media Buy ID",
-      "type": "string",
-      "x-adcp-model-context-inline": true,
-      "x-entity": "media_buy"
-    },
-    "Shared24": {
-      "minLength": 1,
-      "title": "Reporting Package ID",
-      "type": "string",
-      "x-adcp-model-context-inline": true,
-      "x-entity": "package"
-    },
-    "Shared25": {
-      "enum": [
-        "full",
-        "partial",
-        "none",
-        "unknown"
-      ],
-      "type": "string"
-    },
-    "Shared26": {
-      "description": "Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope.",
-      "items": {
-        "$ref": "#/definitions/Shared23"
-      },
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared27": {
-      "description": "Exact package denominator for the evaluated media buys.",
-      "items": {
-        "$ref": "#/definitions/Shared24"
-      },
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared28": {
-      "items": {
-        "$ref": "#/definitions/Shared24"
-      },
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared29": {
+    "Shared30": {
       "description": "Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "media_buy_id": {
             "$ref": "#/definitions/Shared23"
           },
           "package_ids": {
-            "$ref": "#/definitions/Shared52"
+            "$ref": "#/definitions/Shared55"
           },
           "reason": {
             "enum": [
@@ -776,9 +864,308 @@
         ],
         "type": "object"
       },
+      "maxItems": 100,
       "type": "array"
     },
-    "Shared3": {
+    "Shared31": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Shared32": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "CONSUMER_STATUS_MISMATCH"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "required": [
+              "opened_at",
+              "reporting_status_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "REVISION_UNREADABLE"
+              }
+            },
+            "required": [
+              "code"
+            ]
+          },
+          "then": {
+            "else": {
+              "properties": {
+                "recommended_action": {
+                  "const": "contact_seller"
+                }
+              }
+            },
+            "if": {
+              "$ref": "#/definitions/Shared48"
+            },
+            "properties": {
+              "responsible_party": {
+                "const": "seller"
+              }
+            },
+            "required": [
+              "reporting_obligation_id",
+              "reporting_revision_id"
+            ],
+            "then": {
+              "properties": {
+                "recommended_action": {
+                  "const": "wait_for_retry"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "definitions": {
+        "ReportingStatusSeverity": {
+          "$ref": "#/definitions/Shared51"
+        }
+      },
+      "description": "Structured reporting condition that explains delayed or action_required health without exposing credentials, provider response bodies, or internal stack traces.",
+      "properties": {
+        "code": {
+          "enum": [
+            "REPORT_OVERDUE",
+            "PRODUCTION_FAILED",
+            "DELIVERY_FAILED",
+            "ACCESS_REQUIRED",
+            "CONFIGURATION_REQUIRED",
+            "REPORTING_COVERAGE_INCOMPLETE",
+            "RESOURCE_EXPIRED",
+            "READER_INCOMPATIBLE",
+            "HISTORY_UNAVAILABLE",
+            "REVISION_UNREADABLE",
+            "RECEIPT_REQUIRED",
+            "RECEIPT_REJECTED",
+            "ADJUSTMENT_RECEIPT_REQUIRED",
+            "ADJUSTMENT_RECEIPT_REJECTED",
+            "CONSUMER_STATUS_MISMATCH"
+          ],
+          "type": "string"
+        },
+        "delivery_config_id": {
+          "$ref": "#/definitions/Shared53"
+        },
+        "delivery_config_version": {
+          "$ref": "#/definitions/Shared54"
+        },
+        "expected_at": {
+          "$ref": "#/definitions/Shared22"
+        },
+        "external_ref": {
+          "description": "Optional opaque, non-secret correlation string for the party's own tracker \u2014 a ticket key, incident ID, or case number. Untrusted display text only. The character class excludes whitespace and the solidus, so the value cannot express a URL or a sentence; receivers compare, store, and display it as inert text and never dereference, resolve, or execute it. It confers no authorization and MUST NOT be used to look up state across accounts or callers.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+          "type": "string"
+        },
+        "feed_purpose": {
+          "$ref": "#/definitions/Shared50"
+        },
+        "issue_id": {
+          "description": "Seller-issued stable identifier for this logical issue: re-emissions and later polls of the same unresolved condition reuse it, and resolution retires it, so consumers can project AdCP reporting issues into durable work items. A recurrence after resolution receives a new id.",
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+          "type": "string"
+        },
+        "issue_state": {
+          "description": "Optional seller-maintained lifecycle for this issue_id. open is the default when omitted. acknowledged means a human on responsible_party has taken it up but the condition persists. resolved means the underlying condition no longer holds; a recurrence uses a new issue_id. waived means the parties agreed off-protocol to disregard this exact issue even though its underlying condition may still hold. Only open and acknowledged issues appear in issues[]; retiring an issue removes it from the projection rather than publishing it at resolved or waived, so a reader that treats a nonempty issues[] as degradation stays correct. A CONSUMER_STATUS_MISMATCH waiver follows the bilateral, exact-scope requirements in consumer_mismatch_lifecycle.",
+          "enum": [
+            "open",
+            "acknowledged",
+            "resolved",
+            "waived"
+          ],
+          "type": "string"
+        },
+        "media_buy_ids": {
+          "items": {
+            "$ref": "#/definitions/Shared23"
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "message": {
+          "description": "Untrusted display text only. SDKs and agents dispatch exclusively on closed code/recommended_action values and never execute embedded links or instructions.",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "opened_at": {
+          "description": "When the seller first observed this logical condition, carried unchanged across every re-emission until the issue is retired. It anchors the escalation clock advertised as consumer_mismatch_escalation_seconds and lets a consumer age an issue without keeping its own first-seen table. Required when code is CONSUMER_STATUS_MISMATCH.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "package_ids": {
+          "$ref": "#/definitions/Shared55"
+        },
+        "period_end": {
+          "$ref": "#/definitions/Shared22"
+        },
+        "period_start": {
+          "$ref": "#/definitions/Shared22"
+        },
+        "recommended_action": {
+          "enum": [
+            "wait_for_retry",
+            "contact_buyer",
+            "contact_seller",
+            "contact_provider",
+            "repair_access",
+            "update_configuration",
+            "change_reporting_scope",
+            "use_supported_reader"
+          ],
+          "type": "string"
+        },
+        "reporting_obligation_id": {
+          "$ref": "#/definitions/Shared52"
+        },
+        "reporting_revision_id": {
+          "description": "Published revision this issue concerns. Required when code is REVISION_UNREADABLE.",
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-entity": "reporting_revision"
+        },
+        "reporting_status_id": {
+          "description": "Current authenticated consumer status statement that caused this mismatch.",
+          "maxLength": 255,
+          "minLength": 16,
+          "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
+          "type": "string",
+          "x-entity": "reporting_consumer_status"
+        },
+        "responsible_party": {
+          "enum": [
+            "buyer",
+            "seller",
+            "provider"
+          ],
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/definitions/Shared51"
+        }
+      },
+      "required": [
+        "issue_id",
+        "code",
+        "severity",
+        "responsible_party",
+        "recommended_action"
+      ],
+      "title": "Reporting Status Issue",
+      "type": "object",
+      "x-adcp-validation": {
+        "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
+        "consumer_mismatch_lifecycle": "resolved requires a superseding agreeing consumer statement or a seller projection that no longer conflicts. waived is terminal only when consumer and seller explicitly agree off-protocol to disregard the exact caller/account mismatch identified by issue_id, causing reporting_status_id, and diagnosed conflict; a seller MUST NOT act unilaterally. Waiver leaves the consumer statement unchanged and not seller evidence. The seller retains a private audit, retires the issue from issues[], and projects underlying seller health even while the immutable statement remains current and visible in consumer_statuses[]. A later statement or different conflict is evaluated independently and receives a new issue_id if conflicting. A health change fires the advertised reporting.status_changed recovery transition with issue_ids empty or absent; otherwise no health-transition notification is required and polling remains authoritative.",
+        "issue_lifecycle": "issue_id identifies one logical condition. opened_at is fixed at first emission and MUST NOT advance while the same issue_id is re-emitted, even across ledger snapshots, health transitions, or a severity change from delayed to action_required. issue_state, when supported, moves only forward through open, acknowledged, and then resolved or waived; a recurrence after retirement receives a new issue_id and a new opened_at. external_ref is inert correlation text with no protocol meaning; a seller MUST NOT reuse one external_ref across callers on a caller-scoped issue, because that would leak the blast radius of a seller-side incident between tenants.",
+        "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when content_retention in reporting-revision.json no longer requires the revision's content. If a later reporting adjustment makes a retired revision's content owed again and it is still unreadable, the seller opens a new issue with a new issue_id. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
+      },
+      "x-status": "experimental"
+    },
+    "Shared33": {
+      "pattern": "^[A-Fa-f0-9]{64}$",
+      "type": "string"
+    },
+    "Shared34": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "Shared35": {
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+    },
+    "Shared36": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "account"
+    },
+    "Shared37": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Finality of a reporting revision. Snapshot revisions are provisional and may be superseded. An official revision is the immutable, invoice-addressable close for its reporting slice and MUST NOT be superseded; later source corrections are explicit reporting adjustments rather than silent replacement revisions.",
+      "enum": [
+        "snapshot",
+        "official"
+      ],
+      "enumDescriptions": {
+        "official": "Immutable seller-authoritative close for the represented period. Buyers may key invoices and settlement records to its reporting_revision_id. Later corrections are explicit adjustments, never superseding revisions.",
+        "snapshot": "Provisional seller/source reporting evidence; not sufficient by itself for billing."
+      },
+      "title": "Reporting Finality",
+      "type": "string"
+    },
+    "Shared38": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Cryptographic digest of logical reporting rows under an immutable canonicalization contract.",
+      "properties": {
+        "algorithm": {
+          "$ref": "#/definitions/Shared64"
+        },
+        "canonicalization_id": {
+          "$ref": "#/definitions/Shared34"
+        },
+        "canonicalization_sha256": {
+          "$ref": "#/definitions/Shared33"
+        },
+        "canonicalization_uri": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Location of the exact immutable canonicalization contract. A fetch of it applies the protocol's SSRF rules (reserved-address rejection, no redirects, size and time caps), and consumers verify canonicalization_sha256 before applying it.",
+          "format": "uri",
+          "pattern": "^https://",
+          "title": "HTTPS URL",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/definitions/Shared33"
+        }
+      },
+      "required": [
+        "algorithm",
+        "value",
+        "canonicalization_id",
+        "canonicalization_uri",
+        "canonicalization_sha256"
+      ],
+      "title": "Reporting Canonical Content Digest",
+      "type": "object",
+      "x-status": "experimental"
+    },
+    "Shared39": {
+      "required": [
+        "has_more",
+        "total_count"
+      ],
+      "type": "object"
+    },
+    "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Operational health for an explicitly echoed reporting scope. Aggregate precedence is action_required, delayed, then healthy. waiting applies only when no active obligation is due. action_required also applies immediately when a readable consumer-receipt revision or adjustment lacks an accepted current receipt; Reliable Reporting defines no separate receipt SLA. complete applies only when the queried scope is closed, retained coverage is complete, and every obligation has its configured required finality plus a verified readable materialization.",
       "enum": [
@@ -798,334 +1185,43 @@
       "title": "Reporting Health",
       "type": "string"
     },
-    "Shared30": {
-      "minimum": 0,
-      "type": "integer"
-    },
-    "Shared31": {
-      "pattern": "^[A-Fa-f0-9]{64}$",
-      "type": "string"
-    },
-    "Shared32": {
-      "maxLength": 128,
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared33": {
-      "minLength": 1,
-      "type": "string",
-      "x-entity": "account"
-    },
-    "Shared34": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Finality of a reporting revision. Snapshot revisions are provisional and may be superseded. An official revision is the immutable, invoice-addressable close for its reporting slice and MUST NOT be superseded; later source corrections are explicit reporting adjustments rather than silent replacement revisions.",
-      "enum": [
-        "snapshot",
-        "official"
-      ],
-      "enumDescriptions": {
-        "official": "Immutable seller-authoritative close for the represented period. Buyers may key invoices and settlement records to its reporting_revision_id. Later corrections are explicit adjustments, never superseding revisions.",
-        "snapshot": "Provisional seller/source reporting evidence; not sufficient by itself for billing."
-      },
-      "title": "Reporting Finality",
-      "type": "string"
-    },
-    "Shared35": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Cryptographic digest of logical reporting rows under an immutable canonicalization contract.",
-      "properties": {
-        "algorithm": {
-          "$ref": "#/definitions/Shared62"
-        },
-        "canonicalization_id": {
-          "$ref": "#/definitions/Shared32"
-        },
-        "canonicalization_sha256": {
-          "$ref": "#/definitions/Shared31"
-        },
-        "canonicalization_uri": {
-          "description": "Location of the exact immutable canonicalization contract. Consumers verify canonicalization_sha256 before applying it.",
-          "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
-          "type": "string"
-        },
-        "value": {
-          "$ref": "#/definitions/Shared31"
-        }
-      },
-      "required": [
-        "algorithm",
-        "value",
-        "canonicalization_id",
-        "canonicalization_uri",
-        "canonicalization_sha256"
-      ],
-      "title": "Reporting Canonical Content Digest",
-      "type": "object",
-      "x-status": "experimental"
-    },
-    "Shared36": {
-      "required": [
-        "has_more",
-        "total_count"
-      ],
-      "type": "object"
-    },
-    "Shared37": {
+    "Shared40": {
       "properties": {
         "revision": {
-          "$ref": "#/definitions/Shared69"
+          "$ref": "#/definitions/Shared71"
         }
       },
       "required": [
         "revision"
       ]
     },
-    "Shared38": {
+    "Shared41": {
       "type": "string"
     },
-    "Shared39": {
+    "Shared42": {
       "type": "integer"
     },
-    "Shared4": {
-      "items": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "code": {
-                  "const": "CONSUMER_STATUS_MISMATCH"
-                }
-              },
-              "required": [
-                "code"
-              ]
-            },
-            "then": {
-              "required": [
-                "opened_at",
-                "reporting_status_id"
-              ]
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "code": {
-                  "const": "REVISION_UNREADABLE"
-                }
-              },
-              "required": [
-                "code"
-              ]
-            },
-            "then": {
-              "else": {
-                "properties": {
-                  "recommended_action": {
-                    "const": "contact_seller"
-                  }
-                }
-              },
-              "if": {
-                "$ref": "#/definitions/Shared45"
-              },
-              "properties": {
-                "responsible_party": {
-                  "const": "seller"
-                }
-              },
-              "required": [
-                "reporting_obligation_id",
-                "reporting_revision_id"
-              ],
-              "then": {
-                "properties": {
-                  "recommended_action": {
-                    "const": "wait_for_retry"
-                  }
-                }
-              }
-            }
-          }
-        ],
-        "definitions": {
-          "ReportingStatusSeverity": {
-            "$ref": "#/definitions/Shared48"
-          }
-        },
-        "description": "Structured reporting condition that explains delayed or action_required health without exposing credentials, provider response bodies, or internal stack traces.",
-        "properties": {
-          "code": {
-            "enum": [
-              "REPORT_OVERDUE",
-              "PRODUCTION_FAILED",
-              "DELIVERY_FAILED",
-              "ACCESS_REQUIRED",
-              "CONFIGURATION_REQUIRED",
-              "REPORTING_COVERAGE_INCOMPLETE",
-              "RESOURCE_EXPIRED",
-              "READER_INCOMPATIBLE",
-              "HISTORY_UNAVAILABLE",
-              "REVISION_UNREADABLE",
-              "RECEIPT_REQUIRED",
-              "RECEIPT_REJECTED",
-              "ADJUSTMENT_RECEIPT_REQUIRED",
-              "ADJUSTMENT_RECEIPT_REJECTED",
-              "CONSUMER_STATUS_MISMATCH"
-            ],
-            "type": "string"
-          },
-          "delivery_config_id": {
-            "$ref": "#/definitions/Shared50"
-          },
-          "delivery_config_version": {
-            "$ref": "#/definitions/Shared51"
-          },
-          "expected_at": {
-            "$ref": "#/definitions/Shared21"
-          },
-          "external_ref": {
-            "description": "Optional opaque, non-secret correlation string for the party's own tracker \u2014 a ticket key, incident ID, or case number. Untrusted display text only. The character class excludes whitespace and the solidus, so the value cannot express a URL or a sentence; receivers compare, store, and display it as inert text and never dereference, resolve, or execute it. It confers no authorization and MUST NOT be used to look up state across accounts or callers.",
-            "maxLength": 128,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
-            "type": "string"
-          },
-          "feed_purpose": {
-            "$ref": "#/definitions/Shared47"
-          },
-          "issue_id": {
-            "description": "Seller-issued stable identifier for this logical issue: re-emissions and later polls of the same unresolved condition reuse it, and resolution retires it, so consumers can project AdCP reporting issues into durable work items. A recurrence after resolution receives a new id.",
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
-            "type": "string"
-          },
-          "issue_state": {
-            "description": "Optional seller-maintained lifecycle for this issue_id. open is the default when omitted. acknowledged means a human on responsible_party has taken it up but the condition persists. resolved means the underlying condition no longer holds; a recurrence uses a new issue_id. waived means the parties agreed off-protocol to disregard this exact issue even though its underlying condition may still hold. Only open and acknowledged issues appear in issues[]; retiring an issue removes it from the projection rather than publishing it at resolved or waived, so a reader that treats a nonempty issues[] as degradation stays correct. A CONSUMER_STATUS_MISMATCH waiver follows the bilateral, exact-scope requirements in consumer_mismatch_lifecycle.",
-            "enum": [
-              "open",
-              "acknowledged",
-              "resolved",
-              "waived"
-            ],
-            "type": "string"
-          },
-          "media_buy_ids": {
-            "items": {
-              "$ref": "#/definitions/Shared23"
-            },
-            "minItems": 1,
-            "type": "array",
-            "uniqueItems": true
-          },
-          "message": {
-            "description": "Untrusted display text only. SDKs and agents dispatch exclusively on closed code/recommended_action values and never execute embedded links or instructions.",
-            "maxLength": 500,
-            "type": "string"
-          },
-          "opened_at": {
-            "description": "When the seller first observed this logical condition, carried unchanged across every re-emission until the issue is retired. It anchors the escalation clock advertised as consumer_mismatch_escalation_seconds and lets a consumer age an issue without keeping its own first-seen table. Required when code is CONSUMER_STATUS_MISMATCH.",
-            "format": "date-time",
-            "type": "string"
-          },
-          "package_ids": {
-            "$ref": "#/definitions/Shared52"
-          },
-          "period_end": {
-            "$ref": "#/definitions/Shared21"
-          },
-          "period_start": {
-            "$ref": "#/definitions/Shared21"
-          },
-          "recommended_action": {
-            "enum": [
-              "wait_for_retry",
-              "contact_buyer",
-              "contact_seller",
-              "contact_provider",
-              "repair_access",
-              "update_configuration",
-              "change_reporting_scope",
-              "use_supported_reader"
-            ],
-            "type": "string"
-          },
-          "reporting_obligation_id": {
-            "$ref": "#/definitions/Shared49"
-          },
-          "reporting_revision_id": {
-            "description": "Published revision this issue concerns. Required when code is REVISION_UNREADABLE.",
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
-            "type": "string",
-            "x-entity": "reporting_revision"
-          },
-          "reporting_status_id": {
-            "description": "Current authenticated consumer status statement that caused this mismatch.",
-            "maxLength": 255,
-            "minLength": 16,
-            "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
-            "type": "string",
-            "x-entity": "reporting_consumer_status"
-          },
-          "responsible_party": {
-            "enum": [
-              "buyer",
-              "seller",
-              "provider"
-            ],
-            "type": "string"
-          },
-          "severity": {
-            "$ref": "#/definitions/Shared48"
-          }
-        },
-        "required": [
-          "issue_id",
-          "code",
-          "severity",
-          "responsible_party",
-          "recommended_action"
-        ],
-        "title": "Reporting Status Issue",
-        "type": "object",
-        "x-adcp-validation": {
-          "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
-          "consumer_mismatch_lifecycle": "resolved requires a superseding agreeing consumer statement or a seller projection that no longer conflicts. waived is terminal only when consumer and seller explicitly agree off-protocol to disregard the exact caller/account mismatch identified by issue_id, causing reporting_status_id, and diagnosed conflict; a seller MUST NOT act unilaterally. Waiver leaves the consumer statement unchanged and not seller evidence. The seller retains a private audit, retires the issue from issues[], and projects underlying seller health even while the immutable statement remains current and visible in consumer_statuses[]. A later statement or different conflict is evaluated independently and receives a new issue_id if conflicting. A health change fires the advertised reporting.status_changed recovery transition with issue_ids empty or absent; otherwise no health-transition notification is required and polling remains authoritative.",
-          "issue_lifecycle": "issue_id identifies one logical condition. opened_at is fixed at first emission and MUST NOT advance while the same issue_id is re-emitted, even across ledger snapshots, health transitions, or a severity change from delayed to action_required. issue_state, when supported, moves only forward through open, acknowledged, and then resolved or waived; a recurrence after retirement receives a new issue_id and a new opened_at. external_ref is inert correlation text with no protocol meaning; a seller MUST NOT reuse one external_ref across callers on a caller-scoped issue, because that would leak the blast radius of a seller-side incident between tenants.",
-          "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when the revision's status_retention_days window ends. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
-        },
-        "x-status": "experimental"
-      },
-      "type": "array"
-    },
-    "Shared40": {
+    "Shared43": {
       "enum": [
         "summary",
         "periods",
         "revision"
       ]
     },
-    "Shared41": {
+    "Shared44": {
       "const": "Reporting status resource is unavailable."
     },
-    "Shared42": {
+    "Shared45": {
       "type": "boolean"
     },
-    "Shared43": {
+    "Shared46": {
       "additionalProperties": false,
       "properties": {
         "code": {
           "const": "NOT_FOUND"
         },
         "message": {
-          "$ref": "#/definitions/Shared41"
+          "$ref": "#/definitions/Shared44"
         }
       },
       "required": [
@@ -1134,55 +1230,28 @@
       ],
       "type": "object"
     },
-    "Shared44": {
+    "Shared47": {
       "const": true
     },
-    "Shared45": {
+    "Shared48": {
       "properties": {
         "severity": {
-          "$ref": "#/definitions/Shared19"
+          "$ref": "#/definitions/Shared20"
         }
       }
     },
-    "Shared46": {
-      "const": false
-    },
-    "Shared47": {
-      "description": "Operational use of an independently scheduled and reconciled feed. pacing is the fast snapshot path; billing requires official revisions and consumer reconciliation. Event-level exposure is intentionally deferred until a privacy and authorization contract exists.",
-      "enum": [
-        "pacing",
-        "analytics",
-        "billing"
-      ],
-      "title": "Reporting Feed Purpose",
-      "type": "string",
-      "x-adcp-model-context-inline": true
-    },
-    "Shared48": {
-      "enum": [
-        "delayed",
-        "action_required"
-      ],
-      "title": "Reporting Status Severity",
-      "type": "string",
-      "x-adcp-model-context-inline": true
-    },
     "Shared49": {
-      "maxLength": 255,
-      "minLength": 1,
-      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
-      "type": "string",
-      "x-entity": "reporting_obligation"
+      "const": false
     },
     "Shared5": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "else": {
             "properties": {
               "data_through": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               }
             }
           },
@@ -1245,25 +1314,31 @@
           }
         }
       ],
-      "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments.",
+      "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and keep the superseded snapshot's metadata for the advertised retention window; content_retention defines which superseded content stays readable. An official revision is terminal; later corrections are separate reporting adjustments. Rejects `destination_ref`: a revision is destination-independent.",
+      "not": {
+        "required": [
+          "destination_ref"
+        ]
+      },
       "properties": {
         "account_id": {
-          "$ref": "#/definitions/Shared33"
+          "$ref": "#/definitions/Shared36"
         },
         "canonical_content_digest": {
-          "$ref": "#/definitions/Shared35"
+          "$ref": "#/definitions/Shared38"
         },
         "control_totals": {
           "description": "Profile-defined totals computed from the canonical logical revision. Names MUST be unique.",
           "items": {
-            "$ref": "#/definitions/Shared61"
+            "$ref": "#/definitions/Shared63"
           },
+          "maxItems": 100,
           "type": "array",
           "uniqueItems": true
         },
         "coverage": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "definitions": {
             "ReportingMediaBuyId": {
               "$ref": "#/definitions/Shared23"
@@ -1275,40 +1350,40 @@
           "description": "Frozen product/package denominator represented by this logical content. The same coverage follows the revision to every destination.",
           "properties": {
             "covered_package_ids": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             },
             "evaluated_at": {
-              "$ref": "#/definitions/Shared21"
-            },
-            "fully_covered_media_buy_ids": {
               "$ref": "#/definitions/Shared22"
             },
+            "fully_covered_media_buy_ids": {
+              "$ref": "#/definitions/Shared27"
+            },
             "limitations": {
-              "$ref": "#/definitions/Shared29"
+              "$ref": "#/definitions/Shared30"
             },
             "media_buy_ids": {
               "$ref": "#/definitions/Shared26"
             },
             "package_ids": {
-              "$ref": "#/definitions/Shared27"
+              "$ref": "#/definitions/Shared28"
             },
             "partially_covered_media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared27"
             },
             "status": {
               "$ref": "#/definitions/Shared25"
             },
             "unknown_media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared27"
             },
             "unknown_package_ids": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             },
             "unsupported_media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared27"
             },
             "unsupported_package_ids": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             }
           },
           "required": [
@@ -1335,7 +1410,7 @@
           "x-status": "experimental"
         },
         "created_at": {
-          "$ref": "#/definitions/Shared21"
+          "$ref": "#/definitions/Shared22"
         },
         "data_through": {
           "description": "Latest event time conservatively included, or null when precision is unknown.",
@@ -1354,7 +1429,7 @@
           "type": "string"
         },
         "finality": {
-          "$ref": "#/definitions/Shared34"
+          "$ref": "#/definitions/Shared37"
         },
         "finality_basis": {
           "description": "Why an official revision is considered final: an authoritative source signal, a versioned contractual cutoff, or a versioned stabilization rule.",
@@ -1382,6 +1457,7 @@
           "items": {
             "$ref": "#/definitions/Shared23"
           },
+          "maxItems": 1000,
           "type": "array",
           "uniqueItems": true
         },
@@ -1391,17 +1467,17 @@
           "type": "string"
         },
         "period": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Half-open reporting interval with its source calendar boundary.",
           "properties": {
             "end": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "source_timezone": {
-              "$ref": "#/definitions/Shared60"
+              "$ref": "#/definitions/Shared35"
             },
             "start": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             }
           },
           "required": [
@@ -1420,15 +1496,18 @@
           "x-entity": "reporting_definition"
         },
         "report_definition_sha256": {
-          "$ref": "#/definitions/Shared31"
+          "$ref": "#/definitions/Shared33"
         },
         "report_definition_uri": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
           "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+          "pattern": "^https://",
+          "title": "HTTPS URL",
           "type": "string"
         },
         "reporting_profile": {
-          "$ref": "#/definitions/Shared32"
+          "$ref": "#/definitions/Shared34"
         },
         "reporting_revision_id": {
           "description": "Portable AdCP identity for this immutable report publication. Distinct from package delivery_revision_id and provider-native versions.",
@@ -1464,15 +1543,15 @@
           "type": "string"
         },
         "schema_uri": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "Machine-readable schema on the authenticated seller/provider or AdCP-registry origin.",
           "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+          "pattern": "^https://",
+          "title": "HTTPS URL",
           "type": "string"
         },
         "schema_version": {
-          "maxLength": 64,
-          "minLength": 1,
-          "type": "string"
+          "$ref": "#/definitions/Shared35"
         },
         "supersedes_reporting_revision_id": {
           "description": "Immediately superseded snapshot revision of the same logical slice. An official revision is terminal and MUST NOT be named here; later corrections use reporting-adjustment records.",
@@ -1510,6 +1589,7 @@
       "title": "Reporting Revision",
       "type": "object",
       "x-adcp-validation": {
+        "content_retention": "A revision's retention window is status_retention_days measured from its created_at. Once a later revision names it in supersedes_reporting_revision_id, the window runs from that successor's created_at instead. An official revision's window runs from the latest created_at among the revision and the reporting adjustments whose adjusts_reporting_revision_id names it. Metadata for every revision stays queryable throughout its window. Within its window, the seller MUST keep a revision's content readable through exact reads when the revision is (a) the current, unsuperseded revision of its logical slice, which includes every official revision; (b) the revision that the current revision names in supersedes_reporting_revision_id; (c) a superseded snapshot within its recovery grace, which runs from its successor's created_at for automated_recovery_window_seconds or one hour, whichever is longer; or (d) named, for the requesting caller, by that caller's own reporting receipt in any status or by its current consumer status statement with status received, unreadable, or content_mismatch. The seller MAY compact any other superseded snapshot revision to metadata only, and MAY retain content longer than required. An exact read of a revision whose window has ended, or whose content was compacted under this rule, returns the same nondisclosing REFERENCE_NOT_FOUND as an unknown ID. A caller can tell compaction from failure using the ledger and its own receipts and statements: a revision covered by (a) through (d) whose content cannot be served is REVISION_UNREADABLE, never REFERENCE_NOT_FOUND. A seller that keeps obligation metadata after its authoritative revision's window ends MUST treat that period as outside retained coverage (scope.ledger_retained_from), never as complete. Compaction under this rule takes effect only in the next eligible minor release after November 20, 2026. Until then, sellers keep every superseded snapshot's content readable throughout its window.",
         "coverage": "coverage.media_buy_ids MUST equal media_buy_ids. Rows, row_count, control_totals, and canonical_content_digest cover only coverage.covered_package_ids. If coverage.status is not full, consumers MUST retain the partial label and MUST NOT represent these values as complete totals for media_buy_ids.",
         "digest_requirement": "revision_content_sha256 is required for every revision and is SHA-256 of RFC 8785 JCS for {reporting_revision_id,row_count,control_totals,reporting_rows}. Exact revision reads MUST return metadata, rows, ID, count, totals, and this digest identically to status. canonical_content_digest is separate external-materialization evidence: it is optional for non-billing delivery profiles and mandatory when a referenced materialization selects canonical_digest and for every billing obligation.",
         "fan_out": "Delivery configuration, obligation, destination, feed purpose, and recipient identity belong only on reporting_materialization and reporting_obligation. They MUST NOT affect reporting_revision_id for identical content.",
@@ -1521,94 +1601,120 @@
       "x-status": "experimental"
     },
     "Shared50": {
+      "description": "Operational use of an independently scheduled and reconciled feed. pacing is the fast snapshot path; billing requires official revisions and consumer reconciliation. Event-level exposure is intentionally deferred until a privacy and authorization contract exists.",
+      "enum": [
+        "pacing",
+        "analytics",
+        "billing"
+      ],
+      "title": "Reporting Feed Purpose",
+      "type": "string",
+      "x-adcp-model-context-inline": true
+    },
+    "Shared51": {
+      "enum": [
+        "delayed",
+        "action_required"
+      ],
+      "title": "Reporting Status Severity",
+      "type": "string",
+      "x-adcp-model-context-inline": true
+    },
+    "Shared52": {
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+      "type": "string",
+      "x-entity": "reporting_obligation"
+    },
+    "Shared53": {
       "maxLength": 64,
       "minLength": 1,
       "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
       "type": "string",
       "x-entity": "reporting_delivery_config"
     },
-    "Shared51": {
+    "Shared54": {
       "minimum": 1,
       "type": "integer"
     },
-    "Shared52": {
+    "Shared55": {
       "items": {
         "$ref": "#/definitions/Shared24"
       },
+      "maxItems": 1000,
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
-    },
-    "Shared53": {
-      "maxLength": 255,
-      "minLength": 1,
-      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
-      "type": "string",
-      "x-entity": "reporting_adjustment"
-    },
-    "Shared54": {
-      "maxLength": 128,
-      "minLength": 1,
-      "pattern": "^[A-Z][A-Z0-9_]*$",
-      "type": "string"
-    },
-    "Shared55": {
-      "maxLength": 255,
-      "minLength": 16,
-      "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
-      "type": "string",
-      "x-entity": "reporting_receipt"
     },
     "Shared56": {
       "maxLength": 255,
       "minLength": 1,
       "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
       "type": "string",
-      "x-entity": "reporting_revision"
+      "x-entity": "reporting_adjustment"
     },
     "Shared57": {
-      "enum": [
-        "accepted",
-        "rejected"
-      ],
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Z][A-Z0-9_]*$",
       "type": "string"
     },
     "Shared58": {
-      "items": {
-        "$ref": "#/definitions/Shared54"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
+      "maxLength": 255,
+      "minLength": 16,
+      "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
+      "type": "string",
+      "x-entity": "reporting_receipt"
     },
     "Shared59": {
-      "format": "date-time",
-      "readOnly": true,
-      "type": "string"
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+      "type": "string",
+      "x-entity": "reporting_revision"
     },
     "Shared6": {
       "const": "failed",
       "type": "string"
     },
     "Shared60": {
-      "minLength": 1,
+      "enum": [
+        "accepted",
+        "rejected"
+      ],
       "type": "string"
     },
     "Shared61": {
+      "items": {
+        "$ref": "#/definitions/Shared57"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared62": {
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "Shared63": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "One profile-defined aggregate used to reconcile a reporting revision without rereading every row. Names and units are defined by the immutable report definition. Values use canonical strings so currency and large integer comparisons are exact across SDKs.",
       "oneOf": [
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "name": {
-              "$ref": "#/definitions/Shared86"
+              "$ref": "#/definitions/Shared89"
             },
             "unit": {
-              "$ref": "#/definitions/Shared87"
+              "$ref": "#/definitions/Shared90"
             },
             "value": {
               "description": "Canonical base-10 integer with no exponent, grouping separator, decimal point, or insignificant leading zeroes.",
+              "maxLength": 255,
               "pattern": "^-?(?:0|[1-9][0-9]*)$",
               "type": "string"
             },
@@ -1626,16 +1732,17 @@
           "type": "object"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "name": {
-              "$ref": "#/definitions/Shared86"
+              "$ref": "#/definitions/Shared89"
             },
             "unit": {
-              "$ref": "#/definitions/Shared87"
+              "$ref": "#/definitions/Shared90"
             },
             "value": {
               "description": "Canonical base-10 decimal with no exponent, grouping separator, or insignificant leading zeroes.",
+              "maxLength": 255,
               "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
               "type": "string"
             },
@@ -1656,18 +1763,18 @@
       "title": "Reporting Control Total",
       "x-status": "experimental"
     },
-    "Shared62": {
+    "Shared64": {
       "const": "sha256",
       "type": "string"
     },
-    "Shared63": {
+    "Shared65": {
       "maxLength": 255,
       "minLength": 1,
       "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
       "type": "string",
       "x-entity": "reporting_materialization"
     },
-    "Shared64": {
+    "Shared66": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Assurance evidence used for one reporting materialization or receipt.",
       "enum": [
@@ -1679,7 +1786,7 @@
       "type": "string",
       "x-status": "experimental"
     },
-    "Shared65": {
+    "Shared67": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Credential-free, decoded provider-native immutable version reference, such as an S3 VersionId, GCS generation, table version, transaction, snapshot, manifest generation, job, or run. This is not URI-encoded or concatenated into an object_ref; URI-encode it only when constructing a provider request. The 1024-character limit accommodates a provider value of up to 1024 UTF-8 bytes because every Unicode character occupies at least one UTF-8 byte; JSON Schema maxLength counts characters rather than bytes.",
       "maxLength": 1024,
@@ -1688,37 +1795,26 @@
       "type": "string",
       "x-status": "experimental"
     },
-    "Shared66": {
+    "Shared68": {
       "properties": {
         "changes_checkpoint": {
-          "$ref": "#/definitions/Shared69"
+          "$ref": "#/definitions/Shared71"
         }
       },
       "required": [
         "changes_checkpoint"
       ]
     },
-    "Shared67": {
+    "Shared69": {
       "properties": {
         "periods": {
-          "$ref": "#/definitions/Shared69"
+          "$ref": "#/definitions/Shared71"
         }
       },
       "required": [
         "periods"
       ]
     },
-    "Shared68": {
-      "properties": {
-        "revisions": {
-          "$ref": "#/definitions/Shared69"
-        }
-      },
-      "required": [
-        "revisions"
-      ]
-    },
-    "Shared69": {},
     "Shared7": {
       "description": "Error code for programmatic handling. The error-code vocabulary is open: `error.code` is wire-typed `string` (not a closed enum), the standard codes published in `enums/error-code.json` are documentary, and senders MAY emit codes outside that set (platform-specific codes, or codes introduced in a later AdCP version). Receivers MUST decode unknown codes \u2014 treat the response as well-formed, read `error.recovery` for the recovery classification, and fall back to `transient` when `recovery` is absent. See `error-handling.mdx#forward-compatible-decoding-normative` for the full forward-compat contract \u2014 this rule is what lets future maintenance lines ship new codes additively.",
       "maxLength": 64,
@@ -1726,6 +1822,17 @@
       "type": "string"
     },
     "Shared70": {
+      "properties": {
+        "revisions": {
+          "$ref": "#/definitions/Shared71"
+        }
+      },
+      "required": [
+        "revisions"
+      ]
+    },
+    "Shared71": {},
+    "Shared72": {
       "description": "Calendar used to establish exact period boundaries. source_timezone is an explicit upstream reporting clock, such as an ad server network timezone, that may differ from the AdCP account timezone. The obligation echoes resolved timestamps and source timezone.",
       "enum": [
         "utc",
@@ -1737,101 +1844,90 @@
       "type": "string",
       "x-adcp-model-context-inline": true
     },
-    "Shared71": {
+    "Shared73": {
       "required": [
         "current_consumer_status_id"
       ]
     },
-    "Shared72": {
+    "Shared74": {
       "properties": {
         "issues": {
-          "$ref": "#/definitions/Shared83"
+          "$ref": "#/definitions/Shared86"
         }
       }
     },
-    "Shared73": {
+    "Shared75": {
       "required": [
         "seller_ledger_as_of"
       ]
     },
-    "Shared74": {
+    "Shared76": {
       "properties": {
         "status": {
-          "$ref": "#/definitions/Shared81"
+          "$ref": "#/definitions/Shared84"
         }
       },
       "required": [
         "status"
       ]
     },
-    "Shared75": {
+    "Shared77": {
       "required": [
         "rejection_codes"
       ]
     },
-    "Shared76": {
+    "Shared78": {
       "maxLength": 128,
       "minLength": 1,
       "title": "Reporting Reader Compatibility Item",
       "type": "string",
       "x-adcp-model-context-inline": true
     },
-    "Shared77": {
+    "Shared79": {
+      "const": "billing"
+    },
+    "Shared8": {
+      "description": "Human-readable error message",
+      "type": "string",
+      "x-max-length-4.0": 1024
+    },
+    "Shared80": {
       "minimum": 1
     },
-    "Shared78": {
+    "Shared81": {
       "enum": [
         "healthy",
         "complete"
       ]
     },
-    "Shared79": {
+    "Shared82": {
       "const": "published"
     },
-    "Shared8": {
-      "description": "Human-readable error message",
-      "type": "string"
-    },
-    "Shared80": {
+    "Shared83": {
       "const": "consumer_receipt"
     },
-    "Shared81": {
+    "Shared84": {
       "const": "rejected"
     },
-    "Shared82": {
+    "Shared85": {
       "const": "accepted"
     },
-    "Shared83": {
+    "Shared86": {
       "minItems": 1
     },
-    "Shared84": {
+    "Shared87": {
       "const": "failed"
     },
-    "Shared85": {
+    "Shared88": {
       "required": [
         "failure_code"
       ]
     },
-    "Shared86": {
+    "Shared89": {
       "maxLength": 128,
       "minLength": 1,
       "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,127}$",
       "type": "string"
-    },
-    "Shared87": {
-      "description": "Profile-defined unit such as impressions or an ISO 4217 currency code.",
-      "maxLength": 32,
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared88": {
-      "enum": [
-        "available",
-        "delivered"
-      ]
-    },
-    "Shared89": {
-      "const": "canonical_digest"
     },
     "Shared9": {
       "additionalProperties": true,
@@ -1846,7 +1942,8 @@
         "message": {
           "description": "Buyer-safe explanation of the actionable failure. MUST NOT expose vendor identifiers, ad-server type names, internal object names, internal IDs, stack traces, or other producer-private implementation details.",
           "minLength": 1,
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 1024
         }
       },
       "required": [
@@ -1856,42 +1953,46 @@
       "type": "object"
     },
     "Shared90": {
-      "const": "manifest_checksums"
+      "description": "Profile-defined unit such as impressions or an ISO 4217 currency code.",
+      "maxLength": 32,
+      "minLength": 1,
+      "type": "string"
     },
     "Shared91": {
-      "const": "native_commit"
+      "enum": [
+        "available",
+        "delivered"
+      ]
     },
     "Shared92": {
+      "const": "canonical_digest"
+    },
+    "Shared93": {
+      "const": "manifest_checksums"
+    },
+    "Shared94": {
+      "const": "native_commit"
+    },
+    "Shared95": {
       "required": [
         "mismatch_code"
       ]
     },
-    "Shared93": {
+    "Shared96": {
       "required": [
         "reporting_revision_id"
       ]
     },
-    "Shared94": {
+    "Shared97": {
       "required": [
         "observed_revision_content_sha256"
       ]
     },
-    "Shared95": {
+    "Shared98": {
       "const": "manifest"
     },
-    "Shared96": {
-      "required": [
-        "period_anchor"
-      ]
-    },
-    "Shared97": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Credential-free, destination-relative reference to one reporting data object. For an object store, this is the decoded object key relative to the configured destination, not an absolute URI and not a URI with a version query parameter. Providers URI-encode this value only when constructing their own storage request. The 1024-character limit accommodates an S3 object key of up to 1024 UTF-8 bytes because every Unicode character occupies at least one UTF-8 byte; JSON Schema maxLength counts characters rather than bytes.",
-      "maxLength": 1024,
-      "minLength": 1,
-      "title": "Reporting File Object Reference",
-      "type": "string",
-      "x-status": "experimental"
+    "Shared99": {
+      "pattern": "^P(?:0+[YMD])*T"
     }
   },
   "description": "Authoritative caller/account-isolated reporting status response. The view echoes the request and discriminates summary, periods, exact revision, and fatal error shapes. Seller obligation/revision state and separately attributed consumer status remain distinct but are compared in the caller-scoped health projection. Every identifier, cursor, ledger snapshot, destination, revision, materialization, consumer status, and resource is scoped to the authenticated caller and account.",
@@ -1902,18 +2003,18 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared66"
-              },
-              {
-                "$ref": "#/definitions/Shared67"
-              },
-              {
                 "$ref": "#/definitions/Shared68"
+              },
+              {
+                "$ref": "#/definitions/Shared69"
+              },
+              {
+                "$ref": "#/definitions/Shared70"
               },
               {
                 "properties": {
                   "adjustments": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -1923,7 +2024,7 @@
               {
                 "properties": {
                   "consumer_statuses": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -1933,7 +2034,7 @@
               {
                 "properties": {
                   "adjustment_receipts": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -1943,7 +2044,7 @@
               {
                 "properties": {
                   "pagination": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -1951,12 +2052,12 @@
                 ]
               },
               {
-                "$ref": "#/definitions/Shared37"
+                "$ref": "#/definitions/Shared40"
               },
               {
                 "properties": {
                   "materializations": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -1966,7 +2067,7 @@
               {
                 "properties": {
                   "receipts": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -1997,14 +2098,14 @@
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared1"
+            "$ref": "#/definitions/Shared2"
           },
           "not": {
-            "$ref": "#/definitions/Shared37"
+            "$ref": "#/definitions/Shared40"
           },
           "properties": {
             "pagination": {
-              "$ref": "#/definitions/Shared36"
+              "$ref": "#/definitions/Shared39"
             },
             "view": {
               "const": "periods",
@@ -2027,7 +2128,7 @@
             "not": {
               "properties": {
                 "next_expected_at": {
-                  "$ref": "#/definitions/Shared69"
+                  "$ref": "#/definitions/Shared71"
                 }
               },
               "required": [
@@ -2041,12 +2142,12 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared66"
+                "$ref": "#/definitions/Shared68"
               },
               {
                 "properties": {
                   "scope": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -2056,7 +2157,7 @@
               {
                 "properties": {
                   "health": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -2064,16 +2165,16 @@
                 ]
               },
               {
-                "$ref": "#/definitions/Shared67"
+                "$ref": "#/definitions/Shared69"
               },
               {
-                "$ref": "#/definitions/Shared68"
+                "$ref": "#/definitions/Shared70"
               }
             ]
           },
           "properties": {
             "pagination": {
-              "$ref": "#/definitions/Shared36"
+              "$ref": "#/definitions/Shared39"
             },
             "view": {
               "const": "revision",
@@ -2104,31 +2205,31 @@
           "description": "Authenticated Reconciled Billing outcomes for adjustments on this page.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "else": {
                   "not": {
-                    "$ref": "#/definitions/Shared75"
+                    "$ref": "#/definitions/Shared77"
                   }
                 },
                 "if": {
-                  "$ref": "#/definitions/Shared74"
+                  "$ref": "#/definitions/Shared76"
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared75"
+                  "$ref": "#/definitions/Shared77"
                 }
               }
             ],
             "definitions": {
               "ReportingAdjustmentRejectionCode": {
-                "$ref": "#/definitions/Shared54"
+                "$ref": "#/definitions/Shared57"
               }
             },
             "description": "Authenticated consumer acceptance or rejection of one exact post-official adjustment. It does not alter the original official revision or its receipt.",
             "properties": {
               "adjusts_reporting_revision_id": {
-                "$ref": "#/definitions/Shared56"
+                "$ref": "#/definitions/Shared59"
               },
               "observed_adjustment_sha256": {
                 "description": "Digest recomputed from the adjustment using its canonical evidence rule.",
@@ -2136,22 +2237,22 @@
                 "type": "string"
               },
               "observed_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "received_at": {
-                "$ref": "#/definitions/Shared59"
+                "$ref": "#/definitions/Shared62"
               },
               "rejection_codes": {
-                "$ref": "#/definitions/Shared58"
+                "$ref": "#/definitions/Shared61"
               },
               "reporting_adjustment_id": {
-                "$ref": "#/definitions/Shared53"
+                "$ref": "#/definitions/Shared56"
               },
               "reporting_receipt_id": {
-                "$ref": "#/definitions/Shared55"
+                "$ref": "#/definitions/Shared58"
               },
               "status": {
-                "$ref": "#/definitions/Shared57"
+                "$ref": "#/definitions/Shared60"
               },
               "supersedes_reporting_receipt_id": {
                 "description": "Optional immutable rejected receipt replaced by this new receipt for the same adjustment. Accepted current receipts are terminal.",
@@ -2185,18 +2286,18 @@
           "description": "Immutable post-official accounting corrections on this page. They preserve the original invoice-to-revision binding and are included in flat ledger pagination.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "One immutable post-official accounting-only correction to billing-purpose reporting evidence/control totals. It never edits rows, supersedes a revision, creates or changes invoices, calculates tax or FX, authorizes accounting entries, settles payment, or determines legal payment obligations.",
             "properties": {
               "accounting_period": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Period derived from the pinned billing calendar and correction policy. It is evidence metadata only: it does not authorize reopening books or altering invoices.",
                 "properties": {
                   "end": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   },
                   "start": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   }
                 },
                 "required": [
@@ -2221,17 +2322,18 @@
               "control_total_deltas": {
                 "description": "Signed deltas to apply to the named official control totals. Names and units use the adjusted revision's pinned report definition. Names MUST be unique.",
                 "items": {
-                  "$ref": "#/definitions/Shared61"
+                  "$ref": "#/definitions/Shared63"
                 },
+                "maxItems": 100,
                 "minItems": 1,
                 "type": "array",
                 "uniqueItems": true
               },
               "correction_observed_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "created_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "reason_code": {
                 "description": "Stable machine-readable reason for the post-official correction.",
@@ -2252,7 +2354,7 @@
                 "type": "string"
               },
               "reporting_adjustment_id": {
-                "$ref": "#/definitions/Shared53"
+                "$ref": "#/definitions/Shared56"
               }
             },
             "required": [
@@ -2286,7 +2388,7 @@
           "description": "Authenticated caller's append-only reporting status history on this page. Current leaves are identified by obligation current_consumer_status_id or, for a missing seller obligation, by the supersession chain over configuration generation, report definition, and period. No other consumer's status is disclosed.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -2303,10 +2405,10 @@
                   "not": {
                     "anyOf": [
                       {
-                        "$ref": "#/definitions/Shared85"
+                        "$ref": "#/definitions/Shared88"
                       },
                       {
-                        "$ref": "#/definitions/Shared92"
+                        "$ref": "#/definitions/Shared95"
                       }
                     ]
                   },
@@ -2337,16 +2439,16 @@
                         ]
                       },
                       {
-                        "$ref": "#/definitions/Shared93"
+                        "$ref": "#/definitions/Shared96"
                       },
                       {
-                        "$ref": "#/definitions/Shared94"
+                        "$ref": "#/definitions/Shared97"
                       },
                       {
-                        "$ref": "#/definitions/Shared85"
+                        "$ref": "#/definitions/Shared88"
                       },
                       {
-                        "$ref": "#/definitions/Shared92"
+                        "$ref": "#/definitions/Shared95"
                       }
                     ]
                   }
@@ -2367,16 +2469,16 @@
                   "not": {
                     "anyOf": [
                       {
-                        "$ref": "#/definitions/Shared93"
+                        "$ref": "#/definitions/Shared96"
                       },
                       {
-                        "$ref": "#/definitions/Shared94"
+                        "$ref": "#/definitions/Shared97"
                       },
                       {
-                        "$ref": "#/definitions/Shared85"
+                        "$ref": "#/definitions/Shared88"
                       },
                       {
-                        "$ref": "#/definitions/Shared92"
+                        "$ref": "#/definitions/Shared95"
                       }
                     ]
                   },
@@ -2400,10 +2502,10 @@
                   "not": {
                     "anyOf": [
                       {
-                        "$ref": "#/definitions/Shared94"
+                        "$ref": "#/definitions/Shared97"
                       },
                       {
-                        "$ref": "#/definitions/Shared92"
+                        "$ref": "#/definitions/Shared95"
                       }
                     ]
                   },
@@ -2427,7 +2529,7 @@
                 },
                 "then": {
                   "not": {
-                    "$ref": "#/definitions/Shared85"
+                    "$ref": "#/definitions/Shared88"
                   },
                   "required": [
                     "reporting_obligation_id",
@@ -2440,7 +2542,7 @@
               {
                 "else": {
                   "not": {
-                    "$ref": "#/definitions/Shared73"
+                    "$ref": "#/definitions/Shared75"
                   }
                 },
                 "if": {
@@ -2449,11 +2551,11 @@
                   ]
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared73"
+                  "$ref": "#/definitions/Shared75"
                 }
               }
             ],
-            "description": "One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, and period while preserving append-only history.",
+            "description": "One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, offering_id when present, and period while preserving append-only history.",
             "properties": {
               "consumer_commit_ref": {
                 "description": "Optional opaque, non-secret consumer checkpoint, transaction, or load reference. It is operational evidence, not authorization, a credential, a URL, or instructions; receivers compare or display it as inert text and never dereference or execute it.",
@@ -2474,10 +2576,10 @@
                 "type": "string"
               },
               "delivery_config_id": {
-                "$ref": "#/definitions/Shared50"
+                "$ref": "#/definitions/Shared53"
               },
               "delivery_config_version": {
-                "$ref": "#/definitions/Shared51"
+                "$ref": "#/definitions/Shared54"
               },
               "failure_code": {
                 "description": "Typed reason a named revision was unreadable. Agents dispatch on this value, not prose or provider response bodies.",
@@ -2507,18 +2609,28 @@
                 "pattern": "^[A-Fa-f0-9]{64}$",
                 "type": "string"
               },
+              "offering_id": {
+                "description": "The resolved offering, for a generation derived from a reporting subscription (media_buy.reporting_subscriptions). Part of the chain identity there, because one subscription version can resolve several offerings that share a report definition and period. Required when the period's obligation carries offering_id, or would carry one when the consumer reports obligation_missing; absent otherwise.",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-entity": "reporting_offering",
+                "x-status": "experimental"
+              },
               "period": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Expected half-open reporting period derived from the accepted configuration generation. This identity works even when the seller omitted the corresponding obligation.",
                 "properties": {
                   "end": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   },
                   "source_timezone": {
-                    "$ref": "#/definitions/Shared60"
+                    "$ref": "#/definitions/Shared35"
                   },
                   "start": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   }
                 },
                 "required": [
@@ -2583,7 +2695,7 @@
                 "type": "string"
               },
               "supersedes_reporting_status_id": {
-                "description": "The authenticated consumer's current status leaf replaced by this statement. It must identify the same account, configuration generation, report definition, and period.",
+                "description": "The authenticated consumer's current status leaf replaced by this statement. It must identify the same account, configuration generation, report definition, offering_id when present, and period.",
                 "maxLength": 255,
                 "minLength": 16,
                 "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
@@ -2604,8 +2716,8 @@
             "type": "object",
             "x-adcp-validation": {
               "attribution": "The consumer principal comes only from authenticated transport and is never asserted in the payload. Sellers disclose a status only to the same authenticated consumer that submitted it. A consumer status never overwrites or becomes authoritative seller obligation, revision, materialization, receipt, or adjustment evidence. The one reserved carve-out is a configuration generation declaring reporting-delivery-config authoritative_party: consumer, where a later minor will define a separate buyer-deposited revision task rather than change the meaning of this statement; no released version defines that task, so in 3.2 sellers reject that value with UNSUPPORTED_FEATURE and this attribution rule has no exception (see https://github.com/adcontextprotocol/adcp/issues/7440).",
-              "expected_period": "The configuration generation and report_definition_id MUST resolve for the authenticated caller/account, and period MUST be one exact eligible period derived from that immutable generation. obligation_missing and revision_missing are valid only when status_as_of is at or after the obligation's expected_at; content_mismatch is valid only against a revision the seller currently requires for that period. The seller MUST accept obligation_missing without a seller-issued obligation or revision ID when this independently derivable identity is valid.",
-              "immutability": "reporting_status_id is immutable. Exact retries are unchanged; reuse with different content is an idempotency conflict. Each consumer has exactly one current leaf per account, configuration generation, report definition, and period. This logical key remains the chain identity when an obligation_missing statement predates a repaired seller obligation; the seller attaches that chain to the later obligation and never resets or forks it. If a leaf already exists, a new statement MUST name that exact leaf in supersedes_reporting_status_id; omission, a stale leaf, or any attempt to fork the chain fails atomically with a conflict. The new statement becomes current only after that comparison succeeds.",
+              "expected_period": "The configuration generation and report_definition_id MUST resolve for the authenticated caller/account, and period MUST be one exact eligible period derived from that immutable generation, or the exact period of a billing stub obligation (reporting-obligation.json stub). obligation_missing and revision_missing are valid only when status_as_of is at or after the obligation's expected_at; content_mismatch is valid only against a revision the seller currently requires for that period. The seller MUST accept obligation_missing without a seller-issued obligation or revision ID when this independently derivable identity is valid.",
+              "immutability": "reporting_status_id is immutable. Exact retries are unchanged; reuse with different content is an idempotency conflict. Each consumer has exactly one current leaf per account, configuration generation, report definition, offering_id (for a subscription-derived generation; otherwise none), and period. This logical key remains the chain identity when an obligation_missing statement predates a repaired seller obligation; the seller attaches that chain to the later obligation and never resets or forks it. If a leaf already exists, a new statement MUST name that exact leaf in supersedes_reporting_status_id; omission, a stale leaf, or any attempt to fork the chain fails atomically with a conflict. The new statement becomes current only after that comparison succeeds.",
               "retention_and_limits": "Superseded statements remain readable as append-only history for at least the advertised status_retention_days. After that retention boundary, sellers MAY prune expired superseded statements while retaining enough chain metadata to reject ID reuse and stale supersession. Sellers apply ordinary authenticated task rate limits and per-caller/account resource limits to pathological status churn without allowing one caller to affect another.",
               "revision_binding": "For received, unreadable, or content_mismatch, reporting_revision_id and reporting_obligation_id MUST match the same configuration generation, report definition, and period. received requires the consumer to recompute the Core revision binding and submit the matching revision_content_sha256; it does not assert matching Managed materialization evidence, billing control totals, canonical billing evidence, invoice approval, or dispute waiver. content_mismatch requires the same recomputed binding so the disagreement names the exact bytes the consumer read, and its mismatch_code MUST identify a fact the accepted configuration generation already fixed \u2014 denominator membership, coverage, promised metrics, the pinned profile schema, the pinned metric units, or the half-open period. A consumer MUST NOT use content_mismatch to dispute how many impressions the seller counted; that is a measurement disagreement, handled by measurement_terms and makegood_policy rather than by this operational loop.",
               "snapshot_provenance": "When seller_ledger_snapshot_id is present, the seller MUST resolve it and require seller_ledger_as_of to exactly match the issued snapshot for this authenticated caller, account, and applicable filter scope. Unknown, unauthorized, cross-account, cross-caller, expired, or mismatched snapshot identities fail with the same unavailable result.",
@@ -2617,7 +2729,7 @@
         },
         "coverage": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "definitions": {
             "ReportingMediaBuyId": {
               "$ref": "#/definitions/Shared23"
@@ -2629,40 +2741,40 @@
           "description": "Aggregated effective coverage for the exact selected scope. This remains independent of reporting health and finality so a fresh covered subset cannot look like complete campaign reporting.",
           "properties": {
             "covered_package_ids": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             },
             "evaluated_at": {
-              "$ref": "#/definitions/Shared21"
-            },
-            "fully_covered_media_buy_ids": {
               "$ref": "#/definitions/Shared22"
             },
+            "fully_covered_media_buy_ids": {
+              "$ref": "#/definitions/Shared27"
+            },
             "limitations": {
-              "$ref": "#/definitions/Shared29"
+              "$ref": "#/definitions/Shared30"
             },
             "media_buy_ids": {
               "$ref": "#/definitions/Shared26"
             },
             "package_ids": {
-              "$ref": "#/definitions/Shared27"
+              "$ref": "#/definitions/Shared28"
             },
             "partially_covered_media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared27"
             },
             "status": {
               "$ref": "#/definitions/Shared25"
             },
             "unknown_media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared27"
             },
             "unknown_package_ids": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             },
             "unsupported_media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared27"
             },
             "unsupported_package_ids": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             }
           },
           "required": [
@@ -2699,15 +2811,18 @@
         "ext": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
-          "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+          "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
           "title": "Extension Object",
           "type": "object"
         },
         "health": {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         "issues": {
-          "$ref": "#/definitions/Shared4"
+          "items": {
+            "$ref": "#/definitions/Shared32"
+          },
+          "type": "array"
         },
         "ledger_as_of": {
           "description": "Exclusive observation boundary for ledger_snapshot_id. Revisions committed later appear only in a later reconciliation.",
@@ -2723,13 +2838,13 @@
         "materializations": {
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
                   "properties": {
                     "status": {
-                      "$ref": "#/definitions/Shared88"
+                      "$ref": "#/definitions/Shared91"
                     }
                   },
                   "required": [
@@ -2748,7 +2863,7 @@
                 "if": {
                   "properties": {
                     "status": {
-                      "$ref": "#/definitions/Shared84"
+                      "$ref": "#/definitions/Shared87"
                     }
                   },
                   "required": [
@@ -2778,14 +2893,14 @@
                     "resource": {
                       "properties": {
                         "kind": {
-                          "$ref": "#/definitions/Shared95"
+                          "$ref": "#/definitions/Shared98"
                         }
                       }
                     },
                     "verification": {
                       "properties": {
                         "physical_checksums": {
-                          "$ref": "#/definitions/Shared83"
+                          "$ref": "#/definitions/Shared86"
                         }
                       },
                       "required": [
@@ -2859,10 +2974,10 @@
                 "if": {
                   "properties": {
                     "feed_purpose": {
-                      "const": "billing"
+                      "$ref": "#/definitions/Shared79"
                     },
                     "status": {
-                      "$ref": "#/definitions/Shared88"
+                      "$ref": "#/definitions/Shared91"
                     }
                   },
                   "required": [
@@ -2875,7 +2990,7 @@
                     "verification": {
                       "properties": {
                         "verification_profile": {
-                          "$ref": "#/definitions/Shared89"
+                          "$ref": "#/definitions/Shared92"
                         }
                       },
                       "required": [
@@ -2890,10 +3005,10 @@
             "description": "One attempt to expose an immutable reporting revision through a configured durable delivery method. Automated retry creates a new materialization and attempt number while preserving reporting_revision_id. available is a verified producer-hosted pull/share claim; delivered is a verified recipient/destination claim. Existing per-buy inline reporting remains on its existing data API and is outside this v1 managed ledger.",
             "properties": {
               "attempt": {
-                "$ref": "#/definitions/Shared51"
+                "$ref": "#/definitions/Shared54"
               },
               "created_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "delivery_config_id": {
                 "description": "Durable configuration that requested this materialization.",
@@ -2904,7 +3019,7 @@
                 "x-entity": "reporting_delivery_config"
               },
               "delivery_config_version": {
-                "$ref": "#/definitions/Shared51"
+                "$ref": "#/definitions/Shared54"
               },
               "destination_ref": {
                 "description": "Immutable caller-owned destination generation selected by the account-authorized obligation. It may be reused by the same caller across other independently authorized accounts.",
@@ -2914,7 +3029,7 @@
                 "x-entity": "reporting_destination"
               },
               "failed_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "failure_code": {
                 "description": "Stable safe failure classification. MUST NOT include credentials or provider response bodies.",
@@ -2924,7 +3039,7 @@
                 "type": "string"
               },
               "feed_purpose": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared50"
               },
               "method": {
                 "enum": [
@@ -2940,7 +3055,7 @@
                 "type": "string"
               },
               "reporting_materialization_id": {
-                "$ref": "#/definitions/Shared63"
+                "$ref": "#/definitions/Shared65"
               },
               "reporting_obligation_id": {
                 "description": "Destination-specific obligation this materialization attempts to satisfy.",
@@ -2951,17 +3066,17 @@
                 "x-entity": "reporting_obligation"
               },
               "reporting_revision_id": {
-                "$ref": "#/definitions/Shared56"
+                "$ref": "#/definitions/Shared59"
               },
               "resource": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
                       "properties": {
                         "kind": {
-                          "$ref": "#/definitions/Shared95"
+                          "$ref": "#/definitions/Shared98"
                         }
                       },
                       "required": [
@@ -2995,7 +3110,7 @@
                 ],
                 "definitions": {
                   "ReportingReaderCompatibilityItem": {
-                    "$ref": "#/definitions/Shared76"
+                    "$ref": "#/definitions/Shared78"
                   }
                 },
                 "description": "Secret-free authenticated descriptor for an exact reporting materialization. The descriptor MUST select immutable bytes or a provider-native immutable snapshot/version so an exact older revision never resolves to mutable latest state. Callers resolve access through the previously validated caller/account-bound destination/share binding, never from credentials embedded here. No field, including future extensions, may contain credentials, signed URLs, bearer material, or private keys.",
@@ -3039,13 +3154,14 @@
                     "type": "string"
                   },
                   "native_version_ref": {
-                    "$ref": "#/definitions/Shared65"
+                    "$ref": "#/definitions/Shared67"
                   },
                   "reader_compatibility": {
                     "description": "Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.",
                     "items": {
-                      "$ref": "#/definitions/Shared76"
+                      "$ref": "#/definitions/Shared78"
                     },
+                    "maxItems": 100,
                     "type": "array",
                     "uniqueItems": true
                   },
@@ -3090,13 +3206,13 @@
               },
               "verification": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
                       "properties": {
                         "verification_profile": {
-                          "$ref": "#/definitions/Shared91"
+                          "$ref": "#/definitions/Shared94"
                         }
                       },
                       "required": [
@@ -3113,7 +3229,7 @@
                     "if": {
                       "properties": {
                         "verification_profile": {
-                          "$ref": "#/definitions/Shared90"
+                          "$ref": "#/definitions/Shared93"
                         }
                       },
                       "required": [
@@ -3130,7 +3246,7 @@
                     "if": {
                       "properties": {
                         "verification_profile": {
-                          "$ref": "#/definitions/Shared89"
+                          "$ref": "#/definitions/Shared92"
                         }
                       },
                       "required": [
@@ -3147,22 +3263,23 @@
                 "description": "Producer evidence for one materialization, with an explicit assurance profile. Native commit and manifest profiles prove a committed destination plus row counts and control totals without claiming full logical-content equality. canonical_digest adds exact logical equality and is required for billing. A separate authenticated consumer receipt records what the consumer actually reconciled.",
                 "properties": {
                   "canonical_content_digest": {
-                    "$ref": "#/definitions/Shared35"
+                    "$ref": "#/definitions/Shared38"
                   },
                   "control_totals": {
                     "description": "Profile-defined totals recomputed through verification_path. Names MUST be unique.",
                     "items": {
-                      "$ref": "#/definitions/Shared61"
+                      "$ref": "#/definitions/Shared63"
                     },
+                    "maxItems": 100,
                     "type": "array",
                     "uniqueItems": true
                   },
                   "native_commit_evidence": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "description": "Provider-native immutable version evidence observed through the named consumer or destination path.",
                     "properties": {
                       "native_version_ref": {
-                        "$ref": "#/definitions/Shared65"
+                        "$ref": "#/definitions/Shared67"
                       },
                       "observed_through": {
                         "enum": [
@@ -3183,16 +3300,16 @@
                     "items": {
                       "oneOf": [
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "algorithm": {
-                              "$ref": "#/definitions/Shared62"
+                              "$ref": "#/definitions/Shared64"
                             },
                             "object_ref": {
-                              "$ref": "#/definitions/Shared97"
+                              "$ref": "#/definitions/Shared101"
                             },
                             "value": {
-                              "$ref": "#/definitions/Shared31"
+                              "$ref": "#/definitions/Shared33"
                             }
                           },
                           "required": [
@@ -3204,14 +3321,14 @@
                           "type": "object"
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "algorithm": {
                               "const": "sha512",
                               "type": "string"
                             },
                             "object_ref": {
-                              "$ref": "#/definitions/Shared97"
+                              "$ref": "#/definitions/Shared101"
                             },
                             "value": {
                               "pattern": "^[A-Fa-f0-9]{128}$",
@@ -3228,6 +3345,7 @@
                         }
                       ]
                     },
+                    "maxItems": 100,
                     "minItems": 1,
                     "type": "array"
                   },
@@ -3246,7 +3364,7 @@
                     "type": "string"
                   },
                   "verification_profile": {
-                    "$ref": "#/definitions/Shared64"
+                    "$ref": "#/definitions/Shared66"
                   },
                   "verified_at": {
                     "description": "When the producer completed verification through the claimed consumer/destination path.",
@@ -3305,10 +3423,10 @@
           "additionalProperties": false,
           "properties": {
             "action_required": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared31"
             },
             "complete": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared31"
             },
             "consumer_status_pending": {
               "description": "Obligations in this scope whose elapsed expected period has passed its consumer-status deadline \u2014 expected_at plus automated_recovery_window_seconds \u2014 without a current consumer status from the authenticated caller. A chain with any unsuperseded leaf counts as current whatever that leaf says; only an empty chain is pending. Because it counts obligations, a period the seller omitted entirely has no obligation and is not counted here \u2014 the buyer's independently derived denominator, not this field, remains the authority on omitted periods. It is a visibility count over the caller's own silence, never a health input: it MUST NOT change health, any other count, or seller-advertised reliability_statistics, and it overlaps the health counts rather than partitioning them. Required when the seller advertises consumer_status_task.",
@@ -3316,16 +3434,16 @@
               "type": "integer"
             },
             "delayed": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared31"
             },
             "healthy": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared31"
             },
             "total": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared31"
             },
             "waiting": {
-              "$ref": "#/definitions/Shared30"
+              "$ref": "#/definitions/Shared31"
             }
           },
           "required": [
@@ -3340,7 +3458,7 @@
         },
         "pagination": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Standard cursor-based pagination metadata for list responses",
           "properties": {
             "cursor": {
@@ -3366,18 +3484,32 @@
         "periods": {
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "stub"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "feed_purpose": {
+                      "$ref": "#/definitions/Shared79"
+                    }
+                  }
+                }
+              },
               {
                 "else": {
                   "not": {
-                    "$ref": "#/definitions/Shared71"
+                    "$ref": "#/definitions/Shared73"
                   }
                 },
                 "if": {
                   "properties": {
                     "consumer_status_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     }
                   },
                   "required": [
@@ -3385,14 +3517,14 @@
                   ]
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared71"
+                  "$ref": "#/definitions/Shared73"
                 }
               },
               {
                 "if": {
                   "properties": {
                     "health": {
-                      "$ref": "#/definitions/Shared78"
+                      "$ref": "#/definitions/Shared81"
                     }
                   },
                   "required": [
@@ -3402,13 +3534,13 @@
                 "then": {
                   "properties": {
                     "issues": {
-                      "$ref": "#/definitions/Shared20"
+                      "$ref": "#/definitions/Shared21"
                     },
                     "production_status": {
-                      "$ref": "#/definitions/Shared79"
+                      "$ref": "#/definitions/Shared82"
                     },
                     "revision_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     }
                   }
                 }
@@ -3417,10 +3549,10 @@
                 "if": {
                   "properties": {
                     "production_status": {
-                      "$ref": "#/definitions/Shared79"
+                      "$ref": "#/definitions/Shared82"
                     },
                     "reconciliation_mode": {
-                      "$ref": "#/definitions/Shared80"
+                      "$ref": "#/definitions/Shared83"
                     },
                     "reconciliation_status": {
                       "const": "pending"
@@ -3435,7 +3567,7 @@
                 "then": {
                   "properties": {
                     "health": {
-                      "$ref": "#/definitions/Shared18"
+                      "$ref": "#/definitions/Shared19"
                     },
                     "issues": {
                       "contains": {
@@ -3460,13 +3592,13 @@
                 "if": {
                   "properties": {
                     "production_status": {
-                      "$ref": "#/definitions/Shared79"
+                      "$ref": "#/definitions/Shared82"
                     },
                     "reconciliation_mode": {
-                      "$ref": "#/definitions/Shared80"
+                      "$ref": "#/definitions/Shared83"
                     },
                     "reconciliation_status": {
-                      "$ref": "#/definitions/Shared81"
+                      "$ref": "#/definitions/Shared84"
                     }
                   },
                   "required": [
@@ -3478,7 +3610,7 @@
                 "then": {
                   "properties": {
                     "health": {
-                      "$ref": "#/definitions/Shared18"
+                      "$ref": "#/definitions/Shared19"
                     },
                     "issues": {
                       "contains": {
@@ -3503,7 +3635,7 @@
                 "if": {
                   "properties": {
                     "health": {
-                      "$ref": "#/definitions/Shared78"
+                      "$ref": "#/definitions/Shared81"
                     }
                   },
                   "required": [
@@ -3514,10 +3646,10 @@
                 "then": {
                   "properties": {
                     "materialization_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     },
                     "successful_materialization_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     }
                   },
                   "required": [
@@ -3531,7 +3663,7 @@
                 "if": {
                   "properties": {
                     "production_status": {
-                      "$ref": "#/definitions/Shared79"
+                      "$ref": "#/definitions/Shared82"
                     }
                   },
                   "required": [
@@ -3541,7 +3673,7 @@
                 "then": {
                   "properties": {
                     "revision_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     }
                   }
                 }
@@ -3569,10 +3701,10 @@
                 "if": {
                   "properties": {
                     "health": {
-                      "$ref": "#/definitions/Shared78"
+                      "$ref": "#/definitions/Shared81"
                     },
                     "reconciliation_mode": {
-                      "$ref": "#/definitions/Shared80"
+                      "$ref": "#/definitions/Shared83"
                     }
                   },
                   "required": [
@@ -3583,16 +3715,16 @@
                 "then": {
                   "properties": {
                     "accepted_receipt_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     },
                     "pending_adjustment_count": {
                       "const": 0
                     },
                     "receipt_count": {
-                      "$ref": "#/definitions/Shared77"
+                      "$ref": "#/definitions/Shared80"
                     },
                     "reconciliation_status": {
-                      "$ref": "#/definitions/Shared82"
+                      "$ref": "#/definitions/Shared85"
                     }
                   },
                   "required": [
@@ -3617,14 +3749,14 @@
                   ]
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared72"
+                  "$ref": "#/definitions/Shared74"
                 }
               },
               {
                 "if": {
                   "properties": {
                     "production_status": {
-                      "$ref": "#/definitions/Shared84"
+                      "$ref": "#/definitions/Shared87"
                     }
                   },
                   "required": [
@@ -3632,7 +3764,7 @@
                   ]
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared72"
+                  "$ref": "#/definitions/Shared74"
                 }
               }
             ],
@@ -3649,7 +3781,7 @@
                 "type": "integer"
               },
               "account_id": {
-                "$ref": "#/definitions/Shared33"
+                "$ref": "#/definitions/Shared36"
               },
               "adjustment_count": {
                 "description": "Number of immutable post-official reporting adjustment records for this obligation in the consistent ledger snapshot.",
@@ -3668,7 +3800,7 @@
               },
               "coverage": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "definitions": {
                   "ReportingMediaBuyId": {
                     "$ref": "#/definitions/Shared23"
@@ -3680,40 +3812,40 @@
                 "description": "Immutable effective coverage of the exact selected offering at this period boundary. Delivery health is evaluated separately over the covered denominator.",
                 "properties": {
                   "covered_package_ids": {
-                    "$ref": "#/definitions/Shared28"
+                    "$ref": "#/definitions/Shared29"
                   },
                   "evaluated_at": {
-                    "$ref": "#/definitions/Shared21"
-                  },
-                  "fully_covered_media_buy_ids": {
                     "$ref": "#/definitions/Shared22"
                   },
+                  "fully_covered_media_buy_ids": {
+                    "$ref": "#/definitions/Shared27"
+                  },
                   "limitations": {
-                    "$ref": "#/definitions/Shared29"
+                    "$ref": "#/definitions/Shared30"
                   },
                   "media_buy_ids": {
                     "$ref": "#/definitions/Shared26"
                   },
                   "package_ids": {
-                    "$ref": "#/definitions/Shared27"
+                    "$ref": "#/definitions/Shared28"
                   },
                   "partially_covered_media_buy_ids": {
-                    "$ref": "#/definitions/Shared22"
+                    "$ref": "#/definitions/Shared27"
                   },
                   "status": {
                     "$ref": "#/definitions/Shared25"
                   },
                   "unknown_media_buy_ids": {
-                    "$ref": "#/definitions/Shared22"
+                    "$ref": "#/definitions/Shared27"
                   },
                   "unknown_package_ids": {
-                    "$ref": "#/definitions/Shared28"
+                    "$ref": "#/definitions/Shared29"
                   },
                   "unsupported_media_buy_ids": {
-                    "$ref": "#/definitions/Shared22"
+                    "$ref": "#/definitions/Shared27"
                   },
                   "unsupported_package_ids": {
-                    "$ref": "#/definitions/Shared28"
+                    "$ref": "#/definitions/Shared29"
                   }
                 },
                 "required": [
@@ -3748,10 +3880,10 @@
                 "x-entity": "reporting_consumer_status"
               },
               "delivery_config_id": {
-                "$ref": "#/definitions/Shared50"
+                "$ref": "#/definitions/Shared53"
               },
               "delivery_config_version": {
-                "$ref": "#/definitions/Shared51"
+                "$ref": "#/definitions/Shared54"
               },
               "destination_ref": {
                 "description": "Immutable caller-owned destination generation selected by this account-authorized obligation. The account/configuration join\u2014not possession of this reusable reference\u2014authorizes disclosure. Present when and only when the obligation\u2019s configuration selects a managed-delivery offering; Core (API-delivered) obligations omit every destination and materialization field.",
@@ -3761,16 +3893,20 @@
                 "x-entity": "reporting_destination"
               },
               "expected_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "feed_purpose": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared50"
               },
               "health": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "issues": {
-                "$ref": "#/definitions/Shared4"
+                "items": {
+                  "$ref": "#/definitions/Shared32"
+                },
+                "maxItems": 100,
+                "type": "array"
               },
               "materialization_count": {
                 "description": "Number of materialization records for this obligation's revisions in the consistent ledger snapshot. Present iff the obligation is managed-delivery (destination_ref present).",
@@ -3782,8 +3918,19 @@
                 "items": {
                   "$ref": "#/definitions/Shared23"
                 },
+                "maxItems": 1000,
                 "type": "array",
                 "uniqueItems": true
+              },
+              "offering_id": {
+                "description": "Offering this obligation was resolved to. Present on obligations derived from a reporting subscription (media_buy.reporting_subscriptions), where the seller resolves the selector per account and buy; a resolution change is a cutover, so no period is owed under two offerings. Authoritative for this obligation's timing: its schedule alignment, anchor, and delivery_sla, and so expected_at. Buyers compute which periods are owed themselves but read timing from here.",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-entity": "reporting_offering",
+                "x-status": "experimental"
               },
               "pending_adjustment_count": {
                 "description": "Number of applicable adjustments without an accepted receipt. Reconciled Billing complete/healthy requires zero.",
@@ -3791,16 +3938,16 @@
                 "type": "integer"
               },
               "period": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "end": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   },
                   "source_timezone": {
-                    "$ref": "#/definitions/Shared60"
+                    "$ref": "#/definitions/Shared35"
                   },
                   "start": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   }
                 },
                 "required": [
@@ -3854,13 +4001,13 @@
                 "x-entity": "reporting_definition"
               },
               "reporting_obligation_id": {
-                "$ref": "#/definitions/Shared49"
+                "$ref": "#/definitions/Shared52"
               },
               "reporting_profile": {
-                "$ref": "#/definitions/Shared32"
+                "$ref": "#/definitions/Shared34"
               },
               "required_finality": {
-                "$ref": "#/definitions/Shared34"
+                "$ref": "#/definitions/Shared37"
               },
               "resource_retained_until": {
                 "description": "Minimum time through which at least one verified materialization for a completed obligation remains readable. Managed-delivery only; Core revisions are retained per status_retention_days and readable through the existing API transports.",
@@ -3874,15 +4021,45 @@
               },
               "schedule": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "alignment": {
+                          "enum": [
+                            "account_timezone",
+                            "source_timezone",
+                            "billing_cycle"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "alignment"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "period_duration": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/definitions/Shared99"
+                            },
+                            {
+                              "pattern": "^P[^T]*(?:T(?:0+[HMS])*)?$"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
                   {
                     "else": {
                       "else": {
                         "not": {
                           "anyOf": [
                             {
-                              "$ref": "#/definitions/Shared96"
+                              "$ref": "#/definitions/Shared100"
                             },
                             {
                               "required": [
@@ -3904,7 +4081,7 @@
                       },
                       "then": {
                         "not": {
-                          "$ref": "#/definitions/Shared96"
+                          "$ref": "#/definitions/Shared100"
                         },
                         "required": [
                           "period_timezone"
@@ -3922,6 +4099,16 @@
                       ]
                     },
                     "then": {
+                      "not": {
+                        "properties": {
+                          "period_duration": {
+                            "$ref": "#/definitions/Shared99"
+                          }
+                        },
+                        "required": [
+                          "period_duration"
+                        ]
+                      },
                       "required": [
                         "period_anchor",
                         "period_timezone"
@@ -3931,16 +4118,17 @@
                 ],
                 "definitions": {
                   "ReportingScheduleAlignment": {
-                    "$ref": "#/definitions/Shared70"
+                    "$ref": "#/definitions/Shared72"
                   }
                 },
                 "description": "Resolved immutable schedule generation that created this obligation.",
                 "properties": {
                   "alignment": {
-                    "$ref": "#/definitions/Shared70"
+                    "$ref": "#/definitions/Shared72"
                   },
                   "delivery_sla": {
                     "description": "Non-negative maximum time after period end before the required revision is due. PT0S means due at period close; expected_at equals the resolved period end plus this duration.",
+                    "maxLength": 255,
                     "pattern": "^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
                     "type": "string"
                   },
@@ -3951,6 +4139,7 @@
                   },
                   "period_duration": {
                     "description": "Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M.",
+                    "maxLength": 64,
                     "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
                     "type": "string"
                   },
@@ -3970,7 +4159,7 @@
                 "type": "object",
                 "x-adcp-validation": {
                   "iana_timezone": "Every period_timezone and echoed period.source_timezone value MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Reject unknown identifiers before accepting a configuration; do not silently substitute the host timezone or a numeric offset.",
-                  "period_generation": "Producer and consumer MUST derive the same ordered half-open intervals from period_duration, alignment, period_anchor, and period_timezone when applicable. utc alignment uses 1970-01-01T00:00:00Z as interval zero. account_timezone uses local midnight on that date in the account's resolved IANA timezone. source_timezone uses local midnight on that date in the explicit period_timezone. billing_cycle uses its explicit period_anchor expressed in period_timezone. Every boundary is calculated directly from that origin and the interval ordinal by multiplying each ISO 8601 duration component by the ordinal and applying years, months, days, hours, minutes, then seconds. Calendar durations use local civil-time arithmetic in the selected IANA timezone, including DST transitions; they are not converted to fixed seconds. Month/year addition preserves the origin's local day and time, clamping to the target month's final valid day when necessary. A nonexistent local boundary advances by the timezone gap; an ambiguous local boundary uses the earlier offset. Thus a clamped February boundary does not shift a March 31 anchor.",
+                  "period_generation": "Producer and consumer MUST derive the same ordered half-open intervals from period_duration, alignment, period_anchor, and period_timezone when applicable. utc alignment uses 1970-01-01T00:00:00Z as interval zero. account_timezone uses local midnight on that date in the account's resolved IANA timezone. source_timezone uses local midnight on that date in the explicit period_timezone. 1970-01-01 is a Thursday, so P7D weeks under these three alignments start on Thursday; a schedule whose weeks start on another day uses billing_cycle with a period_anchor on that day. billing_cycle uses its explicit period_anchor expressed in period_timezone. Every boundary is calculated directly from that origin and the interval ordinal by multiplying each ISO 8601 duration component by the ordinal and applying years, months, days, hours, minutes, then seconds. Years, months, and days use local civil-time arithmetic in the selected IANA timezone, including DST transitions; they are not converted to fixed seconds. Hours, minutes, and seconds are exact elapsed time added after the civil date components, so PT24H differs from P1D across a DST transition. Sub-daily local periods are the exception: with account_timezone or source_timezone alignment, a period_duration made only of hours, minutes, and seconds MUST divide 24 hours, and its boundaries are each local date's day start plus the instants whose local wall-clock time is a whole multiple of the duration after local midnight, counted afresh each local day. The day start is the date's first instant: local midnight, or, where midnight does not exist (a DST gap at midnight, as in America/Havana, America/Santiago, or Africa/Cairo), the first instant after the gap, which is also where a P1D boundary falls. So local days nest in every sub-daily schedule of the zone, PT24H equals P1D under a local alignment, hourly periods start on the local hour in every zone, whatever its 1970 offset, a 23-hour DST day has 23 hourly periods and a 25-hour day 25, any other wall time that does not exist yields no boundary, and a repeated wall time yields one boundary per offset. A DST change that is not a whole multiple of the duration lengthens the period spanning it: Australia/Lord_Howe's 30-minute changes make one hourly period 90 minutes long on each transition day. billing_cycle alignment requires a period_duration with a date component: a sub-daily duration would restart at local midnight and ignore period_anchor, so it is invalid. With those alignments a period_duration cannot mix non-zero date and time components (P1DT12H; P1DT0H is a date duration). Month/year addition preserves the origin's local day and time, clamping to the target month's final valid day when necessary. A nonexistent local boundary advances by the timezone gap; an ambiguous local boundary uses the earlier offset. Thus a clamped February boundary does not shift a March 31 anchor. A period whose start and end coincide (for example, a skipped civil date) has zero length and is never owed. The one owed period off this grid is a billing cutover stub (reporting-obligation.json stub), which runs from a cutover instant to this schedule's next boundary.",
                   "source_compatibility": "Before accepting a configuration, the seller MUST prove that its upstream source can produce every configured half-open period exactly, either natively or by lossless re-bucketing from finer-grained source data. source_timezone MUST equal the upstream reporting calendar used by the pinned report definition. A structural incompatibility MUST fail configuration validation and MUST NOT be represented as indefinitely waiting reporting. If incompatibility is discovered after acceptance, the configuration becomes action_required with the seller responsible."
                 },
                 "x-status": "experimental"
@@ -3979,6 +4168,13 @@
                 "description": "Instant at which the configured scope was resolved and frozen for this obligation. For all_media_buys, include every caller-authorized account media buy whose effective flight overlaps the half-open period and was known by this cutoff. Later-created or backdated buys do not rewrite this obligation.",
                 "format": "date-time",
                 "type": "string"
+              },
+              "stub": {
+                "const": true,
+                "description": "Present, and true, only on a billing stub: the stretch [E, first incoming boundary after E) that a cutover hands to a billing feed whose schedule has no boundary at E (reporting-subscription.json cutover), on a billing reporting subscription or an account-level billing configuration (reporting-delivery-config.json billing_continuity). Its period starts off the schedule's grid and is shorter than one schedule period. It is otherwise an ordinary obligation: expected_at is period.end plus schedule.delivery_sla, and revisions, receipts, and consumer status key on its exact period. Absent on every other obligation.",
+                "type": "boolean",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
               },
               "successful_materialization_count": {
                 "description": "Number of available/delivered verified materializations in the consistent ledger snapshot. Present iff the obligation is managed-delivery (destination_ref present).",
@@ -4018,7 +4214,7 @@
               "coverage_resolution": "coverage.evaluated_at MUST equal scope_resolved_at and coverage.media_buy_ids MUST equal media_buy_ids. A configuration requiring full coverage makes incomplete coverage action_required with REPORTING_COVERAGE_INCOMPLETE. allow_partial evaluates delivery health over covered_package_ids but never changes coverage.status or represents covered-subset aggregates as whole-scope totals.",
               "nested_identity": "Every materialization associated with this obligation MUST equal its delivery_config_id, delivery_config_version, destination_ref, feed_purpose, and method; its destination-independent revision MUST equal account_id, report_definition_id, reporting_profile, period, and applicable media_buy_ids.",
               "obligation_availability": "For every eligible elapsed period, the seller MUST commit the obligation independently of source availability and before committing any revision for that obligation or taking any get_reporting_status ledger snapshot whose ledger_as_of is later than period.end. A periods view whose selected denominator includes that configuration generation and period MUST include the obligation in its paginated record set. The seller MAY derive future boundaries and next_expected_at before close, but MUST NOT expose an obligation in a ledger snapshot whose ledger_as_of is at or before period.end or freeze an all_media_buys denominator before period.end. Media-buy acceptance alone does not create an obligation: the applicable reporting configuration generation determines the schedule, scope, finality, and delivery contract. Revision production, materialization, and any webhook MUST NOT be prerequisites for obligation creation.",
-              "record_counts": "revision_count is the number of distinct revision records for this obligation in ledger_snapshot_id. Reliable Reporting 1.0 requires adjustment_count. A seller advertising consumer_status_task additionally requires consumer_status_count; both fields remain schema-optional so readers can accept the published RC.1 shape. adjustment_count counts distinct adjustments targeting an official revision used by this obligation; one destination-independent adjustment is counted once even when it fans out through multiple materializations. consumer_status_count counts the authenticated caller's immutable status history associated either by reporting_obligation_id or by the exact delivery_config_id, delivery_config_version, report_definition_id, and period logical key. If the seller creates an obligation after receiving obligation_missing, the existing chain attaches to the repaired obligation by that logical key; it MUST NOT be lost, forked, or reset. current_consumer_status_id names the chain's one unsuperseded leaf. materialization_count, successful_materialization_count, receipt_count, accepted_receipt_count, adjustment_receipt_count, accepted_adjustment_receipt_count, and pending_adjustment_count, when present for their respective tiers, MUST equal the complete associated record totals in the same snapshot, even when records appear on different pages.",
+              "record_counts": "revision_count is the number of distinct revision records for this obligation in ledger_snapshot_id. Reliable Reporting 1.0 requires adjustment_count. A seller advertising consumer_status_task additionally requires consumer_status_count; both fields remain schema-optional so readers can accept the published RC.1 shape. adjustment_count counts distinct adjustments targeting an official revision used by this obligation; one destination-independent adjustment is counted once even when it fans out through multiple materializations. consumer_status_count counts the authenticated caller's immutable status history associated either by reporting_obligation_id or by the exact delivery_config_id, delivery_config_version, report_definition_id, offering_id (for an obligation that carries one), and period logical key. If the seller creates an obligation after receiving obligation_missing, the existing chain attaches to the repaired obligation by that logical key; it MUST NOT be lost, forked, or reset. current_consumer_status_id names the chain's one unsuperseded leaf. materialization_count, successful_materialization_count, receipt_count, accepted_receipt_count, adjustment_receipt_count, accepted_adjustment_receipt_count, and pending_adjustment_count, when present for their respective tiers, MUST equal the complete associated record totals in the same snapshot, even when records appear on different pages.",
               "revision_chain": "Supersession MUST be acyclic, remain within this logical slice, and every supersedes_reporting_revision_id MUST name the immediately prior retained snapshot revision. At most one official revision may exist for a logical slice; it is terminal, and every obligation using that slice shares the same close. Later corrections are reporting adjustments and never alter this chain.",
               "scope_resolution": "scope_resolved_at MUST equal period.end. all_media_buys membership is frozen from the caller-authorized AdCP media buys known at that instant whose effective flights overlap [period.start, period.end); explicit configured media_buy_ids are echoed even when they produce zero rows. Provider object deletion does not remove a buy. Later-created or backdated buys do not alter the obligation."
             },
@@ -4030,24 +4226,24 @@
           "description": "Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
-                  "$ref": "#/definitions/Shared74"
+                  "$ref": "#/definitions/Shared76"
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared75"
+                  "$ref": "#/definitions/Shared77"
                 }
               },
               {
                 "if": {
                   "properties": {
                     "status": {
-                      "$ref": "#/definitions/Shared82"
+                      "$ref": "#/definitions/Shared85"
                     },
                     "verification_profile": {
-                      "$ref": "#/definitions/Shared89"
+                      "$ref": "#/definitions/Shared92"
                     }
                   },
                   "required": [
@@ -4065,10 +4261,10 @@
                 "if": {
                   "properties": {
                     "status": {
-                      "$ref": "#/definitions/Shared82"
+                      "$ref": "#/definitions/Shared85"
                     },
                     "verification_profile": {
-                      "$ref": "#/definitions/Shared90"
+                      "$ref": "#/definitions/Shared93"
                     }
                   },
                   "required": [
@@ -4086,10 +4282,10 @@
                 "if": {
                   "properties": {
                     "status": {
-                      "$ref": "#/definitions/Shared82"
+                      "$ref": "#/definitions/Shared85"
                     },
                     "verification_profile": {
-                      "$ref": "#/definitions/Shared91"
+                      "$ref": "#/definitions/Shared94"
                     }
                   },
                   "required": [
@@ -4113,47 +4309,48 @@
                 "type": "string"
               },
               "observed_at": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared22"
               },
               "observed_canonical_content_digest": {
-                "$ref": "#/definitions/Shared35"
+                "$ref": "#/definitions/Shared38"
               },
               "observed_control_totals": {
                 "items": {
-                  "$ref": "#/definitions/Shared61"
+                  "$ref": "#/definitions/Shared63"
                 },
+                "maxItems": 100,
                 "type": "array",
                 "uniqueItems": true
               },
               "observed_manifest_sha256": {
-                "$ref": "#/definitions/Shared31"
+                "$ref": "#/definitions/Shared33"
               },
               "observed_native_version_ref": {
-                "$ref": "#/definitions/Shared65"
+                "$ref": "#/definitions/Shared67"
               },
               "observed_row_count": {
-                "$ref": "#/definitions/Shared30"
+                "$ref": "#/definitions/Shared31"
               },
               "received_at": {
-                "$ref": "#/definitions/Shared59"
+                "$ref": "#/definitions/Shared62"
               },
               "rejection_codes": {
-                "$ref": "#/definitions/Shared58"
+                "$ref": "#/definitions/Shared61"
               },
               "reporting_materialization_id": {
-                "$ref": "#/definitions/Shared63"
+                "$ref": "#/definitions/Shared65"
               },
               "reporting_obligation_id": {
-                "$ref": "#/definitions/Shared49"
+                "$ref": "#/definitions/Shared52"
               },
               "reporting_receipt_id": {
-                "$ref": "#/definitions/Shared55"
+                "$ref": "#/definitions/Shared58"
               },
               "reporting_revision_id": {
-                "$ref": "#/definitions/Shared56"
+                "$ref": "#/definitions/Shared59"
               },
               "status": {
-                "$ref": "#/definitions/Shared57"
+                "$ref": "#/definitions/Shared60"
               },
               "supersedes_reporting_receipt_id": {
                 "description": "Optional immutable rejected receipt replaced by this new receipt. It MUST name the caller's current rejected receipt for this obligation and revision; accepted current receipts are terminal.",
@@ -4164,7 +4361,7 @@
                 "x-entity": "reporting_receipt"
               },
               "verification_profile": {
-                "$ref": "#/definitions/Shared64"
+                "$ref": "#/definitions/Shared66"
               }
             },
             "required": [
@@ -4206,7 +4403,7 @@
               "if": {
                 "properties": {
                   "all_accessible_media_buys": {
-                    "$ref": "#/definitions/Shared46"
+                    "$ref": "#/definitions/Shared49"
                   }
                 },
                 "required": [
@@ -4216,7 +4413,7 @@
               "then": {
                 "properties": {
                   "media_buy_ids": {
-                    "$ref": "#/definitions/Shared69"
+                    "$ref": "#/definitions/Shared71"
                   }
                 },
                 "required": [
@@ -4247,10 +4444,10 @@
                     "x-entity": "reporting_delivery_config"
                   },
                   "delivery_config_version": {
-                    "$ref": "#/definitions/Shared51"
+                    "$ref": "#/definitions/Shared54"
                   },
                   "feed_purpose": {
-                    "$ref": "#/definitions/Shared47"
+                    "$ref": "#/definitions/Shared50"
                   }
                 },
                 "required": [
@@ -4265,14 +4462,14 @@
             },
             "feed_purposes": {
               "items": {
-                "$ref": "#/definitions/Shared47"
+                "$ref": "#/definitions/Shared50"
               },
               "type": "array",
               "uniqueItems": true
             },
             "finality": {
               "items": {
-                "$ref": "#/definitions/Shared34"
+                "$ref": "#/definitions/Shared37"
               },
               "type": "array",
               "uniqueItems": true
@@ -4283,13 +4480,17 @@
               "type": "string"
             },
             "media_buy_ids": {
-              "$ref": "#/definitions/Shared22"
+              "items": {
+                "$ref": "#/definitions/Shared23"
+              },
+              "type": "array",
+              "uniqueItems": true
             },
             "period_end": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "period_start": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "scope_closed": {
               "description": "True only when no new obligation can enter this evaluated scope.",
@@ -4325,23 +4526,23 @@
           "additionalProperties": false,
           "properties": {
             "adcp_error": {
-              "$ref": "#/definitions/Shared43"
+              "$ref": "#/definitions/Shared46"
             },
             "adcp_major_version": {
-              "$ref": "#/definitions/Shared39"
+              "$ref": "#/definitions/Shared42"
             },
             "adcp_version": {
-              "$ref": "#/definitions/Shared38"
+              "$ref": "#/definitions/Shared41"
             },
             "context": {
-              "$ref": "#/definitions/Shared0"
+              "$ref": "#/definitions/Shared1"
             },
             "context_id": {
-              "$ref": "#/definitions/Shared38"
+              "$ref": "#/definitions/Shared41"
             },
             "errors": {
               "items": {
-                "$ref": "#/definitions/Shared43"
+                "$ref": "#/definitions/Shared46"
               },
               "maxItems": 1,
               "minItems": 1,
@@ -4352,19 +4553,19 @@
               "type": "string"
             },
             "message": {
-              "$ref": "#/definitions/Shared41"
+              "$ref": "#/definitions/Shared44"
             },
             "replayed": {
-              "$ref": "#/definitions/Shared42"
+              "$ref": "#/definitions/Shared45"
             },
             "status": {
               "$ref": "#/definitions/Shared6"
             },
             "timestamp": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "view": {
-              "$ref": "#/definitions/Shared40"
+              "$ref": "#/definitions/Shared43"
             }
           },
           "required": [
@@ -4380,23 +4581,23 @@
           "additionalProperties": false,
           "properties": {
             "adcp_error": {
-              "$ref": "#/definitions/Shared2"
+              "$ref": "#/definitions/Shared3"
             },
             "adcp_major_version": {
-              "$ref": "#/definitions/Shared39"
+              "$ref": "#/definitions/Shared42"
             },
             "adcp_version": {
-              "$ref": "#/definitions/Shared38"
+              "$ref": "#/definitions/Shared41"
             },
             "context": {
-              "$ref": "#/definitions/Shared0"
+              "$ref": "#/definitions/Shared1"
             },
             "context_id": {
-              "$ref": "#/definitions/Shared38"
+              "$ref": "#/definitions/Shared41"
             },
             "errors": {
               "items": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               },
               "minItems": 1,
               "type": "array"
@@ -4406,19 +4607,19 @@
               "type": "string"
             },
             "message": {
-              "$ref": "#/definitions/Shared38"
+              "$ref": "#/definitions/Shared41"
             },
             "replayed": {
-              "$ref": "#/definitions/Shared42"
+              "$ref": "#/definitions/Shared45"
             },
             "status": {
               "$ref": "#/definitions/Shared6"
             },
             "timestamp": {
-              "$ref": "#/definitions/Shared21"
+              "$ref": "#/definitions/Shared22"
             },
             "view": {
-              "$ref": "#/definitions/Shared40"
+              "$ref": "#/definitions/Shared43"
             }
           },
           "required": [
@@ -4444,11 +4645,11 @@
   ],
   "properties": {
     "context": {
-      "$ref": "#/definitions/Shared0"
+      "$ref": "#/definitions/Shared1"
     },
     "errors": {
       "items": {
-        "$ref": "#/definitions/Shared2"
+        "$ref": "#/definitions/Shared3"
       },
       "type": "array"
     },

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "adcp_version": "3.2.7",
+  "adcp_version": "3.3.0",
   "architecture": {
     "format_aware_validation": {
       "description": "Creative manifests are validated in the context of their format specification",
@@ -120,6 +120,11 @@
       "schema": "/schemas/core/assets/video-asset.json",
       "typical_use": "Video ads, product demos, brand stories"
     },
+    "video_brief": {
+      "description": "Structured timed generation brief carried as a typed manifest asset",
+      "schema": "/schemas/core/assets/video-brief-asset.json",
+      "typical_use": "Per-segment prompts, voiceover, and captions for video generation; output video assets remain separate."
+    },
     "webhook": {
       "description": "Server-side webhook for dynamic creative rendering",
       "schema": "/schemas/core/assets/webhook-asset.json",
@@ -131,10 +136,10 @@
       "typical_use": "HTML5 banner bundles with index.html + CSS + JS + images, MRAID-compatible interactive ads"
     }
   },
-  "baseUrl": "/schemas/3.2.7",
+  "baseUrl": "/schemas/3.3.0",
   "deprecated": false,
   "description": "Registry of asset types used in AdCP creative manifests. Each asset type defines the structure of actual content payloads (what you send), not requirements or constraints (which belong in format specifications).",
-  "lastUpdated": "2026-10-24",
+  "lastUpdated": "2026-12-03",
   "prerelease": false,
   "protocol_layers": [
     {
@@ -160,7 +165,7 @@
       "title": "Decisioning and serving layer"
     }
   ],
-  "published_version": "3.2.7",
+  "published_version": "3.3.0",
   "stability": "stable",
   "title": "AdCP Asset Type Registry",
   "usage_notes": {
@@ -170,6 +175,6 @@
   },
   "version": "1.0.0",
   "versioning": {
-    "note": "AdCP uses build-time versioning. This directory contains schemas for AdCP 3.2.7. Full semantic versions are available at /schemas/{version}/ (e.g., /schemas/2.5.0/). Major version aliases point to the latest stable release in that major line; use /schemas/index.json or /schemas/latest.json for the canonical file-based pointer."
+    "note": "AdCP uses build-time versioning. This directory contains schemas for AdCP 3.3.0. Full semantic versions are available at /schemas/{version}/ (e.g., /schemas/2.5.0/). Major version aliases point to the latest stable release in that major line; use /schemas/index.json or /schemas/latest.json for the canonical file-based pointer."
   }
 }

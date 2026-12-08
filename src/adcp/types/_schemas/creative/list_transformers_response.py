@@ -14,10 +14,9 @@ from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.transformer import Transformer
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ListTransformersResponseCreativeAgent(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListTransformersResponseCreativeAgent(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for list_transformers — account-scoped transformer descriptors matching the query, with optional per-param enumerated option values (when expanded) and per-account pricing (when requested).
     """

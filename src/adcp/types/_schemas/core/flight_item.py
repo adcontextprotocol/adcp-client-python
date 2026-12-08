@@ -19,7 +19,7 @@ class Origin(AdCPBaseModel):
     Departure airport or city.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/flight-item.json', pointer='#/properties/origin')
     airport_code: Annotated[StrCurrencyCode, Field(description="IATA airport code (e.g., 'AMS', 'JFK', 'LHR').")]
@@ -31,7 +31,7 @@ class FlightItemDestination(AdCPBaseModel):
     Arrival airport or city.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/flight-item.json', pointer='#/properties/destination')
     airport_code: Annotated[StrCurrencyCode, Field(description='IATA airport code.')]

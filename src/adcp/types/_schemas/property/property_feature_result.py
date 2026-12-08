@@ -31,7 +31,7 @@ class PropertyFeatureResult(AdCPBaseModel):
     Feature values for a single property from a governance agent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-feature-result.json', pointer='#')
     property: Annotated[str | PropertyID, Field(description='The property these features apply to')]

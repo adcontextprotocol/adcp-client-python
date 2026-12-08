@@ -13,7 +13,7 @@ class PolicyReference(AdCPBaseModel):
     A reference to a policy in the policy registry. Used in brand compliance configurations to declare which registry policies apply.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-ref.json', pointer='#')
     policy_id: Annotated[str, Field(description='The unique identifier of the policy in the registry (e.g., "uk_hfss", "us_coppa").')]

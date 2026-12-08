@@ -19,7 +19,7 @@ from ..core.pagination_response import PaginationResponse
 from ..core.product import Product
 from ..core.proposal import Proposal
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.task_id import TaskID
 from .get_products_async_response_submitted import GetProductsSubmitted
 from .get_products_rejected import GetProductsRejected
 from .get_products_targeting_resolution import ProductDiscoveryTargetingResolution
@@ -171,7 +171,7 @@ class CacheScope(StrEnum):
     account = MemberAlias('ACCOUNT')
 
 
-class GetProductsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetProductsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Canonical response contract for get_products, including completed results, terminal failures, wholesale unchanged responses, and the structured GetProductsRejected business outcome.
     """
@@ -189,7 +189,7 @@ class GetProductsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnve
         ConditionalRequired((Match('status', True, ('completed', 'failed')),), require=(), forbid=('reason', 'suggestions')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-products-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'title': 'GetProductsUnchanged', 'properties': {'unchanged': {'const': True}}, 'required': ['unchanged', 'wholesale_feed_version', 'cache_scope'], 'not': {'required': ['products']}}, {'title': 'GetProductsRejectedResponse', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-rejected.json'}], 'not': {'required': ['unchanged']}, 'properties': {'status': {'type': 'string', 'const': 'rejected'}}, 'required': ['status', 'reason']}, {'title': 'GetProductsFailed', 'properties': {'status': {'type': 'string', 'const': 'failed'}}, 'required': ['status', 'errors'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSuccess', 'properties': {'status': {'type': 'string', 'const': 'completed'}}, 'required': ['status', 'products', 'cache_scope'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSubmittedResponse', 'description': 'Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-async-response-submitted.json'}], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsInFlight', 'description': 'A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.', 'properties': {'status': {'type': 'string', 'enum': ['working', 'input-required', 'canceled', 'auth-required', 'unknown'], 'description': 'Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum.'}}, 'required': ['status'], 'not': {'anyOf': [{'required': ['unchanged']}, {'required': ['products']}]}}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='media-buy/get-products-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'title': 'GetProductsUnchanged', 'properties': {'unchanged': {'const': True}}, 'required': ['unchanged', 'wholesale_feed_version', 'cache_scope'], 'not': {'required': ['products']}}, {'title': 'GetProductsRejectedResponse', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json'}], 'not': {'required': ['unchanged']}, 'properties': {'status': {'type': 'string', 'const': 'rejected'}}, 'required': ['status', 'reason']}, {'title': 'GetProductsFailed', 'properties': {'status': {'type': 'string', 'const': 'failed'}}, 'required': ['status', 'errors'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSuccess', 'properties': {'status': {'type': 'string', 'const': 'completed'}}, 'required': ['status', 'products', 'cache_scope'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSubmittedResponse', 'description': 'Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-async-response-submitted.json'}], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsInFlight', 'description': 'A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.', 'properties': {'status': {'type': 'string', 'enum': ['working', 'input-required', 'canceled', 'auth-required', 'unknown'], 'description': 'Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum.'}}, 'required': ['status'], 'not': {'anyOf': [{'required': ['unchanged']}, {'required': ['products']}]}}), reason='the-union-cannot-count-its-branches'),
         Approximation(document='media-buy/get-products-response.json', pointer='#/properties/extensions', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
         Approximation(document='media-buy/get-products-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
@@ -279,7 +279,7 @@ class GetProductsSubmittedResponse(GetProductsResponse, GetProductsSubmitted):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('unchanged',),)),
     )
-    task_id: Annotated[str, Field(description='Task handle the buyer uses with get_task_status (or the legacy AdCP tasks/get alias), and that the seller references on push-notification callbacks. The products array is issued on the completion artifact, not here. This AdCP application-layer handle remains the snake_case task_id in every transport payload and is distinct from any transport-native A2A Task id.')]
+    task_id: TaskID
 
 
 class GetProductsInFlightStatus(StrEnum):

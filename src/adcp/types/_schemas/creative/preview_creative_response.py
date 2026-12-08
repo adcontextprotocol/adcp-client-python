@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, StrMaxLen2000
+from adcp.types.constraints import HostedWireUrl
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -15,12 +15,13 @@ from ..core.creative_manifest import CreativeManifest
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.task_id import TaskID
+from ..core.task_submitted import TaskSubmitted
 from ..enums.creative_quality import CreativeQuality
 from .preview_render import PreviewRender
 
 
-class PreviewCreativeResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class PreviewCreativeResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response containing preview links for one or more creatives. Format matches the request: single preview response for single requests, batch results for batch requests, or an async submitted envelope only when the request explicitly set allow_async to true.
     """
@@ -194,7 +195,7 @@ class PreviewCreativeVariantResponse(PreviewCreativeResponse):
     status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-class PreviewCreativeSubmitted(PreviewCreativeResponse):
+class PreviewCreativeSubmitted(PreviewCreativeResponse, TaskSubmitted):
     """
     Async task envelope returned only when the preview_creative request set allow_async to true and rendering cannot complete inline. The buyer polls get_task_status with task_id; the completed preview response is the task result.
     """
@@ -203,11 +204,9 @@ class PreviewCreativeSubmitted(PreviewCreativeResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/preview-creative-response.json', pointer='#/oneOf/3')
     response_type: Annotated[Literal['submitted'], Field(description='Preview-response discriminator for the asynchronous arm.'), PinnedDefault]
-    status: Annotated[Literal['submitted'], Field(description='Discriminates this opt-in async envelope from synchronous preview responses.'), PinnedDefault]
-    task_id: Annotated[str, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
-    message: Annotated[StrMaxLen2000 | None, Field(description='Optional human-readable explanation of why preview rendering was queued. Plain text only; buyers MUST treat this as untrusted agent input.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
+    task_id: TaskID
 
 
 PreviewCreativeResponse._branch_models = (PreviewCreativeSingleResponse, PreviewCreativeBatchResponse, PreviewCreativeVariantResponse, PreviewCreativeSubmitted,)

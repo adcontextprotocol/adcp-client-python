@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt, TypeAdapter
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types.constraints import IntMin1
 
+from .signal_pricing_group_rule import SignalPricingGroupRule
 from .signal_selection_group_rule import SelectionMode, SignalSelectionGroupRule
 
 
@@ -38,6 +39,7 @@ class SignalTargetingRules(AdCPBaseModel):
     max_signal_targeting_groups: Annotated[IntMin1 | None, Field(description='Maximum number of child groups allowed in packages[].targeting_overlay.signal_targeting_groups.groups. Omit when the seller has no declared limit beyond product terms.')] = None
     max_signals_per_targeting_group: Annotated[IntMin1 | None, Field(description='Maximum number of signals allowed in each packages[].targeting_overlay.signal_targeting_groups.groups[].signals array. Omit when the seller has no declared limit beyond product terms.')] = None
     selection_group_rules: Annotated[list[SignalSelectionGroupRule] | None, Field(description='Optional product-scoped overrides for specific ProductSignalTargetingOption.selection_group values. Use this when one product has mixed behavior, such as fixed seller-applied suppressions, a required pick-one include tier, optional buyer-selected exclusions, or heterogeneous targeting planes that must be represented as separate ANDed clauses. Rules apply only to options whose selection_group matches. When selection_group_rules are present, each packages[].targeting_overlay.signal_targeting_groups child group MUST contain signals from exactly one selection_group and one targeting_mode, and buyers MUST send at most one child group for each (selection_group, targeting_mode) pair. Sellers MUST reject duplicate, mixed, or collapsed groups that combine distinct selection_group_rules into the same child group.', min_length=1)] = None
+    signal_pricing_group_rules: Annotated[list[SignalPricingGroupRule] | None, Field(description="Experimental (signals.pricing_groups). Product-scoped rules for how fees of signals sharing a pricing_group combine; they override get_signals signal_pricing_group_rules for the same pricing_group. A group with no rule is charged 'each', so a seller opts in to 'highest' explicitly. Ungrouped signals are always 'each'.", max_length=100, min_length=1)] = None
 
 
 __all__ = ["SignalTargetingRules"]

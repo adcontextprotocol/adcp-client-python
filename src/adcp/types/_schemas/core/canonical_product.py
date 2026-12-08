@@ -23,6 +23,7 @@ from .canonical_audience_evidence import CanonicalAudienceEvidence
 from .canonical_audience_evidence_selection import CanonicalAudienceEvidenceSelection
 from .canonical_delivery_forecast import CanonicalDeliveryForecast
 from .canonical_format_option import CanonicalFormatOption
+from .canonical_installment import CanonicalInstallment
 from .canonical_measurement_terms import CanonicalMeasurementTerms
 from .canonical_performance_standard import CanonicalPerformanceStandard
 from .canonical_placement import CanonicalProductPlacement
@@ -30,8 +31,11 @@ from .canonical_pricing_option import CanonicalPricingOption
 from .canonical_product_action import CanonicalProductAction
 from .canonical_reporting_capabilities import CanonicalReportingCapabilities
 from .collection_selection import Item
+from .creative_policy import CreativePolicy
 from .demographic_targeting_capability import DemographicTargetingCapability
+from .dooh_inventory_summary import DOOHInventorySummary
 from .ext import ExtensionObject
+from .hold_policy import HoldPolicy
 from .inventory_list_application import InventoryListApplication
 from .media_buy_support import ProductMediaBuySupport
 from .product_execution_requirement import ProductExecutionRequirement
@@ -44,7 +48,7 @@ from .targeting_overlay_support import TargetingOverlaySupport
 
 class CatalogMatch(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-product.json', pointer='#/properties/catalog_match')
     matched_gtins: list[CanonicalProductCatalogMatchMatchedGtinsItem] | None = None
@@ -58,11 +62,13 @@ class CanonicalProduct(AdCPBaseModel):
     Standalone compact Product view for the AdCP 3.2 lifecycle. product_id and name are the only always-returned fields; requested detail fields are optional. Legacy named formats, coarse MediaBuy actions, and the legacy Product inheritance graph are absent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-product.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('installments', ('collections',)),
         Dependencies('targeting_resolution', ('expires_at',)),
+        ForbiddenGroups((('audience_activation',), ('cancellation_policy',), ('conversion_tracking',), ('data_provider_signals',), ('delivery_measurement',), ('enforced_policies',), ('format_ids',), ('included_signals',), ('is_custom',), ('material_submission',), ('measurement_readiness',), ('metric_optimization',), ('outcome_measurement',), ('product_card',), ('product_card_detailed',), ('property_targeting_allowed',), ('signal_targeting_options',), ('trusted_match',), ('vendor_metric_optimization',))),
         UniqueItems('channels'),
         UniqueItems('video_placement_types'),
         UniqueItems('audio_distribution_types'),
@@ -72,14 +78,15 @@ class CanonicalProduct(AdCPBaseModel):
         UniqueItems('allowed_actions'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/canonical-product.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'overlay_support': {'required': ['collection_list']}}, 'required': ['overlay_support']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/canonical-product.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'overlay_support': {'anyOf': [{'required': ['collection_list']}, {'required': ['collection_lists']}]}}, 'required': ['overlay_support']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/canonical-product.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution_requirements': {'contains': {'properties': {'kind': {'const': 'catalog'}}, 'required': ['kind']}}}, 'required': ['execution_requirements']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/canonical-product.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'identity': {'properties': {'persistent_identifier': {'const': False}}, 'required': ['persistent_identifier']}}, 'required': ['identity']}, reason='no-rule-carries-the-conditional'),
     )
+    creative_policy: Annotated[CreativePolicy | None, Field(description='Product creative requirements, including optional review_sla.')] = None
     product_id: StrMinLen1
     name: StrMinLen1
     description: str | None = None
-    publisher_properties: Annotated[list[Annotated[PublisherPropertySelector, AfterValidator(ForbiddenGroups((('publisher_domains',),)))]] | None, Field(min_length=1)] = None
+    publisher_properties: Annotated[list[Annotated[PublisherPropertySelector, AfterValidator(ForbiddenGroups((('publisher_domains',),)))]] | None, Field(description='A non-empty array is the complete roster. `[]` means undisclosed, not no properties. MUST NOT be `[]` below 3.3.')] = None
     channels: Annotated[list[MediaChannel] | None, Field(json_schema_extra={'uniqueItems': True})] = None
     video_placement_types: Annotated[list[VideoPlacementType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     audio_distribution_types: Annotated[list[AudioDistributionType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
@@ -87,13 +94,15 @@ class CanonicalProduct(AdCPBaseModel):
     social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     format_options: Annotated[list[CanonicalFormatOption] | None, Field(min_length=1)] = None
     placements: list[CanonicalProductPlacement] | None = None
-    collections: Annotated[list[Item] | None, Field(description='Collections available in this product, each referencing collections declared in an adagents.json by domain and explicit collection_ids. The domain-only bulk-grant selector form is for authorization scoping, not product composition. A selected-mode collection_selection names collections from this set.', min_length=1)] = None
-    collection_targeting_allowed: Annotated[StrictBool | None, Field(description="Whether buyers can select a subset of this product's collections through targeting_overlay.collection_list or targeting_overlay.collection_selection. When false, the product is a fixed bundle (a collection_selection that exactly restates the complete bundle remains an inherent match).")] = False
+    collections: Annotated[list[Item] | None, Field(description="A non-empty array is the complete roster. `[]` means undisclosed. MUST NOT be `[]` below 3.3. Each entry references collections declared in an adagents.json by domain and explicit collection_ids. Full collection objects arrive in the response's top-level collections array when the request sets include_collections and the seller supports it (experimental, media_buy.collection_cards); otherwise buyers resolve them from the referenced adagents.json, which remains the authorization source either way. The domain-only bulk-grant selector form is for authorization scoping, not product composition. A selected-mode collection_selection names collections from this set.")] = None
+    collection_targeting_allowed: Annotated[StrictBool | None, Field(description="Whether buyers can select a subset of this product's collections through targeting_overlay.collection_list, collection_lists, or collection_selection. When false, the product is a fixed bundle (a collection_selection that exactly restates the complete bundle remains an inherent match).")] = False
+    installments: Annotated[list[CanonicalInstallment] | None, Field(description="Specific installments this product includes — the episodes, issues, airings, rotation periods, or creator slots being sold. Each entry names its parent through the canonical collection_ref tuple; unlike the legacy get_products installment there is no publisher-domain-free shorthand. Every referenced collection MUST be one the product's collections selectors name, so collections is required alongside. Absence is meaningful within a projection that requested this field, and is not 'no installments known': a product that carries collections and omits installments is run-of-collection — inventory across those collections, whatever publishes during the flight. Absence from a list_products response whose fields projection did not request installments carries no meaning at all, which is why a buyer that depends on the run-of-collection reading MUST request the field explicitly. Buyers MUST reject a product whose installment collection_ref is not one its own collections selectors name; the seller's collections are what the referenced adagents.json authorizes.", max_length=500, min_length=1)] = None
     delivery_type: DeliveryType | None = None
     exclusivity: Exclusivity | None = None
     pricing_options: Annotated[list[CanonicalPricingOption] | None, Field(min_length=1)] = None
     forecast: CanonicalDeliveryForecast | None = None
     reporting_capabilities: CanonicalReportingCapabilities | None = None
+    dooh_inventory_summary: DOOHInventorySummary | None = None
     measurement_terms: Annotated[CanonicalMeasurementTerms | None, Field(description='Default billing measurement and makegood terms inherited by a direct purchase unless a negotiated proposal replaces them.')] = None
     performance_standards: Annotated[list[CanonicalPerformanceStandard] | None, Field(description='Default performance thresholds and measurement vendors inherited by a direct purchase.', min_length=1)] = None
     catalog_types: Annotated[list[CatalogType] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
@@ -113,6 +122,7 @@ class CanonicalProduct(AdCPBaseModel):
     targeting_resolution: Annotated[ProductTargetingResolution | None, Field(description='Discovery-time targeting resolution bound to this configured product. modifications sparsely disclose product-specific differences from criteria.targeting_overlay; absence means exact acceptance of the structured overlay. Request-level brief interpretation is returned once on the response-root targeting_resolution. Selecting product_id accepts the disclosed modifications; pricing and forecast MUST reflect them. Requires expires_at.')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='Expiration of a request-specific configured offer. Canonical products have no is_custom flag; expires_at is what marks an offer as request-specific. After it, the buyer rediscovers.')] = None
     allowed_actions: Annotated[list[CanonicalProductAction] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    hold_policy: Annotated[HoldPolicy | None, Field(description="Experimental (media_buy.hold_policy). Planning hint: the inventory-hold policy the seller generally offers when finalizing a proposal that allocates this product, so buyers can plan before requesting one. It binds nothing; only a draft proposal's hold_policy binds, and the seller derives that from the allocated products when it creates the draft (a draft allocating a product whose effective policy is non-holdable declares available false). Not a reservation and no guarantee of availability. When absent, get_adcp_capabilities media_buy.proposal_refinement.hold_semantics applies (inventory_hold when that is also absent). Omitted for callers below 3.3.")] = None
     acceptance_policy_profile_ids: AcceptancePolicyProfileIDs | None = None
     ext: ExtensionObject | None = None
 

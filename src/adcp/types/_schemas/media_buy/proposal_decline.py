@@ -17,7 +17,7 @@ class ProposalDecline(AdCPBaseModel):
     Terminal buyer feedback for one immutable proposal snapshot.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/proposal-decline.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

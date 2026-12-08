@@ -14,7 +14,6 @@ from ..core.ext import ExtensionObject
 from ..core.format import LegacyFormat
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.creative_agent_capability import CreativeAgentCapability
 
 
@@ -30,7 +29,7 @@ class Item(AdCPBaseModel):
     capabilities: Annotated[list[CreativeAgentCapability] | None, Field(description='Capabilities this creative agent provides')] = None
 
 
-class ListCreativeFormatsResponseCreativeAgent(AdCPVersionEnvelope, ProtocolEnvelope):
+class ListCreativeFormatsResponseCreativeAgent(ProtocolEnvelope):
     """
     **DEPRECATED in 3.2.** Compatibility response for legacy named formats. Use get_adcp_capabilities `creative.supported_formats[]` for canonical creative-agent discovery.
     """

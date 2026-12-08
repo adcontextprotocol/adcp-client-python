@@ -17,7 +17,7 @@ class DeliveryRecord(AdCPBaseModel):
     A single delivery record representing impressions served to a property identifier. Used as input to validate_property_delivery.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/delivery-record.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

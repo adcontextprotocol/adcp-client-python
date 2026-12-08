@@ -9,7 +9,7 @@ __adcp_schema__ = SchemaRef(document='enums/notification-type.json', pointer='#'
 
 class NotificationType(StrEnum):
     """
-    Type of push notification fired by a seller agent. Media-buy-anchored cadence reports (`scheduled`, `final`, `delayed`, `adjusted`, `window_update`) fire against a media buy's `reporting_webhook`; `impairment` is media-buy-anchored but fires against `push_notification_config`. Account-anchored notifications include creative, account, product, signal, wholesale-feed, and reporting events, including `reporting.delivery_ready`, `reporting.status_changed`, and `reporting.ledger_changed`; these outlive any single media buy and fire against matching account `notification_configs[]`. The reporting events repair through `get_reporting_status`: delivery_ready is managed-delivery-only, while status_changed and ledger_changed are valid in every reporting tier. Caller-anchored notifications (`capabilities.changed`, `principal.changed`) fire against the caller-scoped subscriber set managed by `sync_principal` or the specialized `sync_agent_notification_configs` compatibility task. New notification types MUST declare their anchor (media-buy, account, or caller), logical notification_id semantics, repair key, and classification in enumDescriptions; only invalidation-only caller-eligible types flow through include_future_event_types. Account-level subscribers MUST reject media-buy- or caller-anchored event types, and persistent account- or caller-anchored types MUST NOT use push_notification_config. Caller-level entries MAY include account-anchored types only with all_authorized_accounts true; each delivery attempt, including retries, is scoped to accounts currently authorized for that caller. Caller-level entries MUST NOT include media-buy-anchored types. Caller- and account-level subscriptions to the same event are independent and receivers dedupe by logical notification_id.
+    Type of push notification fired by a seller agent. Media-buy-anchored cadence reports (`scheduled`, `final`, `delayed`, `adjusted`, `window_update`) fire against a media buy's `reporting_webhook`; `impairment` is media-buy-anchored but fires against `push_notification_config`. Account-anchored notifications include creative, account, product, signal, wholesale-feed, collection-card, and reporting events, including `reporting.delivery_ready`, `reporting.status_changed`, and `reporting.ledger_changed`; these outlive any single media buy and fire against matching account `notification_configs[]`. The reporting events repair through `get_reporting_status`: delivery_ready is managed-delivery-only, while status_changed and ledger_changed are valid in every reporting tier. Caller-anchored notifications (`capabilities.changed`, `principal.changed`, `account_request.changed`) fire against the caller-scoped subscriber set managed by `sync_principal` or the specialized `sync_agent_notification_configs` compatibility task. New notification types MUST declare their anchor (media-buy, account, or caller), logical notification_id semantics, repair key, and classification in enumDescriptions; only invalidation-only caller-eligible types flow through include_future_event_types. Account-level subscribers MUST reject media-buy- or caller-anchored event types, and persistent account- or caller-anchored types MUST NOT use push_notification_config. Caller-level entries MAY include account-anchored types only with all_authorized_accounts true; each delivery attempt, including retries, is scoped to accounts currently authorized for that caller. Caller-level entries MUST NOT include media-buy-anchored types. Caller- and account-level subscriptions to the same event are independent and receivers dedupe by logical notification_id.
     """
     SCHEDULED = 'scheduled'
     """Scheduled delivery report fire. Fired at the cadence the buyer registered on reporting_webhook (e.g., hourly, daily). Carries the window's delivery metrics. **notification_id**: absent — point-in-time data event with no persistent state id (snapshot-and-log Rule 1). Dedupe by `idempotency_key` only."""
@@ -61,6 +61,11 @@ class NotificationType(StrEnum):
 
 
     creative_purged = MemberAlias('CREATIVE_PURGED')
+    CREATIVE_STAGED_UPDATE_CHANGED = 'creative.staged_update_changed'
+    """Experimental (creative.live_updates) account-anchored fire. Sent when review decides a staged update to a live creative, which the seller promoted or rejected. Fires per subscriber against each `notification_configs[]` entry whose `event_types` includes this value, and only to those entries. It is separate from `creative.status_changed` because the creative's approved prior version keeps serving: a staged outcome is not a status transition. A rejection under `on_rejection: stops` that moves the creative to `rejected` also fires the ordinary `approved → rejected` transition on `creative.status_changed`. Supersession, withdrawal, and discard do not fire. Payload: `creative-staged-update-changed-webhook.json`. Receivers repair through `list_creatives` with `fields: ["staged_update"]`. **notification_id**: stable per (creative_id, staged revision, outcome); re-emissions reuse the id."""
+
+
+    creative_staged_update_changed = MemberAlias('CREATIVE_STAGED_UPDATE_CHANGED')
     ACCOUNT_STATUS_CHANGED = 'account.status_changed'
     """Account-anchored fire. Sent when an account lifecycle status changes after the initial sync_accounts result, including `pending_approval -> active`, `pending_approval -> rejected`, `active -> payment_required`, `active -> suspended`, recovery back to `active`, and terminal `closed`. Fires per subscriber against each `notification_configs[]` entry whose `event_types` includes this value. Payload: `account-status-changed-webhook.json`. The payload does not include the full account document or setup.url; receivers SHOULD re-run `list_accounts` for the account_id and reconcile from the authoritative account snapshot. **notification_id**: stable per (account_id, previous_status, status, observed_at) — re-emissions reuse the id; a fresh transition cycle receives a new id."""
 
@@ -116,6 +121,21 @@ class NotificationType(StrEnum):
 
 
     wholesale_feed_bulk_change = MemberAlias('WHOLESALE_FEED_BULK_CHANGE')
+    COLLECTION_CARD_UPDATED = 'collection_card.updated'
+    """Experimental (media_buy.collection_catalog) account-anchored fire. Sent when a collection card enters the seller's catalog for the subscriber's account scope, or any field of its copy changes (an upsert; there is no created event). Payload: `wholesale-feed-webhook.json` carrying a `collection_card.updated` event with the full post-change card (`core/response-collection.json`), advisory `changed_fields[]`, and required `applies_to`. The card is a response copy, never authorization evidence, and wins over adagents.json only on the closed list of display fields. A follower refresh that leaves the count's bounds and precision unchanged fires nothing. Distinct from registry `collection.*` events, which report the publisher's adagents.json declaration. Receivers repair through `list_collections`. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`."""
+
+
+    collection_card_updated = MemberAlias('COLLECTION_CARD_UPDATED')
+    COLLECTION_CARD_REMOVED = 'collection_card.removed'
+    """Experimental (media_buy.collection_catalog) account-anchored fire. Sent when the seller no longer offers a collection card in the subscriber's account scope. Payload: `wholesale-feed-webhook.json` carrying a `collection_card.removed` event with `publisher_domain`, `collection_id`, optional `removal_reason`, and `applies_to`, never a card. It does not mean the collection was retired or that authorization changed; those arrive as registry `collection.removed` and `authorization.revoked`. Receivers repair through `list_collections`. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`."""
+
+
+    collection_card_removed = MemberAlias('COLLECTION_CARD_REMOVED')
+    COLLECTION_CATALOG_BULK_CHANGE = 'collection_catalog.bulk_change'
+    """Experimental (media_buy.collection_catalog) account-anchored fire. Sent instead of per-card events when one operation touches more than 5% of the collection card catalog or more than 100 cards, whichever is smaller, such as a scheduled follower-count sweep. Payload: `wholesale-feed-webhook.json` carrying a `collection_catalog.bulk_change` event with a summary, approximate count, repair recommendation, and `applies_to`; no cards. Receivers replace the card mirror from a complete unfiltered `list_collections` read without `if_collections_version`. Separate from `wholesale_feed.bulk_change`, whose subscribers never receive it. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`."""
+
+
+    collection_catalog_bulk_change = MemberAlias('COLLECTION_CATALOG_BULK_CHANGE')
     CAPABILITIES_CHANGED = 'capabilities.changed'
     """Agent-anchored fire. Sent when the seller's advertised `get_adcp_capabilities` document materially changes. Fires per subscriber against each caller-scoped agent `notification_configs[]` entry managed through `sync_principal` or `sync_agent_notification_configs` whose `event_types` includes this value. Payload: `capabilities-changed-webhook.json`. The payload does not include the full capability document; receivers SHOULD re-run `get_adcp_capabilities`, compare `adcp.capability_changes.capabilities_version` or `last_modified` when present, and update their cache from that fresh response. **notification_id**: stable per material capability revision; re-emissions of the same revision reuse the id, and a later material revision receives a new id."""
 
@@ -137,10 +157,25 @@ class NotificationType(StrEnum):
 
     reporting_ledger_changed = MemberAlias('REPORTING_LEDGER_CHANGED')
     PRINCIPAL_CHANGED = 'principal.changed'
-    """Caller-anchored invalidation. Sent when the seller changes the authenticated principal's standing configuration through a seller-driven transition that does not advance configuration_version: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing expires_at, a proof invalidation, or a change to the accepted declarations intersection. Not fired for the caller's own mutations — the sync response already reports those. Payload: `principal-changed-webhook.json`, an invalidation signal only; receivers repair by re-reading `get_principal`. **notification_id**: stable per logical principal-state transition; re-emissions reuse the id, and a later distinct transition receives a new id."""
+    """Caller-anchored invalidation. Sent when the seller changes the authenticated principal's standing configuration through a seller-driven transition that does not advance configuration_version: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing expires_at, a proof invalidation, a change to the accepted declarations intersection, or a reporting subscription change (accounts_unauthorized changing, a coverage exception opening or closing, or the subscription moving to action_required). Not fired for the caller's own mutations — the sync response already reports those. Payload: `principal-changed-webhook.json`, an invalidation signal only; receivers repair by re-reading `get_principal`. **notification_id**: stable per logical principal-state transition; re-emissions reuse the id, and a later distinct transition receives a new id."""
 
 
     principal_changed = MemberAlias('PRINCIPAL_CHANGED')
+    PROPOSAL_CREATED = 'proposal.created'
+    """Experimental (media_buy.open_opportunities) account-anchored invalidation. Sent when the seller creates a later proposal for an opportunity under the buyer's later_proposals consent, after the creating task completed. A seller offer against an accepted media buy is not a later proposal and uses the buy-scoped sibling `proposal.offered` (media_buy.seller_offers); `media_buy_update` is out of scope for later proposals. Never sent for proposals returned in a task response, and never delivered to a task's push_notification_config. Payload: `proposal-created-webhook.json`, identifiers only; the payload is not the proposal, and receivers MUST read the snapshot with `list_proposals` before refining, accepting, or declining it. **anchor**: account. **notification_id**: equals `proposal_id`; a proposal is created once, so retries and deliberate re-emissions reuse it. **repair key**: `proposal_id` within the account, read through `list_proposals`. **classification**: invalidation."""
+
+
+    proposal_created = MemberAlias('PROPOSAL_CREATED')
+    ACCOUNT_REQUEST_CHANGED = 'account_request.changed'
+    """Experimental (account.requests) caller-anchored invalidation: a seller-driven change to one of the caller's account requests. **anchor**: caller. **notification_id**: per request transition; re-emissions reuse it. **repair key**: `request_id` via `list_accounts (include_requests)`. **classification**: invalidation."""
+
+
+    account_request_changed = MemberAlias('ACCOUNT_REQUEST_CHANGED')
+    PROPOSAL_OFFERED = 'proposal.offered'
+    """Experimental (media_buy.seller_offers). Sent when a seller creates a committed offer against an accepted media buy. Payload: `proposal-offered-webhook.json`, identifiers only. **anchor**: account. **notification_id**: `proposal_id`. **repair key**: `proposal_id` via `list_proposals`. **classification**: invalidation."""
+
+
+    proposal_offered = MemberAlias('PROPOSAL_OFFERED')
 
 
 strict_validate = strict_alias(__adcp_schema__, "NotificationType", NotificationType)

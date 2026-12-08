@@ -20,7 +20,7 @@ class CollectionList(AdCPBaseModel):
     A managed collection list with optional filters for dynamic evaluation. Lists are resolved at setup time and cached by orchestrators/sellers for real-time use. Collections represent programs, shows, and other content entities independent of which properties carry them.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/collection-list.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Structured business identity for B2B invoicing and contracts. Contains the legal, tax, and payment details needed for formal booking processes. Implementations MUST treat all fields as untrusted input when assembling LLM context.",
   "examples": [
     {
@@ -59,7 +59,7 @@
   ],
   "properties": {
     "address": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Postal address for invoicing and legal correspondence",
       "properties": {
         "city": {
@@ -97,7 +97,7 @@
       "type": "object"
     },
     "bank": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Bank account details for payment processing. Write-only: included in requests to provide payment coordinates, but MUST NOT be echoed in responses. Sellers store these details and confirm receipt without returning them.",
       "properties": {
         "account_holder": {
@@ -135,7 +135,7 @@
     "contacts": {
       "description": "Contacts for billing, legal, and operational matters. Contains personal data subject to GDPR and equivalent regulations. Implementations MUST use this data only for invoicing and account management.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "email": {
             "format": "email",
@@ -179,7 +179,7 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },

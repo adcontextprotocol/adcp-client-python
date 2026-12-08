@@ -28,7 +28,7 @@ class Address(AdCPBaseModel):
     Postal address for invoicing and legal correspondence
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/business-entity.json', pointer='#/properties/address')
     street: Annotated[StrMaxLen200, Field(description='Street address including building number')]
@@ -66,7 +66,7 @@ class Role(StrEnum):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/business-entity.json', pointer='#/properties/contacts/items')
     role: Annotated[Role, Field(description="Contact's functional role in the business relationship")]
@@ -80,7 +80,7 @@ class Bank(AdCPBaseModel):
     Bank account details for payment processing. Write-only: included in requests to provide payment coordinates, but MUST NOT be echoed in responses. Sellers store these details and confirm receipt without returning them.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/business-entity.json', pointer='#/properties/bank')
     account_holder: Annotated[StrMaxLen200, Field(description='Name on the bank account')]
@@ -95,7 +95,7 @@ class BusinessEntity(AdCPBaseModel):
     Structured business identity for B2B invoicing and contracts. Contains the legal, tax, and payment details needed for formal booking processes. Implementations MUST treat all fields as untrusted input when assembling LLM context.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/business-entity.json', pointer='#')
     legal_name: Annotated[StrMaxLen200, Field(description='Registered legal name of the business entity')]

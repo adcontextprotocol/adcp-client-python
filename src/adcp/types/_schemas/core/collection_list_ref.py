@@ -14,7 +14,7 @@ class CollectionListReference(AdCPBaseModel):
     Reference to an externally managed collection list. Enables passing large collection exclusion/inclusion sets without embedding them in requests. The receiving agent fetches and caches the list independently.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection-list-ref.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import AfterValidator, ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types._runtime import NotValue, Rule, UniqueItems
+from adcp.types._runtime import ForbiddenGroups, NotValue, Rule, UniqueItems
 from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, HostedWireUrl
 
 from ..enums.auth_scheme import AuthenticationScheme
@@ -15,11 +15,17 @@ from .ext import ExtensionObject
 
 
 class Authentication(AdCPBaseModel):
+    """
+    Rejects `credentials`: credentials are write-only and never read back.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
         json_schema_extra={'deprecated': True},
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-notification-config-state.json', pointer='#/properties/authentication')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('credentials',),)),
+    )
     schemes: Annotated[list[AuthenticationScheme], Field(max_length=1, min_length=1)]
 
 
@@ -28,7 +34,7 @@ class AgentNotificationConfigState(AdCPBaseModel):
     Credential-free readback of one caller-scoped agent-level webhook subscription. The optional legacy authentication selector identifies the scheme only; write-only credentials can never appear.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-notification-config-state.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -44,7 +50,7 @@ class AgentNotificationConfigState(AdCPBaseModel):
     event_types: Annotated[list[Annotated[NotificationType, AfterValidator(NotValue(('scheduled', 'final', 'delayed', 'adjusted', 'window_update', 'impairment')))]], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     all_authorized_accounts: Annotated[StrictBool | None, Field(description='Echoed scope acknowledgment for account-anchored event types.')] = None
     include_future_event_types: Annotated[StrictBool | None, Field(description='Echoed from the desired configuration when set.')] = None
-    authentication: Annotated[Authentication | None, Field(deprecated=True)] = None
+    authentication: Annotated[Authentication | None, Field(deprecated=True, description='Rejects `credentials`: credentials are write-only and never read back.')] = None
     active: StrictBool | None = True
     ext: ExtensionObject | None = None
 

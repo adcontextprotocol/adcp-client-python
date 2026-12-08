@@ -15,12 +15,11 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.response_payload_jws_envelope import ResponsePayload, ResponsePayloadJWSEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .verification_status import VerificationStatus
 from .verify_brand_claim_response import ClaimType
 
 
-class VerifyBrandClaimsResponseBulk(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class VerifyBrandClaimsResponseBulk(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Bulk response for `verify_brand_claims`. `results[]` is positionally aligned with the request's `claims[]` (zip-by-index). Per-result success carries `claim_type` + `status` + per-claim-type `details`; per-result failure carries an `error` field on that single result without failing the batch. Top-level `errors[]` is reserved for batch-level failures (auth, rate-limit, malformed request) — in that case `results` is absent. Top-level `Cache-Control` represents the lowest-common max-age across the batch; individual results MAY carry their own staleness signals out-of-band.
     """

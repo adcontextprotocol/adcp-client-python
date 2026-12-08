@@ -16,7 +16,7 @@ class NegativeKeyword(AdCPBaseModel):
     An excluded keyword.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/negative-keyword.json', pointer='#')
     keyword: Annotated[StrMinLen1, Field(description='The keyword to exclude')]

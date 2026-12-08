@@ -89,10 +89,34 @@
               "type": "string"
             },
             "bleed": {
-              "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.",
+              "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.",
               "oneOf": [
                 {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "top"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "right"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "bottom"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "left"
+                        ]
+                      }
+                    ]
+                  },
                   "properties": {
                     "uniform": {
                       "description": "Same bleed on all four sides",
@@ -105,7 +129,12 @@
                   ]
                 },
                 {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
+                  "not": {
+                    "required": [
+                      "uniform"
+                    ]
+                  },
                   "properties": {
                     "bottom": {
                       "$ref": "#/definitions/Shared7"
@@ -307,14 +336,17 @@
               "type": "array"
             },
             "containers": {
-              "description": "Accepted video container formats",
+              "description": "Accepted video container formats. The `3gp`, `mpeg`, and `m4v` values were added in AdCP 3.3. `mpeg` is an MPEG-1 or MPEG-2 program stream (`video/mpeg`), not an MPEG transport stream.",
               "items": {
                 "enum": [
                   "mp4",
                   "webm",
                   "mov",
                   "avi",
-                  "mkv"
+                  "mkv",
+                  "3gp",
+                  "mpeg",
+                  "m4v"
                 ],
                 "type": "string"
               },
@@ -562,7 +594,7 @@
               "type": "integer"
             },
             "prohibited_terms": {
-              "description": "List of prohibited words or phrases",
+              "description": "List of prohibited words or phrases for this slot. Combined by union with the brand-wide `prohibited_terms` in brand.json; neither list weakens the other.",
               "items": {
                 "$ref": "#/definitions/Shared5"
               },
@@ -952,6 +984,7 @@
         "url",
         "webhook",
         "brief",
+        "video_brief",
         "catalog",
         "published_post"
       ],
@@ -961,7 +994,7 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },

@@ -56,6 +56,11 @@ class ProposalDeclineReason(StrEnum):
 
 
     selected_alternative = MemberAlias('SELECTED_ALTERNATIVE')
+    UNRECOGNIZED_TERMS = 'unrecognized_terms'
+    """The buyer declines because it cannot interpret every member of the proposal's signed commercial_terms, at any depth and including ext. This is the same condition a seller reports as error code UNRECOGNIZED_TERMS, seen from the buyer's side. Accepting signed terms binds the buyer to every member, so a buyer that cannot interpret every member MUST NOT accept the proposal."""
+
+
+    unrecognized_terms = MemberAlias('UNRECOGNIZED_TERMS')
     OTHER = 'other'
     """Another reason; detail is required."""
 

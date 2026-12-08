@@ -7,10 +7,9 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import IntMin0Max86400
+from adcp.types.constraints import IntMin0Max86400, StrMaxLen255
 
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .context_match_response import ObjKeyValue
 from .offer import Offer
 
@@ -25,11 +24,11 @@ class Signals(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/provider-context-match-response.json', pointer='#/properties/signals')
-    segments: Annotated[list[str] | None, Field(description='Contextual segment identifiers.')] = None
+    segments: Annotated[list[StrMaxLen255] | None, Field(description='Contextual segment identifiers.', max_length=100)] = None
     targeting_kvs: ContextMatchResponseProviderRouterTargetingKvs | None = None
 
 
-class ContextMatchResponseProviderRouter(AdCPVersionEnvelope, ProtocolEnvelope):
+class ContextMatchResponseProviderRouter(ProtocolEnvelope):
     """
     Provider-to-router shape of the Context Match response. A context provider returns offers, optional cache guidance, and response-level signals using its own targeting vocabulary in signals.targeting_kvs. The router attributes those targeting pairs using the publisher-assigned provider_id from registration; a provider MUST NOT author signals_by_provider or choose its attribution bucket. Publisher-local targeting destination names never travel on this hop. Envelope extension fields (ext, context) are intentionally omitted and forbidden because extension data in the context path could inadvertently carry or correlate user identity signals.
     """
@@ -41,8 +40,8 @@ class ContextMatchResponseProviderRouter(AdCPVersionEnvelope, ProtocolEnvelope):
         ForbiddenGroups((('signals_by_provider',), ('context',), ('ext',))),
     )
     type: Annotated[Literal['context_match_response'], Field(description='Message type discriminator for deserialization. Same const as the router→publisher variant so decoders can key off type before dispatching on hop shape.'), PinnedDefault]
-    request_id: Annotated[str, Field(description='Echoed request identifier from the context match request.')]
-    offers: Annotated[list[Offer], Field(description='Offers from this provider, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.')]
+    request_id: Annotated[StrMaxLen255, Field(description='Echoed request identifier from the context match request.')]
+    offers: Annotated[list[Offer], Field(description='Offers from this provider, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.', max_length=100)]
     cache_ttl: Annotated[IntMin0Max86400 | None, Field(description="Optional override for the router's default 5-minute response cache TTL, in seconds. When present, the router MUST use this value instead of its default. Set to 0 to disable caching.")] = None
     signals: Annotated[Signals | None, Field(description="Provider-origin response-level signals. Targeting pairs use the provider's local key vocabulary; the router preserves and attributes them rather than passing them through as flattened publisher targeting.")] = None
 

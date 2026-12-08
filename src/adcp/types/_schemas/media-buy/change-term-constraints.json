@@ -145,7 +145,7 @@
         },
         "max_change": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Maximum extension, shortening, or shift in the direction named by the action.",
           "properties": {
             "interval": {
@@ -164,7 +164,7 @@
         },
         "minimum_notice": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Minimum elapsed notice before the requested flight change may take effect.",
           "properties": {
             "interval": {
@@ -264,7 +264,7 @@
         },
         "minimum_notice": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Minimum elapsed notice before pause, resume, cancellation, or another operational action may take effect.",
           "properties": {
             "interval": {

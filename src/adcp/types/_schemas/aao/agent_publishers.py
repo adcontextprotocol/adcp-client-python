@@ -40,7 +40,7 @@ class Status(StrEnum):
 
 class PublisherEntry(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='aao/agent-publishers.json', pointer='#/definitions/PublisherEntry')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -55,7 +55,7 @@ class PublisherEntry(AdCPBaseModel):
     properties_authorized: Annotated[NonNegativeInt, Field(description="Count of properties under THIS `publisher_domain` only that the agent's selectors resolve to. Never a network-wide count. The directory computes this by applying the publisher's `adagents.json` selector predicates against the publisher's own properties (federated) OR against the parent file's inline properties carrying matching `publisher_domain` (inline, per adcp#4825 resolution rule).")]
     properties_total: Annotated[NonNegativeInt, Field(description="Count of properties under THIS `publisher_domain` only — total inventory the publisher's file declares. Never a network-wide count. On managed-network-shape parent files (per adcp#4825 inline resolution), this is the count of inline `properties[]` entries whose `publisher_domain` field matches this row's domain.")]
     property_ids: Annotated[list[str] | None, Field(description="Canonical list of `property_id`s under THIS `publisher_domain` that the agent's selectors resolve to. Present iff the request included `?include=properties`; absent otherwise. The set is the same population `properties_authorized` counts, surfaced as IDs so consumers can run full set-diff against a federated fetch (count-equality is not set-equality — a publisher rotating N properties leaves the count unchanged but the set entirely different). Per-publisher scope; never network-wide. Order is unspecified; consumers should treat as a set.")] = None
-    signing_keys_pinned: Annotated[StrictBool | None, Field(description="Whether the publisher's adagents.json entry for this agent pins `signing_keys[]`. When true, the agent's signed responses MUST verify against the pinned key set regardless of the agent's own JWKS. Operators should treat true as a signal that their published JWKS must match the publisher's pin.")] = None
+    signing_keys_pinned: Annotated[StrictBool | None, Field(description="Whether the publisher's adagents.json pins `signing_keys[]` for this agent: true only when every in-window `authorized_agents[]` entry that matches the agent carries `signing_keys`. One matching entry without them leaves the agent unpinned. This is a scope-agnostic summary: verifiers compute the pin per message from the entries that match the agent and authorize the message's scope, so a pin can apply where this reads false (docs/governance/property/adagents.mdx#agent-url-matching). When true, the agent's sell-side signatures about this publisher's inventory (such as webhooks) are accepted only with a key that is in both the pin and the agent's own JWKS. Operators should treat true as a signal that their published JWKS and the publisher's pin must stay in step.")] = None
     status: Annotated[Status, Field(description="Lifecycle state for this publisher → agent edge. v1: `authorized` (selector resolves to ≥ 1 property under this publisher) and `revoked` (this publisher_domain newly appears in a parent file's `revoked_publisher_domains[]`; emitted as a tombstone on the next sync after revocation lands, then dropped). Future states (`unbound`, `pending`) deferred — the directory does not have the crawler state to emit them honestly.")]
     last_verified_at: Annotated[WireDatetime, Field(description="When the directory last fetched and validated this publisher's adagents.json. Distinct from the envelope's `directory_indexed_at` — `last_verified_at` is per-publisher freshness, the envelope value is the most recent refresh in the result set.")]
 
@@ -65,7 +65,7 @@ class AAODirectoryAgentPublishersInverseLookupResponse(AdCPBaseModel):
     Response envelope for `GET /v1/agents/{agent_url}/publishers` against an AAO-compatible directory. Returns the set of publishers whose adagents.json authorizes the given agent_url, with provenance (discovery_method, manager_domain), per-publisher property counts, and lifecycle status. The publisher's own adagents.json remains the trust root; this endpoint is discovery, not authorization. Each `publisher_domain` row tells the operator which publishers to verify directly via the SDK's per-domain primitives.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='aao/agent-publishers.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

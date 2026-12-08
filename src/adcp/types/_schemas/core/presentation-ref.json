@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Immutable reference to a publisher-specific /schemas/core/placement-presentation.json document describing chrome, layout, safe areas, and disclosure positions needed to represent the placement offline. The referenced document is declarative data, not executable code. It remains in the publisher's namespace and applies only to the placement that declares it; it MUST NOT be copied onto a shared format entry or treated as a portable format contract.",
   "properties": {
     "digest": {

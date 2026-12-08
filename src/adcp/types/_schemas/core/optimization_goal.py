@@ -107,7 +107,7 @@ class MetricTargetCostPer(MetricTarget):
     value: Annotated[FloatGt0, Field(description='Target cost per metric unit in the buy currency')]
 
 
-class MetricTargetThresholdRate(MetricTarget):
+class ObjKindValue(MetricTarget):
     """
     Minimum per-impression rate for this metric. The metric defines the units: proportions for count metrics (e.g., 0.001 for 0.1% CTR, 0.70 for 70% viewable_rate), seconds for duration metrics (e.g., 3.0 for 3s in view), or score for score metrics.
     """
@@ -119,7 +119,7 @@ class MetricTargetThresholdRate(MetricTarget):
     value: Annotated[FloatGt0, Field(description='Minimum per-impression value. Units depend on the metric: proportion (clicks, views, completed_views, viewable_rate), seconds (viewed_seconds, attention_seconds), or score (attention_score).')]
 
 
-MetricTarget._branch_models = (MetricTargetCostPer, MetricTargetThresholdRate,)
+MetricTarget._branch_models = (MetricTargetCostPer, ObjKindValue,)
 MetricTarget.model_rebuild(force=True)
 
 
@@ -200,7 +200,7 @@ class PerAdSpend(EventTarget):
     value: Annotated[FloatGt0, Field(description='Target return ratio (e.g., 4.0 means $4 of value per $1 spent)')]
 
 
-class MaximizeValue(EventTarget):
+class ObjKind(EventTarget):
     """
     Maximize total conversion value within budget, without a specific return ratio target. Steers spend toward higher-value conversions rather than maximizing conversion count. Requires value_field on at least one event_sources entry.
     """
@@ -211,7 +211,7 @@ class MaximizeValue(EventTarget):
     kind: Annotated[Literal['maximize_value'], PinnedDefault]
 
 
-EventTarget._branch_models = (EventTargetCostPer, PerAdSpend, MaximizeValue,)
+EventTarget._branch_models = (EventTargetCostPer, PerAdSpend, ObjKind,)
 EventTarget.model_rebuild(force=True)
 
 
@@ -256,7 +256,7 @@ class VendorMetricTargetCostPer(VendorMetricTarget):
     value: Annotated[FloatGt0, Field(description='Target cost per metric unit in the buy currency. Units of the metric are vendor-defined.')]
 
 
-class VendorMetricTargetThresholdRate(VendorMetricTarget):
+class ThresholdRate(VendorMetricTarget):
     """
     Minimum per-impression value for this vendor metric (e.g., attention_score ≥ 70).
     """
@@ -268,7 +268,7 @@ class VendorMetricTargetThresholdRate(VendorMetricTarget):
     value: Annotated[FloatGt0, Field(description='Minimum per-impression value. Units of the metric are vendor-defined.')]
 
 
-VendorMetricTarget._branch_models = (VendorMetricTargetCostPer, VendorMetricTargetThresholdRate,)
+VendorMetricTarget._branch_models = (VendorMetricTargetCostPer, ThresholdRate,)
 VendorMetricTarget.model_rebuild(force=True)
 
 
@@ -297,7 +297,7 @@ EventSource = Item
 Target16 = PerAdSpend
 
 
-Target17 = MaximizeValue
+Target17 = ObjKind
 
 
 __all__ = ["OptimizationGoal"]

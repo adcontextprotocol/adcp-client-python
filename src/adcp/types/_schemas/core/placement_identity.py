@@ -27,7 +27,7 @@ class PlacementIdentity(BranchDispatchMixin, AdCPBaseModel):
 
 class PublisherCatalogPlacementIdentity(PlacementIdentity):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-identity.json', pointer='#/oneOf/0')
     kind: Annotated[Literal['publisher_ref'], PinnedDefault]
@@ -37,7 +37,7 @@ class PublisherCatalogPlacementIdentity(PlacementIdentity):
 
 class SellerInlinePlacementIdentity(PlacementIdentity):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-identity.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['seller_inline'], PinnedDefault]

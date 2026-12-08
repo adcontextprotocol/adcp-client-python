@@ -33,7 +33,7 @@ class ActionBinding(AdCPBaseModel):
     Optional binding to the consuming action or readback. Domain consumers that rely on an evaluation MUST carry either an action id or an action digest so the result cannot be transplanted to an unrelated decision.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence-selection.json', pointer='#/properties/attestation_evaluations/items/properties/evaluation/allOf/1/properties/action_binding')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -49,7 +49,7 @@ class Evaluation(AttestationEvaluation):
     Evaluator-of-record result for one portable attestation presentation. The result binds to the exact presentation through reference_digest and may also pin the credential bytes. It records evaluation, not issuer evidence: domain consumers attach this object to the governance context, evidence snapshot, rights decision, or other action that relied on it.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence-selection.json', pointer='#/properties/attestation_evaluations/items/properties/evaluation')
     action_binding: Annotated[ActionBinding, Field(description='Optional binding to the consuming action or readback. Domain consumers that rely on an evaluation MUST carry either an action id or an action digest so the result cannot be transplanted to an unrelated decision.')]
@@ -57,7 +57,7 @@ class Evaluation(AttestationEvaluation):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence-selection.json', pointer='#/properties/attestation_evaluations/items')
     reference: AttestationReference
@@ -69,7 +69,7 @@ class AudienceEvidenceSelection(AdCPBaseModel):
     Decision readback for the exact immutable audience-evidence snapshot used in product recommendation, required eligibility, or package construction. Sellers MUST return this readback when evidence requirements affect inclusion or ranking even if get_products.fields omitted audience_evidence_selections. A constructed package MUST return a matching selection for every buyer audience_evidence_pin and for every evidence item used to satisfy package audience_evidence_requirements. Sellers MUST retain the full snapshot and evaluations for at least as long as the package remains available through media-buy read surfaces. AdCP 3.2 introduces no buyer-controlled snapshot URL: buyers cache product evidence, sellers retain the source record, and this digest-pinned readback detects catalog mutation. Full evidence may be embedded but is not required on every product or package.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence-selection.json', pointer='#')
     evidence_id: StrMinLen1

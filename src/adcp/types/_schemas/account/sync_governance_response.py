@@ -16,10 +16,9 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class SyncGovernanceResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncGovernanceResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from governance agent sync. Returns per-account results confirming sync, or operation-level errors on complete failure.
     """

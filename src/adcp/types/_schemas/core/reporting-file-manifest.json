@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "minimum": 0,
@@ -48,7 +48,7 @@
         "description": "One profile-defined aggregate used to reconcile a reporting revision without rereading every row. Names and units are defined by the immutable report definition. Values use canonical strings so currency and large integer comparisons are exact across SDKs.",
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
                 "$ref": "#/definitions/Shared2"
@@ -58,6 +58,7 @@
               },
               "value": {
                 "description": "Canonical base-10 integer with no exponent, grouping separator, decimal point, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)$",
                 "type": "string"
               },
@@ -75,7 +76,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
                 "$ref": "#/definitions/Shared2"
@@ -85,6 +86,7 @@
               },
               "value": {
                 "description": "Canonical base-10 decimal with no exponent, grouping separator, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
                 "type": "string"
               },
@@ -105,6 +107,7 @@
         "title": "Reporting Control Total",
         "x-status": "experimental"
       },
+      "maxItems": 100,
       "type": "array",
       "uniqueItems": true
     },
@@ -114,7 +117,7 @@
     "files": {
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "One immutable data object committed by a reporting file manifest.",
         "properties": {
           "native_version_ref": {
@@ -164,6 +167,7 @@
         "type": "object",
         "x-status": "experimental"
       },
+      "maxItems": 100,
       "minItems": 1,
       "type": "array"
     },
@@ -182,12 +186,13 @@
       "type": "string"
     },
     "period": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "end": {
           "$ref": "#/definitions/Shared1"
         },
         "source_timezone": {
+          "maxLength": 64,
           "minLength": 1,
           "type": "string"
         },

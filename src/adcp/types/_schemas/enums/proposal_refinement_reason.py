@@ -17,7 +17,7 @@ class ProposalRefinementReason(StrEnum):
 
     commercially_declined = MemberAlias('COMMERCIALLY_DECLINED')
     CONSTRAINT_UNSATISFIABLE = 'constraint_unsatisfiable'
-    """One or more typed hard constraints or product changes were not satisfied. Takes precedence over every other code when failures co-occur."""
+    """One or more typed hard constraints, product changes, or installment changes were not satisfied. Takes precedence over every other code when failures co-occur."""
 
 
     constraint_unsatisfiable = MemberAlias('CONSTRAINT_UNSATISFIABLE')
@@ -42,12 +42,12 @@ class ProposalRefinementReason(StrEnum):
 
     source_unavailable = MemberAlias('SOURCE_UNAVAILABLE')
     HOLD_UNAVAILABLE = 'hold_unavailable'
-    """The seller declined or failed to reserve inventory for this finalize, whether from sell-through since drafting or from hold policy such as a concurrent-hold cap."""
+    """The seller declined or failed to reserve inventory for this finalize entry, or declined to extend the hold on this extend_hold entry, whether from sell-through since drafting, from hold policy such as a concurrent-hold cap or an extension limit (the committed proposal's hold_policy.extendable is false or absent, or no later expires_at fits within hold_placed_at plus hold_policy.max_total_duration), or because it cannot honor the draft's hold_policy.min_duration (including before an installment booking deadline or change cutoff). A failed extend_hold leaves the source proposal and its hold unchanged. Valid only for an entry whose effective policy holds inventory; a seller MUST NOT return it for an entry whose effective policy is terms-only: a draft whose hold_policy.available is false, or a draft without hold_policy at a seller declaring hold_semantics terms_only in get_adcp_capabilities. An extend_hold against a committed proposal that holds no inventory fails at task level with INVALID_STATE instead."""
 
 
     hold_unavailable = MemberAlias('HOLD_UNAVAILABLE')
     BATCH_ABORTED = 'batch_aborted'
-    """This entry failed only because a sibling entry in the all-or-none finalize batch failed; the entry itself was otherwise eligible."""
+    """This entry failed only because a sibling entry in the all-or-none finalize or extend_hold batch failed; the entry itself was otherwise eligible. An entry whose effective policy is terms-only returns it when a sibling failed for a non-hold reason or, in a batch that also contains holdable entries, when a holdable sibling returned hold_unavailable. When every entry in the batch is terms-only, no sibling can fail for a hold reason."""
 
 
     batch_aborted = MemberAlias('BATCH_ABORTED')

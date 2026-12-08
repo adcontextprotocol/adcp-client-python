@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, Strict
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import FloatMin0Max100
+from adcp.types.constraints import FloatMin0Max100, StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.account_ref import AccountReference
@@ -18,12 +18,13 @@ from ..core.currency_code import CurrencyCode
 from ..core.date_range import DateRange
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.invoice_line import InvoiceLine
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..enums.invoice_kind import InvoiceKind
 from ..enums.payment_terms import PaymentTerms
 
 
-class GetAccountFinancialsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetAccountFinancialsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Financial status for an operator-billed account. Returns spend summary, credit/balance status, payment status, and invoice history. The level of detail varies by seller — only account, currency, and period are guaranteed on success.
     """
@@ -112,6 +113,9 @@ class Item(AdCPBaseModel):
     status: Annotated[Status, Field(description='Invoice status')]
     due_date: Annotated[date | None, Field(description='Payment due date')] = None
     paid_date: Annotated[date | None, Field(description="Date payment was received. Present when status is 'paid'.")] = None
+    invoice_kind: Annotated[InvoiceKind | None, Field(description='Whether this record is an invoice or a credit note. Absent means invoice. Amounts are never negative, so a credit_note carries a non-negative amount that reduces what the buyer owes. Sellers MUST NOT send credit_note records to callers pinned below AdCP 3.3. Experimental in AdCP 3.3 (account.invoice_lines).')] = None
+    adjusts_invoice_id: Annotated[StrMinLen1MaxLen255 | None, Field(description="For a credit note or a rebill, the invoice_id of the invoice this record changes. Reference only: the field does not itself alter, void, or settle the referenced invoice; that invoice's status is reported on its own record. Experimental in AdCP 3.3 (account.invoice_lines).")] = None
+    lines: Annotated[list[InvoiceLine] | None, Field(description="Itemised lines tying this invoice's amount to the media buys, packages, official reporting revisions, and reporting adjustments it bills. Reference only, never settles: lines let a buyer reconcile an invoice against delivery and do not create, approve, or settle invoices. Optional; sellers that do not itemise return invoices without lines. Buyers MUST NOT assume lines are exhaustive: the sum of line amounts SHOULD NOT exceed amount, and the remainder is unitemised. Experimental in AdCP 3.3 (account.invoice_lines): a seller that returns lines MUST list account.invoice_lines in experimental_features on get_adcp_capabilities.", max_length=100)] = None
 
 
 class GetAccountFinancialsSuccess(GetAccountFinancialsResponse):

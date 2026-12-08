@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import AfterValidator, ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types._runtime import Distinct, Rule, UniqueItems
+from adcp.types._runtime import Distinct, ForbiddenGroups, Rule, UniqueItems
 from adcp.types.constraints import NonEmptyList, StrCountryCode, StrMinLen1
 
 from .geo_place_system import GeographicPlaceIdentifierSystem
@@ -18,7 +18,7 @@ class CatalogRequirement(AdCPBaseModel):
     Required country/type pairs and optional exact catalog versions for one identifier system. Country keys prevent a false Cartesian product between countries and place types.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-place-requirement.json', pointer='#/definitions/catalogRequirement')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -30,12 +30,15 @@ class CatalogRequirement(AdCPBaseModel):
 
 class GeographicPlaceRequirement(AdCPBaseModel):
     """
-    Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later.
+    Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-place-requirement.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('max_values_per_package',), ('max_packages',))),
+    )
     systems: Annotated[dict[GeographicPlaceIdentifierSystem, CatalogRequirement], Field(min_length=1)]
 
 

@@ -1,0 +1,150 @@
+{
+  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/account/get-account-requests-request.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
+      "properties": {
+        "adcp_major_version": {
+          "$ref": "#/definitions/Shared1"
+        },
+        "adcp_version": {
+          "$ref": "#/definitions/Shared0"
+        }
+      },
+      "title": "AdCP Version Envelope",
+      "type": "object"
+    }
+  ],
+  "definitions": {
+    "Shared0": {
+      "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin \u2014 the seller validates against its supported_versions and returns VERSION_UNSUPPORTED on cross-major mismatch, or downshifts to the highest supported release within the same major. On a response: the release the seller actually served \u2014 clients SHOULD validate the response against that release's schema, not against their pin. Patches are not negotiated; surface them as build_version on capabilities for operational visibility. When omitted, falls back to adcp_major_version (deprecated) or server default. Buyers SHOULD emit both adcp_version and adcp_major_version through 3.x to remain compatible with sellers that only read the legacy field. NORMALIZATION: SDKs that read full-semver values from bundle metadata (e.g. ComplianceIndex.published_version = \"3.1.0-beta.1\") MUST normalize to release-precision (\"3.1-beta.1\") before emitting on the wire \u2014 meta-field values are NOT valid wire values.",
+      "examples": [
+        "3.0",
+        "3.1",
+        "3.1-beta",
+        "3.1-rc.1"
+      ],
+      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
+      "type": "string",
+      "x-max-length-4.0": 32
+    },
+    "Shared1": {
+      "deprecated": true,
+      "description": "DEPRECATED in favor of adcp_version (release-precision string). Servers MUST continue to honor this field through 3.x. Removed in 4.0. Original semantics: the AdCP major version the buyer's payloads conform to. Sellers validate against their supported major_versions and return VERSION_UNSUPPORTED if unsupported. When omitted, the seller assumes its highest supported version.",
+      "maximum": 99,
+      "minimum": 1,
+      "type": "integer",
+      "x-removed-in": "4.0.0"
+    }
+  },
+  "description": "Read the authenticated caller's account requests (experimental, account.requests). Side-effect free. With no filters, returns every open request (in_review or ambiguous) plus requests that changed state in the last 30 days. Sellers MUST retain resolved and rejected requests for at least 30 days after their last state change. Only the caller's own requests are ever returned.",
+  "examples": [
+    {
+      "data": {
+        "adcp_version": "3.3",
+        "states": [
+          "in_review",
+          "ambiguous"
+        ]
+      },
+      "description": "Recover every open request after a cold start"
+    },
+    {
+      "data": {
+        "adcp_version": "3.3",
+        "request_ids": [
+          "areq_01K4F8M2Q7"
+        ]
+      },
+      "description": "Re-read one request after an account_request.changed webhook"
+    }
+  ],
+  "properties": {
+    "adcp_major_version": {
+      "$ref": "#/definitions/Shared1"
+    },
+    "adcp_version": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "context": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Opaque correlation data that is echoed unchanged in responses. Used for internal tracking, UI session IDs, trace IDs, and other caller-specific identifiers that don't affect protocol behavior. Context data is never parsed by AdCP agents - it's simply preserved and returned.",
+      "title": "Context Object",
+      "type": "object"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "pagination": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Standard cursor-based pagination parameters for list operations",
+      "properties": {
+        "cursor": {
+          "description": "Opaque cursor from a previous response to fetch the next page",
+          "type": "string"
+        },
+        "max_results": {
+          "default": 50,
+          "description": "Maximum number of items to return per page",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "title": "Pagination Request",
+      "type": "object"
+    },
+    "request_ids": {
+      "description": "Return only these requests. Unknown IDs, and IDs belonging to other callers, are omitted silently.",
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "states": {
+      "description": "Return only requests in these states.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "Lifecycle state of an account request (experimental, account.requests). in_review and ambiguous are open; resolved and rejected are terminal for that request.",
+        "enum": [
+          "in_review",
+          "resolved",
+          "ambiguous",
+          "rejected"
+        ],
+        "enumDescriptions": {
+          "ambiguous": "The request matches more than one account the caller is already granted. candidates lists them; the buyer re-requests with the chosen account_id.",
+          "in_review": "Someone has to act before the request can resolve. pending_action.waiting_on says whether that is the seller (review, matching against existing records) or the buyer (a human completes pending_action.url).",
+          "rejected": "The seller declined, or a buyer action expired. Terminal for this request; errors explain why. A new request for the same key opens a new request.",
+          "resolved": "The request produced an account the caller can use. account_id and resolution are present."
+        },
+        "title": "Account Request State",
+        "type": "string",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "title": "Get Account Requests Request",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental",
+  "x-tool-summary": "Read the caller's account requests and their current state."
+}

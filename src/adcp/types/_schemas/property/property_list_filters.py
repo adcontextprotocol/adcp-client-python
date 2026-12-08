@@ -19,7 +19,7 @@ class PropertyListFilters(AdCPBaseModel):
     Filters that dynamically modify a property list when resolved
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-list-filters.json', pointer='#')
     countries_all: Annotated[list[CountryCode] | None, Field(description='Property must have feature data for ALL listed countries (ISO codes). When omitted, no country restriction is applied.', min_length=1)] = None

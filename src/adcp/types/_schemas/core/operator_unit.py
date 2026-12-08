@@ -6,19 +6,19 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types.constraints import Id, StrMinLen1MaxLen200
+from adcp.types.constraints import OperatorUnitId, StrMinLen1MaxLen200
 
 
 class OperatorUnit(AdCPBaseModel):
     """
-    Operator-owned buying context used to distinguish business units, agency seats, or platform accounts beneath one operator domain. The id is stable identity in the operator's namespace; name is mutable display metadata and never participates in account identity.
+    Operator-owned buying context, such as a business unit, agency seat, or platform account beneath one operator domain. On an account, it is an account attribute. id is the operator-assigned identifier and filters a natural-key lookup. name is display metadata and never filters.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/operator-unit.json', pointer='#')
-    id: Annotated[Id, Field(description='Stable identifier assigned by the operator. Numeric platform IDs and durable slugs are both valid. Scoped by the enclosing operator domain.')]
-    name: Annotated[StrMinLen1MaxLen200 | None, Field(description='Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.')] = None
+    id: Annotated[OperatorUnitId, Field(description='Stable identifier assigned by the operator. Numeric platform IDs and durable slugs are both valid. Scoped by the enclosing operator domain.')]
+    name: Annotated[StrMinLen1MaxLen200 | None, Field(description='Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.')] = None
 
 
 __all__ = ["OperatorUnit"]

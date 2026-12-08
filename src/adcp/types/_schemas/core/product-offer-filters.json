@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "not": {
@@ -28,7 +28,7 @@
     "Shared1": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -37,12 +37,12 @@
       "type": "string"
     },
     "Shared11": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "cost_per_strengths": {
           "description": "cost_per strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared30"
           },
           "minItems": 1,
           "type": "array",
@@ -60,7 +60,7 @@
       "type": "object"
     },
     "Shared12": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "max_bid_with_roas",
@@ -69,7 +69,7 @@
         "roas_strengths": {
           "description": "roas strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared28"
+            "$ref": "#/definitions/Shared31"
           },
           "minItems": 1,
           "type": "array",
@@ -101,76 +101,99 @@
       ]
     },
     "Shared17": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared25"
+          "$ref": "#/definitions/Shared26"
         },
         {
-          "$ref": "#/definitions/Shared26"
+          "$ref": "#/definitions/Shared27"
         }
       ],
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared23"
+          "$ref": "#/definitions/Shared24"
         },
         {
-          "$ref": "#/definitions/Shared24"
+          "$ref": "#/definitions/Shared25"
         }
       ],
       "description": "Policies supported when budget allocation is fixed or omitted.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared20"
-        },
-        "modes": {
-          "$ref": "#/definitions/Shared19"
-        },
-        "roas_strengths": {
           "$ref": "#/definitions/Shared21"
         },
-        "supported_combinations": {
+        "modes": {
+          "$ref": "#/definitions/Shared20"
+        },
+        "roas_strengths": {
           "$ref": "#/definitions/Shared22"
+        },
+        "supported_combinations": {
+          "$ref": "#/definitions/Shared23"
         }
       },
       "type": "object"
     },
     "Shared18": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
-          "$ref": "#/definitions/Shared25"
+          "$ref": "#/definitions/Shared26"
         },
         {
-          "$ref": "#/definitions/Shared26"
+          "$ref": "#/definitions/Shared27"
         }
       ],
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared23"
+          "$ref": "#/definitions/Shared24"
         },
         {
-          "$ref": "#/definitions/Shared24"
+          "$ref": "#/definitions/Shared25"
         }
       ],
       "description": "Policies supported when budget_allocation.mode is seller_optimized.",
       "properties": {
         "cost_per_strengths": {
-          "$ref": "#/definitions/Shared20"
-        },
-        "modes": {
-          "$ref": "#/definitions/Shared19"
-        },
-        "roas_strengths": {
           "$ref": "#/definitions/Shared21"
         },
-        "supported_combinations": {
+        "modes": {
+          "$ref": "#/definitions/Shared20"
+        },
+        "roas_strengths": {
           "$ref": "#/definitions/Shared22"
+        },
+        "supported_combinations": {
+          "$ref": "#/definitions/Shared23"
         }
       },
       "type": "object"
     },
     "Shared19": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared24"
+        },
+        {
+          "$ref": "#/definitions/Shared28"
+        },
+        {
+          "$ref": "#/definitions/Shared29"
+        },
+        {
+          "$ref": "#/definitions/Shared25"
+        }
+      ]
+    },
+    "Shared2": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "ISO 4217 alphabetic currency code. Extracted unchanged from the 83 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency Code",
+      "type": "string"
+    },
+    "Shared20": {
       "description": "Standalone policy modes accepted in this exact scope and allocation context. Combination-only components belong only in supported_combinations and need not appear here. `automatic` means the seller accepts and preserves an explicit `{automatic:true}` authored block; omission only invokes inheritance/default behavior.",
       "items": {
         "enum": [
@@ -186,32 +209,25 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared2": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "ISO 4217 alphabetic currency code. Extracted unchanged from the 83 sites that stated it inline; see adcontextprotocol/adcp#8525.",
-      "pattern": "^[A-Z]{3}$",
-      "title": "Currency Code",
-      "type": "string"
-    },
-    "Shared20": {
+    "Shared21": {
       "description": "Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.",
       "items": {
-        "$ref": "#/definitions/Shared27"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
-    },
-    "Shared21": {
-      "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
-      "items": {
-        "$ref": "#/definitions/Shared28"
+        "$ref": "#/definitions/Shared30"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
     "Shared22": {
+      "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
+      "items": {
+        "$ref": "#/definitions/Shared31"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared23": {
       "description": "Multi-field policies supported in this exact scope and allocation context. Each entry independently qualifies the strengths supported in that combination; standalone strength support does not imply combination support. Absence means no multi-field combination is claimed.",
       "items": {
         "oneOf": [
@@ -224,22 +240,23 @@
         ]
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 32
     },
-    "Shared23": {
+    "Shared24": {
       "required": [
         "modes"
       ]
     },
-    "Shared24": {
+    "Shared25": {
       "required": [
         "supported_combinations"
       ]
     },
-    "Shared25": {
+    "Shared26": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared29"
+          "$ref": "#/definitions/Shared28"
         }
       },
       "if": {
@@ -255,13 +272,13 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared29"
+        "$ref": "#/definitions/Shared28"
       }
     },
-    "Shared26": {
+    "Shared27": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared30"
+          "$ref": "#/definitions/Shared29"
         }
       },
       "if": {
@@ -277,26 +294,17 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared30"
+        "$ref": "#/definitions/Shared29"
       }
     },
-    "Shared27": {
-      "enum": [
-        "cap",
-        "target"
-      ],
-      "type": "string"
-    },
     "Shared28": {
-      "enum": [
-        "floor",
-        "target"
-      ],
-      "type": "string"
+      "required": [
+        "cost_per_strengths"
+      ]
     },
     "Shared29": {
       "required": [
-        "cost_per_strengths"
+        "roas_strengths"
       ]
     },
     "Shared3": {
@@ -304,9 +312,18 @@
       "type": "number"
     },
     "Shared30": {
-      "required": [
-        "roas_strengths"
-      ]
+      "enum": [
+        "cap",
+        "target"
+      ],
+      "type": "string"
+    },
+    "Shared31": {
+      "enum": [
+        "floor",
+        "target"
+      ],
+      "type": "string"
     },
     "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -352,12 +369,12 @@
     },
     "Shared9": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+      "additionalProperties": true,
+      "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
       "properties": {
         "brand_id": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
+          "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
           "examples": [
             "tide",
             "cheerios",
@@ -368,10 +385,11 @@
           "pattern": "^[a-z0-9_]+$",
           "title": "Brand ID",
           "type": "string",
-          "x-entity": "advertiser_brand"
+          "x-entity": "advertiser_brand",
+          "x-max-length-4.0": 64
         },
         "countries": {
-          "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
+          "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
           "items": {
             "$ref": "#/definitions/Shared4"
           },
@@ -398,7 +416,7 @@
   "properties": {
     "audience_evidence_requirements": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -435,7 +453,7 @@
             },
             "oneOf": [
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "brand": {
                     "$ref": "#/definitions/Shared9"
@@ -455,11 +473,14 @@
                 "type": "object"
               },
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "agent_url": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
                     "format": "uri",
-                    "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
                     "type": "string"
                   },
                   "ext": {
@@ -477,7 +498,7 @@
                 "type": "object"
               },
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "ext": {
                     "$ref": "#/definitions/Shared1"
@@ -583,7 +604,7 @@
           "allOf": [
             {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
               "properties": {
                 "interval": {
@@ -676,8 +697,13 @@
       "x-canonicalization": "set"
     },
     "availability_horizon": {
-      "additionalProperties": false,
-      "description": "Flexible-window availability discovery: the buyer is open to any bookable window inside [start_time, end_time) and asks the seller to describe when the returned inventory can run, instead of filtering to one exact flight. Sellers that support this field partition the horizon into time-dimensioned forecast rows (forecast-dimension-time) carrying availability_status; sellers that cannot cover the full horizon signal the gap via the response's incomplete[] mechanism. Unlike start_date/end_date this is not an eligibility filter \u2014 products remain returnable when only part of the horizon is open. The resulting availability is a snapshot bounded by the forecast's valid_until, never a hold. Mutually exclusive with start_date and end_date, which declare a fixed flight; buyers that already know their dates use those instead.",
+      "additionalProperties": true,
+      "description": "Flexible-window availability discovery: the buyer is open to any bookable window inside [start_time, end_time) and asks the seller to describe when the returned inventory can run, instead of filtering to one exact flight. Sellers that support this field partition the horizon into time-dimensioned forecast rows (forecast-dimension-time) carrying availability_status; sellers that cannot cover the full horizon signal the gap via the response's incomplete[] mechanism. Unlike start_date/end_date this is not an eligibility filter \u2014 products remain returnable when only part of the horizon is open. The resulting availability is a snapshot bounded by the forecast's valid_until, never a hold. Mutually exclusive with start_date and end_date, which declare a fixed flight; buyers that already know their dates use those instead. Rejects `timezone`: the bounds are instants.",
+      "not": {
+        "required": [
+          "timezone"
+        ]
+      },
       "properties": {
         "end_time": {
           "description": "Exclusive horizon end (RFC 3339 date-time with timezone offset). MUST be after start_time.",
@@ -832,7 +858,7 @@
     "format_kinds": {
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. A seller responding to a 3.1-or-earlier request MUST project away 3.2-only kinds and emit a compatible legacy declaration; a strict older schema correctly rejects an unprojected newer kind. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
+        "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. In a product format declaration, `format_kind` is the discriminator: each kind has its own branch in `product-format-declaration.json`, and an older release has no branch for a newer kind. A seller serving 3.1 or earlier MUST project a declaration with a 3.2-only kind to a compatible legacy declaration or omit it; a strict older schema correctly rejects an unprojected declaration. Everywhere else, a newer kind is a new enum value: it is exempt from projection ([Serving an older pin](/docs/reference/versioning#serving-an-older-pin)), and clients tolerate it under the [Enums](/docs/reference/versioning#3-x-stability-guarantees) rule. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
         "enum": [
           "image",
           "html5",
@@ -989,7 +1015,7 @@
             "$ref": "#/definitions/Shared1"
           },
           "geometry": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.",
             "properties": {
               "coordinates": {
@@ -1028,7 +1054,7 @@
             "type": "number"
           },
           "radius": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Simple radius from the point. The platform draws a circle of this distance around the coordinates.",
             "properties": {
               "unit": {
@@ -1078,7 +1104,7 @@
             "type": "string"
           },
           "travel_time": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks.",
             "properties": {
               "unit": {
@@ -1120,7 +1146,7 @@
     "metros": {
       "description": "Inventory coverage in the specified metro areas (system and code): OR within this field, AND across offer filters. Does not add delivery targeting, require targeting support, or rescope pricing or forecasts.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "code": {
             "description": "Metro code within the system (e.g., '501' for NYC DMA)",
@@ -1159,7 +1185,7 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "anyOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1401,8 +1427,14 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "deprecated": true,
+            "description": "Rejects `country`: the fused legacy system already names the country.",
+            "not": {
+              "required": [
+                "country"
+              ]
+            },
             "properties": {
               "system": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1480,16 +1512,16 @@
     },
     "property_list": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Reference to an externally managed property list. When provided, the seller filters products to only those available on properties in the list. This narrows which publisher inventory is returned; it is a product attribute filter, not a delivery-targeting instruction.",
       "properties": {
         "agent_url": {
-          "description": "URL of the agent managing the property list",
+          "description": "AdCP task endpoint of the agent exposing get_property_list. Receivers MUST support resolution over MCP; another advertised AdCP task transport MAY be used by agreement. This is not a base URL for an inferred /lists/{list_id} HTTP path.",
           "format": "uri",
           "type": "string"
         },
         "auth_token": {
-          "description": "JWT or other authorization token for accessing the list. Optional if the list is public or caller has implicit access.",
+          "description": "Bearer credential authorizing read-only get_property_list access to this list_id, including every pagination request. When supplied, the managing agent MUST accept it instead of its normal credentials, without requiring the recipient to have an account. It MUST NOT grant access to other lists or mutations. Omit for a public list or independently authorized receiver. Deliver this credential to the intended receiver inside the reference, including in seller task arguments. When authenticating get_property_list requests to the managing agent, send it only in the Authorization header, never in those task arguments or a URL.",
           "type": "string"
         },
         "list_id": {
@@ -1526,7 +1558,7 @@
           "properties": {
             "bidding_policy": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "definitions": {
                 "max_bid_with_cost_per": {
                   "$ref": "#/definitions/Shared11"
@@ -1535,43 +1567,46 @@
                   "$ref": "#/definitions/Shared12"
                 },
                 "policy_profile": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "allOf": [
                     {
-                      "$ref": "#/definitions/Shared25"
+                      "$ref": "#/definitions/Shared26"
                     },
                     {
-                      "$ref": "#/definitions/Shared26"
+                      "$ref": "#/definitions/Shared27"
                     }
                   ],
                   "anyOf": [
                     {
-                      "$ref": "#/definitions/Shared23"
+                      "$ref": "#/definitions/Shared24"
                     },
                     {
-                      "$ref": "#/definitions/Shared24"
+                      "$ref": "#/definitions/Shared25"
                     }
                   ],
                   "properties": {
                     "cost_per_strengths": {
-                      "$ref": "#/definitions/Shared20"
-                    },
-                    "modes": {
-                      "$ref": "#/definitions/Shared19"
-                    },
-                    "roas_strengths": {
                       "$ref": "#/definitions/Shared21"
                     },
-                    "supported_combinations": {
+                    "modes": {
+                      "$ref": "#/definitions/Shared20"
+                    },
+                    "roas_strengths": {
                       "$ref": "#/definitions/Shared22"
+                    },
+                    "supported_combinations": {
+                      "$ref": "#/definitions/Shared23"
                     }
                   },
                   "type": "object"
                 },
                 "scope_capability": {
-                  "additionalProperties": false,
-                  "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+                  "additionalProperties": true,
+                  "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
                   "minProperties": 1,
+                  "not": {
+                    "$ref": "#/definitions/Shared19"
+                  },
                   "properties": {
                     "fixed": {
                       "$ref": "#/definitions/Shared17"
@@ -1587,9 +1622,12 @@
               "minProperties": 1,
               "properties": {
                 "media_buy": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Policies accepted at media-buy scope and inherited by packages that omit a package override.",
                   "minProperties": 1,
+                  "not": {
+                    "$ref": "#/definitions/Shared19"
+                  },
                   "properties": {
                     "fixed": {
                       "$ref": "#/definitions/Shared17"
@@ -1601,9 +1639,12 @@
                   "type": "object"
                 },
                 "package": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Policies accepted as package-authored policies, including explicit automatic overrides.",
                   "minProperties": 1,
+                  "not": {
+                    "$ref": "#/definitions/Shared19"
+                  },
                   "properties": {
                     "fixed": {
                       "$ref": "#/definitions/Shared17"
@@ -1695,6 +1736,8 @@
           "time_based_views",
           "dooh_metrics",
           "ooh_metrics",
+          "print_metrics",
+          "publication",
           "cost_per_click",
           "cost_per_completed_view",
           "cpm",
@@ -1772,7 +1815,7 @@
     },
     "required_vendor_metrics": {
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "anyOf": [
           {
             "required": [
@@ -1869,7 +1912,7 @@
       "type": "string"
     },
     "trusted_match": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "providers": {
           "items": {

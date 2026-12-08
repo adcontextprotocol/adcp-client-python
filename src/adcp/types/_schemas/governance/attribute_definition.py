@@ -11,7 +11,7 @@ from adcp.types.constraints import AccountAuthorizationAllowedTasksItem
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/attribute-definition.json', pointer='#/properties/regulatory_basis/items')
     name: Annotated[str, Field(description="Name of the regulation (e.g., 'GDPR Article 9(1)').")]
@@ -24,7 +24,7 @@ class AttributeDefinition(AdCPBaseModel):
     Definition of a restricted personal data attribute in the policy registry. Attributes are the shared vocabulary used across campaign plans (restricted_attributes), signal definitions (restricted_attributes), and data marketplace catalogs. Each definition documents the regulatory basis, scope, and common signal patterns for the attribute category.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/attribute-definition.json', pointer='#')
     attribute_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Unique identifier for this attribute. Used in plan.restricted_attributes, signal-definition.restricted_attributes, and data marketplace catalog entries.')]

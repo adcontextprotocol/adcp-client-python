@@ -10,8 +10,10 @@
         "catalogs": {
           "description": "Supported A2UI component catalogs (e.g., 'si-standard', 'standard')",
           "items": {
+            "maxLength": 128,
             "type": "string"
           },
+          "maxItems": 32,
           "type": "array"
         },
         "supported": {
@@ -55,6 +57,7 @@
             ],
             "type": "string"
           },
+          "maxItems": 16,
           "type": "array"
         }
       },
@@ -80,10 +83,12 @@
               "properties": {
                 "avatar_id": {
                   "description": "Brand avatar identifier",
+                  "maxLength": 128,
                   "type": "string"
                 },
                 "provider": {
                   "description": "Avatar provider (d-id, heygen, synthesia, etc.)",
+                  "maxLength": 128,
                   "type": "string"
                 }
               },
@@ -108,8 +113,10 @@
                 "formats": {
                   "description": "Supported video formats (mp4, webm, etc.)",
                   "items": {
+                    "maxLength": 128,
                     "type": "string"
                   },
+                  "maxItems": 32,
                   "type": "array"
                 },
                 "max_duration_seconds": {
@@ -132,10 +139,12 @@
               "properties": {
                 "provider": {
                   "description": "TTS provider (elevenlabs, openai, etc.)",
+                  "maxLength": 128,
                   "type": "string"
                 },
                 "voice_id": {
                   "description": "Brand voice identifier",
+                  "maxLength": 128,
                   "type": "string"
                 }
               },

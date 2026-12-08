@@ -28,7 +28,7 @@ class PropertyError(AdCPBaseModel):
     Error information for a property that could not be evaluated
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-error.json', pointer='#')
     code: Annotated[Code, Field(description='Error code')]

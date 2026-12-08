@@ -7,10 +7,11 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     StrMaxLen500,
 )
 
@@ -53,12 +54,15 @@ class ReasonCode(StrEnum):
 
 class Setup(AdCPBaseModel):
     """
-    Reduced setup hint when the new status requires human action. This block intentionally omits setup.url; receivers fetch the current setup URL from list_accounts if the caller is authorized to see it.
+    Reduced setup hint when the new status requires human action. This block intentionally omits setup.url; receivers fetch the current setup URL from list_accounts if the caller is authorized to see it. Rejects `url`, so a setup link is never fanned out to every subscriber of this webhook.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-status-changed-webhook.json', pointer='#/properties/setup')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('url',),)),
+    )
     message: Annotated[str, Field(description='Human-readable setup message safe to fan out to every active account notification subscriber.')]
     expires_at: Annotated[WireDatetime | None, Field(description='When the setup action or hint expires, if known.')] = None
 
@@ -68,21 +72,21 @@ class AccountStatusChangedWebhook(AdCPBaseModel):
     Account-anchored webhook payload fired when an account's lifecycle status changes after the initial sync_accounts result. Registered through sync_accounts.accounts[].notification_configs[] using event_types: ["account.status_changed"]. The payload is an invalidation signal, not a replacement account document: receivers SHOULD re-run list_accounts for the account_id and reconcile from the fresh account snapshot. The setup block intentionally omits setup.url because setup URLs are often single-use or sensitive; receivers fetch the current setup URL, when visible to that caller, from list_accounts.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-status-changed-webhook.json', pointer='#')
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same fire. Sellers MUST generate a cryptographically random value (UUID v4 recommended) per distinct fire and reuse it on every retry of the same fire. Receivers MUST dedupe by this key, scoped to the authenticated sender identity.')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable identifier for this logical account status transition. Stability key is (account_id, previous_status, status, observed_at): retries and re-emissions of the same transition reuse the id under a new idempotency_key, while a later transition cycle receives a new id.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable identifier for this logical account status transition. Stability key is (account_id, previous_status, status, observed_at): retries and re-emissions of the same transition reuse the id under a new idempotency_key, while a later transition cycle receives a new id.')]
     notification_type: Annotated[Literal['account.status_changed'], Field(description="Fixed notification type discriminator. Matches the value registered on the subscriber's event_types."), PinnedDefault]
     fired_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller initiated this fire. Distinct from observed_at, which is when the seller recorded the account transition.')]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Identifies which sync_accounts.accounts[].notification_configs[] entry is receiving this fire. Echoed verbatim from the entry's subscriber_id.")]
-    account_id: Annotated[str, Field(description='Seller-assigned account identifier whose status changed. Sellers MUST assign account_id before activating an account.status_changed subscriber, including accounts still pending external approval, so later pending_approval -> rejected or pending_approval -> active transitions can be delivered and repaired through list_accounts.')]
+    account_id: Annotated[str, Field(description="Seller-assigned account identifier whose status changed. Sellers MUST assign account_id before activating an account.status_changed subscriber, including accounts still pending external approval, so later pending_approval -> rejected or pending_approval -> active transitions can be delivered and repaired through list_accounts. Exception (experimental, account.requests): a seller that keeps a pending provisioning row as an account request without an account_id reports pending transitions through the caller-anchored account_request.changed webhook. When the request resolves, it activates the row's account-level subscribers first and then fires account.status_changed with previous_status pending_approval and the resolved account_id, so subscribers that predate account requests still learn the outcome.")]
     previous_status: Annotated[AccountStatus, Field(description='Account status immediately before this transition.')]
     status: Annotated[AccountStatus, Field(description='Account status after this transition. Receivers SHOULD treat this as advisory and re-read list_accounts for the authoritative account snapshot.')]
     observed_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller recorded the account status transition. Used in the notification_id stability key; this is seller wall time for the transition, not webhook fire time.')]
     reason_code: Annotated[ReasonCode, Field(description='Machine-readable reason for the transition. This is advisory routing/debug metadata; receivers MUST re-read list_accounts rather than relying on the reason code as the source of truth.')]
     reason_detail: Annotated[StrMaxLen500 | None, Field(description='Optional short human-readable detail. Treat as untrusted text. Sellers MUST NOT include secrets, setup tokens, internal stack traces, or regulated financial details.')] = None
-    setup: Annotated[Setup | None, Field(description='Reduced setup hint when the new status requires human action. This block intentionally omits setup.url; receivers fetch the current setup URL from list_accounts if the caller is authorized to see it.')] = None
+    setup: Annotated[Setup | None, Field(description='Reduced setup hint when the new status requires human action. This block intentionally omits setup.url; receivers fetch the current setup URL from list_accounts if the caller is authorized to see it. Rejects `url`, so a setup link is never fanned out to every subscriber of this webhook.')] = None
     ext: ExtensionObject | None = None
 
 

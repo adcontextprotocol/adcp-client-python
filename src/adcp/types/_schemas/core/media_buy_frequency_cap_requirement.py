@@ -17,7 +17,7 @@ class MediaBuyFrequencyCapRequirement(FrequencyCapRequirements):
     Buyer minimum product-support detail for an aggregate MediaBuy frequency cap. Aggregate support in 3.2 is max-impressions only.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy-frequency-cap-requirement.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

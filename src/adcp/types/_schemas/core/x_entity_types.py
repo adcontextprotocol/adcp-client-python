@@ -25,6 +25,10 @@ class XEntityTypes(StrEnum):
     operator_unit = MemberAlias('OPERATOR_UNIT')
     MEDIA_BUY = 'media_buy'
     media_buy = MemberAlias('MEDIA_BUY')
+    MEDIA_BUY_ISSUE = 'media_buy_issue'
+    media_buy_issue = MemberAlias('MEDIA_BUY_ISSUE')
+    BUSINESS_CALENDAR = 'business_calendar'
+    business_calendar = MemberAlias('BUSINESS_CALENDAR')
     PACKAGE = 'package'
     package = MemberAlias('PACKAGE')
     PRODUCT = 'product'
@@ -43,6 +47,8 @@ class XEntityTypes(StrEnum):
     creative = MemberAlias('CREATIVE')
     CREATIVE_REVISION = 'creative_revision'
     creative_revision = MemberAlias('CREATIVE_REVISION')
+    CREATIVE_SELLER_REVISION = 'creative_seller_revision'
+    creative_seller_revision = MemberAlias('CREATIVE_SELLER_REVISION')
     CREATIVE_REPRESENTATION = 'creative_representation'
     creative_representation = MemberAlias('CREATIVE_REPRESENTATION')
     MACRO_DECLARATION = 'macro_declaration'
@@ -101,6 +107,8 @@ class XEntityTypes(StrEnum):
     media_plan = MemberAlias('MEDIA_PLAN')
     GOVERNANCE_PLAN = 'governance_plan'
     governance_plan = MemberAlias('GOVERNANCE_PLAN')
+    GOVERNANCE_BUDGET_PERIOD = 'governance_budget_period'
+    governance_budget_period = MemberAlias('GOVERNANCE_BUDGET_PERIOD')
     GOVERNANCE_REGISTRY_POLICY = 'governance_registry_policy'
     governance_registry_policy = MemberAlias('GOVERNANCE_REGISTRY_POLICY')
     GOVERNANCE_POLICY_CATEGORY = 'governance_policy_category'
@@ -147,6 +155,8 @@ class XEntityTypes(StrEnum):
     reporting_offering = MemberAlias('REPORTING_OFFERING')
     REPORTING_DELIVERY_CONFIG = 'reporting_delivery_config'
     reporting_delivery_config = MemberAlias('REPORTING_DELIVERY_CONFIG')
+    REPORTING_SUBSCRIPTION = 'reporting_subscription'
+    reporting_subscription = MemberAlias('REPORTING_SUBSCRIPTION')
     REPORTING_DEFINITION = 'reporting_definition'
     reporting_definition = MemberAlias('REPORTING_DEFINITION')
     REPORTING_OBLIGATION = 'reporting_obligation'

@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import ComplyTestControllerRequestParamsReceivedReportingRevisionId
+from adcp.types.constraints import ComplyTestControllerRequestParamsOpportunityId
 
 from .reporting_consumer_status import ObjStartEndSourceTimezone
 from .reporting_control_total import ReportingControlTotal
@@ -22,7 +22,7 @@ class ReportingFileManifest(AdCPBaseModel):
     Normative manifest for one completed file-transfer materialization. Producers write every data object first and publish this manifest last. Its appearance is the commit point: consumers MUST ignore unlisted objects and MUST NOT process the materialization before a digest-valid complete manifest is visible.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-file-manifest.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -30,16 +30,16 @@ class ReportingFileManifest(AdCPBaseModel):
     )
     manifest_version: Annotated[Literal['1.0'], PinnedDefault]
     complete: Annotated[Literal[True], PinnedDefault]
-    reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    reporting_obligation_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    reporting_materialization_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId
+    reporting_obligation_id: ComplyTestControllerRequestParamsOpportunityId
+    reporting_materialization_id: ComplyTestControllerRequestParamsOpportunityId
     period: ObjStartEndSourceTimezone
     format: FileFormat
     compression: ReportingFileCompression
-    files: Annotated[list[ReportingFileEntry], Field(min_length=1)]
+    files: Annotated[list[ReportingFileEntry], Field(max_length=100, min_length=1)]
     total_size_bytes: NonNegativeInt
     row_count: NonNegativeInt
-    control_totals: Annotated[list[ReportingControlTotal], Field(json_schema_extra={'uniqueItems': True})]
+    control_totals: Annotated[list[ReportingControlTotal], Field(json_schema_extra={'uniqueItems': True}, max_length=100)]
     created_at: WireDatetime
 
 

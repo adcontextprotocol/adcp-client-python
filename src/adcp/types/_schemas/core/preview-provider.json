@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "A publisher's explicit delegation of placement preview authority to a remote AdCP creative agent. The delegation is authoritative only for the declaring placement and listed format routes. It does not make the provider authoritative for the shared canonical format, another placement, or another publisher. Consumers MUST discover the provider's current get_adcp_capabilities response, verify each capability_id advertises preview for the resolved canonical format, and use provider-specific authorization without forwarding seller or publisher credentials. Discovery and invocation MUST use the format_schema fetch security contract: HTTPS, public IPs only, DNS resolution pinned through connection, no redirects, short timeout, bounded response body, and credentials selected only after exact normalized-origin binding.",
   "properties": {
     "agent_url": {
@@ -18,7 +18,7 @@
     },
     "routes": {
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "capability_id": {
             "description": "Agent-local preview capability advertised by the delegated provider. The provider's canonical format declaration MUST satisfy the resolved placement format option.",

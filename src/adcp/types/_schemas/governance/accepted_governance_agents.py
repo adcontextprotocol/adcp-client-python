@@ -32,7 +32,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
 
 class AgentUrl(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/accepted-governance-agents.json', pointer='#/properties/any_of/items/oneOf/0')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -46,7 +46,7 @@ class AgentUrl(Item):
 
 class Verification(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/accepted-governance-agents.json', pointer='#/properties/any_of/items/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -74,7 +74,7 @@ class AcceptedGovernanceAgents(AdCPBaseModel):
     Seller-wide advisory acceptance matchers for buyer-bound governance agents. The union is permissive: a candidate satisfying any matcher is accepted by this declaration. The sync_governance response remains authoritative per account.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/accepted-governance-agents.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

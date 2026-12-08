@@ -15,7 +15,7 @@ from .reporting_write_destination import ReportingWriteDestination
 
 class ReportingDeliveryMethod(BranchDispatchMixin, AdCPBaseModel):
     """
-    Provider-neutral durable reporting delivery method. The caller may request protocol-managed provisioning or reuse an existing seller-issued binding. Transport names are open so new platforms do not require an AdCP enum change. Credentials, bearer profiles, and private keys MUST NOT appear. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.
+    Provider-neutral durable reporting delivery method. The caller may request protocol-managed provisioning or reuse an existing seller-issued binding. Transport names are open so new platforms do not require an AdCP enum change. Credentials, bearer profiles, and private keys MUST NOT appear. For every pattern the seller authenticates as itself, through the producer_identity it advertises, and MUST NOT hold, request, or store a caller-issued secret to deliver, directly or through a processor acting for it. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-method.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -54,11 +54,11 @@ class FileFormat(StrEnum):
 
 class ReportingDeliveryMethodFileTransfer(ReportingDeliveryMethod):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-method.json', pointer='#/oneOf/0')
     pattern: Annotated[Literal['file_transfer'], Field(description='Immutable file/object publication with a manifest-last commit boundary.'), PinnedDefault]
-    transport: Annotated[AgentReportingDestinationFileTransferDestinationTransport, Field(description='Storage transport such as s3, gcs, azure_blob, or sftp.')]
+    transport: Annotated[AgentReportingDestinationFileTransferDestinationTransport, Field(description='Storage transport such as s3, gcs, azure_blob, sftp, or https_put (experimental in 3.3). A transport names how immutable objects are written. Delivering rows inline in a request body, without objects and a manifest, is not file_transfer; that is reporting_webhook.')]
     orchestration: ReportingOrchestration
     destination: ReportingWriteDestination
     format: Annotated[FileFormat, Field(description='Physical file format.')]
@@ -66,7 +66,7 @@ class ReportingDeliveryMethodFileTransfer(ReportingDeliveryMethod):
 
 class DatasetShare(ReportingDeliveryMethod):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-method.json', pointer='#/oneOf/1')
     pattern: Annotated[Literal['dataset_share'], Field(description="Producer-hosted relation or share read through the intended recipient's access path."), PinnedDefault]
@@ -77,7 +77,7 @@ class DatasetShare(ReportingDeliveryMethod):
 
 class WarehouseMaterialization(ReportingDeliveryMethod):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-method.json', pointer='#/oneOf/2')
     pattern: Annotated[Literal['warehouse_materialization'], Field(description='Exact-revision publication into a warehouse relation or partition.'), PinnedDefault]

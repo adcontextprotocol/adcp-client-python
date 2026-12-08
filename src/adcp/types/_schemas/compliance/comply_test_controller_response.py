@@ -15,12 +15,12 @@ from adcp.types._base import (
     PinnedDefault,
     SchemaRef,
 )
-from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, NegatedConditional, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     ComplyTestControllerRequestParamsIdentifierValueDigestsItem,
     HostedWireUrl,
-    StrMaxLen128,
+    StrMinLen1,
     StrMinLen1MaxLen255,
     StrMinLen1MaxLen1000,
     StrMinLen1MaxLen2000,
@@ -31,12 +31,11 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.task_id import TaskID
 from ..creative.audit_observation import CreativeAuditObservation
-from .comply_test_controller_request import Arm
 
 
-class ComplyTestControllerResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ComplyTestControllerResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from the comply_test_controller tool. Shape varies by scenario type: list_scenarios returns available scenarios, force_* returns state transition results, simulate_* returns simulation results.
     """
@@ -51,6 +50,7 @@ class ComplyTestControllerResponse(BranchDispatchMixin, AdCPVersionEnvelope, Pro
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/2/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'simulated': {'required': ['previous_timezone']}}, 'required': ['simulated']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -70,7 +70,7 @@ class ListScenariosSuccess(ComplyTestControllerResponse):
         ForbiddenGroups((('error',), ('previous_state',), ('simulated',), ('forced',), ('recorded_calls',), ('audit_observations',))),
     )
     success: Annotated[Literal[True], PinnedDefault]
-    scenarios: Annotated[list[str], Field(description='Scenarios this seller has implemented. Runners and sellers MUST accept unknown scenario strings (open-for-extension) — new scenarios may be added in additive releases. Adopters who advertise `catalog_item_availability_probe` support deterministic cross-principal reference, eligibility-gate, expiry-clock, and catalog-generation tests for the catalog availability storyboard. Adopters who advertise `compact_product_lifecycle_probe` support deterministic synchronous list/request/finalize/decline/accept/control/readback behavior for a prepared product and strict post-deadline expiry of a committed proposal. Adopters who advertise `compact_direct_buy_lifecycle_probe` support deterministic synchronous list/buy/control/readback behavior for a prepared product. Adopters who advertise `reporting_core_lifecycle_probe` support deterministic obligation-before-report, clock-health, zero-row reporting, provisional-restatement, and post-received restatement-grace tests without wall-clock waits. `reliable_reporting_core_integrity_probe`, `reliable_reporting_managed_delivery_probe`, and `reliable_reporting_reconciled_billing_probe` seed the source-calendar/checkpoint, managed-resource, and receipt/adjustment workflows used by the Reliable Reporting tier storyboards. Adopters who advertise `force_creative_purge` opt in to deterministic creative purge coverage for account-level lifecycle webhooks. Adopters who advertise `force_media_buy_purge` opt in to deterministic deletion-independent idempotency replay coverage. Adopters who advertise `seed_measurement_catalog` opt in to deterministic measurement-catalog fixtures used by vendor_metric precondition storyboards. Adopters who advertise `query_upstream_traffic` opt in to the upstream-traffic conformance contract; storyboards that declare `check: upstream_traffic` grade not_applicable against adopters who do not advertise it. Adopters who advertise `query_provenance_audit_observations` opt in to sandbox-only audit-observation assertions for accepted creatives. Adopters who advertise `force_upstream_unavailable` opt in to stale-cache conformance testing via the `stale_response_advisory` storyboard.')]
+    scenarios: Annotated[list[str], Field(description="Scenarios this seller has implemented. Runners and sellers MUST accept unknown scenario strings (open-for-extension) — new scenarios may be added in additive releases. Adopters who advertise `catalog_item_availability_probe` support deterministic cross-principal reference, eligibility-gate, expiry-clock, and catalog-generation tests for the catalog availability storyboard. Adopters who advertise `compact_product_lifecycle_probe` support deterministic synchronous list/request/finalize/decline/accept/control/readback behavior for a prepared product and strict post-deadline expiry of a committed proposal. Adopters who advertise `compact_direct_buy_lifecycle_probe` support deterministic synchronous list/buy/control/readback behavior for a prepared product. Adopters who advertise `reporting_core_lifecycle_probe` support deterministic obligation-before-report, clock-health, zero-row reporting, provisional-restatement, and post-received restatement-grace tests without wall-clock waits. Adopters who advertise `reporting_subscription_probe` (experimental) support deterministic grant revocation, re-grant, grant reduction, account timezone cutover, and sandbox clock tests for reporting-subscription coverage, and MUST also advertise `reset_state`. Adopters who advertise `reset_state` return the caller's sandbox to a baseline when a runner calls it before each storyboard; for `reporting_subscription_probe` that unpins the sandbox clock and discards the probe's grant and timezone changes. `reliable_reporting_core_integrity_probe`, `reliable_reporting_managed_delivery_probe`, and `reliable_reporting_reconciled_billing_probe` seed the source-calendar/checkpoint, managed-resource, and receipt/adjustment workflows used by the Reliable Reporting tier storyboards. Adopters who advertise `force_creative_purge` opt in to deterministic creative purge coverage for account-level lifecycle webhooks. Adopters who advertise `force_media_buy_purge` opt in to deterministic deletion-independent idempotency replay coverage. Adopters who advertise `seed_measurement_catalog` opt in to deterministic measurement-catalog fixtures used by vendor_metric precondition storyboards. Adopters who advertise `query_upstream_traffic` opt in to the upstream-traffic conformance contract; storyboards that declare `check: upstream_traffic` grade not_applicable against adopters who do not advertise it. Adopters who advertise `query_provenance_audit_observations` opt in to sandbox-only audit-observation assertions for accepted creatives. Adopters who advertise `force_upstream_unavailable` opt in to stale-cache conformance testing via the `stale_response_advisory` storyboard. Adopters who advertise `force_hold_unavailable` opt in to deterministic hold-failure coverage for `refine_proposals` finalize (experimental, `media_buy.hold_policy`).")]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
@@ -89,14 +89,13 @@ class StateTransitionSuccess(ComplyTestControllerResponse):
     success: Annotated[Literal[True], PinnedDefault]
     previous_state: Annotated[str, Field(description='State before this transition')]
     current_state: Annotated[str, Field(description='State after this transition')]
-    message: Annotated[str | None, Field(description='Human-readable description of the transition')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
 
 class SimulationSuccess(ComplyTestControllerResponse):
     """
-    A simulate_delivery, simulate_budget_spend, catalog_item_availability_probe, compact_product_lifecycle_probe, compact_direct_buy_lifecycle_probe, reporting_core_lifecycle_probe, or Reliable Reporting tier-probe operation succeeded. For delivery: simulated contains the metrics injected by this call (impressions/clicks/plays/reported_spend/conversions plus optional DOOH, reach, frequency, reach-window, and viewability values) and cumulative contains running totals or latest non-additive metric state. For budget: simulated contains spend_percentage/computed_spend/budget. For catalog availability: simulated reports seeded foreign identity, actual eligibility gates, processed expiry time, or delete/recreate generation rotation according to params.operation. For compact product lifecycle: simulated reports deterministic preparation through MediaBuy control/readback or strict post-deadline proposal expiry. For compact direct-buy lifecycle: simulated reports deterministic preparation. For reporting Core: simulated reports the fixed virtual time plus stable account, configuration, obligation, and revision identifiers created or advanced by the operation; prepare also reports the complete resolved configuration, period, expected_at, and recovery_deadline, restate_snapshot reports the new revision plus supersedes_reporting_revision_id, and restate_after_received additionally reports received_reporting_revision_id, restated_at, and stale_received_grace_deadline; advance_past_status_deadline reports expected_at, automated_recovery_window_seconds, and the crossed consumer_status_deadline; and advance_past_escalation reports issue_id, issue_opened_at, consumer_mismatch_escalation_seconds, consumer_mismatch_escalation_deadline, expected_recommended_action, and any still-future stale_received_grace_deadline. Reliable Reporting tier probes return the exact seeded ledger IDs, checkpoints, notification order, resource lifecycle evidence, and receipt bodies required by their storyboards.
+    A simulate_delivery, simulate_budget_spend, simulate_later_proposal, catalog_item_availability_probe, compact_product_lifecycle_probe, compact_direct_buy_lifecycle_probe, reporting_core_lifecycle_probe, reporting_subscription_probe, or Reliable Reporting tier-probe operation succeeded. For delivery: simulated contains the metrics injected by this call (impressions/clicks/plays/reported_spend/conversions plus optional DOOH, reach, frequency, reach-window, and viewability values) and cumulative contains running totals or latest non-additive metric state. For budget: simulated contains spend_percentage/computed_spend/budget. For a later proposal: simulated contains proposal_id, opportunity_id, and later_reason of the created snapshot. For catalog availability: simulated reports seeded foreign identity, actual eligibility gates, processed expiry time, or delete/recreate generation rotation according to params.operation. For compact product lifecycle: simulated reports deterministic preparation through MediaBuy control/readback or strict post-deadline proposal expiry. For compact direct-buy lifecycle: simulated reports deterministic preparation. For reporting Core: simulated reports the fixed virtual time plus stable account, configuration, obligation, and revision identifiers created or advanced by the operation; prepare also reports the complete resolved configuration, period, expected_at, and recovery_deadline, restate_snapshot reports the new revision plus supersedes_reporting_revision_id, and restate_after_received additionally reports received_reporting_revision_id, restated_at, and stale_received_grace_deadline; advance_past_status_deadline reports expected_at, automated_recovery_window_seconds, and the crossed consumer_status_deadline; and advance_past_escalation reports issue_id, issue_opened_at, consumer_mismatch_escalation_seconds, consumer_mismatch_escalation_deadline, expected_recommended_action, and any still-future stale_received_grace_deadline. For reporting subscriptions: simulated reports simulated_now and account_id; revoke_grant adds unauthorized_at; regrant adds authorized_at, regranted_at when the re-grant continued the chain, and chain (continued or new); reduce_grant adds the applied allowed_tasks; set_account_timezone returns SetAccountTimezoneResult (previous_timezone, timezone, changed_at, and the per-offering timezone_cutovers); advance_time adds the applied simulated_now. Reliable Reporting tier probes return the exact seeded ledger IDs, checkpoints, notification order, resource lifecycle evidence, and receipt bodies required by their storyboards.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -105,6 +104,9 @@ class SimulationSuccess(ComplyTestControllerResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('error',), ('scenarios',), ('previous_state',), ('forced',), ('recorded_calls',), ('audit_observations',))),
     )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/2/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'simulated': {'required': ['previous_timezone']}}, 'required': ['simulated']}, reason='no-rule-carries-the-conditional'),
+    )
     success: Annotated[Literal[True], PinnedDefault]
     simulated: Annotated[dict[str, Any], Field(description='Values injected or applied by this call. Shape depends on scenario.')]
     cumulative: Annotated[dict[str, Any] | None, Field(description='Running totals across all simulation calls (simulate_delivery only)')] = None
@@ -112,28 +114,47 @@ class SimulationSuccess(ComplyTestControllerResponse):
     ext: ExtensionObject | None = None
 
 
+class Arm(StrEnum):
+    """
+    Arm the seller will emit on the next forced operation response. 'unable' (experimental, media_buy.hold_policy; added in 3.3) is the per-entry refine_proposals finalize outcome registered by force_hold_unavailable: the named draft returns unable with reason_code hold_unavailable, its otherwise-eligible batch siblings return unable with reason_code batch_aborted, no committed proposal is created and no hold is placed.
+    """
+    SUBMITTED = 'submitted'
+    submitted = MemberAlias('SUBMITTED')
+    COMPLETED = 'completed'
+    completed = MemberAlias('COMPLETED')
+    INPUT_REQUIRED = 'input-required'
+    input_required = MemberAlias('INPUT_REQUIRED')
+    REJECTED = 'rejected'
+    rejected = MemberAlias('REJECTED')
+    UNABLE = 'unable'
+    unable = MemberAlias('UNABLE')
+
+
 class Forced(AdCPBaseModel):
     """
     Echo of the registered directive. The next matching operation call from this sandbox account will return the named arm.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/3/properties/forced')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ConditionalRequired((Match('arm', None, ('rejected',)),), require=('reason',), forbid=('task_id',)),
         ConditionalRequired((Match('arm', None, ('submitted',)),), require=(), forbid=('reason', 'suggestions')),
+        ConditionalRequired((Match('arm', None, ('unable',)),), require=('proposal_id',), forbid=('task_id', 'evaluation_id', 'reason', 'suggestions')),
+        NegatedConditional((Match('arm', None, ('unable',)),), require=(), forbid=('proposal_id',)),
     )
-    arm: Annotated[Arm, Field(description='Arm the seller will emit on the next forced operation response.')]
-    task_id: Annotated[StrMaxLen128 | None, Field(description="Echo of the registered task_id. Present only when arm is 'submitted' (the arm that emits a task envelope).")] = None
+    arm: Annotated[Arm, Field(description="Arm the seller will emit on the next forced operation response. 'unable' (experimental, media_buy.hold_policy; added in 3.3) is the per-entry refine_proposals finalize outcome registered by force_hold_unavailable: the named draft returns unable with reason_code hold_unavailable, its otherwise-eligible batch siblings return unable with reason_code batch_aborted, no committed proposal is created and no hold is placed.")]
+    task_id: Annotated[TaskID | None, Field(description="Echo of the registered task_id. Present only when arm is 'submitted' (the arm that emits a task envelope).", max_length=128)] = None
     evaluation_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Echo of the provider evaluation identity registered by force_get_creative_features_arm.')] = None
     reason: Annotated[StrMinLen1MaxLen2000 | None, Field(description="Echo of the deterministic buyer-facing rejection reason. Required when arm is 'rejected'.")] = None
     suggestions: Annotated[list[StrMinLen1MaxLen1000] | None, Field(description='Echo of the optional deterministic alternatives registered for a rejected get_products response.', max_length=20, min_length=1)] = None
+    proposal_id: Annotated[StrMinLen1 | None, Field(description="Echo of the draft proposal whose next finalize will fail with hold_unavailable. Present only when arm is 'unable'.")] = None
 
 
 class ForcedDirectiveSuccess(ComplyTestControllerResponse):
     """
-    A forced response-arm directive was registered. The directive shapes the next matching operation call from this caller's authenticated sandbox account into the requested arm, then is consumed. No entity transitioned yet, so this branch carries 'forced' rather than previous_state/current_state.
+    A forced response-arm directive was registered. The directive shapes the next matching operation call from this caller's authenticated sandbox account into the requested arm, then is consumed. No entity transitioned yet, so this branch carries 'forced' rather than previous_state/current_state. The experimental force_hold_unavailable scenario (media_buy.hold_policy) registers the 'unable' arm for one draft proposal, echoed in forced.proposal_id: the next refine_proposals finalize that includes it fails with hold_unavailable, siblings with batch_aborted, and the directive is then consumed.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -144,14 +165,13 @@ class ForcedDirectiveSuccess(ComplyTestControllerResponse):
     )
     success: Annotated[Literal[True], PinnedDefault]
     forced: Annotated[Forced, Field(description='Echo of the registered directive. The next matching operation call from this sandbox account will return the named arm.')]
-    message: Annotated[str | None, Field(description='Human-readable acknowledgement.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
 
 class SeedSuccess(ComplyTestControllerResponse):
     """
-    A seed_* scenario successfully pre-populated a fixture in the seller's test state
+    A seed_* scenario successfully pre-populated a fixture in the seller's test state, or reset_state returned the caller's sandbox to its baseline.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -161,7 +181,6 @@ class SeedSuccess(ComplyTestControllerResponse):
         ForbiddenGroups((('error',), ('scenarios',), ('previous_state',), ('simulated',), ('forced',), ('recorded_calls',), ('audit_observations',))),
     )
     success: Annotated[Literal[True], PinnedDefault]
-    message: Annotated[str | None, Field(description='Human-readable acknowledgement.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
@@ -227,7 +246,7 @@ class Purpose(StrEnum):
 
 class IdentifierMatchProofsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/properties/identifier_match_proofs/items')
     identifier_value_sha256: Annotated[ComplyTestControllerRequestParamsIdentifierValueDigestsItem, Field(description='Echo of one digest from `params.identifier_value_digests` so the runner can pair this proof with the identifier it queried.')]
@@ -236,7 +255,7 @@ class IdentifierMatchProofsItem(AdCPBaseModel):
 
 class RecordedCallsItem(BranchDispatchMixin, AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -272,7 +291,7 @@ class RawAttestation(RecordedCallsItem):
     attestation_mode raw — payload is required; payload_digest_sha256 and identifier_match_proofs are absent. attestation_mode is required at the item level so the discriminator always has a value to dispatch on (no implicit defaults inside oneOf branches).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -287,7 +306,7 @@ class DigestAttestation(RecordedCallsItem):
     attestation_mode digest — payload_digest_sha256 required, payload absent. identifier_match_proofs present when the request supplied identifier_value_digests.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-response.json', pointer='#/oneOf/6/properties/recorded_calls/items/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -366,15 +385,6 @@ ComplyTestControllerResponse.model_rebuild(force=True)
 
 
 ComplyTestControllerResponse1 = ListScenariosSuccess
-
-
-ComplyTestControllerResponse2 = StateTransitionSuccess
-
-
-ComplyTestControllerResponse4 = ForcedDirectiveSuccess
-
-
-ComplyTestControllerResponse5 = SeedSuccess
 
 
 ComplyTestControllerResponse6 = ProvenanceAuditObservationsSuccess

@@ -6,9 +6,12 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
 from adcp.types._base import SchemaRef
+from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 
+from ..enums.installment_status import InstallmentStatus
 from .delivery_metrics import DeliveryMetrics
+from .installment_publication import InstallmentPublication
 from .installment_ref import InstallmentReference
 
 
@@ -20,10 +23,14 @@ class InstallmentDeliveryMetrics(DeliveryMetrics):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/installment-delivery-metrics.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ConditionalRequired((Match('installment_status', True, ('scheduled', 'tentative', 'postponed', 'cancelled', 'live')),), require=(), forbid=('publication',)),
+    )
     installment_ref: InstallmentReference
     installment_name: Annotated[str | None, Field(description='Current human-readable installment name. Convenience metadata only; installment_ref is stable identity.')] = None
-    scheduled_at: Annotated[WireDatetime | None, Field(description="Convenience echo of the installment's scheduled publication or air time.")] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
+    scheduled_at: Annotated[WireDatetime | None, Field(description="Convenience echo of the installment's scheduled publication or air time. A postponed installment keeps its installment_ref and gets a new scheduled_at.")] = None
+    installment_status: Annotated[InstallmentStatus | None, Field(description='Lifecycle status of this installment. Absent means a delivery row, as in AdCP 3.2. A cancelled row carries no delivery metrics: it omits impressions, and spend reflects only what the accepted terms bill. A seller that declares cancelled in available_installment_statuses MUST report a sold installment that will not run as cancelled rather than drop the row. Metrics on a scheduled or tentative row are expectations, not delivery. Sellers MUST NOT send rows with scheduled, tentative, postponed, or cancelled to callers pinned below AdCP 3.3; a caller with no declared pin counts as below 3.3.')] = None
+    publication: Annotated[InstallmentPublication | None, Field(description='Proof the installment was published. Seller-reported evidence, not by itself a billing event: billing follows the accepted terms. Sellers SHOULD populate it for a digital installment (creator post, newsletter edition, podcast episode) reported as published. MUST be absent when installment_status is scheduled, tentative, postponed, cancelled, or live.')] = None
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

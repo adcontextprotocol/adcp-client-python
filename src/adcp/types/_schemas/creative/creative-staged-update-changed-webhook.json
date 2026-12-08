@@ -1,0 +1,218 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "promoted"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "rejection_reason"
+          ]
+        },
+        "properties": {
+          "creative_status": {
+            "const": "approved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "rejected"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "properties": {
+          "creative_status": {
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "description": "Experimental (creative.live_updates) account-level push notification fired when review decides a staged update to a live creative: the seller promoted it, or rejected it. Fires per registered subscriber against each `notification_configs[]` entry whose `event_types` includes `creative.staged_update_changed`, and only to those entries; a subscriber that did not ask for it never receives it. Distinct from `creative.status_changed` because a staged update does not move the creative through the status lifecycle: the approved prior version keeps serving, so there is no `approved \u2192 approved` transition. When a rejection under `on_rejection: stops` also moves the creative to `rejected`, the seller fires that ordinary `approved \u2192 rejected` transition on `creative.status_changed` as well. A staged update that the buyer supersedes or withdraws, or that the seller discards because the creative left `approved`, does not fire. Receivers MUST verify signing per the registered scheme and dedupe by `idempotency_key`. The current staged update and serving version are always authoritative on `list_creatives` (request `fields: [\"staged_update\"]`), which is the repair path for a missed or out-of-order fire.",
+  "examples": [
+    {
+      "data": {
+        "account_id": "acc_acme_pinnacle",
+        "creative_id": "acme_hero_video",
+        "creative_status": "approved",
+        "fired_at": "2026-11-03T09:05:00Z",
+        "idempotency_key": "whk_01JC4N2T3VXQ5M7K9N1P3R5S7U",
+        "initiator": "seller",
+        "notification_id": "su_acme_hero_video_rev_2026_11_02_promoted",
+        "notification_type": "creative.staged_update_changed",
+        "observed_at": "2026-11-03T09:04:41Z",
+        "outcome": "promoted",
+        "revision_id": "rev_2026_11_02",
+        "subscriber_id": "buyer-primary"
+      },
+      "description": "Staged update promoted after review"
+    },
+    {
+      "data": {
+        "account_id": "acc_acme_pinnacle",
+        "creative_id": "acme_hero_video",
+        "creative_status": "approved",
+        "fired_at": "2026-11-05T14:20:00Z",
+        "idempotency_key": "whk_01JC4P5V6XYR8P0L2M4Q6S8T0V",
+        "initiator": "seller",
+        "notification_id": "su_acme_hero_video_rev_2026_11_04_rejected",
+        "notification_type": "creative.staged_update_changed",
+        "observed_at": "2026-11-05T14:18:09Z",
+        "outcome": "rejected",
+        "rejection_reason": "Updated end card references a claim the seller's content policy does not allow.",
+        "revision_id": "rev_2026_11_04",
+        "subscriber_id": "buyer-primary"
+      },
+      "description": "Staged update rejected; the prior version keeps serving (on_rejection keeps_prior)"
+    }
+  ],
+  "properties": {
+    "account_id": {
+      "description": "Seller's identifier for the account this creative belongs to.",
+      "maxLength": 255,
+      "type": "string",
+      "x-entity": "account"
+    },
+    "creative_id": {
+      "description": "Seller's identifier for the creative whose staged update was decided. References the same id space as `list_creatives` / `sync_creatives` responses.",
+      "maxLength": 255,
+      "type": "string",
+      "x-entity": "creative"
+    },
+    "creative_status": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "The creative's status after this outcome: `approved` after a promotion or a rejection under `keeps_prior`, `rejected` after a rejection under `stops`.",
+      "enum": [
+        "processing",
+        "pending_review",
+        "approved",
+        "suspended",
+        "rejected",
+        "archived"
+      ],
+      "enumDescriptions": {
+        "approved": "Creative has been approved and is eligible for delivery. May be archived by the buyer, or transitioned by the seller to 'pending_review' (re-review), 'suspended' (recoverable dependency/authorization loss), or 'rejected' (post-approval revocation) when policy enforcement, takedown requests, or content drift require it. Sellers MUST surface a corresponding impairment on any active media buy that references this creative when transitioning 'approved' \u2192 'suspended' or 'approved' \u2192 'rejected'.",
+        "archived": "Creative has been archived and is excluded from default queries. Archive MAY be buyer-initiated (explicit cleanup) or seller-initiated (inactivity, post-flight expiry, storage policy, account suspension) \u2014 seller-initiated archive is only valid when no active package assignments reference the creative. Archived creatives retain their data and may be unarchived back to approved by the buyer. Buyer-initiated archive is acknowledged on the `sync_creatives` response path. Seller-initiated archive (`approved \u2192 archived`) fires `creative.status_changed` against the account's `notification_configs[]` subscribers (see `notification-type.json` and `sync_accounts`); buyers MUST observe the new status on the next `list_creatives` read regardless of whether the webhook was delivered. Destruction is a distinct event (`creative.purged`); purged creatives do not appear in default `list_creatives` results and MAY surface as tombstones when `include_purged: true` is supplied \u2014 see `list_creatives` for the tombstone shape.",
+        "pending_review": "Creative has passed processing and is awaiting platform content policy review. Transitions to approved or rejected after review.",
+        "processing": "Creative is being ingested, transcoded, or validated. Automatically transitions to pending_review when processing completes, or to rejected if processing fails (e.g., corrupt file, unsupported codec).",
+        "rejected": "Creative was rejected due to content policy, technical issues, or terminal dependency/authorization loss. Reached from 'pending_review' (initial review failure), from 'approved' (post-approval revocation by the seller \u2014 policy change, takedown request, content drift), or from 'suspended' when a previously recoverable dependency is determined unrecoverable for this creative. Not terminal \u2014 the buyer may fix the issue and resubmit via sync_creatives, which returns the creative to processing.",
+        "suspended": "Creative was approved but is temporarily ineligible for delivery due to a recoverable dependency state, such as an expired/revoked authorization for a `published_post` reference or a source post becoming private. Sellers MAY transition `suspended` back to `approved` after the dependency is restored and any required re-review passes, or to `rejected` when the seller determines the dependency cannot be restored for this creative and replacement/resubmission is required. Sellers MUST surface a corresponding impairment on any active media buy that references this creative while it is suspended."
+      },
+      "title": "Creative Status",
+      "type": "string"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "fired_at": {
+      "description": "ISO 8601 timestamp when the seller initiated this fire. Distinct from `observed_at`.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Sender-generated key stable across retries of the same fire. Receivers MUST dedupe by this key, scoped to the authenticated sender identity. Distinct from `notification_id`.",
+      "maxLength": 255,
+      "minLength": 16,
+      "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "initiator": {
+      "description": "Who made the decision. `seller`: an explicit review decision. `system`: an automated seller-side review.",
+      "enum": [
+        "seller",
+        "system"
+      ],
+      "type": "string"
+    },
+    "notification_id": {
+      "description": "Stable identifier for this logical outcome, used to correlate fires to current snapshot state. Stable across re-emissions of the same outcome; a later outcome on the same creative receives a new id.",
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+      "type": "string"
+    },
+    "notification_type": {
+      "const": "creative.staged_update_changed",
+      "description": "Fixed notification type discriminator. Matches the value registered on the subscriber's `event_types`.",
+      "type": "string"
+    },
+    "observed_at": {
+      "description": "ISO 8601 timestamp when the seller observed the review decision. Distinct from `fired_at`, which may lag it.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "outcome": {
+      "description": "promoted: the staged content now serves on every assignment and `staged_update` is removed from `list_creatives`. rejected: review rejected the staged content; under `on_rejection: keeps_prior` the prior version keeps serving and `staged_update.status` becomes `rejected`, and under `stops` the creative moves to `rejected` and `staged_update` is removed.",
+      "enum": [
+        "promoted",
+        "rejected"
+      ],
+      "type": "string"
+    },
+    "rejection_reason": {
+      "description": "Human-readable reason. Present only when `outcome` is `rejected`. Sellers MUST NOT include third-party PII in this field.",
+      "maxLength": 500,
+      "type": "string"
+    },
+    "revision_id": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Buyer-authored revision of the staged content this outcome applies to, when the sync that staged it supplied one. After promotion it is the creative's current `revision_id`.",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Creative Revision ID",
+      "type": "string",
+      "x-entity": "creative_revision"
+    },
+    "subscriber_id": {
+      "description": "Identifies which `notification_configs[]` entry on the recipient account is receiving this fire. Echoed verbatim from the entry's `subscriber_id`.",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "notification_id",
+    "notification_type",
+    "fired_at",
+    "subscriber_id",
+    "account_id",
+    "creative_id",
+    "outcome",
+    "creative_status",
+    "observed_at",
+    "initiator"
+  ],
+  "title": "Creative Staged Update Changed Webhook",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

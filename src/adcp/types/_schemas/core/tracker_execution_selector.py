@@ -31,7 +31,7 @@ class TrackerExecutionSelector(BranchDispatchMixin, AdCPBaseModel):
 
 class PixelTrackerImg(TrackerExecutionSelector):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tracker-execution-selector.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -53,7 +53,7 @@ class TrackerExecutionSelectorVastTracker(TrackerExecutionSelector, VASTTrackerC
     Shared VAST TrackingEvents constraints used by tracker assets and production execution selectors. The target/event matrix is closed, progress alone carries offset, and selector version arrays may contain only versions in which the event exists.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tracker-execution-selector.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -73,7 +73,7 @@ class TrackerExecutionSelectorDaastTracker(TrackerExecutionSelector, DAASTTracke
     Shared DAAST tracker vocabulary and execution-selector constraints. The legacy asset vocabulary retains AdCP's historical close extension, while the closed standards selector matrix excludes it. Progress alone carries offset in selectors.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tracker-execution-selector.json', pointer='#/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

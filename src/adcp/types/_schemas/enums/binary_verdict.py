@@ -9,10 +9,10 @@ __adcp_schema__ = SchemaRef(document='enums/binary-verdict.json', pointer='#')
 
 class BinaryVerdict(StrEnum):
     """
-    Strictly two-outcome evaluation result used for overall record-level verdicts in content standards tasks. For per-feature breakdowns that include warning and unevaluated states, see feature-check-status.
+    Strictly two-outcome evaluation result used for overall record-level verdicts in content standards tasks. For per-feature breakdowns that include warning and unevaluated states, see feature-check-status. `passed` replaces `pass`, which is deprecated in 3.3 and removed in 4.0 (see `x-deprecated-enum-values`).
     """
     PASS = 'pass'
-    """The evaluated record meets all applicable content standards"""
+    """**Deprecated in 3.3**, removed in 4.0: use `passed`. The evaluated record meets all applicable content standards."""
 
 
     pass_ = MemberAlias('PASS')
@@ -21,6 +21,11 @@ class BinaryVerdict(StrEnum):
 
 
     fail = MemberAlias('FAIL')
+    PASSED = 'passed'
+    """The evaluated record meets all applicable content standards. Replaces the deprecated `pass`; a receiver on AdCP 3.2 or earlier treats it as an unknown value."""
+
+
+    passed = MemberAlias('PASSED')
 
 
 strict_validate = strict_alias(__adcp_schema__, "BinaryVerdict", BinaryVerdict)

@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "State of the seller's commercial relationship with the authenticated caller, as get_principal reports it in relationship.status.",
+  "enum": [
+    "pending_approval",
+    "active",
+    "suspended",
+    "blocked"
+  ],
+  "enumDescriptions": {
+    "active": "The relationship is in good standing.",
+    "blocked": "The relationship is permanently denied; calls that need it fail with AGENT_BLOCKED.",
+    "pending_approval": "The seller is reviewing an application or approval for this caller. The same value and meaning as enums/account-status.json pending_approval, which the same human sees on sync_accounts. setup, when present, carries the caller's next step.",
+    "suspended": "The relationship is temporarily paused; calls that need it fail with AGENT_SUSPENDED."
+  },
+  "title": "Principal Relationship Status",
+  "type": "string",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

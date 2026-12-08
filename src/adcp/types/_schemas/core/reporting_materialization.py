@@ -12,7 +12,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
     AgentReportingDestinationFileTransferDestinationTransport,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     IntMin1,
     ReportingAdjustmentReceiptRejectionCode,
     StrMinLen1MaxLen255,
@@ -42,7 +42,7 @@ class ReportingMaterialization(AdCPBaseModel):
     One attempt to expose an immutable reporting revision through a configured durable delivery method. Automated retry creates a new materialization and attempt number while preserving reporting_revision_id. available is a verified producer-hosted pull/share claim; delivered is a verified recipient/destination claim. Existing per-buy inline reporting remains on its existing data API and is outside this v1 managed ledger.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-materialization.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -55,9 +55,9 @@ class ReportingMaterialization(AdCPBaseModel):
         Approximation(document='core/reporting-materialization.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'method': {'const': 'warehouse_materialization'}}, 'required': ['method']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/reporting-materialization.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}, 'status': {'enum': ['available', 'delivered']}}, 'required': ['feed_purpose', 'status']}, reason='no-rule-carries-the-conditional'),
     )
-    reporting_materialization_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    reporting_obligation_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Destination-specific obligation this materialization attempts to satisfy.')]
+    reporting_materialization_id: ComplyTestControllerRequestParamsOpportunityId
+    reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId
+    reporting_obligation_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Destination-specific obligation this materialization attempts to satisfy.')]
     delivery_config_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Durable configuration that requested this materialization.')]
     delivery_config_version: IntMin1
     destination_ref: Annotated[StrMinLen1MaxLen255, Field(description='Immutable caller-owned destination generation selected by the account-authorized obligation. It may be reused by the same caller across other independently authorized accounts.')]

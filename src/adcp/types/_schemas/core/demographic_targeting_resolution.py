@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
-from adcp.types.constraints import StrMinLen1
+from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen255
 
 from ..enums.age_determination_basis import AgeDeterminationBasis
 from ..enums.age_verification_method import AgeVerificationMethod
@@ -27,7 +27,7 @@ class Execution(BranchDispatchMixin, AdCPBaseModel):
         return "oneOf"
 
 
-class ContinuousBounds(Execution):
+class ExecutionContinuousBounds(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -36,7 +36,7 @@ class ContinuousBounds(Execution):
     ext: ExtensionObject | None = None
 
 
-class EnumeratedIntervals(Execution):
+class ExecutionEnumeratedIntervals(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -49,7 +49,7 @@ class EnumeratedIntervals(Execution):
     ext: ExtensionObject | None = None
 
 
-class Signals(Execution):
+class ExecutionSignals(Execution):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -62,13 +62,127 @@ class Signals(Execution):
     ext: ExtensionObject | None = None
 
 
-Execution._branch_models = (ContinuousBounds, EnumeratedIntervals, Signals,)
+class ExecutionGenderValues(Execution):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/3')
+    type: Annotated[Literal['gender_values'], PinnedDefault]
+    ext: ExtensionObject | None = None
+
+
+class Age(BranchDispatchMixin, AdCPBaseModel):
+    """
+    Exact age execution. Signal references MUST carry age-only predicates; dropping a correlated gender constraint is forbidden.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/age')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "type"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class AgeContinuousBounds(Age):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/age/oneOf/0')
+    type: Annotated[Literal['continuous_bounds'], PinnedDefault]
+    ext: ExtensionObject | None = None
+
+
+class AgeEnumeratedIntervals(Age):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/age/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('interval_ids'),
+    )
+    type: Annotated[Literal['enumerated_intervals'], PinnedDefault]
+    interval_ids: Annotated[list[StrMinLen1MaxLen255], Field(description='Seller-scoped interval identifiers whose union produced applied.', json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)]
+    ext: ExtensionObject | None = None
+
+
+class AgeSignals(Age):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/age/oneOf/2')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('signal_refs'),
+    )
+    type: Annotated[Literal['signals'], PinnedDefault]
+    signal_refs: Annotated[list[SignalRef], Field(description='Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.', json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)]
+    ext: ExtensionObject | None = None
+
+
+Age._branch_models = (AgeContinuousBounds, AgeEnumeratedIntervals, AgeSignals,)
+Age.model_rebuild(force=True)
+
+
+class Gender(BranchDispatchMixin, AdCPBaseModel):
+    """
+    Exact gender execution. Signal references MUST carry gender-only predicates; dropping a correlated age constraint is forbidden. Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/gender')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "type"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class GenderGenderValues(Gender):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/gender/oneOf/0')
+    type: Annotated[Literal['gender_values'], PinnedDefault]
+    ext: ExtensionObject | None = None
+
+
+class GenderSignals(Gender):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4/properties/gender/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('signal_refs'),
+    )
+    type: Annotated[Literal['signals'], PinnedDefault]
+    signal_refs: Annotated[list[SignalRef], Field(description='Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.', json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)]
+    ext: ExtensionObject | None = None
+
+
+Gender._branch_models = (GenderGenderValues, GenderSignals,)
+Gender.model_rebuild(force=True)
+
+
+class PerDimension(Execution):
+    """
+    Mixed age and gender execution. Results compose with AND; signals within either dimension compose with OR. Both dimensions MUST be requested and applied. Joint age-and-gender signals instead use top-level signals execution and full predicate union.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-resolution.json', pointer='#/properties/execution/oneOf/4')
+    type: Annotated[Literal['per_dimension'], PinnedDefault]
+    age: Annotated[Age, Field(description='Exact age execution. Signal references MUST carry age-only predicates; dropping a correlated gender constraint is forbidden.')]
+    gender: Annotated[Gender, Field(description='Exact gender execution. Signal references MUST carry gender-only predicates; dropping a correlated age constraint is forbidden. Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.')]
+    ext: ExtensionObject | None = None
+
+
+Execution._branch_models = (ExecutionContinuousBounds, ExecutionEnumeratedIntervals, ExecutionSignals, ExecutionGenderValues, PerDimension,)
 Execution.model_rebuild(force=True)
 
 
 class DemographicTargetingResolution(AdCPBaseModel):
     """
-    Lossless package readback for exact demographic targeting. requested preserves canonical buyer intent; applied states the canonical predicate actually booked; execution identifies the seller mechanism. Sellers MUST book only when requested and applied denote exactly the same set, including unknown-age membership. Unsupported predicates are rejected; a buyer that chooses another supported predicate submits it as a new request. Buyers SHOULD recompute equality from the two predicates.
+    Lossless exact age and gender package readback. requested preserves accepted buyer intent; applied preserves every actually booked dimension; execution identifies its mechanism. Sellers MUST reject unless requested, applied, and effective targeting denote exactly the same set, including independent unknown membership. Gender value order is immaterial. JSON Schema cannot prove semantic equality or actual execution; buyers SHOULD recompute equality. Joint signals use complete predicate unions, never independent projections of correlated dimensions.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -81,23 +195,22 @@ class DemographicTargetingResolution(AdCPBaseModel):
         ConditionalRequired((Match('applied_verification_methods', True, None),), require=('applied_bases',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'requested': {'properties': {'age': {'required': ['accepted_bases']}}}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'requested': {'properties': {'age': {'required': ['accepted_bases']}}, 'required': ['age']}}, 'required': ['requested']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['applied_verification_methods']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'applied_bases': {'contains': {'const': 'verified'}}}, 'required': ['applied_bases']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'requested': {'required': ['age']}}, 'required': ['requested']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'requested': {'required': ['gender']}}, 'required': ['requested']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution': {'properties': {'type': {'enum': ['continuous_bounds', 'enumerated_intervals']}}, 'required': ['type']}}, 'required': ['execution']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution': {'properties': {'type': {'const': 'gender_values'}}, 'required': ['type']}}, 'required': ['execution']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/demographic-targeting-resolution.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution': {'properties': {'type': {'const': 'per_dimension'}}, 'required': ['type']}}, 'required': ['execution']}, reason='no-rule-carries-the-conditional'),
     )
     requested: Annotated[DemographicTargetingIntent, Field(description='Canonical demographic predicate and determination constraints requested by the buyer.')]
     applied: Annotated[DemographicPredicate, Field(description='Canonical demographic predicate actually applied by the seller.')]
-    equivalent: Annotated[Literal[True], Field(description='Always true for a stored package. requested and applied MUST denote exactly the same set, including unknown-age membership; sellers reject non-equivalent requests instead of storing an alternative.'), PinnedDefault]
+    equivalent: Annotated[Literal[True], Field(description='Always true for a stored package. All requested and applied dimensions MUST match exactly, including independent unknown-age and unknown-gender membership. Sellers reject non-equivalent requests rather than store alternatives.'), PinnedDefault]
     execution: Execution
-    applied_bases: Annotated[list[AgeDeterminationBasis] | None, Field(description='Effective user-level determination bases configured for this package after intersecting buyer accepted_bases, product supported_bases, and age_restriction. This is an auditable configuration readback, not proof that every impression used every listed basis.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    applied_bases: Annotated[list[AgeDeterminationBasis] | None, Field(description='Effective user-level age determination bases configured for this package after intersecting buyer accepted_bases, product supported_bases, and age_restriction. This is an auditable configuration readback, not proof that every impression used every listed basis.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     applied_verification_methods: Annotated[list[AgeVerificationMethod] | None, Field(description='Effective verification methods when applied_bases contains verified. A method name does not establish that a particular proof or claim was valid; runtime verification and claim entailment remain required.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     ext: ExtensionObject | None = None
-
-
-Execution1 = EnumeratedIntervals
-
-
-Execution2 = Signals
 
 
 __all__ = ["DemographicTargetingResolution"]

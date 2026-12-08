@@ -1,7 +1,34 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
-  "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "review_sla"
+        ]
+      },
+      "then": {
+        "properties": {
+          "action": {
+            "enum": [
+              "replace_creative",
+              "update_creative_assignments"
+            ]
+          },
+          "task": {
+            "const": "sync_creatives"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "Shared0": {
+      "pattern": "^P(?!$)(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$"
+    }
+  },
+  "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
   "properties": {
     "action": {
       "type": "string"
@@ -46,6 +73,96 @@
       "title": "Canonical Media Buy Action Mode",
       "type": "string"
     },
+    "review_sla": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "else": {
+            "not": {
+              "required": [
+                "business_calendar_id"
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "clock": {
+                "const": "business"
+              }
+            },
+            "required": [
+              "clock"
+            ]
+          },
+          "then": {
+            "properties": {
+              "completion_max": {
+                "$ref": "#/definitions/Shared0"
+              },
+              "response_max": {
+                "$ref": "#/definitions/Shared0"
+              }
+            },
+            "required": [
+              "business_calendar_id"
+            ]
+          }
+        }
+      ],
+      "description": "Product review commitment resolved for applicable packages, independent of negotiated change rights.",
+      "properties": {
+        "business_calendar_id": {
+          "description": "Immutable seller-local ID in get_adcp_capabilities.business_calendars; required only for business time.",
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string",
+          "x-entity": "business_calendar"
+        },
+        "clock": {
+          "default": "elapsed",
+          "description": "Business time starts at seller receipt, advancing to the next working period when outside working time.",
+          "enum": [
+            "elapsed",
+            "business"
+          ],
+          "type": "string"
+        },
+        "completion_max": {
+          "description": "ISO 8601 bound from seller receipt of the review submission to an approved or rejected decision.",
+          "examples": [
+            "PT24H",
+            "P1D",
+            "P2D"
+          ],
+          "maxLength": 255,
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "type": "string"
+        },
+        "response_max": {
+          "description": "ISO 8601 bound from seller receipt of the review submission to the seller acknowledging it for review.",
+          "examples": [
+            "PT5M",
+            "PT4H"
+          ],
+          "maxLength": 255,
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "completion_max"
+      ],
+      "title": "Creative Review SLA",
+      "type": "object",
+      "x-adcp-validation": {
+        "verifier_constraints": {
+          "calendar_reference": "A business_calendar_id resolves to exactly one immutable get_adcp_capabilities.business_calendars declaration whose coverage includes receipt and the computed deadline. Invalid or unresolved calendars never fall back to elapsed time.",
+          "request_snapshot": "Pending reviews retain the SLA and calendar resolved at receipt. Maxima are independent upper bounds; a completion maximum shorter than the response maximum does not invalidate either commitment."
+        }
+      },
+      "x-added-in": "3.3.0"
+    },
     "sla": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": false,
@@ -79,7 +196,8 @@
       "enum": [
         "control_media_buy",
         "refine_proposals",
-        "sync_creatives"
+        "sync_creatives",
+        "report_media_buy_issue"
       ],
       "type": "string"
     },

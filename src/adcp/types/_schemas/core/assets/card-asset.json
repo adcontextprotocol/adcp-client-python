@@ -120,10 +120,11 @@
           },
           "provider": {
             "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verify_agent": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
             "properties": {
               "agent_url": {
@@ -136,7 +137,8 @@
               },
               "feature_id": {
                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               }
             },
             "required": [
@@ -152,7 +154,8 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     },
     "Shared11": {
       "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
@@ -163,19 +166,23 @@
             "properties": {
               "country": {
                 "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "label_text": {
                 "description": "Required disclosure label text for this jurisdiction, in the local language",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 256
               },
               "region": {
                 "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "regulation": {
                 "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "render_guidance": {
                 "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -238,7 +245,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 8
         },
         "required": {
           "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -277,7 +285,8 @@
           },
           "verified_by": {
             "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verified_time": {
             "description": "When the verification was performed (ISO 8601)",
@@ -292,12 +301,13 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     },
     "Shared13": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -393,13 +403,13 @@
     "Shared18": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared27"
+          "$ref": "#/definitions/Shared29"
         }
       },
       "if": {
         "properties": {
           "mapping_status": {
-            "$ref": "#/definitions/Shared31"
+            "$ref": "#/definitions/Shared33"
           }
         },
         "required": [
@@ -407,7 +417,7 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared27"
+        "$ref": "#/definitions/Shared29"
       }
     },
     "Shared19": {
@@ -424,10 +434,10 @@
       "then": {
         "properties": {
           "dialect_semantic": {
-            "$ref": "#/definitions/Shared21"
+            "$ref": "#/definitions/Shared23"
           },
           "mapping_status": {
-            "$ref": "#/definitions/Shared31"
+            "$ref": "#/definitions/Shared33"
           }
         },
         "required": [
@@ -440,12 +450,6 @@
       "type": "boolean"
     },
     "Shared20": {
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared21": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enum": [
         "MEDIA_BUY_ID",
         "PACKAGE_ID",
@@ -455,6 +459,7 @@
         "CLICK_URL",
         "GDPR",
         "GDPR_CONSENT",
+        "ADDTL_CONSENT",
         "US_PRIVACY",
         "GPP_STRING",
         "GPP_SID",
@@ -522,8 +527,30 @@
         "ITEM_TAGLINE",
         "ITEM_PRICE",
         "ITEM_PRICE_CURRENCY"
+      ]
+    },
+    "Shared21": {
+      "description": "IAB TCF consent string scoped to the receiving vendor. The suffix is its positive decimal IAB Global Vendor List ID, without leading zeros. Preserve this ID in tokens, declarations, capabilities, and translation targets; never collapse to GDPR_CONSENT or invent a vendor ID.",
+      "pattern": "^GDPR_CONSENT_[1-9][0-9]*$"
+    },
+    "Shared22": {
+      "minLength": 1,
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared23": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared20"
+        },
+        {
+          "$ref": "#/definitions/Shared21"
+        }
       ],
+      "description": "Standardized macro names for dynamic value substitution in creative tracking URLs, including the parameterized GDPR_CONSENT_<gvl_id> family. Names omit token delimiters. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
         "AD_BREAK_ID": "Unique ad break identifier",
         "AD_HEIGHT": "Ad slot height in pixels",
         "AD_WIDTH": "Ad slot width in pixels",
@@ -553,7 +580,7 @@
         "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
         "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
         "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
         "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
         "GPP_STRING": "Global Privacy Platform consent string",
         "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -601,9 +628,10 @@
         "ZIP": "Postal code"
       },
       "title": "Universal Macro",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
-    "Shared22": {
+    "Shared24": {
       "enum": [
         "none",
         "rfc3986",
@@ -611,53 +639,15 @@
       ],
       "type": "string"
     },
-    "Shared23": {
+    "Shared25": {
       "minimum": 0,
       "type": "integer"
-    },
-    "Shared24": {
-      "if": {
-        "properties": {
-          "kind": {
-            "$ref": "#/definitions/Shared41"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "properties": {
-          "depth": {
-            "$ref": "#/definitions/Shared42"
-          }
-        }
-      }
-    },
-    "Shared25": {
-      "if": {
-        "properties": {
-          "kind": {
-            "$ref": "#/definitions/Shared43"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "properties": {
-          "depth": {
-            "minimum": 1
-          }
-        }
-      }
     },
     "Shared26": {
       "if": {
         "properties": {
           "kind": {
-            "const": "iab_vast_uri"
+            "$ref": "#/definitions/Shared43"
           }
         },
         "required": [
@@ -673,11 +663,73 @@
       }
     },
     "Shared27": {
+      "if": {
+        "properties": {
+          "kind": {
+            "$ref": "#/definitions/Shared45"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "depth": {
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "Shared28": {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "iab_vast_uri"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "depth": {
+            "$ref": "#/definitions/Shared46"
+          }
+        }
+      }
+    },
+    "Shared29": {
       "required": [
         "universal_semantic"
       ]
     },
-    "Shared28": {
+    "Shared3": {
+      "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
+      "properties": {
+        "name": {
+          "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
+          "type": "string",
+          "x-max-length-4.0": 128
+        },
+        "provider": {
+          "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
+          "type": "string",
+          "x-max-length-4.0": 128
+        },
+        "version": {
+          "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
+          "type": "string",
+          "x-max-length-4.0": 32
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Shared30": {
       "properties": {
         "dialect": {
           "const": "unknown"
@@ -687,35 +739,14 @@
         "dialect"
       ]
     },
-    "Shared29": {
+    "Shared31": {
       "properties": {
         "performed_by": {
           "const": "request_executor"
         }
       }
     },
-    "Shared3": {
-      "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
-      "properties": {
-        "name": {
-          "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-          "type": "string"
-        },
-        "provider": {
-          "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-          "type": "string"
-        },
-        "version": {
-          "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
-    "Shared30": {
+    "Shared32": {
       "properties": {
         "universal_semantic": {
           "enum": [
@@ -743,47 +774,38 @@
         "universal_semantic"
       ]
     },
-    "Shared31": {
+    "Shared33": {
       "const": "verified_universal"
     },
-    "Shared32": {
+    "Shared34": {
       "const": "preserve"
     },
-    "Shared33": {
+    "Shared35": {
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared42"
+          "$ref": "#/definitions/Shared44"
         },
         "kind": {
-          "$ref": "#/definitions/Shared41"
+          "$ref": "#/definitions/Shared43"
         }
       }
     },
-    "Shared34": {
+    "Shared36": {
       "const": false
     },
-    "Shared35": {
+    "Shared37": {
       "enum": [
         "verified_universal",
         "dialect_defined"
       ]
     },
-    "Shared36": {
+    "Shared38": {
       "const": "resolve_value"
     },
-    "Shared37": {
+    "Shared39": {
       "required": [
         "translation_target"
       ]
-    },
-    "Shared38": {
-      "enum": [
-        "iab_vast",
-        "iab_daast"
-      ]
-    },
-    "Shared39": {
-      "const": "seller"
     },
     "Shared4": {
       "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
@@ -804,28 +826,37 @@
       "type": "string"
     },
     "Shared40": {
+      "enum": [
+        "iab_vast",
+        "iab_daast"
+      ]
+    },
+    "Shared41": {
+      "const": "seller"
+    },
+    "Shared42": {
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared44"
+          "$ref": "#/definitions/Shared46"
         },
         "kind": {
-          "$ref": "#/definitions/Shared43"
+          "$ref": "#/definitions/Shared45"
         }
       }
     },
-    "Shared41": {
+    "Shared43": {
       "const": "none"
     },
-    "Shared42": {
+    "Shared44": {
       "const": 0
     },
-    "Shared43": {
+    "Shared45": {
       "const": "rfc3986"
     },
-    "Shared44": {
+    "Shared46": {
       "const": 1
     },
-    "Shared45": {
+    "Shared47": {
       "required": [
         "performed_by"
       ]
@@ -911,14 +942,16 @@
           },
           "provider": {
             "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "standard": {
             "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verify_agent": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
             "properties": {
               "agent_url": {
@@ -931,7 +964,8 @@
               },
               "feature_id": {
                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               }
             },
             "required": [
@@ -947,7 +981,8 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     }
   },
   "description": "A single card in a multi-card creative (image_carousel, future composed carousels). Carries: `media` (an image OR video asset), optional `headline` (short text), optional `description` (longer text), optional `cta` (call-to-action label), optional `landing_page_url` (url asset with `url_type: \"clickthrough\"`).\n\nCovers the multi-card patterns across Meta carousel, Pinterest sponsored pin, Snap Collection, TikTok carousel, and AI-surface result cards. The two-field text shape (`headline` + `description`) reflects how almost every adopter splits short labels from longer copy; Pinterest pin description and Meta per-card description both go in `description`.\n\nUsed as the array element type for the `cards` slot on image_carousel canonicals. Adopters MUST NOT invent per-card key conventions like `card_0_headline` / `cards.0.headline` \u2014 the manifest's `assets.cards` value is an array of card-asset objects, period. Per-card platform extensions (e.g., Meta-specific carousel attributes, Pinterest rich-pin metadata, Snap Collection price tags) attach via the `platform_extensions` field, never via inline non-canonical keys.",
@@ -958,7 +993,7 @@
       "type": "string"
     },
     "cta": {
-      "description": "Optional per-card call-to-action label (e.g., 'SHOP_NOW', 'LEARN_MORE'). When the parent format declares `cta_values` (allowed CTA labels), the per-card `cta` MUST be one of those values. Lets a Meta or TikTok carousel show different CTAs per card.",
+      "description": "Optional per-card call-to-action label (e.g., 'SHOP_NOW', 'LEARN_MORE'). When the parent format declares `cta_values` (allowed CTA labels; for `image_carousel`, its `cta_values` parameter), the per-card `cta` MUST be one of those values; a seller refuses any other value with `CREATIVE_VALUE_NOT_ALLOWED`, with `error.field` pointing at the card's `cta`. When the parent format declares no `cta_values`, the card's `cta` takes free text. Lets a Meta or TikTok carousel show different CTAs per card.",
       "type": "string"
     },
     "description": {
@@ -990,7 +1025,7 @@
             "allOf": [
               {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "$ref": "#/definitions/Shared16"
@@ -1006,37 +1041,37 @@
                   },
                   {
                     "if": {
-                      "$ref": "#/definitions/Shared28"
+                      "$ref": "#/definitions/Shared30"
                     },
                     "then": {
                       "not": {
                         "anyOf": [
                           {
-                            "$ref": "#/definitions/Shared45"
+                            "$ref": "#/definitions/Shared47"
                           },
                           {
-                            "$ref": "#/definitions/Shared37"
+                            "$ref": "#/definitions/Shared39"
                           },
                           {
-                            "$ref": "#/definitions/Shared27"
+                            "$ref": "#/definitions/Shared29"
                           }
                         ]
                       },
                       "properties": {
                         "encoding": {
-                          "$ref": "#/definitions/Shared33"
+                          "$ref": "#/definitions/Shared35"
                         },
                         "mapping_status": {
                           "const": "unresolved"
                         },
                         "operation": {
-                          "$ref": "#/definitions/Shared32"
-                        },
-                        "required": {
                           "$ref": "#/definitions/Shared34"
                         },
+                        "required": {
+                          "$ref": "#/definitions/Shared36"
+                        },
                         "unavailable_behavior": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared34"
                         }
                       }
                     }
@@ -1055,10 +1090,10 @@
                     "then": {
                       "properties": {
                         "encoding": {
-                          "$ref": "#/definitions/Shared33"
+                          "$ref": "#/definitions/Shared35"
                         },
                         "mapping_status": {
-                          "$ref": "#/definitions/Shared35"
+                          "$ref": "#/definitions/Shared37"
                         }
                       },
                       "required": [
@@ -1071,7 +1106,7 @@
                     "if": {
                       "properties": {
                         "operation": {
-                          "$ref": "#/definitions/Shared36"
+                          "$ref": "#/definitions/Shared38"
                         }
                       },
                       "required": [
@@ -1080,11 +1115,11 @@
                     },
                     "then": {
                       "not": {
-                        "$ref": "#/definitions/Shared37"
+                        "$ref": "#/definitions/Shared39"
                       },
                       "properties": {
                         "mapping_status": {
-                          "$ref": "#/definitions/Shared35"
+                          "$ref": "#/definitions/Shared37"
                         }
                       },
                       "required": [
@@ -1096,10 +1131,10 @@
                     "if": {
                       "properties": {
                         "dialect": {
-                          "$ref": "#/definitions/Shared38"
+                          "$ref": "#/definitions/Shared40"
                         },
                         "operation": {
-                          "$ref": "#/definitions/Shared36"
+                          "$ref": "#/definitions/Shared38"
                         }
                       },
                       "required": [
@@ -1108,14 +1143,14 @@
                       ]
                     },
                     "then": {
-                      "$ref": "#/definitions/Shared29"
+                      "$ref": "#/definitions/Shared31"
                     }
                   },
                   {
                     "if": {
                       "properties": {
                         "operation": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared34"
                         }
                       },
                       "required": [
@@ -1126,22 +1161,22 @@
                       "not": {
                         "anyOf": [
                           {
-                            "$ref": "#/definitions/Shared45"
+                            "$ref": "#/definitions/Shared47"
                           },
                           {
-                            "$ref": "#/definitions/Shared37"
+                            "$ref": "#/definitions/Shared39"
                           }
                         ]
                       },
                       "properties": {
                         "encoding": {
-                          "$ref": "#/definitions/Shared33"
+                          "$ref": "#/definitions/Shared35"
                         },
                         "required": {
-                          "$ref": "#/definitions/Shared34"
+                          "$ref": "#/definitions/Shared36"
                         },
                         "unavailable_behavior": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared34"
                         }
                       }
                     }
@@ -1167,28 +1202,28 @@
                     "then": {
                       "properties": {
                         "encoding": {
-                          "$ref": "#/definitions/Shared33"
+                          "$ref": "#/definitions/Shared35"
                         },
                         "operation": {
-                          "$ref": "#/definitions/Shared32"
-                        },
-                        "required": {
                           "$ref": "#/definitions/Shared34"
                         },
+                        "required": {
+                          "$ref": "#/definitions/Shared36"
+                        },
                         "unavailable_behavior": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared34"
                         }
                       }
                     }
                   },
                   {
                     "if": {
-                      "$ref": "#/definitions/Shared30"
+                      "$ref": "#/definitions/Shared32"
                     },
                     "then": {
                       "properties": {
                         "encoding": {
-                          "$ref": "#/definitions/Shared40"
+                          "$ref": "#/definitions/Shared42"
                         },
                         "location": {
                           "properties": {
@@ -1201,10 +1236,10 @@
                           }
                         },
                         "operation": {
-                          "$ref": "#/definitions/Shared36"
+                          "$ref": "#/definitions/Shared38"
                         },
                         "performed_by": {
-                          "$ref": "#/definitions/Shared39"
+                          "$ref": "#/definitions/Shared41"
                         }
                       }
                     }
@@ -1249,7 +1284,7 @@
                           }
                         },
                         "operation": {
-                          "$ref": "#/definitions/Shared36"
+                          "$ref": "#/definitions/Shared38"
                         }
                       }
                     }
@@ -1258,7 +1293,7 @@
                     "if": {
                       "properties": {
                         "unavailable_behavior": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared34"
                         }
                       },
                       "required": [
@@ -1268,7 +1303,7 @@
                     "then": {
                       "properties": {
                         "operation": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared34"
                         }
                       }
                     }
@@ -1290,10 +1325,10 @@
                           "const": "iab_vast"
                         },
                         "operation": {
-                          "$ref": "#/definitions/Shared36"
+                          "$ref": "#/definitions/Shared38"
                         },
                         "required": {
-                          "$ref": "#/definitions/Shared34"
+                          "$ref": "#/definitions/Shared36"
                         }
                       }
                     }
@@ -1328,25 +1363,25 @@
                   },
                   "encoding": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
-                        "$ref": "#/definitions/Shared24"
-                      },
-                      {
-                        "$ref": "#/definitions/Shared25"
-                      },
-                      {
                         "$ref": "#/definitions/Shared26"
+                      },
+                      {
+                        "$ref": "#/definitions/Shared27"
+                      },
+                      {
+                        "$ref": "#/definitions/Shared28"
                       }
                     ],
                     "description": "Encoding for the concrete value. Translation/preservation uses `none` at depth zero.",
                     "properties": {
                       "depth": {
-                        "$ref": "#/definitions/Shared23"
+                        "$ref": "#/definitions/Shared25"
                       },
                       "kind": {
-                        "$ref": "#/definitions/Shared22"
+                        "$ref": "#/definitions/Shared24"
                       }
                     },
                     "required": [
@@ -1357,7 +1392,7 @@
                     "type": "object"
                   },
                   "location": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "context": {
                         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1444,7 +1479,7 @@
                   },
                   "translation_target": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "$ref": "#/definitions/Shared16"
@@ -1454,7 +1489,7 @@
                       },
                       {
                         "if": {
-                          "$ref": "#/definitions/Shared28"
+                          "$ref": "#/definitions/Shared30"
                         },
                         "then": false
                       },
@@ -1465,7 +1500,7 @@
                         "if": {
                           "properties": {
                             "dialect": {
-                              "$ref": "#/definitions/Shared38"
+                              "$ref": "#/definitions/Shared40"
                             }
                           },
                           "required": [
@@ -1473,7 +1508,7 @@
                           ]
                         },
                         "then": {
-                          "$ref": "#/definitions/Shared29"
+                          "$ref": "#/definitions/Shared31"
                         }
                       },
                       {
@@ -1481,15 +1516,15 @@
                       },
                       {
                         "if": {
-                          "$ref": "#/definitions/Shared30"
+                          "$ref": "#/definitions/Shared32"
                         },
                         "then": {
                           "properties": {
                             "encoding": {
-                              "$ref": "#/definitions/Shared40"
+                              "$ref": "#/definitions/Shared42"
                             },
                             "performed_by": {
-                              "$ref": "#/definitions/Shared39"
+                              "$ref": "#/definitions/Shared41"
                             }
                           }
                         }
@@ -1505,32 +1540,32 @@
                         "type": "string"
                       },
                       "dialect_revision": {
-                        "$ref": "#/definitions/Shared20"
+                        "$ref": "#/definitions/Shared22"
                       },
                       "dialect_semantic": {
-                        "$ref": "#/definitions/Shared20"
+                        "$ref": "#/definitions/Shared22"
                       },
                       "encoding": {
                         "$schema": "http://json-schema.org/draft-07/schema#",
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
-                            "$ref": "#/definitions/Shared24"
-                          },
-                          {
-                            "$ref": "#/definitions/Shared25"
-                          },
-                          {
                             "$ref": "#/definitions/Shared26"
+                          },
+                          {
+                            "$ref": "#/definitions/Shared27"
+                          },
+                          {
+                            "$ref": "#/definitions/Shared28"
                           }
                         ],
                         "description": "Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.",
                         "properties": {
                           "depth": {
-                            "$ref": "#/definitions/Shared23"
+                            "$ref": "#/definitions/Shared25"
                           },
                           "kind": {
-                            "$ref": "#/definitions/Shared22"
+                            "$ref": "#/definitions/Shared24"
                           }
                         },
                         "required": [
@@ -1568,10 +1603,10 @@
                         "type": "string"
                       },
                       "token": {
-                        "$ref": "#/definitions/Shared20"
+                        "$ref": "#/definitions/Shared22"
                       },
                       "universal_semantic": {
-                        "$ref": "#/definitions/Shared21"
+                        "$ref": "#/definitions/Shared23"
                       }
                     },
                     "required": [
@@ -1598,85 +1633,17 @@
                   },
                   "universal_semantic": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
-                    "enum": [
-                      "MEDIA_BUY_ID",
-                      "PACKAGE_ID",
-                      "CREATIVE_ID",
-                      "CACHEBUSTER",
-                      "TIMESTAMP",
-                      "CLICK_URL",
-                      "GDPR",
-                      "GDPR_CONSENT",
-                      "US_PRIVACY",
-                      "GPP_STRING",
-                      "GPP_SID",
-                      "IP_ADDRESS",
-                      "LIMIT_AD_TRACKING",
-                      "DEVICE_TYPE",
-                      "OS",
-                      "OS_VERSION",
-                      "DEVICE_MAKE",
-                      "DEVICE_MODEL",
-                      "USER_AGENT",
-                      "APP_BUNDLE",
-                      "APP_NAME",
-                      "COUNTRY",
-                      "REGION",
-                      "CITY",
-                      "ZIP",
-                      "DMA",
-                      "LAT",
-                      "LONG",
-                      "DEVICE_ID",
-                      "DEVICE_ID_TYPE",
-                      "DOMAIN",
-                      "PAGE_URL",
-                      "REFERRER",
-                      "KEYWORDS",
-                      "PLACEMENT_ID",
-                      "FOLD_POSITION",
-                      "AD_WIDTH",
-                      "AD_HEIGHT",
-                      "VIDEO_ID",
-                      "VIDEO_TITLE",
-                      "VIDEO_DURATION",
-                      "VIDEO_CATEGORY",
-                      "CONTENT_GENRE",
-                      "CONTENT_RATING",
-                      "PLAYER_WIDTH",
-                      "PLAYER_HEIGHT",
-                      "POD_POSITION",
-                      "POD_SIZE",
-                      "AD_BREAK_ID",
-                      "STATION_ID",
-                      "COLLECTION_NAME",
-                      "INSTALLMENT_ID",
-                      "AUDIO_DURATION",
-                      "TMPX",
-                      "IMPRESSION_ID",
-                      "AXEM",
-                      "CATALOG_ID",
-                      "SKU",
-                      "GTIN",
-                      "OFFERING_ID",
-                      "JOB_ID",
-                      "HOTEL_ID",
-                      "FLIGHT_ID",
-                      "VEHICLE_ID",
-                      "LISTING_ID",
-                      "STORE_ID",
-                      "PROGRAM_ID",
-                      "DESTINATION_ID",
-                      "CREATIVE_VARIANT_ID",
-                      "APP_ITEM_ID",
-                      "ITEM_NAME",
-                      "ITEM_DESCRIPTION",
-                      "ITEM_TAGLINE",
-                      "ITEM_PRICE",
-                      "ITEM_PRICE_CURRENCY"
+                    "anyOf": [
+                      {
+                        "$ref": "#/definitions/Shared20"
+                      },
+                      {
+                        "$ref": "#/definitions/Shared21"
+                      }
                     ],
+                    "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
                     "enumDescriptions": {
+                      "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
                       "AD_BREAK_ID": "Unique ad break identifier",
                       "AD_HEIGHT": "Ad slot height in pixels",
                       "AD_WIDTH": "Ad slot width in pixels",
@@ -1706,7 +1673,7 @@
                       "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
                       "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
                       "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-                      "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+                      "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
                       "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
                       "GPP_STRING": "Global Privacy Platform consent string",
                       "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -1754,7 +1721,8 @@
                       "ZIP": "Postal code"
                     },
                     "title": "Universal Macro",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 128
                   }
                 },
                 "required": [
@@ -1865,7 +1833,8 @@
             "alt_text": {
               "description": "Alternative text for accessibility",
               "type": "string",
-              "x-accessibility": true
+              "x-accessibility": true,
+              "x-max-length-4.0": 512
             },
             "asset_type": {
               "const": "image",
@@ -1874,7 +1843,8 @@
             },
             "breakpoint_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "file_size_bytes": {
               "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -1894,7 +1864,8 @@
             },
             "format": {
               "description": "Image file format (jpg, png, gif, webp, etc.)",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "height": {
               "description": "Height in pixels",
@@ -1911,7 +1882,8 @@
             },
             "state_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "url": {
               "description": "URL to the image asset",
@@ -2185,7 +2157,7 @@
           },
           "uri": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+            "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
             "format": "uri",
             "pattern": "^https://",
             "title": "HTTPS URL",

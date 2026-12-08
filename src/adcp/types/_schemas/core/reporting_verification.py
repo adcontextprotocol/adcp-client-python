@@ -45,7 +45,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
 
 class SHA256PhysicalChecksum(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-verification.json', pointer='#/properties/physical_checksums/items/oneOf/0')
     object_ref: ReportingFileObjectReference
@@ -55,7 +55,7 @@ class SHA256PhysicalChecksum(Item):
 
 class SHA512PhysicalChecksum(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-verification.json', pointer='#/properties/physical_checksums/items/oneOf/1')
     object_ref: ReportingFileObjectReference
@@ -79,7 +79,7 @@ class NativeCommitEvidence(AdCPBaseModel):
     Provider-native immutable version evidence observed through the named consumer or destination path.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-verification.json', pointer='#/properties/native_commit_evidence')
     native_version_ref: ReportingNativeVersionReference
@@ -91,7 +91,7 @@ class ReportingVerification(AdCPBaseModel):
     Producer evidence for one materialization, with an explicit assurance profile. Native commit and manifest profiles prove a committed destination plus row counts and control totals without claiming full logical-content equality. canonical_digest adds exact logical equality and is required for billing. A separate authenticated consumer receipt records what the consumer actually reconciled.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-verification.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -104,9 +104,9 @@ class ReportingVerification(AdCPBaseModel):
     verification_path: Annotated[VerificationPath, Field(description='Path on which verification succeeded. dataset_share readiness requires representative_consumer; delivered warehouse state requires destination.')]
     verification_profile: ReportingVerificationProfile
     row_count: Annotated[NonNegativeInt, Field(description='Verified row count. Zero explicitly distinguishes an empty committed revision from a missing revision.')]
-    control_totals: Annotated[list[ReportingControlTotal], Field(description='Profile-defined totals recomputed through verification_path. Names MUST be unique.', json_schema_extra={'uniqueItems': True})]
+    control_totals: Annotated[list[ReportingControlTotal], Field(description='Profile-defined totals recomputed through verification_path. Names MUST be unique.', json_schema_extra={'uniqueItems': True}, max_length=100)]
     canonical_content_digest: ReportingCanonicalContentDigest | None = None
-    physical_checksums: Annotated[list[Item] | None, Field(description='Method-specific byte/object checksums. Different encodings of the same logical revision normally have different values.', min_length=1)] = None
+    physical_checksums: Annotated[list[Item] | None, Field(description='Method-specific byte/object checksums. Different encodings of the same logical revision normally have different values.', max_length=100, min_length=1)] = None
     native_commit_evidence: Annotated[NativeCommitEvidence | None, Field(description='Provider-native immutable version evidence observed through the named consumer or destination path.')] = None
 
 

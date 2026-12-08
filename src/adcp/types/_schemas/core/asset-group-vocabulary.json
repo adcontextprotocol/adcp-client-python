@@ -52,7 +52,7 @@
         "carousel_items",
         "carousel_slides"
       ],
-      "asset_type": "object",
+      "asset_type": "card",
       "description": "Per-item carousel card array.",
       "typical_use": "Carousel slides on Meta, TikTok, Pinterest, LinkedIn, Reddit. Each card carries its own image/video, headline, and link."
     },
@@ -420,7 +420,7 @@
         "storyboard",
         "shot_brief"
       ],
-      "asset_type": "object",
+      "asset_type": "video_brief",
       "description": "Structured per-segment generation brief for generative video products.",
       "typical_use": "Generative video products (Veo/Sora/Runway-class). Carries `segments[]` where each entry declares order, duration_ms, prompt, optional voiceover and caption. See /schemas/creative/video-brief.json for the typed structure. Distinct from `creative_brief` (free-form text); `video_brief` is the structured timed-prompt form."
     },

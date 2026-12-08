@@ -4,16 +4,16 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool, StrictFloat, TypeAdapter
+from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool, StrictFloat, TypeAdapter
 
-from adcp.types._base import Approximation, MemberAlias, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
+from adcp.types._runtime import PropertyCount, Rule
 from adcp.types.constraints import CanonicalFormatImageAspectRatio, IntMin1
 
 from ...common._vocabularies import _VALUES_ACCEPTED_REJECTED
 from ...enums.ctv_ad_experience import CTVAdExperience
 from ._base import CanonicalFormatBase, Item
 from .audio_hosted import AssetSource
-from .seller_rendered_stateful_display import ContainersItem
 
 
 class Orientation(StrEnum):
@@ -28,7 +28,7 @@ class Orientation(StrEnum):
     square = MemberAlias('SQUARE')
 
 
-class VideoCodec(StrEnum):
+class VideoCodecsItem(StrEnum):
     H264 = 'h264'
     h264 = MemberAlias('H264')
     H265 = 'h265'
@@ -41,6 +41,12 @@ class VideoCodec(StrEnum):
     av1 = MemberAlias('AV1')
     PRORES = 'prores'
     prores = MemberAlias('PRORES')
+    MPEG2 = 'mpeg2'
+    mpeg2 = MemberAlias('MPEG2')
+    AVC_INTRA = 'avc_intra'
+    avc_intra = MemberAlias('AVC_INTRA')
+    XAVC = 'xavc'
+    xavc = MemberAlias('XAVC')
 
 
 class AudioCodecsItem(StrEnum):
@@ -52,6 +58,46 @@ class AudioCodecsItem(StrEnum):
     opus = MemberAlias('OPUS')
     PCM = 'pcm'
     pcm = MemberAlias('PCM')
+
+
+class ContainersItem(StrEnum):
+    MP4 = 'mp4'
+    mp4 = MemberAlias('MP4')
+    WEBM = 'webm'
+    webm = MemberAlias('WEBM')
+    MOV = 'mov'
+    mov = MemberAlias('MOV')
+    MXF = 'mxf'
+    mxf = MemberAlias('MXF')
+
+
+class Standard(StrEnum):
+    """
+    Loudness standard the requirement follows. `ebu_r128` is EBU R 128 (Europe), `atsc_a85` is ATSC A/85 (US), `custom` is a seller-defined requirement carried by the numeric fields.
+    """
+    EBU_R128 = 'ebu_r128'
+    ebu_r128 = MemberAlias('EBU_R128')
+    ATSC_A85 = 'atsc_a85'
+    atsc_a85 = MemberAlias('ATSC_A85')
+    CUSTOM = 'custom'
+    custom = MemberAlias('CUSTOM')
+
+
+class Loudness(AdCPBaseModel):
+    """
+    Audio loudness delivery requirement for the video asset's audio track, typical for broadcast television. Experimental in AdCP 3.3: shape may change in a 3.x release with notice per docs/reference/experimental-status. Field semantics match `loudness_lufs`, `loudness_tolerance_db`, and `true_peak_dbfs` on `audio_hosted`, plus a named `standard`. The numeric fields are the values a receiver checks; `standard` is a label for the requirement and does not imply numeric values when they are omitted. Sellers that populate this object MUST list `creative.broadcast_loudness` in `experimental_features`.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/video_hosted.json', pointer='#/properties/loudness')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        PropertyCount(minimum=1, maximum=None),
+    )
+    target_lufs: Annotated[StrictFloat | None, Field(description='Target integrated loudness in LUFS/LKFS (typical: -23 for EBU R128, -24 for ATSC A/85). Negative values.')] = None
+    tolerance_db: Annotated[NonNegativeFloat | None, Field(description='Permitted deviation from `target_lufs` in dB (LU) (typical: 0.5 for EBU R128, 2 for ATSC A/85).')] = None
+    max_true_peak_dbfs: Annotated[StrictFloat | None, Field(description='Maximum true-peak level in dBTP/dBFS (typical: -1 for EBU R128, -2 for ATSC A/85).')] = None
+    standard: Annotated[Standard | None, Field(description='Loudness standard the requirement follows. `ebu_r128` is EBU R 128 (Europe), `atsc_a85` is ATSC A/85 (US), `custom` is a seller-defined requirement carried by the numeric fields.')] = None
 
 
 class Captions(StrEnum):
@@ -75,7 +121,7 @@ class BuyerAssetAcceptance(StrEnum):
 
 class CanonicalFormatHostedVideo(CanonicalFormatBase):
     """
-    Direct video file (mp4/webm/mov) hosted by the buyer. Slot: `video_main` (video asset, file or hosted URL), optional `headline`, `brand_name`, `cta`, `companion_banner`, `landing_page_url`. Tracking model: IAB Open Measurement SDK + external impression/click/quartile pixels via universal_macros. Orientation is a parameter (vertical 9:16 / horizontal 16:9 / square 1:1); slot shape includes optional `brand_name` (typical for vertical short-form) and optional `companion_banner` (typical for horizontal instream). Distinct from `video_vast` (VAST tag, inherent VAST event tracking) — receivers fire impression and click pixels at delivery time.
+    Direct video file (mp4/webm/mov, or mxf for broadcast delivery) hosted by the buyer. Slot: `video_main` (video asset, file or hosted URL), optional `headline`, `brand_name`, `cta`, `companion_banner`, `landing_page_url`. Tracking model: IAB Open Measurement SDK + external impression, click and playback pixels (`pixel_tracker` events `start`, `first_quartile`, `midpoint`, `third_quartile`, `complete`, added in 3.3.0) via universal_macros. Orientation is a parameter (vertical 9:16 / horizontal 16:9 / square 1:1); slot shape includes optional `brand_name` (typical for vertical short-form) and optional `companion_banner` (typical for horizontal instream). Distinct from `video_vast` (VAST tag, inherent VAST event tracking) — receivers fire impression and click pixels at delivery time and playback pixels at the matching playback point.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -93,9 +139,10 @@ class CanonicalFormatHostedVideo(CanonicalFormatBase):
     max_height: IntMin1 | None = None
     duration_ms_range: Annotated[list[NonNegativeInt | None] | None, Field(description='[min, max] duration in milliseconds. Either endpoint MAY be null to express an unbounded side: [null, 60000] means up to 60s; [15000, null] means at least 15s. [null, null] is invalid because at least one endpoint must be bounded. **Precedence**: when both `duration_ms_exact` and `duration_ms_range` ship on the same product, `duration_ms_exact` takes precedence — buyers MUST validate against the exact value and ignore the range. SDKs SHOULD lint a warning when both fields ship; producers SHOULD pick one.', max_length=2, min_length=2)] = None
     duration_ms_exact: Annotated[IntMin1 | None, Field(description='When set, duration must equal exactly this value. Takes precedence over `duration_ms_range` when both ship (see `duration_ms_range` description).')] = None
-    video_codecs: list[VideoCodec] | None = None
+    video_codecs: Annotated[list[VideoCodecsItem] | None, Field(description='Accepted video codecs. `mpeg2`, `avc_intra`, and `xavc` are broadcast mezzanine codec families: `mpeg2` covers MPEG-2 video (typically 4:2:2 in broadcast delivery, as in XDCAM HD422), `avc_intra` is AVC-Intra (H.264 intra-only), and `xavc` is XAVC (H.264 Intra / Long GOP). These are distinct from `h264`: a product that accepts `h264` does not thereby accept them. Wrapper is declared via `containers` and bitrate via the bitrate fields; chroma subsampling and profile are not encoded in the slug. The `mpeg2`, `avc_intra`, and `xavc` values were added in AdCP 3.3.')] = None
     audio_codecs: list[AudioCodecsItem] | None = None
-    containers: list[ContainersItem] | None = None
+    containers: Annotated[list[ContainersItem] | None, Field(description='Accepted container formats. `mxf` (SMPTE Material Exchange Format) is the delivery wrapper for broadcast television spots. The `mxf` value was added in AdCP 3.3.')] = None
+    loudness: Annotated[Loudness | None, Field(description="Audio loudness delivery requirement for the video asset's audio track, typical for broadcast television. Experimental in AdCP 3.3: shape may change in a 3.x release with notice per docs/reference/experimental-status. Field semantics match `loudness_lufs`, `loudness_tolerance_db`, and `true_peak_dbfs` on `audio_hosted`, plus a named `standard`. The numeric fields are the values a receiver checks; `standard` is a label for the requirement and does not imply numeric values when they are omitted. Sellers that populate this object MUST list `creative.broadcast_loudness` in `experimental_features`.")] = None
     min_bitrate_kbps: IntMin1 | None = None
     max_bitrate_kbps: IntMin1 | None = None
     max_file_size_mb: Annotated[IntMin1 | None, Field(description='Maximum file size, where 1 MB is exactly 1,000,000 bytes.')] = None

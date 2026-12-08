@@ -17,7 +17,7 @@ class PropertyFeatureValue(AdCPBaseModel):
     A single feature value for a property. Structure varies by feature type (binary, quantitative, categorical).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-feature-value.json', pointer='#')
     value: Annotated[StrictBool | StrictFloat | str, Field(description='The feature value. Type depends on feature definition: boolean for binary, number for quantitative, string for categorical.')]

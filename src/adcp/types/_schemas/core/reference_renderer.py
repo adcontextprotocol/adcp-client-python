@@ -19,7 +19,7 @@ from adcp.types.constraints import (
 
 class ReferenceRendererProvenance(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reference-renderer.json', pointer='#/properties/provenance')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -37,7 +37,7 @@ class ReferenceRenderer(AdCPBaseModel):
     Pinned npm package export for a community-maintained reference presentation of a canonical format. The registry references the package but never serves or executes it. A reference renderer is non-authoritative: it demonstrates one interoperable presentation of the format contract and is not evidence of seller, publisher, or serving-platform output. Consumers MUST verify the exact tarball integrity and npm provenance, bind the attestation source repository/workflow and subject digest to this entry, and execute the module in a separate opaque-origin or worker realm with no ambient credentials or network access, a timeout, and input/output size limits. Consumers MUST NOT bundle or import registry-selected code into the host application realm. On confirmation that a pinned renderer version is vulnerable, the community-registry maintainer MUST replace the version and integrity in a reviewed registry update and rotate the enclosing catalog's cache validator. A consumer whose vulnerability policy marks the pin unsafe MUST fail closed for renderer execution, MUST NOT load the package, and MUST continue with the normal rendering fallback order.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reference-renderer.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

@@ -3,20 +3,21 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool, StrictFloat
+from pydantic import ConfigDict, Field, NonNegativeFloat, StrictFloat
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types.constraints import StrMaxLen255
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.protocol_envelope import ProtocolEnvelope
 from .get_plan_audit_logs_response import AccountingMode, AdjustmentState, AdjustmentType, Amount
 
 
 class PlanSummary(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/report-plan-adjustment-response.json', pointer='#/properties/plan_summary')
     accounting_mode: AccountingMode
@@ -30,7 +31,7 @@ class PlanSummary(AdCPBaseModel):
     budget_remaining: StrictFloat
 
 
-class ReportPlanAdjustmentResponse(AdCPVersionEnvelope, AdcpResponse):
+class ReportPlanAdjustmentResponse(ProtocolEnvelope, AdcpResponse):
     """
     Append-only adjustment lifecycle result and attributed plan accounting state.
     """
@@ -38,13 +39,12 @@ class ReportPlanAdjustmentResponse(AdCPVersionEnvelope, AdcpResponse):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/report-plan-adjustment-response.json', pointer='#')
-    adjustment_id: Annotated[str, Field(description='Governance-agent identifier for the adjustment record.')]
+    adjustment_id: Annotated[StrMaxLen255, Field(description='Governance-agent identifier for the adjustment record.')]
     adjustment_state: Annotated[AdjustmentState, Field(description='reported has seller evidence but no buyer decision; verified was accepted by the plan owner; disputed was rejected by the plan owner. Only verified records can affect net cost or headroom.')]
     adjustment_type: AdjustmentType
     amount: Amount
     headroom_restored: Annotated[NonNegativeFloat, Field(description='Amount by which current ledger commitment was reduced under the plan accounting mode.')]
     plan_summary: PlanSummary
-    replayed: Annotated[StrictBool | None, Field(description="Set to true when this response was returned from the idempotency cache rather than from a fresh execution. Set to false (or omitted) when the request was executed fresh. Buyers use this to distinguish cached replays from new executions — matters for billing reconciliation, audit logs, state-machine routing (cached state-tracking fields are historical snapshots, not current state — re-read via the resource's read endpoint), and any downstream system that assumes exactly-once event semantics. `replayed` appears only when the request actually resolved through the idempotency cache. Pure reads may ignore an optional `idempotency_key`; when a seller voluntarily caches keyed reads, those responses use the same replay indicator and full cache contract.")] = False
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

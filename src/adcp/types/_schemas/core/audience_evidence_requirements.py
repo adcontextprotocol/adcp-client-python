@@ -25,7 +25,7 @@ class MaximumAge(Duration):
     Maximum age at evaluation time measured from last_updated. Campaign-relative duration is not valid for evidence age.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence-requirements.json', pointer='#/properties/maximum_age')
     unit: Annotated[Unit, Field(description="Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.")]
@@ -36,7 +36,7 @@ class AudienceEvidenceRequirements(AdCPBaseModel):
     Buyer-authored admissibility and ranking policy for product audience evidence. This reusable object attaches to get_products filters in 3.2, so the same semantics apply in brief, wholesale, and refine modes. It never requests exact audience targeting.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence-requirements.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
       "properties": {
         "adcp_major_version": {
           "$ref": "#/definitions/Shared1"
@@ -27,7 +27,8 @@
         "3.1-rc.1"
       ],
       "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 32
     },
     "Shared1": {
       "deprecated": true,
@@ -67,13 +68,47 @@
       ]
     }
   },
-  "description": "Submit the authenticated consumer's operational reporting status for expected configuration periods. This is a batched idempotent append-only sync over seller-hosted task transport, not a webhook registration, measurement-data feed, or billing receipt. Identity comes from authenticated transport; the request MUST NOT assert a buyer or consumer principal.",
+  "description": "Submit the authenticated consumer's operational reporting status for expected configuration periods. This is a batched idempotent append-only sync over seller-hosted task transport, not a webhook registration, measurement-data feed, or billing receipt. Identity comes from authenticated transport; the request MUST NOT assert a buyer or consumer principal. After the caller loses account authority, its statuses for that account are refused like any other reference; a seller that permits reconciliation after a relationship ends keeps a reduced grant instead of revoking.",
   "properties": {
     "account": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "anyOf": [
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
           "properties": {
             "account_id": {
               "minLength": 1,
@@ -86,16 +121,21 @@
           ]
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
           "properties": {
             "brand": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
-              "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+              "additionalProperties": true,
+              "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
               "properties": {
                 "brand_id": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
-                  "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
+                  "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
                   "examples": [
                     "tide",
                     "cheerios",
@@ -106,10 +146,11 @@
                   "pattern": "^[a-z0-9_]+$",
                   "title": "Brand ID",
                   "type": "string",
-                  "x-entity": "advertiser_brand"
+                  "x-entity": "advertiser_brand",
+                  "x-max-length-4.0": 64
                 },
                 "countries": {
-                  "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
+                  "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
                   "items": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
                     "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -137,14 +178,14 @@
             },
             "currency": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Immutable ISO 4217 transaction currency when the advertiser object is currency-bound. When present, this is part of the natural key and all media buys on the account use it. Omit for per-media-buy currency selection.",
+              "description": "ISO 4217 transaction currency when the advertiser object is currency-bound. An account attribute that acts as a lookup filter; all media buys on the account use it. Omit for per-media-buy currency selection.",
               "pattern": "^[A-Z]{3}$",
               "title": "Currency Code",
               "type": "string"
             },
             "operator": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "A lowercase DNS domain name, dot-separated LDH labels. Extracted unchanged from the 54 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+              "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, or the brand's domain when the brand operates directly, as in account-ref.json.",
               "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "title": "Domain Name",
               "type": "string",
@@ -152,8 +193,8 @@
             },
             "operator_unit": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
-              "description": "Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata.",
+              "additionalProperties": true,
+              "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.",
               "examples": [
                 {
                   "id": "234284238",
@@ -173,7 +214,7 @@
                   "type": "string"
                 },
                 "name": {
-                  "description": "Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.",
+                  "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
                   "maxLength": 200,
                   "minLength": 1,
                   "type": "string"
@@ -191,7 +232,7 @@
               "type": "boolean"
             },
             "timezone": {
-              "description": "Immutable account timezone. Include it in the natural key only for buyer-selected account_fixed provisioning.",
+              "description": "Account timezone. An account attribute that acts as a lookup filter, sent only for buyer-selected account_fixed accounts.",
               "minLength": 1,
               "type": "string"
             }
@@ -202,7 +243,7 @@
           ]
         }
       ],
-      "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity.",
+      "description": "Compact advertiser-account reference for canonical 3.2 tools. Uses either the seller/storefront account_id, which is the account's identity, or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator; its optional brand.countries, operator_unit.id, currency, timezone, and sandbox fields are account attributes that act as lookup filters, matched as in account-ref.json. A natural key resolves only when exactly one of the caller's accounts matches; otherwise the seller returns ACCOUNT_AMBIGUOUS. brand.countries does not target delivery; operator_unit.name is display metadata and never filters. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
       "examples": [
         {
           "account_id": "acc_nova_nl"
@@ -242,7 +283,7 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -261,7 +302,7 @@
         "allOf": [
           {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -428,7 +469,7 @@
                 }
               }
             ],
-            "description": "One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, and period while preserving append-only history.",
+            "description": "One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, offering_id when present, and period while preserving append-only history.",
             "properties": {
               "consumer_commit_ref": {
                 "description": "Optional opaque, non-secret consumer checkpoint, transaction, or load reference. It is operational evidence, not authorization, a credential, a URL, or instructions; receivers compare or display it as inert text and never dereference or execute it.",
@@ -487,14 +528,25 @@
                 "pattern": "^[A-Fa-f0-9]{64}$",
                 "type": "string"
               },
+              "offering_id": {
+                "description": "The resolved offering, for a generation derived from a reporting subscription (media_buy.reporting_subscriptions). Part of the chain identity there, because one subscription version can resolve several offerings that share a report definition and period. Required when the period's obligation carries offering_id, or would carry one when the consumer reports obligation_missing; absent otherwise.",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-entity": "reporting_offering",
+                "x-status": "experimental"
+              },
               "period": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Expected half-open reporting period derived from the accepted configuration generation. This identity works even when the seller omitted the corresponding obligation.",
                 "properties": {
                   "end": {
                     "$ref": "#/definitions/Shared2"
                   },
                   "source_timezone": {
+                    "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -564,7 +616,7 @@
                 "type": "string"
               },
               "supersedes_reporting_status_id": {
-                "description": "The authenticated consumer's current status leaf replaced by this statement. It must identify the same account, configuration generation, report definition, and period.",
+                "description": "The authenticated consumer's current status leaf replaced by this statement. It must identify the same account, configuration generation, report definition, offering_id when present, and period.",
                 "maxLength": 255,
                 "minLength": 16,
                 "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
@@ -585,8 +637,8 @@
             "type": "object",
             "x-adcp-validation": {
               "attribution": "The consumer principal comes only from authenticated transport and is never asserted in the payload. Sellers disclose a status only to the same authenticated consumer that submitted it. A consumer status never overwrites or becomes authoritative seller obligation, revision, materialization, receipt, or adjustment evidence. The one reserved carve-out is a configuration generation declaring reporting-delivery-config authoritative_party: consumer, where a later minor will define a separate buyer-deposited revision task rather than change the meaning of this statement; no released version defines that task, so in 3.2 sellers reject that value with UNSUPPORTED_FEATURE and this attribution rule has no exception (see https://github.com/adcontextprotocol/adcp/issues/7440).",
-              "expected_period": "The configuration generation and report_definition_id MUST resolve for the authenticated caller/account, and period MUST be one exact eligible period derived from that immutable generation. obligation_missing and revision_missing are valid only when status_as_of is at or after the obligation's expected_at; content_mismatch is valid only against a revision the seller currently requires for that period. The seller MUST accept obligation_missing without a seller-issued obligation or revision ID when this independently derivable identity is valid.",
-              "immutability": "reporting_status_id is immutable. Exact retries are unchanged; reuse with different content is an idempotency conflict. Each consumer has exactly one current leaf per account, configuration generation, report definition, and period. This logical key remains the chain identity when an obligation_missing statement predates a repaired seller obligation; the seller attaches that chain to the later obligation and never resets or forks it. If a leaf already exists, a new statement MUST name that exact leaf in supersedes_reporting_status_id; omission, a stale leaf, or any attempt to fork the chain fails atomically with a conflict. The new statement becomes current only after that comparison succeeds.",
+              "expected_period": "The configuration generation and report_definition_id MUST resolve for the authenticated caller/account, and period MUST be one exact eligible period derived from that immutable generation, or the exact period of a billing stub obligation (reporting-obligation.json stub). obligation_missing and revision_missing are valid only when status_as_of is at or after the obligation's expected_at; content_mismatch is valid only against a revision the seller currently requires for that period. The seller MUST accept obligation_missing without a seller-issued obligation or revision ID when this independently derivable identity is valid.",
+              "immutability": "reporting_status_id is immutable. Exact retries are unchanged; reuse with different content is an idempotency conflict. Each consumer has exactly one current leaf per account, configuration generation, report definition, offering_id (for a subscription-derived generation; otherwise none), and period. This logical key remains the chain identity when an obligation_missing statement predates a repaired seller obligation; the seller attaches that chain to the later obligation and never resets or forks it. If a leaf already exists, a new statement MUST name that exact leaf in supersedes_reporting_status_id; omission, a stale leaf, or any attempt to fork the chain fails atomically with a conflict. The new statement becomes current only after that comparison succeeds.",
               "retention_and_limits": "Superseded statements remain readable as append-only history for at least the advertised status_retention_days. After that retention boundary, sellers MAY prune expired superseded statements while retaining enough chain metadata to reject ID reuse and stale supersession. Sellers apply ordinary authenticated task rate limits and per-caller/account resource limits to pathological status churn without allowing one caller to affect another.",
               "revision_binding": "For received, unreadable, or content_mismatch, reporting_revision_id and reporting_obligation_id MUST match the same configuration generation, report definition, and period. received requires the consumer to recompute the Core revision binding and submit the matching revision_content_sha256; it does not assert matching Managed materialization evidence, billing control totals, canonical billing evidence, invoice approval, or dispute waiver. content_mismatch requires the same recomputed binding so the disagreement names the exact bytes the consumer read, and its mismatch_code MUST identify a fact the accepted configuration generation already fixed \u2014 denominator membership, coverage, promised metrics, the pinned profile schema, the pinned metric units, or the half-open period. A consumer MUST NOT use content_mismatch to dispute how many impressions the seller counted; that is a measurement disagreement, handled by measurement_terms and makegood_policy rather than by this operational loop.",
               "snapshot_provenance": "When seller_ledger_snapshot_id is present, the seller MUST resolve it and require seller_ledger_as_of to exactly match the issued snapshot for this authenticated caller, account, and applicable filter scope. Unknown, unauthorized, cross-account, cross-caller, expired, or mismatched snapshot identities fail with the same unavailable result.",
@@ -616,7 +668,8 @@
   "title": "Sync Reporting Status Request",
   "type": "object",
   "x-adcp-validation": {
-    "batch_identity": "reporting_status_id values MUST be unique within the batch. A batch MUST contain at most one statement for each logical chain identified by authenticated consumer, account, configuration generation, report definition, and period; sellers reject every duplicate-chain entry in that batch without evaluating their supersession order. Every configuration generation, report definition, optional obligation, optional revision, superseded status, and seller ledger snapshot MUST resolve within the authenticated caller and account or fail with the same unavailable result used for unknown, unauthorized, cross-account, and cross-caller identifiers.",
+    "after_revocation": "Authority is never extended past its end. Once the caller's authority for the account ends, every reference to that account, including statuses for revisions it read earlier, resolves as unavailable, exactly like an unknown identifier. A seller that wants a buyer to finish reconciling after a relationship ends, for example after an agency change, keeps a reduced grant instead of revoking: an authorization whose allowed_tasks lists only the reconciliation tasks it permits, such as get_reporting_status, sync_reporting_receipts, and sync_reporting_status, with read_only false. Revocation, as in a fraud or compromise response, stops everything. A partial grant is not a loss of authority: when the caller's authorization for the account lists get_reporting_status but not sync_reporting_status, the account stays in reporting-subscription coverage and keeps reading as known, and the seller rejects sync_reporting_status for it with SCOPE_INSUFFICIENT, never the unknown-identifier shape. Missing consumer status is counted silence as usual.",
+    "batch_identity": "reporting_status_id values MUST be unique within the batch. A batch MUST contain at most one statement for each logical chain identified by authenticated consumer, account, configuration generation, report definition, offering_id when present, and period; sellers reject every duplicate-chain entry in that batch without evaluating their supersession order. Every configuration generation, report definition, optional obligation, optional revision, superseded status, and seller ledger snapshot MUST resolve within the authenticated caller and account or fail with the same unavailable result used for unknown, unauthorized, cross-account, and cross-caller identifiers.",
     "buyer_duty": "When the seller advertises consumer_status_task, a buyer using that Reliable Reporting configuration MUST automate this task: report a failed consumption promptly after its bounded retry/give-up window expires, report each later state change, and post a current status for every elapsed expected period no later than that period's expected_at plus the seller's advertised automated_recovery_window_seconds. That deadline, not scope close, is the buyer's duty; a still-retrying buyer posts revision_missing or unreadable by the deadline and supersedes it later rather than staying silent. A buyer MUST also have a current status for every elapsed expected period before closing that reporting scope. Until the field becomes required Core in the next eligible minor, its absence means the buyer retains status locally and does not infer a reverse endpoint. Seller production health never depends on receiving buyer status, and missing buyer feedback never excuses a seller obligation: a missed deadline is counted in the seller's obligation_counts.consumer_status_pending and creates no issue and no health change.",
     "partial_results": "Each status is independent. One failed result does not roll back successfully recorded statuses; retries use the same status IDs and content."
   },

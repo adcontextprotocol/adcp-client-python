@@ -13,7 +13,7 @@ class PaginationResponse(AdCPBaseModel):
     Standard cursor-based pagination metadata for list responses
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pagination-response.json', pointer='#')
     has_more: Annotated[StrictBool, Field(description='Whether more results are available beyond this page')]

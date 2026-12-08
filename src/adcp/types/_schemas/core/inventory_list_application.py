@@ -7,6 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedWireUrl, StrMinLen1
 
@@ -15,7 +16,7 @@ from ._vocabularies import _VALUES_INCLUDE_EXCLUDE
 
 class InventoryListApplication(BranchDispatchMixin, AdCPBaseModel):
     """
-    Seller-issued, product-scoped receipt showing how one effective property- or collection-list targeting reference intersected the inventory represented by a returned product. Each receipt compares its resolved entries independently against the same product inventory before any effective list is applied; product pricing and forecasts reflect the eligible inventory after all effective lists are composed. Sellers MUST NOT echo auth_token or other separately supplied fetch credentials; the closed receipt shape defines no credential field.
+    Seller-issued, product-scoped receipt showing how one effective property- or collection-list targeting reference intersected the inventory represented by a returned product. Each receipt compares its resolved entries independently against the same product inventory before any effective list is applied; product pricing and forecasts reflect the eligible inventory after all effective lists are composed. Sellers MUST NOT echo auth_token or other separately supplied fetch credentials; the receipt shape defines no credential field. Both receipt branches reject `auth_token`.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -49,7 +50,7 @@ class PropertyListApplicationSummary(AdCPBaseModel):
     Partition of every entry in the resolved list snapshot against this product's common pre-list inventory baseline.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/summary')
     matched: Annotated[NonNegativeInt, Field(description='Resolved entries that matched at least one property in this product.')]
@@ -58,9 +59,12 @@ class PropertyListApplicationSummary(AdCPBaseModel):
 
 class PropertyListApplication(InventoryListApplication):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('auth_token',),)),
+    )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/0/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -90,7 +94,7 @@ class CollectionListApplicationSummary(AdCPBaseModel):
     Partition of every entry in the resolved list snapshot against this product's common pre-list inventory baseline.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/summary')
     matched: Annotated[NonNegativeInt, Field(description='Resolved entries that matched at least one collection in this product.')]
@@ -99,9 +103,12 @@ class CollectionListApplicationSummary(AdCPBaseModel):
 
 class CollectionListApplication(InventoryListApplication):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/inventory-list-application.json', pointer='#/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('auth_token',),)),
+    )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/inventory-list-application.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),

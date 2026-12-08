@@ -133,7 +133,7 @@ class MediaBuyDeliveriesItem(AdCPBaseModel):
 
 class MediaBuyDeliveryWebhookResult(AdCPBaseModel):
     """
-    Payload-only delivery report result carried under core/mcp-webhook-payload.json result for task_type media_buy_delivery. This is not a top-level webhook POST body and does not include protocol envelope fields such as task_id or status.
+    Payload-only delivery report result carried under core/mcp-webhook-payload.json result for task_type media_buy_delivery. This is not a top-level webhook POST body and does not include protocol envelope fields such as task_id or status. `aggregated_totals` is API-only (`get_media_buy_delivery`) and MUST NOT appear in this payload; see webhooks.mdx.
     """
     model_config = ConfigDict(
         extra='allow',

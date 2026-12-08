@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Whose turn it is on a pending account request or relationship (experimental): the seller, or a buyer-side human at url.",
+  "enum": [
+    "seller",
+    "buyer"
+  ],
+  "title": "Pending Action Party",
+  "type": "string",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

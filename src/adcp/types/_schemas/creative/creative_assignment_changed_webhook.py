@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, PinnedDefault, SchemaRe
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
 )
 
 from ..core.ext import ExtensionObject
@@ -31,11 +31,11 @@ class CreativeAssignmentChangedWebhook(AdCPBaseModel):
     Optional account-anchored invalidation fired by a seller that can detect when a package–creative assignment is added, removed, or its aggregate/scoped approval outcome changes. Registered through sync_accounts notification_configs with event_types: ["creative.assignment_changed"]. Receivers verify signing, dedupe, and reread get_media_buys; a creative-library seller may also expose a bounded list_creatives reverse projection, but the webhook does not replace the authoritative relationship snapshot.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/creative-assignment-changed-webhook.json', pointer='#')
     idempotency_key: IdempotencyKey
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable identity for this logical assignment change across re-emissions.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable identity for this logical assignment change across re-emissions.')]
     notification_type: Annotated[Literal['creative.assignment_changed'], PinnedDefault]
     fired_at: WireDatetime
     subscriber_id: AccountChangeRecordedWebhookSubscriberId

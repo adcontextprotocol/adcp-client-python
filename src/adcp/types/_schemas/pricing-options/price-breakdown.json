@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": true,
-  "description": "Breaks down the composition of fixed_price from a list (rate card) price through adjustments. Adjustments fall into four kinds: fees (increase buyer price), discounts (reduce buyer price), commissions (revenue splits that don't affect buyer price), and settlement terms (applied at invoicing). The invariant is: list_price with all fee and discount adjustments applied sequentially equals fixed_price. Fees increase the running price; discounts reduce it. This invariant applies only when fixed_price is present on the parent object; on auction-based packages the breakdown is informational only. All monetary values are rounded to currency precision at each step. Budgets are always denominated at the fixed_price level, inclusive of commissions.",
+  "description": "Breaks down how the buyer's effective price is composed from list_price. Adjustment kinds: fee and operator_fee increase the price, discount reduces it, and commission and settlement are disclosed without changing it. Invariant: list_price with fee, discount, and operator_fee adjustments applied in array order, rounded to currency precision at each step, equals fixed_price when the parent object carries it; on auction-based packages the breakdown is informational. Sellers never emit operator_fee. The operator's buying platform adds it after every fee and discount; the running price before the first operator_fee is the seller's price, to which commission and settlement apply. Budgets are denominated at fixed_price, inclusive of commissions; a buying platform's budget toward the advertiser also includes operator fees.",
   "properties": {
     "adjustments": {
-      "description": "Ordered list of price adjustments. Fee and discount adjustments walk list_price to fixed_price \u2014 fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.",
+      "description": "Ordered list of price adjustments. Fee, discount, and operator_fee adjustments walk list_price to the buyer's effective price \u2014 fees and operator fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.",
       "items": {
         "additionalProperties": true,
         "oneOf": [
@@ -26,7 +26,7 @@
             "type": "number"
           },
           "beneficiary": {
-            "description": "Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency.",
+            "description": "Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency. For operator_fee, defaults to the account's operator; set it only when another party, such as the buying platform, receives the fee.",
             "maxLength": 256,
             "type": "string"
           },
@@ -42,12 +42,14 @@
               "fee",
               "discount",
               "commission",
-              "settlement"
+              "settlement",
+              "operator_fee"
             ],
             "enumDescriptions": {
               "commission": "Does not change the buyer's price or budget. Represents a revenue split \u2014 the portion retained by an intermediary (e.g., agency commission). Budgets are managed inclusive of commissions.",
-              "discount": "Reduces the price the buyer pays and the revenue the seller receives. Applied between list_price and fixed_price (e.g., volume discounts, negotiated rates, early booking).",
-              "fee": "Increases the price the buyer pays and the revenue the seller receives. Applied between list_price and fixed_price (e.g., ad serving fees, data/targeting surcharges, brand safety verification).",
+              "discount": "Reduces the price the buyer pays and the revenue the seller receives. Applied between list_price and the seller's fixed_price (e.g., volume discounts, negotiated rates, early booking).",
+              "fee": "Increases the price the buyer pays and the revenue the seller receives. Applied between list_price and the seller's fixed_price (e.g., ad serving fees, data/targeting surcharges, brand safety verification).",
+              "operator_fee": "Increases the price the advertiser pays without changing the seller's revenue: a fee the account's operator (e.g., an agency buying for a brand) or its buying platform keeps out of the advertiser's budget. Like fee, rate is a markup on the running price. Applied after every fee and discount; the running price before the first operator_fee is the seller's price. Only the operator's buying platform adds it, in breakdowns returned to the operator and the advertiser; sellers MUST NOT author it.",
               "settlement": "Does not change the committed price or budget. Applied at invoicing or payment time (e.g., cash discount for early payment). Informational for buyer agents; affects actual settlement amount."
             },
             "title": "Price Adjustment Kind",
@@ -65,7 +67,9 @@
               "agency",
               "intermediary",
               "cash_discount",
-              "early_payment"
+              "early_payment",
+              "insurance",
+              "service"
             ],
             "maxLength": 64,
             "type": "string"
@@ -88,7 +92,7 @@
       "type": "array"
     },
     "list_price": {
-      "description": "Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee and discount adjustments sequentially.",
+      "description": "Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee, discount, and operator_fee adjustments sequentially.",
       "exclusiveMinimum": 0,
       "type": "number"
     }

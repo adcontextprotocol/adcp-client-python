@@ -25,7 +25,7 @@ from .acceptance_policy_rule import AcceptancePolicyRule, Item
 
 class PolicyRefsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-profile.json', pointer='#/properties/policy_refs/items')
     policy_id: StrMinLen1
@@ -48,7 +48,7 @@ class Scope(AdCPBaseModel):
     The boundary within which a complete profile claims exhaustiveness. It is informative for partial profiles and mandatory for complete profiles.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-profile.json', pointer='#/properties/scope')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -70,7 +70,7 @@ class AcceptancePolicyProfile(AdCPBaseModel):
     Versioned acceptance-policy profile published by a registry or seller. Omitted rules are unknown unless coverage is complete and scope is explicit; discovery never guarantees acceptance of an exact request.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-profile.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

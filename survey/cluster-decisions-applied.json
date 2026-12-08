@@ -1476,21 +1476,21 @@
  },
  "ProductRefinementRequests2": {
   "stem": "ProductRefinementRequests",
-  "target": "adcp.types._schemas.media_buy.get_products_request.ObjScopeAsk",
+  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemRequest",
   "verified": "declared in the ours dump",
-  "why": "Field set {scope: Literal['request'] (pinned const), ask: required str minLength1} - upstream product_refinement.py:14-21; the two-field arm with no id field. Ours: ObjScopeAsk, scope Annotated[Literal['request'], PinnedDefault], ask: StrMinLen1 required. Wrinkle worth recording: its __adcp_schema__ is media-buy/get-products-request.json#/properties/refine/items/oneOf/0, not product-refinement.jso"
+  "why": "Field set {scope: Literal['request'] (pinned const), ask: required str minLength1} - upstream product_refinement.py:14-21; the two-field arm with no id field. Ours: ObjScopeAsk, scope Annotated[Literal['request'], PinnedDefault], ask: StrMinLen1 required. Wrinkle worth recording: its __adcp_schema__ is media-buy/get-products-request.json#/properties/refine/items/oneOf/0, not product-refinement.jso [re-pinned onto adcp.types._schemas.media_buy.get_products_request.RefineItemRequest at media-buy/get-products-request.json#/properties/refine/items/oneOf/0, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProductRefinementRequests3": {
   "stem": "ProductRefinementRequests",
-  "target": "adcp.types._schemas.media_buy.get_products_request.ObjScopeProductIdActionAsk",
+  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemProduct",
   "verified": "declared in the ours dump",
-  "why": "Field set {scope: Literal['product'], product_id: required, action: optional enum include|omit|more_like_this default 'include', ask: optional} - upstream product_refinement.py:30-46 with Action = {include, omit, more_like_this}. Ours: ObjScopeProductIdActionAsk at get-products-request.json#/properties/refine/items/oneOf/1, scope pinned 'product', product_id: StrMinLen1, action: RefineItemProductA"
+  "why": "Field set {scope: Literal['product'], product_id: required, action: optional enum include|omit|more_like_this default 'include', ask: optional} - upstream product_refinement.py:30-46 with Action = {include, omit, more_like_this}. Ours: ObjScopeProductIdActionAsk at get-products-request.json#/properties/refine/items/oneOf/1, scope pinned 'product', product_id: StrMinLen1, action: RefineItemProductA [re-pinned onto adcp.types._schemas.media_buy.get_products_request.RefineItemProduct at media-buy/get-products-request.json#/properties/refine/items/oneOf/1, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "ProductRefinementRequests4": {
   "stem": "ProductRefinementRequests",
-  "target": "adcp.types._schemas.media_buy.get_products_request.ObjScopeProposalIdActionAsk",
+  "target": "adcp.types._schemas.media_buy.get_products_request.RefineItemProposal",
   "verified": "declared in the ours dump",
-  "why": "Field set {scope: Literal['proposal'], proposal_id: required, action: optional enum include|omit|FINALIZE default 'include', ask: optional} - upstream product_refinement.py:55-73 with Action11 = {include, omit, finalize}. Ours: ObjScopeProposalIdActionAsk at get-products-request.json#/properties/refine/items/oneOf/2, scope pinned 'proposal', proposal_id required, action: RefineItemProposalAction. "
+  "why": "Field set {scope: Literal['proposal'], proposal_id: required, action: optional enum include|omit|FINALIZE default 'include', ask: optional} - upstream product_refinement.py:55-73 with Action11 = {include, omit, finalize}. Ours: ObjScopeProposalIdActionAsk at get-products-request.json#/properties/refine/items/oneOf/2, scope pinned 'proposal', proposal_id required, action: RefineItemProposalAction.  [re-pinned onto adcp.types._schemas.media_buy.get_products_request.RefineItemProposal at media-buy/get-products-request.json#/properties/refine/items/oneOf/2, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "Proposal2": {
   "stem": "Proposal",
@@ -1944,20 +1944,20 @@
  },
  "VerifyAgent": {
   "stem": "VerifyAgent",
-  "target": "adcp.types._schemas.core.provenance.VerifyAgent",
+  "target": "adcp.types._schemas.core.provenance.WatermarksItemVerifyAgent",
   "verified": "declared in the ours dump",
-  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us"
+  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us [re-pinned onto adcp.types._schemas.core.provenance.WatermarksItemVerifyAgent at core/provenance.json#/properties/watermarks/items/properties/verify_agent, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "VerifyAgent1": {
   "stem": "VerifyAgent",
-  "target": "adcp.types._schemas.core.provenance.VerifyAgent",
+  "target": "adcp.types._schemas.core.provenance.WatermarksItemVerifyAgent",
   "verified": "declared in the ours dump",
-  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us"
+  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us [re-pinned onto adcp.types._schemas.core.provenance.WatermarksItemVerifyAgent at core/provenance.json#/properties/watermarks/items/properties/verify_agent, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  },
  "VerifyAgent10": {
   "stem": "VerifyAgent",
-  "target": "adcp.types._schemas.core.provenance.VerifyAgent",
+  "target": "adcp.types._schemas.core.provenance.WatermarksItemVerifyAgent",
   "verified": "declared in the ours dump",
-  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us"
+  "why": "TWO subjects here, and the NAMES ARE CROSSED - upstream's `VerifyAgent` is NOT our `VerifyAgent`. Both nodes have the identical field set {agent_url required, feature_id optional} (verified from core/provenance.json: both verify_agent nodes read properties ['agent_url','feature_id'], required ['agent_url']) and neither has a discriminator, so the separator is the agent_url description. (a) 'was us [re-pinned onto adcp.types._schemas.core.provenance.WatermarksItemVerifyAgent at core/provenance.json#/properties/watermarks/items/properties/verify_agent, the position this decision was collected over, by survey/repin_applied_decisions.py]"
  }
 }

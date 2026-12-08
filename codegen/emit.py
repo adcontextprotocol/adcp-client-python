@@ -2709,6 +2709,59 @@ def emit(
     #: and ``emit`` is called once per naming-census round, each with its own ``lowered``,
     #: which is exactly the staleness a module-level cache would introduce.
     at_memo: dict[tuple[str, str, str, str], Target] = {}
+    #: document -> symbol -> every symbol that class inherits, transitively
+    #: (:attr:`compiler.Target.ancestors`).  Memoised per document for the same reason
+    #: :data:`at_memo` is: the answer is a function of this run's ``lowered``.
+    ancestry_memo: dict[str, dict[str, frozenset[str]]] = {}
+
+    def ancestry(declarer: str) -> dict[str, frozenset[str]]:
+        """Symbol -> its transitive ancestors, for every class ``declarer``'s module declares.
+
+        **Read off the emitter's OWN declarations and never off the documents again.**  A
+        base list is an antichain of the inheritance order (``lower.composition``), and
+        the composing module cannot compute that order for a base it merely imports.  The
+        dependency order is what makes this readable here: §10 finishes every target
+        before its referrer is parsed, so the declaring module is named and final.
+
+        **A base the declarer IMPORTED is followed into ITS declarer**, through
+        ``mod.imported`` -- the symbol -> declaring-document half of §1's one-import-path
+        rule.  Spellings carry across because §1 gives a class one symbol, which is the
+        same assumption ``_importable`` already rests on.  A base that is neither declared
+        nor imported is a carrier of ``adcp.types._base`` (``AdCPBaseModel``,
+        ``BranchDispatchMixin``) and has no ancestors worth a row: nothing composes it.
+        """
+        held = ancestry_memo.get(declarer)
+        if held is not None:
+            return held
+        mod, bound, _ = lowered[declarer]
+        direct = {
+            d.name: tuple(b.path for b in d.bases)
+            for d in bound.declarations
+            if isinstance(d, ir.ClassDecl)
+        }
+        out: dict[str, frozenset[str]] = {}
+        ancestry_memo[declarer] = out
+
+        def close(symbol: str, seen: frozenset[str]) -> frozenset[str]:
+            if symbol in seen:
+                # A declaration naming itself among its bases answers once rather than
+                # recurring.  The population is 0 -- a base is always an ancestor -- and
+                # it is written because a fold with no base case is a crash.
+                return frozenset()
+            above: set[str] = set()
+            for base in direct.get(symbol, ()):
+                above.add(base)
+                if base in direct:
+                    above |= close(base, seen | {symbol})
+                    continue
+                where = mod.imported.get(base)
+                if where is not None and where in lowered and where != declarer:
+                    above |= ancestry(where).get(base, frozenset())
+            return frozenset(above)
+
+        for symbol in direct:
+            out[symbol] = close(symbol, frozenset())
+        return out
 
     def answer(document: str, edge: bundle.Edge) -> Target | Refusal:
         """What ONE reference site resolves to, for the document that is about to
@@ -2923,6 +2976,9 @@ def emit(
                 branches=compiler.branches_of(
                     declared, lambda p: at(p, bound.symbols[p])
                 ),
+                # The inheritance order this symbol sits in, so a row standing it beside
+                # another base can reduce the list to an antichain.
+                ancestors=ancestry(declarer).get(spelled, frozenset()),
             )
             at_memo[key] = built
             return built

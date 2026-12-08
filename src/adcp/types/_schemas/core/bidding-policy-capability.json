@@ -1,20 +1,16 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
-      "enum": [
-        "cap",
-        "target"
-      ],
-      "type": "string"
+      "required": [
+        "modes"
+      ]
     },
     "Shared1": {
-      "enum": [
-        "floor",
-        "target"
-      ],
-      "type": "string"
+      "required": [
+        "supported_combinations"
+      ]
     },
     "Shared2": {
       "required": [
@@ -26,13 +22,27 @@
         "roas_strengths"
       ]
     },
+    "Shared4": {
+      "enum": [
+        "cap",
+        "target"
+      ],
+      "type": "string"
+    },
+    "Shared5": {
+      "enum": [
+        "floor",
+        "target"
+      ],
+      "type": "string"
+    },
     "max_bid_with_cost_per": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "cost_per_strengths": {
           "description": "cost_per strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared0"
+            "$ref": "#/definitions/Shared4"
           },
           "minItems": 1,
           "type": "array",
@@ -50,7 +60,7 @@
       "type": "object"
     },
     "max_bid_with_roas": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "max_bid_with_roas",
@@ -59,7 +69,7 @@
         "roas_strengths": {
           "description": "roas strengths supported when combined with max_bid.",
           "items": {
-            "$ref": "#/definitions/Shared1"
+            "$ref": "#/definitions/Shared5"
           },
           "minItems": 1,
           "type": "array",
@@ -73,7 +83,7 @@
       "type": "object"
     },
     "policy_profile": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "else": {
@@ -122,21 +132,17 @@
       ],
       "anyOf": [
         {
-          "required": [
-            "modes"
-          ]
+          "$ref": "#/definitions/Shared0"
         },
         {
-          "required": [
-            "supported_combinations"
-          ]
+          "$ref": "#/definitions/Shared1"
         }
       ],
       "properties": {
         "cost_per_strengths": {
           "description": "Supported standalone cost_per strengths in this profile. Required exactly when modes includes cost_per.",
           "items": {
-            "$ref": "#/definitions/Shared0"
+            "$ref": "#/definitions/Shared4"
           },
           "minItems": 1,
           "type": "array",
@@ -161,7 +167,7 @@
         "roas_strengths": {
           "description": "Supported standalone roas strengths in this profile. Required exactly when modes includes roas.",
           "items": {
-            "$ref": "#/definitions/Shared1"
+            "$ref": "#/definitions/Shared5"
           },
           "minItems": 1,
           "type": "array",
@@ -180,15 +186,32 @@
             ]
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 32
         }
       },
       "type": "object"
     },
     "scope_capability": {
-      "additionalProperties": false,
-      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+      "additionalProperties": true,
+      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
       "minProperties": 1,
+      "not": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/Shared0"
+          },
+          {
+            "$ref": "#/definitions/Shared2"
+          },
+          {
+            "$ref": "#/definitions/Shared3"
+          },
+          {
+            "$ref": "#/definitions/Shared1"
+          }
+        ]
+      },
       "properties": {
         "fixed": {
           "$ref": "#/definitions/policy_profile",

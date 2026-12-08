@@ -13,7 +13,7 @@ class PropertyFeature(AdCPBaseModel):
     A discrete feature assessment for a property (e.g., from app store privacy labels)
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-feature.json', pointer='#')
     feature_id: Annotated[str, Field(description='Identifier for the feature being assessed')]

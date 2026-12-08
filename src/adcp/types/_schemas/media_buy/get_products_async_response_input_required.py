@@ -6,11 +6,13 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.product import Product
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_input_required import TaskInputRequired
 
 
 class GetProductsInputRequiredReason(StrEnum):
@@ -21,7 +23,7 @@ class GetProductsInputRequiredReason(StrEnum):
     BUDGET_REQUIRED = 'BUDGET_REQUIRED'
 
 
-class GetProductsInputRequired(AdCPBaseModel):
+class GetProductsInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Payload when search is paused waiting for user clarification.
     """

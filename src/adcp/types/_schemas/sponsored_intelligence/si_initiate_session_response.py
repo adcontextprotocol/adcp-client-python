@@ -6,14 +6,13 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types.constraints import IntMin1
+from adcp.types.constraints import IntMin1, StrMaxLen255, StrMaxLen2000
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.si_session_status import SISessionStatus
 from .si_capabilities import SICapabilities
 from .si_sponsored_context import SISponsoredContext
@@ -28,11 +27,11 @@ class Response(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-initiate-session-response.json', pointer='#/properties/response')
-    message: Annotated[str | None, Field(description='Conversational message from brand agent')] = None
-    ui_elements: Annotated[list[SIUIElement] | None, Field(description='Visual components to render')] = None
+    message: Annotated[StrMaxLen2000 | None, Field(description='Conversational message from brand agent')] = None
+    ui_elements: Annotated[list[SIUIElement] | None, Field(description='Visual components to render', max_length=100)] = None
 
 
-class SIInitiateSessionResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SIInitiateSessionResponse(ProtocolEnvelope, AdcpResponse):
     """
     Brand agent's response to session initiation
     """
@@ -40,13 +39,13 @@ class SIInitiateSessionResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRespo
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-initiate-session-response.json', pointer='#')
-    session_id: Annotated[str, Field(description='Unique session identifier for subsequent messages')]
+    session_id: Annotated[StrMaxLen255, Field(description='Unique session identifier for subsequent messages')]
     response: Annotated[Response | None, Field(description="Brand agent's initial response")] = None
     negotiated_capabilities: Annotated[SICapabilities | None, Field(description='Intersection of brand and host capabilities for this session')] = None
     sponsored_context: Annotated[SISponsoredContext | None, Field(description='Declaration for sponsored context carried by the initial brand-agent response. Hosts MUST either honor the declared context_use and disclosure_obligation or reject the context before presenting, comparing, or otherwise using it.')] = None
     session_status: Annotated[SISessionStatus, Field(description='Current session lifecycle state. Returned in initiation, message, and termination responses.')]
     session_ttl_seconds: Annotated[IntMin1 | None, Field(description='Session inactivity timeout in seconds. After this duration without a message, the brand agent may terminate the session. Hosts SHOULD warn users before timeout when possible.')] = None
-    errors: Annotated[list[Error] | None, Field(description='Errors during session initiation')] = None
+    errors: Annotated[list[Error] | None, Field(description='Errors during session initiation', max_length=100)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

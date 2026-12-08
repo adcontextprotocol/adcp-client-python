@@ -6,20 +6,22 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types.constraints import StrMinLen1
 
 from ..enums.metro_system import MetroAreaSystem
 
 
 class GeoMetro(AdCPBaseModel):
     """
-    A targeted metro area.
+    A targeted metro area. value_labels are diagnostic only and MUST NOT be used to resolve targeting.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-metro.json', pointer='#')
     system: Annotated[MetroAreaSystem, Field(description="Metro area classification system (e.g., 'nielsen_dma', 'uk_itl2')")]
     values: Annotated[list[str], Field(description="Metro codes within the system (e.g., ['501', '602'] for Nielsen DMAs)", min_length=1)]
+    value_labels: Annotated[dict[str, StrMinLen1] | None, Field(description='Optional human-readable diagnostic labels keyed by codes present in values (e.g., { "501": "New York" }). Extra keys are a conformance error. Labels are non-authoritative and MUST NOT be used to resolve or apply targeting.')] = None
 
 
 __all__ = ["GeoMetro"]

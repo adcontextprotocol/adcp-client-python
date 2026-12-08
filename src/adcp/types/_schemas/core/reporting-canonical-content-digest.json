@@ -1,6 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "pattern": "^[A-Fa-f0-9]{64}$",
+      "type": "string"
+    }
+  },
   "description": "Cryptographic digest of logical reporting rows under an immutable canonicalization contract.",
   "properties": {
     "algorithm": {
@@ -13,18 +19,18 @@
       "type": "string"
     },
     "canonicalization_sha256": {
-      "pattern": "^[A-Fa-f0-9]{64}$",
-      "type": "string"
+      "$ref": "#/definitions/Shared0"
     },
     "canonicalization_uri": {
-      "description": "Location of the exact immutable canonicalization contract. Consumers verify canonicalization_sha256 before applying it.",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Location of the exact immutable canonicalization contract. A fetch of it applies the protocol's SSRF rules (reserved-address rejection, no redirects, size and time caps), and consumers verify canonicalization_sha256 before applying it.",
       "format": "uri",
-      "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
       "type": "string"
     },
     "value": {
-      "pattern": "^[A-Fa-f0-9]{64}$",
-      "type": "string"
+      "$ref": "#/definitions/Shared0"
     }
   },
   "required": [

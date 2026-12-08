@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Definition of a restricted personal data attribute in the policy registry. Attributes are the shared vocabulary used across campaign plans (restricted_attributes), signal definitions (restricted_attributes), and data marketplace catalogs. Each definition documents the regulatory basis, scope, and common signal patterns for the attribute category.",
   "properties": {
     "attribute_id": {
@@ -37,7 +37,7 @@
     "regulatory_basis": {
       "description": "Regulations that define or restrict this attribute category.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "jurisdictions": {
             "description": "ISO 3166-1 alpha-2 codes where this regulation applies.",

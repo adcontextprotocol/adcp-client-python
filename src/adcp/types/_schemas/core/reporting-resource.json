@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
@@ -101,6 +101,7 @@
       "items": {
         "$ref": "#/definitions/ReportingReaderCompatibilityItem"
       },
+      "maxItems": 100,
       "type": "array",
       "uniqueItems": true
     },

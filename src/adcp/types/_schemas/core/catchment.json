@@ -146,12 +146,12 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
     "geometry": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Pre-computed GeoJSON geometry defining the catchment boundary. Use this when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom trade area boundaries. Supports Polygon and MultiPolygon types.",
       "properties": {
         "coordinates": {
@@ -178,7 +178,7 @@
       "type": "string"
     },
     "radius": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Simple radius from the store location. The platform draws a circle of this distance around the store's coordinates.",
       "properties": {
         "unit": {
@@ -228,7 +228,7 @@
       "type": "string"
     },
     "travel_time": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks, accounting for road connectivity, transit schedules, and terrain.",
       "properties": {
         "unit": {

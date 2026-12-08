@@ -104,7 +104,8 @@
   ],
   "definitions": {
     "Shared0": {
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared1": {
       "default": false,
@@ -175,7 +176,7 @@
     },
     "Shared14": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -354,89 +355,100 @@
     },
     "Shared5": {
       "minLength": 1,
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared6": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
-      "enum": [
-        "MEDIA_BUY_ID",
-        "PACKAGE_ID",
-        "CREATIVE_ID",
-        "CACHEBUSTER",
-        "TIMESTAMP",
-        "CLICK_URL",
-        "GDPR",
-        "GDPR_CONSENT",
-        "US_PRIVACY",
-        "GPP_STRING",
-        "GPP_SID",
-        "IP_ADDRESS",
-        "LIMIT_AD_TRACKING",
-        "DEVICE_TYPE",
-        "OS",
-        "OS_VERSION",
-        "DEVICE_MAKE",
-        "DEVICE_MODEL",
-        "USER_AGENT",
-        "APP_BUNDLE",
-        "APP_NAME",
-        "COUNTRY",
-        "REGION",
-        "CITY",
-        "ZIP",
-        "DMA",
-        "LAT",
-        "LONG",
-        "DEVICE_ID",
-        "DEVICE_ID_TYPE",
-        "DOMAIN",
-        "PAGE_URL",
-        "REFERRER",
-        "KEYWORDS",
-        "PLACEMENT_ID",
-        "FOLD_POSITION",
-        "AD_WIDTH",
-        "AD_HEIGHT",
-        "VIDEO_ID",
-        "VIDEO_TITLE",
-        "VIDEO_DURATION",
-        "VIDEO_CATEGORY",
-        "CONTENT_GENRE",
-        "CONTENT_RATING",
-        "PLAYER_WIDTH",
-        "PLAYER_HEIGHT",
-        "POD_POSITION",
-        "POD_SIZE",
-        "AD_BREAK_ID",
-        "STATION_ID",
-        "COLLECTION_NAME",
-        "INSTALLMENT_ID",
-        "AUDIO_DURATION",
-        "TMPX",
-        "IMPRESSION_ID",
-        "AXEM",
-        "CATALOG_ID",
-        "SKU",
-        "GTIN",
-        "OFFERING_ID",
-        "JOB_ID",
-        "HOTEL_ID",
-        "FLIGHT_ID",
-        "VEHICLE_ID",
-        "LISTING_ID",
-        "STORE_ID",
-        "PROGRAM_ID",
-        "DESTINATION_ID",
-        "CREATIVE_VARIANT_ID",
-        "APP_ITEM_ID",
-        "ITEM_NAME",
-        "ITEM_DESCRIPTION",
-        "ITEM_TAGLINE",
-        "ITEM_PRICE",
-        "ITEM_PRICE_CURRENCY"
+      "anyOf": [
+        {
+          "enum": [
+            "MEDIA_BUY_ID",
+            "PACKAGE_ID",
+            "CREATIVE_ID",
+            "CACHEBUSTER",
+            "TIMESTAMP",
+            "CLICK_URL",
+            "GDPR",
+            "GDPR_CONSENT",
+            "ADDTL_CONSENT",
+            "US_PRIVACY",
+            "GPP_STRING",
+            "GPP_SID",
+            "IP_ADDRESS",
+            "LIMIT_AD_TRACKING",
+            "DEVICE_TYPE",
+            "OS",
+            "OS_VERSION",
+            "DEVICE_MAKE",
+            "DEVICE_MODEL",
+            "USER_AGENT",
+            "APP_BUNDLE",
+            "APP_NAME",
+            "COUNTRY",
+            "REGION",
+            "CITY",
+            "ZIP",
+            "DMA",
+            "LAT",
+            "LONG",
+            "DEVICE_ID",
+            "DEVICE_ID_TYPE",
+            "DOMAIN",
+            "PAGE_URL",
+            "REFERRER",
+            "KEYWORDS",
+            "PLACEMENT_ID",
+            "FOLD_POSITION",
+            "AD_WIDTH",
+            "AD_HEIGHT",
+            "VIDEO_ID",
+            "VIDEO_TITLE",
+            "VIDEO_DURATION",
+            "VIDEO_CATEGORY",
+            "CONTENT_GENRE",
+            "CONTENT_RATING",
+            "PLAYER_WIDTH",
+            "PLAYER_HEIGHT",
+            "POD_POSITION",
+            "POD_SIZE",
+            "AD_BREAK_ID",
+            "STATION_ID",
+            "COLLECTION_NAME",
+            "INSTALLMENT_ID",
+            "AUDIO_DURATION",
+            "TMPX",
+            "IMPRESSION_ID",
+            "AXEM",
+            "CATALOG_ID",
+            "SKU",
+            "GTIN",
+            "OFFERING_ID",
+            "JOB_ID",
+            "HOTEL_ID",
+            "FLIGHT_ID",
+            "VEHICLE_ID",
+            "LISTING_ID",
+            "STORE_ID",
+            "PROGRAM_ID",
+            "DESTINATION_ID",
+            "CREATIVE_VARIANT_ID",
+            "APP_ITEM_ID",
+            "ITEM_NAME",
+            "ITEM_DESCRIPTION",
+            "ITEM_TAGLINE",
+            "ITEM_PRICE",
+            "ITEM_PRICE_CURRENCY"
+          ]
+        },
+        {
+          "description": "IAB TCF consent string scoped to the receiving vendor. The suffix is its positive decimal IAB Global Vendor List ID, without leading zeros. Preserve this ID in tokens, declarations, capabilities, and translation targets; never collapse to GDPR_CONSENT or invent a vendor ID.",
+          "pattern": "^GDPR_CONSENT_[1-9][0-9]*$"
+        }
       ],
+      "description": "Standardized macro names for dynamic value substitution in creative tracking URLs, including the parameterized GDPR_CONSENT_<gvl_id> family. Names omit token delimiters. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
         "AD_BREAK_ID": "Unique ad break identifier",
         "AD_HEIGHT": "Ad slot height in pixels",
         "AD_WIDTH": "Ad slot width in pixels",
@@ -466,7 +478,7 @@
         "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
         "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
         "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
         "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
         "GPP_STRING": "Global Privacy Platform consent string",
         "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -514,7 +526,8 @@
         "ZIP": "Postal code"
       },
       "title": "Universal Macro",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared7": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -657,7 +670,7 @@
     },
     "format_kind": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. A seller responding to a 3.1-or-earlier request MUST project away 3.2-only kinds and emit a compatible legacy declaration; a strict older schema correctly rejects an unprojected newer kind. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
+      "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. In a product format declaration, `format_kind` is the discriminator: each kind has its own branch in `product-format-declaration.json`, and an older release has no branch for a newer kind. A seller serving 3.1 or earlier MUST project a declaration with a 3.2-only kind to a compatible legacy declaration or omit it; a strict older schema correctly rejects an unprojected declaration. Everywhere else, a newer kind is a new enum value: it is exempt from projection ([Serving an older pin](/docs/reference/versioning#serving-an-older-pin)), and clients tolerate it under the [Enums](/docs/reference/versioning#3-x-stability-guarantees) rule. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
       "enum": [
         "image",
         "html5",
@@ -681,7 +694,8 @@
     },
     "format_option_id": {
       "description": "Stable publisher- or product-declaration identity that this creative operation can satisfy. When publisher_domain is present, this field is required.",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "format_schema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -701,7 +715,7 @@
         },
         "uri": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+          "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
           "format": "uri",
           "pattern": "^https://",
           "title": "HTTPS URL",
@@ -780,7 +794,7 @@
       "description": "Creative-route processing capabilities for exact macro dialect identities, semantics, operations, actors, contexts, and encodings. These capabilities describe build, validation, or preview processing and do not grant seller production authority.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "allOf": [
           {
             "$ref": "#/definitions/Shared8"
@@ -954,7 +968,8 @@
             },
             "minItems": 1,
             "type": "array",
-            "uniqueItems": true
+            "uniqueItems": true,
+            "x-max-items-4.0": 32
           },
           "supported_encodings": {
             "description": "Exact supported encoding profiles, not a maximum depth. Required for value resolution.",
@@ -963,11 +978,12 @@
             },
             "minItems": 1,
             "type": "array",
-            "uniqueItems": true
+            "uniqueItems": true,
+            "x-max-items-4.0": 32
           },
           "translation_target": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "$ref": "#/definitions/Shared8"
@@ -1109,7 +1125,8 @@
         "verifier_constraints": {
           "translation_chain_closure": "every translate_to_native entry must have an exact matching resolve_value entry for its translation_target in this same array"
         }
-      }
+      },
+      "x-max-items-4.0": 8
     },
     "params": {
       "additionalProperties": true,
@@ -1121,7 +1138,8 @@
       "description": "Publisher namespace for format_option_id when this operation claims compatibility with a publisher declaration.",
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
       "title": "Domain Name",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 253
     },
     "sample_render_url": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1179,7 +1197,8 @@
           "id": {
             "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
             "pattern": "^[a-zA-Z0-9_-]+$",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "pixel_ratio": {
             "description": "Required intrinsic-pixel density for a parameterized visual format, expressed as intrinsic pixels per logical pixel. Requires `width` and `height`. Example: `{id: \"display_image\", width: 300, height: 250, pixel_ratio: 2}` identifies a 300\u00d7250 logical render supplied by a 600\u00d7500 image. Omit for the backward-compatible 1x variant.",
@@ -1201,7 +1220,8 @@
         "x-entity": "creative_format"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 8
     }
   },
   "required": [

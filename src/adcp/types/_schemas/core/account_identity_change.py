@@ -6,6 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrMinLen1MaxLen1000
 
@@ -14,8 +15,11 @@ from .operator_identity import OperatorIdentity
 
 class AccountIdentityChange(BranchDispatchMixin, AdCPBaseModel):
     """
-    A requested operator-identity change that has not been applied. The account's top-level operator and operator_unit remain canonical until this object disappears after approval and the canonical fields advance. Rejected changes remain visible until replaced by a later request so buyers polling list_accounts can observe the outcome.
+    Deprecated in 3.3, planned for removal in 4.0. A requested operator-identity change that has not been applied. The account's top-level operator and operator_unit remain canonical until this object disappears after approval and the canonical fields advance. Rejected changes remain visible until replaced by a later request so buyers polling list_accounts can observe the outcome.
     """
+    model_config = ConfigDict(
+        json_schema_extra={'deprecated': True},
+    )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -26,10 +30,16 @@ class AccountIdentityChange(BranchDispatchMixin, AdCPBaseModel):
 
 
 class AccountIdentityChangePending(AccountIdentityChange):
+    """
+    A pending change rejects `reason`: only a rejected change carries one.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change.json', pointer='#/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('reason',),)),
+    )
     status: Annotated[Literal['pending_approval'], Field(description='The seller is reviewing the requested transition.'), PinnedDefault]
     requested_operator_identity: Annotated[OperatorIdentity, Field(description='Complete desired operator identity submitted by the buyer.')]
     requested_at: Annotated[WireDatetime | None, Field(description='When the seller recorded the request.')] = None
@@ -37,7 +47,7 @@ class AccountIdentityChangePending(AccountIdentityChange):
 
 class AccountIdentityChangeRejected(AccountIdentityChange):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-identity-change.json', pointer='#/oneOf/1')
     status: Annotated[Literal['rejected'], Field(description='The seller rejected the transition and retained the current canonical identity.'), PinnedDefault]

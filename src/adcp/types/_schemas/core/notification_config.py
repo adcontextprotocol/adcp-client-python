@@ -4,13 +4,14 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, StrictBool, TypeAdapter
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types._runtime import Rule, UniqueItems
+from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, HostedWireUrl, StrMinLen32
 
 from ..enums.auth_scheme import AuthenticationScheme
+from ..enums.webhook_signing_profile import WebhookSigningProfile
 from .ext import ExtensionObject
 
 
@@ -23,6 +24,8 @@ class Item(StrEnum):
     indicators_changed = MemberAlias('INDICATORS_CHANGED')
     CREATIVE_PURGED = 'creative.purged'
     creative_purged = MemberAlias('CREATIVE_PURGED')
+    CREATIVE_STAGED_UPDATE_CHANGED = 'creative.staged_update_changed'
+    creative_staged_update_changed = MemberAlias('CREATIVE_STAGED_UPDATE_CHANGED')
     ACCOUNT_STATUS_CHANGED = 'account.status_changed'
     account_status_changed = MemberAlias('ACCOUNT_STATUS_CHANGED')
     ACCOUNT_CHANGE_RECORDED = 'account.change_recorded'
@@ -45,17 +48,27 @@ class Item(StrEnum):
     signal_removed = MemberAlias('SIGNAL_REMOVED')
     WHOLESALE_FEED_BULK_CHANGE = 'wholesale_feed.bulk_change'
     wholesale_feed_bulk_change = MemberAlias('WHOLESALE_FEED_BULK_CHANGE')
+    COLLECTION_CARD_UPDATED = 'collection_card.updated'
+    collection_card_updated = MemberAlias('COLLECTION_CARD_UPDATED')
+    COLLECTION_CARD_REMOVED = 'collection_card.removed'
+    collection_card_removed = MemberAlias('COLLECTION_CARD_REMOVED')
+    COLLECTION_CATALOG_BULK_CHANGE = 'collection_catalog.bulk_change'
+    collection_catalog_bulk_change = MemberAlias('COLLECTION_CATALOG_BULK_CHANGE')
     REPORTING_DELIVERY_READY = 'reporting.delivery_ready'
     reporting_delivery_ready = MemberAlias('REPORTING_DELIVERY_READY')
     REPORTING_STATUS_CHANGED = 'reporting.status_changed'
     reporting_status_changed = MemberAlias('REPORTING_STATUS_CHANGED')
     REPORTING_LEDGER_CHANGED = 'reporting.ledger_changed'
     reporting_ledger_changed = MemberAlias('REPORTING_LEDGER_CHANGED')
+    PROPOSAL_CREATED = 'proposal.created'
+    proposal_created = MemberAlias('PROPOSAL_CREATED')
+    PROPOSAL_OFFERED = 'proposal.offered'
+    proposal_offered = MemberAlias('PROPOSAL_OFFERED')
 
 
 class ProductPayloadView(StrEnum):
     """
-    Product webhook representation selected by this subscriber. Use canonical with lifecycle_tools.list_products; legacy is the default for 3.x get_products consumers. Sellers emit exactly canonical_product/canonical_pricing_options or product/pricing_options accordingly. Valid only when event_types includes a product.* event.
+    Product webhook representation selected by this subscriber. Use canonical with lifecycle_tools.list_products; legacy is for 3.x get_products consumers. When absent, sellers emit the legacy representation. Sellers emit exactly canonical_product/canonical_pricing_options or product/pricing_options accordingly. Valid only when event_types includes a product.* event. The default is stated here rather than as a schema default so serializers that materialize defaults do not add the field to configs without a product.* event. Sellers echoing configs on sync_accounts or list_accounts MUST NOT add product_payload_view to a config whose event_types includes no product.* event.
     """
     CANONICAL = 'canonical'
     canonical = MemberAlias('CANONICAL')
@@ -65,10 +78,10 @@ class ProductPayloadView(StrEnum):
 
 class Authentication(AdCPBaseModel):
     """
-    Legacy authentication selector. Same precedence and semantics as `push-notification-config.authentication` — presence opts the seller into Bearer or HMAC-SHA256 signing; absence selects the default RFC 9421 webhook profile keyed off the seller's brand.json `agents[]` JWKS. The same signed-registration downgrade-resistance rules apply to accounts[].notification_configs[].authentication. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on `list_accounts` reads.
+    Legacy authentication selector. Same semantics as `push-notification-config.authentication`: presence asks the seller for Bearer or HMAC-SHA256, and absence selects the profile `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the entry as a per-account validation failure with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on `list_accounts` reads.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
         json_schema_extra={'deprecated': True},
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/notification-config.json', pointer='#/properties/authentication')
@@ -78,13 +91,14 @@ class Authentication(AdCPBaseModel):
 
 class NotificationConfig(AdCPBaseModel):
     """
-    Account-level webhook subscription for notifications whose lifecycle outlives any single media buy — creative state changes, library purges, account status changes, wholesale feed change webhooks, and future account-anchored resource events after those event types are added to this schema. This is distinct from `push-notification-config.json`, which anchors at a per-resource operation (a single task or media buy). The one-shot `sync_accounts.push_notification_config` channel may report the first async result of a provisioning request, while durable account lifecycle events such as later `payment_required` or `suspended` transitions use `account.status_changed` here. An account MAY register multiple notification configs to fan a single seller's events out to multiple buyer-side endpoints; each entry filters by `event_types`. As with push-notification-config, the default signing scheme is the AdCP RFC 9421 webhook profile against the seller's brand.json `agents[]` JWKS; the optional `authentication` block opts into the deprecated Bearer / HMAC-SHA256 fallback for compatibility. Credentials and shared secrets in `authentication.credentials` are write-only — sellers MUST NOT echo them back in `list_accounts` responses. Sellers MUST verify endpoint control before activating a new or changed active account-level notification config; delivery-time SSRF validation still applies to every fire.
+    Account-level webhook subscription for notifications whose lifecycle outlives any single media buy — creative state changes, library purges, account status changes, wholesale feed and collection card change webhooks, and future account-anchored resource events after those event types are added to this schema. This is distinct from `push-notification-config.json`, which anchors at a per-resource operation (a single task or media buy). The one-shot `sync_accounts.push_notification_config` channel may report the first async result of a provisioning request, while durable account lifecycle events such as later `payment_required` or `suspended` transitions use `account.status_changed` here. An account MAY register multiple notification configs to fan a single seller's events out to multiple buyer-side endpoints; each entry filters by `event_types`. As with push-notification-config, the default signing scheme is the AdCP RFC 9421 webhook profile against the seller's brand.json `agents[]` JWKS; the optional `authentication` block opts into the deprecated Bearer / HMAC-SHA256 fallback for compatibility. Credentials and shared secrets in `authentication.credentials` are write-only — sellers MUST NOT echo them back in `list_accounts` responses. Sellers MUST verify endpoint control before activating a new or changed active account-level notification config; delivery-time SSRF validation still applies to every fire.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/notification-config.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('authentication', 'signing_profile'),)),
         UniqueItems('event_types'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -95,14 +109,12 @@ class NotificationConfig(AdCPBaseModel):
     )
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Buyer-supplied identifier for this subscription endpoint. This is the stable logical key within one account's notification_configs[] set: re-sending the same subscriber_id for the same account replaces that subscriber's URL, event_types, authentication selector, and active flag rather than creating a duplicate. Echoed on every webhook payload and on every `webhook_activity[]` record fired against this config so the buyer can attribute fires across multiple endpoints. MUST be unique within the account's `notification_configs[]`. Sending two entries with the same `subscriber_id` in a single `sync_accounts` request array is rejected as a per-account validation failure with `INVALID_REQUEST` or `VALIDATION_ERROR`, and `error.field` MUST point at the duplicate entry. `subscriber_id` is the stable match key for the per-account declarative-replace diff. Always required (even with a single subscriber) so the SDK contract is uniform — no conditional required-when-multiple rules to trip up implementations. Format is opaque — recommended values are short kebab-case slugs (`buyer-primary`, `audit-bus`, `dx-team`).")]
     url: Annotated[HostedWireUrl, Field(description='Webhook endpoint URL. Same wire contract as `push-notification-config.url` — `format: "uri"`, no destination-port allowlist enforced by the protocol, SSRF protection via the IP-range check defined in docs/building/by-layer/L1/security.mdx#webhook-url-validation-ssrf. Sellers MUST validate URL syntax, HTTPS usage, hostname normalization, and reserved-range rejection when writing any config, including `active: false` configs. Sellers MUST complete an activation challenge or equivalent proof-of-control before treating a new or changed active subscriber as active.')]
-    event_types: Annotated[list[Item], Field(description='Account-anchored notification types this subscriber wishes to receive on the registered `url`. The seller MUST NOT fire other types against this endpoint, and MUST NOT silently widen the filter when new account-anchored types are added. Creative lifecycle, assignment, indicator, account status, wholesale feed, reporting.delivery_ready, reporting.status_changed, and reporting.ledger_changed events are valid here; media-buy-anchored types (`scheduled`, `final`, `delayed`, `adjusted`, `window_update`, `impairment`) and agent-anchored types (`capabilities.changed`) are schema-invalid on this surface and sellers MUST reject those entries as per-account validation failures with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at the invalid `event_types` entry rather than silently dropping them.', json_schema_extra={'uniqueItems': True}, min_length=1)]
-    product_payload_view: Annotated[ProductPayloadView | None, Field(description='Product webhook representation selected by this subscriber. Use canonical with lifecycle_tools.list_products; legacy is the default for 3.x get_products consumers. Sellers emit exactly canonical_product/canonical_pricing_options or product/pricing_options accordingly. Valid only when event_types includes a product.* event.', json_schema_extra={'default': 'legacy'})] = Field(default_factory=lambda: TypeAdapter(ProductPayloadView).validate_python('legacy'))
-    authentication: Annotated[Authentication | None, Field(deprecated=True, description="Legacy authentication selector. Same precedence and semantics as `push-notification-config.authentication` — presence opts the seller into Bearer or HMAC-SHA256 signing; absence selects the default RFC 9421 webhook profile keyed off the seller's brand.json `agents[]` JWKS. The same signed-registration downgrade-resistance rules apply to accounts[].notification_configs[].authentication. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on `list_accounts` reads.")] = None
+    event_types: Annotated[list[Item], Field(description='Account-anchored notification types this subscriber wishes to receive on the registered `url`. The seller MUST NOT fire other types against this endpoint, and MUST NOT silently widen the filter when new account-anchored types are added. Creative lifecycle, assignment, indicator, account status, wholesale feed, collection card (collection_card.* and collection_catalog.bulk_change, experimental: register them only with a seller that lists them in wholesale_feed_webhooks.event_types), reporting.delivery_ready, reporting.status_changed, reporting.ledger_changed, and experimental proposal.created events are valid here; media-buy-anchored types (`scheduled`, `final`, `delayed`, `adjusted`, `window_update`, `impairment`) and agent-anchored types (`capabilities.changed`) are schema-invalid on this surface and sellers MUST reject those entries as per-account validation failures with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at the invalid `event_types` entry rather than silently dropping them.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    product_payload_view: Annotated[ProductPayloadView | None, Field(description='Product webhook representation selected by this subscriber. Use canonical with lifecycle_tools.list_products; legacy is for 3.x get_products consumers. When absent, sellers emit the legacy representation. Sellers emit exactly canonical_product/canonical_pricing_options or product/pricing_options accordingly. Valid only when event_types includes a product.* event. The default is stated here rather than as a schema default so serializers that materialize defaults do not add the field to configs without a product.* event. Sellers echoing configs on sync_accounts or list_accounts MUST NOT add product_payload_view to a config whose event_types includes no product.* event.')] = None
+    authentication: Annotated[Authentication | None, Field(deprecated=True, description='Legacy authentication selector. Same semantics as `push-notification-config.authentication`: presence asks the seller for Bearer or HMAC-SHA256, and absence selects the profile `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the entry as a per-account validation failure with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on `list_accounts` reads.')] = None
+    signing_profile: Annotated[WebhookSigningProfile | None, Field(description='Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the entry as a per-account validation failure with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at it. MUST NOT be combined with `authentication`.')] = None
     active: Annotated[StrictBool | None, Field(description="When false, the seller persists the configuration but suppresses fires. Use to pause a noisy subscriber without losing the registration. Sellers MUST NOT skip persisting the entry when `active: false` — the buyer's next `sync_accounts` MUST observe the same array, otherwise the buyer cannot distinguish pause from drop. Paused configs may skip only the outbound proof challenge while inactive; sellers MUST still enforce URL parsing, HTTPS, hostname normalization, and reserved-range rejection at write time. Reactivation requires full SSRF validation with connect pinning plus proof-of-control for any tuple without current valid proof.")] = True
     ext: ExtensionObject | None = None
-
-
-EventType = Item
 
 
 __all__ = ["NotificationConfig"]

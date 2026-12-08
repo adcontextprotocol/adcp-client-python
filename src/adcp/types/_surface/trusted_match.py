@@ -74,8 +74,10 @@ from .._schemas.trusted_match.provider_identity_match_response import (
 )
 from .._schemas.trusted_match.provider_registration import ContextMatch as ContextMatch
 from .._schemas.trusted_match.provider_registration import IdentityMatch as IdentityMatch
+from .._schemas.trusted_match.provider_registration import MatchKeysItem as TMPProviderRegistrationMatchKeysItem
 from .._schemas.trusted_match.provider_registration import Status as TMPProviderRegistrationStatus
 from .._schemas.trusted_match.provider_registration import TMPProviderRegistration as TMPProviderRegistration
+from .._schemas.trusted_match.provider_registration import UsesItem as UsesItem
 from .._schemas.trusted_match.publisher_targeting_kv_config import (
     PublisherTargetingKVMapping as PublisherTargetingKVMapping,
 )
@@ -120,8 +122,10 @@ __all__ = [
     'TMPError',
     'TMPErrorCode',
     'TMPProviderRegistration',
+    'TMPProviderRegistrationMatchKeysItem',
     'TMPProviderRegistrationStatus',
     'TMPXChunk',
     'TargetingKvMappingValue',
     'TmpxMacroMappingValue',
+    'UsesItem',
 ]

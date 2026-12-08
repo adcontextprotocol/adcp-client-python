@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Which kinds of change a seller applies in place to a live creative, and how the creative serves while each is decided. A creative is live when its status is approved and it has at least one assignment on a package that is not canceled, whose flight has not ended, and whose media buy is not in a terminal state; a paused package still counts. The declaration is a floor (see get_adcp_capabilities creative.live_updates): a kind that is not listed may still be accepted for some creatives, and a sync_creatives dry_run returns the exact outcome of one change.",
+  "properties": {
+    "in_place": {
+      "description": "Change kinds applied in place, each with its serving mode. At most one entry per change kind (sellers MUST NOT list a kind twice). An empty array means live creatives are immutable apart from name and tags.",
+      "items": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "serving": {
+                  "not": {
+                    "const": "staged"
+                  }
+                }
+              },
+              "required": [
+                "serving"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "on_rejection"
+                ]
+              }
+            }
+          }
+        ],
+        "properties": {
+          "change": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "A kind of change a sync_creatives item makes to a creative, classified from the item's diff against the version of the creative that serves. Buyer and seller compute the same classification, so a buyer can tell before it sends a change which live-update rules apply. Fields excluded from canonical revision content (name, tags, status, weight, placement_refs, placement_ids) are not a change kind.",
+            "enum": [
+              "clickthrough",
+              "trackers",
+              "asset_content",
+              "format"
+            ],
+            "enumDescriptions": {
+              "asset_content": "Any other asset was added, removed, or changed, including markup or VAST that embeds clicks or trackers; or localization or representation_selection changed.",
+              "clickthrough": "A url asset with url_type clickthrough was added, removed, or changed.",
+              "format": "format_id, format_kind, or format_option_ref changed.",
+              "trackers": "A url asset with url_type tracker_pixel or tracker_script, or a pixel_tracker, vast_tracker, or daast_tracker asset, was added, removed, or changed."
+            },
+            "title": "Creative Change Kind",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "on_rejection": {
+            "description": "Only with serving staged; defaults to keeps_prior. keeps_prior: if review rejects the staged update, the prior version keeps serving and the creative's status is unchanged. stops: the creative transitions to rejected and stops serving, with impairments on its media buys.",
+            "enum": [
+              "keeps_prior",
+              "stops"
+            ],
+            "type": "string"
+          },
+          "serving": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "How a live creative serves while a seller decides an in-place change to it. Ordered from least to most disruptive: uninterrupted, staged, paused_for_review.",
+            "enum": [
+              "uninterrupted",
+              "staged",
+              "paused_for_review"
+            ],
+            "enumDescriptions": {
+              "paused_for_review": "The creative enters pending_review and does not serve until the change is approved (the ordinary revision lifecycle).",
+              "staged": "The approved prior version keeps serving under the same creative_id while the change is reviewed as a staged update. On approval the seller promotes it on every assignment. on_rejection says what serves if review rejects it.",
+              "uninterrupted": "The seller decides the change inside the sync_creatives call, for every assignment. Accepted: the item returns action updated with status approved and the changed creative serves. Refused: the item fails and the creative and its serving are unchanged. The in-call decision is the review of the change."
+            },
+            "title": "Live Update Serving Mode",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          }
+        },
+        "required": [
+          "change",
+          "serving"
+        ],
+        "type": "object"
+      },
+      "maxItems": 4,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "in_place"
+  ],
+  "title": "Live Update Policy",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

@@ -17,7 +17,7 @@ class DelegationAuthority(StrEnum):
 
     full = MemberAlias('FULL')
     EXECUTE_ONLY = 'execute_only'
-    """Can execute pre-approved actions but cannot initiate new campaigns or reallocate budget."""
+    """Can execute pre-approved actions but cannot initiate new campaigns or reallocate budget. A pre-approved action is one whose opaque action binding already holds an approved intent check in the plan's lifecycle: the delegate may act only on such an action, which includes accept_proposal for it. The governance agent MUST deny an intent check from an execute_only delegate that would create a new binding or increase committed spend."""
 
 
     execute_only = MemberAlias('EXECUTE_ONLY')

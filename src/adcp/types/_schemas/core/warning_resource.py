@@ -26,7 +26,7 @@ class WarningAffectedResource(AdCPBaseModel):
     Typed AdCP identity for the resource or relationship affected by a successful-operation warning. Buyers use this locator to join the receipt to durable readback without parsing message or details.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/warning-resource.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

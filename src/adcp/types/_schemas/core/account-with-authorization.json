@@ -137,7 +137,7 @@
       },
       "properties": {
         "account_id": {
-          "description": "Unique identifier for this account",
+          "description": "Seller-assigned identifier and the account's identity; it never changes.",
           "type": "string",
           "x-entity": "account"
         },
@@ -181,7 +181,7 @@
         },
         "billing_entity": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Current canonical business entity for the party responsible for payment. Contains the legal name, tax IDs, and address needed for formal B2B invoicing. Corresponds to whoever billing points to (operator, agent, or advertiser). When this account appears in a response, bank details MUST be omitted and the request-only destination_billing_entity MUST NOT be exposed.",
           "examples": [
             {
@@ -240,7 +240,7 @@
           ],
           "properties": {
             "address": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Postal address for invoicing and legal correspondence",
               "properties": {
                 "city": {
@@ -278,7 +278,7 @@
               "type": "object"
             },
             "bank": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Bank account details for payment processing. Write-only: included in requests to provide payment coordinates, but MUST NOT be echoed in responses. Sellers store these details and confirm receipt without returning them.",
               "properties": {
                 "account_holder": {
@@ -316,7 +316,7 @@
             "contacts": {
               "description": "Contacts for billing, legal, and operational matters. Contains personal data subject to GDPR and equivalent regulations. Implementations MUST use this data only for invoicing and account management.",
               "items": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "email": {
                     "format": "email",
@@ -393,7 +393,7 @@
         },
         "brand": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Brand reference identifying the advertiser",
           "examples": [
             {
@@ -417,7 +417,7 @@
           "properties": {
             "brand_id": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+              "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
               "examples": [
                 "tide",
                 "cheerios",
@@ -428,11 +428,12 @@
               "pattern": "^[a-z0-9_]+$",
               "title": "Brand ID",
               "type": "string",
-              "x-entity": "advertiser_brand"
+              "x-entity": "advertiser_brand",
+              "x-max-length-4.0": 64
             },
             "brand_kit_override": {
               "additionalProperties": true,
-              "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+              "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
               "properties": {
                 "colors": {
                   "additionalProperties": true,
@@ -458,7 +459,8 @@
                     "alt_text": {
                       "description": "Alternative text for accessibility",
                       "type": "string",
-                      "x-accessibility": true
+                      "x-accessibility": true,
+                      "x-max-length-4.0": 512
                     },
                     "asset_type": {
                       "const": "image",
@@ -467,7 +469,8 @@
                     },
                     "breakpoint_id": {
                       "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "file_size_bytes": {
                       "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -487,7 +490,8 @@
                     },
                     "format": {
                       "description": "Image file format (jpg, png, gif, webp, etc.)",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "height": {
                       "description": "Height in pixels",
@@ -508,15 +512,18 @@
                           "properties": {
                             "name": {
                               "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                              "type": "string"
+                              "type": "string",
+                              "x-max-length-4.0": 128
                             },
                             "provider": {
                               "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                              "type": "string"
+                              "type": "string",
+                              "x-max-length-4.0": 128
                             },
                             "version": {
                               "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                              "type": "string"
+                              "type": "string",
+                              "x-max-length-4.0": 32
                             }
                           },
                           "required": [
@@ -617,19 +624,23 @@
                                 "properties": {
                                   "country": {
                                     "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "label_text": {
                                     "description": "Required disclosure label text for this jurisdiction, in the local language",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 256
                                   },
                                   "region": {
                                     "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "regulation": {
                                     "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "render_guidance": {
                                     "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -692,7 +703,8 @@
                                 "type": "object"
                               },
                               "minItems": 1,
-                              "type": "array"
+                              "type": "array",
+                              "x-max-items-4.0": 8
                             },
                             "required": {
                               "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -729,14 +741,16 @@
                               },
                               "provider": {
                                 "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "standard": {
                                 "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "verify_agent": {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                                 "properties": {
                                   "agent_url": {
@@ -749,7 +763,8 @@
                                   },
                                   "feature_id": {
                                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   }
                                 },
                                 "required": [
@@ -765,7 +780,8 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 4
                         },
                         "ext": {
                           "$ref": "#/definitions/Shared0"
@@ -819,7 +835,8 @@
                               },
                               "verified_by": {
                                 "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "verified_time": {
                                 "description": "When the verification was performed (ISO 8601)",
@@ -834,7 +851,8 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 4
                         },
                         "watermarks": {
                           "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -879,10 +897,11 @@
                               },
                               "provider": {
                                 "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "verify_agent": {
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                                 "properties": {
                                   "agent_url": {
@@ -895,7 +914,8 @@
                                   },
                                   "feature_id": {
                                     "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   }
                                 },
                                 "required": [
@@ -911,7 +931,8 @@
                             "type": "object"
                           },
                           "minItems": 1,
-                          "type": "array"
+                          "type": "array",
+                          "x-max-items-4.0": 4
                         }
                       },
                       "title": "Provenance",
@@ -919,7 +940,8 @@
                     },
                     "state_id": {
                       "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "url": {
                       "description": "URL to the image asset",
@@ -943,17 +965,19 @@
                 },
                 "tagline": {
                   "description": "Override tagline.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 256
                 },
                 "voice": {
                   "description": "Override brand-voice description for surface-composed text/audio output.",
-                  "type": "string"
+                  "type": "string",
+                  "x-max-length-4.0": 512
                 }
               },
               "type": "object"
             },
             "countries": {
-              "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+              "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
               "items": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
                 "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -963,10 +987,11 @@
               },
               "minItems": 1,
               "type": "array",
-              "uniqueItems": true
+              "uniqueItems": true,
+              "x-max-items-4.0": 256
             },
             "data_subject_contestation": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "anyOf": [
                 {
                   "required": [
@@ -989,7 +1014,8 @@
                   "items": {
                     "$ref": "#/definitions/Shared3"
                   },
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 32
                 },
                 "url": {
                   "$ref": "#/definitions/Shared4"
@@ -1002,14 +1028,16 @@
               "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
               "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "title": "Domain Name",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 253
             },
             "industries": {
               "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
               "items": {
                 "$ref": "#/definitions/Shared3"
               },
-              "type": "array"
+              "type": "array",
+              "x-max-items-4.0": 32
             }
           },
           "required": [
@@ -1041,7 +1069,7 @@
         },
         "currency": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Immutable transaction currency when the seller's advertiser object is currency-bound. Media buys on this account MUST use this currency. Omit when the account selects currency independently per media buy.",
+          "description": "Transaction currency when the seller's advertiser object is currency-bound. An account attribute set when the account opens. Media buys on this account MUST use this currency. Omit when the account selects currency independently per media buy.",
           "pattern": "^[A-Z]{3}$",
           "title": "Currency Code",
           "type": "string"
@@ -1056,7 +1084,7 @@
         "governance_agents": {
           "description": "Governance agent endpoint registered on this account. Exactly one entry per sync_governance's one-agent-per-account invariant. The array shape is preserved for wire compatibility with 3.0; `maxItems: 1` is load-bearing and mirrors the singular `governance_context` on the protocol envelope. Authentication credentials are write-only and not included in responses \u2014 use sync_governance to set or update credentials.",
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "url": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1078,10 +1106,17 @@
         },
         "identity_change": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Pending or rejected operator-identity transition. While present, the top-level operator and operator_unit remain the current canonical identity. Re-read list_accounts until the request is applied (canonical fields change and this object disappears) or rejected.",
+          "deprecated": true,
+          "description": "Deprecated in 3.3. Pending or rejected operator-identity transition. While present, the top-level operator and operator_unit remain the current canonical identity. Re-read list_accounts until the request is applied (canonical fields change and this object disappears) or rejected.",
           "oneOf": [
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
+              "description": "A pending change rejects `reason`: only a rejected change carries one.",
+              "not": {
+                "required": [
+                  "reason"
+                ]
+              },
               "properties": {
                 "requested_at": {
                   "$ref": "#/definitions/Shared6"
@@ -1103,7 +1138,7 @@
               "type": "object"
             },
             {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "reason": {
                   "description": "Human-readable rejection reason.",
@@ -1132,7 +1167,8 @@
               "type": "object"
             }
           ],
-          "title": "Account Identity Change"
+          "title": "Account Identity Change",
+          "x-deprecated-in": "3.3.0"
         },
         "name": {
           "description": "Human-readable account name (e.g., 'Acme', 'Acme c/o Pinnacle')",
@@ -1142,7 +1178,7 @@
           "description": "Account-level webhook subscriptions for creative lifecycle/assignment changes, indicators.changed, account status, durable account-change wake-ups, wholesale feed changes, and reporting.delivery_ready. Buyers manage entries via sync_accounts and verify persisted state on list_accounts. account.change_recorded wakes receivers to drain list_account_changes; reporting.delivery_ready is repaired through get_reporting_status; indicator and assignment payloads are invalidations repaired completely through get_media_buys; list_creatives may provide a bounded reverse projection. Distinct from per-resource push_notification_config. Entries are keyed by account-scoped subscriber_id; credentials are write-only.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -1166,7 +1202,7 @@
                 }
               }
             ],
-            "description": "Account-level webhook subscription for notifications whose lifecycle outlives any single media buy \u2014 creative state changes, library purges, account status changes, wholesale feed change webhooks, and future account-anchored resource events after those event types are added to this schema. This is distinct from `push-notification-config.json`, which anchors at a per-resource operation (a single task or media buy). The one-shot `sync_accounts.push_notification_config` channel may report the first async result of a provisioning request, while durable account lifecycle events such as later `payment_required` or `suspended` transitions use `account.status_changed` here. An account MAY register multiple notification configs to fan a single seller's events out to multiple buyer-side endpoints; each entry filters by `event_types`. As with push-notification-config, the default signing scheme is the AdCP RFC 9421 webhook profile against the seller's brand.json `agents[]` JWKS; the optional `authentication` block opts into the deprecated Bearer / HMAC-SHA256 fallback for compatibility. Credentials and shared secrets in `authentication.credentials` are write-only \u2014 sellers MUST NOT echo them back in `list_accounts` responses. Sellers MUST verify endpoint control before activating a new or changed active account-level notification config; delivery-time SSRF validation still applies to every fire.",
+            "description": "Account-level webhook subscription for notifications whose lifecycle outlives any single media buy \u2014 creative state changes, library purges, account status changes, wholesale feed and collection card change webhooks, and future account-anchored resource events after those event types are added to this schema. This is distinct from `push-notification-config.json`, which anchors at a per-resource operation (a single task or media buy). The one-shot `sync_accounts.push_notification_config` channel may report the first async result of a provisioning request, while durable account lifecycle events such as later `payment_required` or `suspended` transitions use `account.status_changed` here. An account MAY register multiple notification configs to fan a single seller's events out to multiple buyer-side endpoints; each entry filters by `event_types`. As with push-notification-config, the default signing scheme is the AdCP RFC 9421 webhook profile against the seller's brand.json `agents[]` JWKS; the optional `authentication` block opts into the deprecated Bearer / HMAC-SHA256 fallback for compatibility. Credentials and shared secrets in `authentication.credentials` are write-only \u2014 sellers MUST NOT echo them back in `list_accounts` responses. Sellers MUST verify endpoint control before activating a new or changed active account-level notification config; delivery-time SSRF validation still applies to every fire.",
             "examples": [
               {
                 "data": {
@@ -1226,6 +1262,19 @@
               {
                 "data": {
                   "active": true,
+                  "event_types": [
+                    "collection_card.updated",
+                    "collection_card.removed",
+                    "collection_catalog.bulk_change"
+                  ],
+                  "subscriber_id": "card-mirror",
+                  "url": "https://buyer.example/webhooks/adcp/collection-cards"
+                },
+                "description": "Collection card mirror subscriber (experimental, media_buy.collection_catalog); bootstraps and repairs through list_collections"
+              },
+              {
+                "data": {
+                  "active": true,
                   "authentication": {
                     "credentials": "AbCdEf0123456789AbCdEf0123456789",
                     "schemes": [
@@ -1241,6 +1290,12 @@
                 "description": "Legacy Bearer authentication (deprecated, 4.0 removal)"
               }
             ],
+            "not": {
+              "required": [
+                "authentication",
+                "signing_profile"
+              ]
+            },
             "properties": {
               "active": {
                 "default": true,
@@ -1248,9 +1303,9 @@
                 "type": "boolean"
               },
               "authentication": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "deprecated": true,
-                "description": "Legacy authentication selector. Same precedence and semantics as `push-notification-config.authentication` \u2014 presence opts the seller into Bearer or HMAC-SHA256 signing; absence selects the default RFC 9421 webhook profile keyed off the seller's brand.json `agents[]` JWKS. The same signed-registration downgrade-resistance rules apply to accounts[].notification_configs[].authentication. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on `list_accounts` reads.",
+                "description": "Legacy authentication selector. Same semantics as `push-notification-config.authentication`: presence asks the seller for Bearer or HMAC-SHA256, and absence selects the profile `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the entry as a per-account validation failure with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. Deprecated; removed in AdCP 4.0. Credentials are write-only and MUST NOT be echoed on `list_accounts` reads.",
                 "properties": {
                   "credentials": {
                     "description": "Credentials for the legacy scheme. Bearer: token. HMAC-SHA256: shared secret. Minimum 32 characters. Exchanged out-of-band during onboarding. Write-only.",
@@ -1282,13 +1337,14 @@
                 "x-removed-in": "4.0.0"
               },
               "event_types": {
-                "description": "Account-anchored notification types this subscriber wishes to receive on the registered `url`. The seller MUST NOT fire other types against this endpoint, and MUST NOT silently widen the filter when new account-anchored types are added. Creative lifecycle, assignment, indicator, account status, wholesale feed, reporting.delivery_ready, reporting.status_changed, and reporting.ledger_changed events are valid here; media-buy-anchored types (`scheduled`, `final`, `delayed`, `adjusted`, `window_update`, `impairment`) and agent-anchored types (`capabilities.changed`) are schema-invalid on this surface and sellers MUST reject those entries as per-account validation failures with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at the invalid `event_types` entry rather than silently dropping them.",
+                "description": "Account-anchored notification types this subscriber wishes to receive on the registered `url`. The seller MUST NOT fire other types against this endpoint, and MUST NOT silently widen the filter when new account-anchored types are added. Creative lifecycle, assignment, indicator, account status, wholesale feed, collection card (collection_card.* and collection_catalog.bulk_change, experimental: register them only with a seller that lists them in wholesale_feed_webhooks.event_types), reporting.delivery_ready, reporting.status_changed, reporting.ledger_changed, and experimental proposal.created events are valid here; media-buy-anchored types (`scheduled`, `final`, `delayed`, `adjusted`, `window_update`, `impairment`) and agent-anchored types (`capabilities.changed`) are schema-invalid on this surface and sellers MUST reject those entries as per-account validation failures with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at the invalid `event_types` entry rather than silently dropping them.",
                 "items": {
                   "enum": [
                     "creative.status_changed",
                     "creative.assignment_changed",
                     "indicators.changed",
                     "creative.purged",
+                    "creative.staged_update_changed",
                     "account.status_changed",
                     "account.change_recorded",
                     "product.created",
@@ -1300,9 +1356,14 @@
                     "signal.priced",
                     "signal.removed",
                     "wholesale_feed.bulk_change",
+                    "collection_card.updated",
+                    "collection_card.removed",
+                    "collection_catalog.bulk_change",
                     "reporting.delivery_ready",
                     "reporting.status_changed",
-                    "reporting.ledger_changed"
+                    "reporting.ledger_changed",
+                    "proposal.created",
+                    "proposal.offered"
                   ],
                   "type": "string"
                 },
@@ -1314,13 +1375,24 @@
                 "$ref": "#/definitions/Shared0"
               },
               "product_payload_view": {
-                "default": "legacy",
-                "description": "Product webhook representation selected by this subscriber. Use canonical with lifecycle_tools.list_products; legacy is the default for 3.x get_products consumers. Sellers emit exactly canonical_product/canonical_pricing_options or product/pricing_options accordingly. Valid only when event_types includes a product.* event.",
+                "description": "Product webhook representation selected by this subscriber. Use canonical with lifecycle_tools.list_products; legacy is for 3.x get_products consumers. When absent, sellers emit the legacy representation. Sellers emit exactly canonical_product/canonical_pricing_options or product/pricing_options accordingly. Valid only when event_types includes a product.* event. The default is stated here rather than as a schema default so serializers that materialize defaults do not add the field to configs without a product.* event. Sellers echoing configs on sync_accounts or list_accounts MUST NOT add product_payload_view to a config whose event_types includes no product.* event.",
                 "enum": [
                   "canonical",
                   "legacy"
                 ],
                 "type": "string"
+              },
+              "signing_profile": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the entry as a per-account validation failure with `INVALID_REQUEST` or `VALIDATION_ERROR` and `error.field` pointing at it. MUST NOT be combined with `authentication`.",
+                "enum": [
+                  "adcp/webhook-signing/v1",
+                  "web-bot-auth"
+                ],
+                "title": "Webhook Signing Profile",
+                "type": "string",
+                "x-added-in": "3.3.0",
+                "x-status": "experimental"
               },
               "subscriber_id": {
                 "description": "Buyer-supplied identifier for this subscription endpoint. This is the stable logical key within one account's notification_configs[] set: re-sending the same subscriber_id for the same account replaces that subscriber's URL, event_types, authentication selector, and active flag rather than creating a duplicate. Echoed on every webhook payload and on every `webhook_activity[]` record fired against this config so the buyer can attribute fires across multiple endpoints. MUST be unique within the account's `notification_configs[]`. Sending two entries with the same `subscriber_id` in a single `sync_accounts` request array is rejected as a per-account validation failure with `INVALID_REQUEST` or `VALIDATION_ERROR`, and `error.field` MUST point at the duplicate entry. `subscriber_id` is the stable match key for the per-account declarative-replace diff. Always required (even with a single subscriber) so the SDK contract is uniform \u2014 no conditional required-when-multiple rules to trip up implementations. Format is opaque \u2014 recommended values are short kebab-case slugs (`buyer-primary`, `audit-bus`, `dx-team`).",
@@ -1356,8 +1428,8 @@
         },
         "operator_unit": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Operator-owned business unit, agency seat, or platform account associated with this advertiser account. The id round-trips from the natural key; name is mutable display metadata. This is distinct from account_id, which belongs to the seller/storefront namespace.",
+          "additionalProperties": true,
+          "description": "Operator-owned business unit, agency seat, or platform account associated with this advertiser account. An account attribute; name is display metadata. This is distinct from account_id, which belongs to the seller/storefront namespace.",
           "examples": [
             {
               "id": "234284238",
@@ -1410,7 +1482,7 @@
           "type": "string"
         },
         "reporting_bucket": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Cloud storage bucket where the seller delivers offline reporting files for this account. Seller provisions a dedicated bucket or a per-account prefix within a shared bucket, and grants the buyer read access out-of-band. Access MUST be scoped at the IAM layer so each account can only read its own prefix \u2014 bucket-wide grants are non-compliant even with per-account prefixes. Seller MUST revoke access when the account's status transitions to inactive, suspended, or closed. See security considerations for offline delivery in docs/media-buy/media-buys/optimization-reporting. Only present when the seller supports offline delivery (reporting_delivery_methods includes 'offline' in capabilities).",
           "properties": {
             "bucket": {
@@ -1502,7 +1574,7 @@
           "description": "Resolved durable reporting delivery configurations owned by the authenticated caller for this account. list_accounts MUST expose only the calling principal's set. State and seller-issued destination_ref are returned; credentials and bearer profiles MUST NOT appear. Any setup URL is a secret-free authenticated entry point, not a bearer credential.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -1594,7 +1666,7 @@
               },
               "configuration": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -1702,10 +1774,10 @@
                         "$ref": "#/definitions/Shared17"
                       }
                     },
-                    "description": "Provider-neutral durable reporting delivery method. The caller may request protocol-managed provisioning or reuse an existing seller-issued binding. Transport names are open so new platforms do not require an AdCP enum change. Credentials, bearer profiles, and private keys MUST NOT appear. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.",
+                    "description": "Provider-neutral durable reporting delivery method. The caller may request protocol-managed provisioning or reuse an existing seller-issued binding. Transport names are open so new platforms do not require an AdCP enum change. Credentials, bearer profiles, and private keys MUST NOT appear. For every pattern the seller authenticates as itself, through the producer_identity it advertises, and MUST NOT hold, request, or store a caller-issued secret to deliver, directly or through a processor acting for it. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.",
                     "oneOf": [
                       {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "destination": {
                             "$ref": "#/definitions/Shared22"
@@ -1730,7 +1802,7 @@
                             "type": "string"
                           },
                           "transport": {
-                            "description": "Storage transport such as s3, gcs, azure_blob, or sftp.",
+                            "description": "Storage transport such as s3, gcs, azure_blob, sftp, or https_put (experimental in 3.3). A transport names how immutable objects are written. Delivering rows inline in a request body, without objects and a manifest, is not file_transfer; that is reporting_webhook.",
                             "maxLength": 64,
                             "minLength": 1,
                             "pattern": "^[a-z][a-z0-9_.-]*$",
@@ -1748,7 +1820,7 @@
                         "type": "object"
                       },
                       {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "destination": {
                             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1770,7 +1842,7 @@
                                     "x-entity": "reporting_destination"
                                   },
                                   "mode": {
-                                    "$ref": "#/definitions/Shared28"
+                                    "$ref": "#/definitions/Shared29"
                                   }
                                 },
                                 "required": [
@@ -1790,14 +1862,14 @@
                                     "type": "string"
                                   },
                                   "mode": {
-                                    "$ref": "#/definitions/Shared29"
+                                    "$ref": "#/definitions/Shared30"
                                   },
                                   "provider": {
                                     "additionalProperties": false,
                                     "description": "Data-sharing platform, such as databricks.com or snowflake.com.",
                                     "properties": {
                                       "domain": {
-                                        "$ref": "#/definitions/Shared30"
+                                        "$ref": "#/definitions/Shared31"
                                       }
                                     },
                                     "required": [
@@ -1880,7 +1952,7 @@
                         "type": "object"
                       },
                       {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "destination": {
                             "$ref": "#/definitions/Shared22"
@@ -1970,15 +2042,45 @@
                   },
                   "schedule": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "alignment": {
+                              "enum": [
+                                "account_timezone",
+                                "source_timezone",
+                                "billing_cycle"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "alignment"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "period_duration": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/definitions/Shared27"
+                                },
+                                {
+                                  "pattern": "^P[^T]*(?:T(?:0+[HMS])*)?$"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
                       {
                         "else": {
                           "else": {
                             "not": {
                               "anyOf": [
                                 {
-                                  "$ref": "#/definitions/Shared27"
+                                  "$ref": "#/definitions/Shared28"
                                 },
                                 {
                                   "required": [
@@ -2000,7 +2102,7 @@
                           },
                           "then": {
                             "not": {
-                              "$ref": "#/definitions/Shared27"
+                              "$ref": "#/definitions/Shared28"
                             },
                             "required": [
                               "period_timezone"
@@ -2018,6 +2120,16 @@
                           ]
                         },
                         "then": {
+                          "not": {
+                            "properties": {
+                              "period_duration": {
+                                "$ref": "#/definitions/Shared27"
+                              }
+                            },
+                            "required": [
+                              "period_duration"
+                            ]
+                          },
                           "required": [
                             "period_anchor",
                             "period_timezone"
@@ -2037,6 +2149,7 @@
                       },
                       "delivery_sla": {
                         "description": "Non-negative maximum time after period end before the required revision is due. PT0S means due at period close; expected_at equals the resolved period end plus this duration.",
+                        "maxLength": 255,
                         "pattern": "^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
                         "type": "string"
                       },
@@ -2047,6 +2160,7 @@
                       },
                       "period_duration": {
                         "description": "Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M.",
+                        "maxLength": 64,
                         "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
                         "type": "string"
                       },
@@ -2066,13 +2180,13 @@
                     "type": "object",
                     "x-adcp-validation": {
                       "iana_timezone": "Every period_timezone and echoed period.source_timezone value MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Reject unknown identifiers before accepting a configuration; do not silently substitute the host timezone or a numeric offset.",
-                      "period_generation": "Producer and consumer MUST derive the same ordered half-open intervals from period_duration, alignment, period_anchor, and period_timezone when applicable. utc alignment uses 1970-01-01T00:00:00Z as interval zero. account_timezone uses local midnight on that date in the account's resolved IANA timezone. source_timezone uses local midnight on that date in the explicit period_timezone. billing_cycle uses its explicit period_anchor expressed in period_timezone. Every boundary is calculated directly from that origin and the interval ordinal by multiplying each ISO 8601 duration component by the ordinal and applying years, months, days, hours, minutes, then seconds. Calendar durations use local civil-time arithmetic in the selected IANA timezone, including DST transitions; they are not converted to fixed seconds. Month/year addition preserves the origin's local day and time, clamping to the target month's final valid day when necessary. A nonexistent local boundary advances by the timezone gap; an ambiguous local boundary uses the earlier offset. Thus a clamped February boundary does not shift a March 31 anchor.",
+                      "period_generation": "Producer and consumer MUST derive the same ordered half-open intervals from period_duration, alignment, period_anchor, and period_timezone when applicable. utc alignment uses 1970-01-01T00:00:00Z as interval zero. account_timezone uses local midnight on that date in the account's resolved IANA timezone. source_timezone uses local midnight on that date in the explicit period_timezone. 1970-01-01 is a Thursday, so P7D weeks under these three alignments start on Thursday; a schedule whose weeks start on another day uses billing_cycle with a period_anchor on that day. billing_cycle uses its explicit period_anchor expressed in period_timezone. Every boundary is calculated directly from that origin and the interval ordinal by multiplying each ISO 8601 duration component by the ordinal and applying years, months, days, hours, minutes, then seconds. Years, months, and days use local civil-time arithmetic in the selected IANA timezone, including DST transitions; they are not converted to fixed seconds. Hours, minutes, and seconds are exact elapsed time added after the civil date components, so PT24H differs from P1D across a DST transition. Sub-daily local periods are the exception: with account_timezone or source_timezone alignment, a period_duration made only of hours, minutes, and seconds MUST divide 24 hours, and its boundaries are each local date's day start plus the instants whose local wall-clock time is a whole multiple of the duration after local midnight, counted afresh each local day. The day start is the date's first instant: local midnight, or, where midnight does not exist (a DST gap at midnight, as in America/Havana, America/Santiago, or Africa/Cairo), the first instant after the gap, which is also where a P1D boundary falls. So local days nest in every sub-daily schedule of the zone, PT24H equals P1D under a local alignment, hourly periods start on the local hour in every zone, whatever its 1970 offset, a 23-hour DST day has 23 hourly periods and a 25-hour day 25, any other wall time that does not exist yields no boundary, and a repeated wall time yields one boundary per offset. A DST change that is not a whole multiple of the duration lengthens the period spanning it: Australia/Lord_Howe's 30-minute changes make one hourly period 90 minutes long on each transition day. billing_cycle alignment requires a period_duration with a date component: a sub-daily duration would restart at local midnight and ignore period_anchor, so it is invalid. With those alignments a period_duration cannot mix non-zero date and time components (P1DT12H; P1DT0H is a date duration). Month/year addition preserves the origin's local day and time, clamping to the target month's final valid day when necessary. A nonexistent local boundary advances by the timezone gap; an ambiguous local boundary uses the earlier offset. Thus a clamped February boundary does not shift a March 31 anchor. A period whose start and end coincide (for example, a skipped civil date) has zero length and is never owed. The one owed period off this grid is a billing cutover stub (reporting-obligation.json stub), which runs from a cutover instant to this schedule's next boundary.",
                       "source_compatibility": "Before accepting a configuration, the seller MUST prove that its upstream source can produce every configured half-open period exactly, either natively or by lossless re-bucketing from finer-grained source data. source_timezone MUST equal the upstream reporting calendar used by the pinned report definition. A structural incompatibility MUST fail configuration validation and MUST NOT be represented as indefinitely waiting reporting. If incompatibility is discovered after acceptance, the configuration becomes action_required with the seller responsible."
                     },
                     "x-status": "experimental"
                   },
                   "scope": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "description": "Media buys covered by this configuration.",
                     "maxProperties": 1,
                     "minProperties": 1,
@@ -2106,6 +2220,7 @@
                 "type": "object",
                 "x-adcp-validation": {
                   "authoritative_party": "Reserved for the billing-authority unification tracked in issue 7440. Absence is identical to seller. A seller that does not implement a buyer-deposited billing revision task \u2014 every seller in 3.2 \u2014 MUST reject a configuration generation declaring authoritative_party: consumer with UNSUPPORTED_FEATURE at sync_accounts validation, before the generation becomes ready and before any obligation is created. It MUST NOT silently coerce the value to seller. Only one implication is conditioned on this field: feed_purpose billing implies reconciliation_mode consumer_receipt when authoritative_party is seller or absent, so a later minor can define the consumer-authoritative shape additively. The other two constraints are unconditional for both values \u2014 reconciliation_mode consumer_receipt still implies method, and feed_purpose billing still requires required_finality official. Naming measurement authority for invoicing remains measurement_terms.billing_measurement on the media buy; this field only records which party produces the reporting feed that carries it.",
+                  "billing_continuity": "Experimental (3.3). Billing on an account-level configuration follows the same continuity rules as billing reporting subscriptions. For a billing feed_purpose, when a new generation of the caller's configuration for the account takes effect, or an account timezone change switches an account_timezone schedule, at instant T, the handoff is a cutover as reporting-subscription.json cutover defines it: the outgoing schedule owes its periods that start before T, in full, ending at E, and when the incoming schedule has no boundary at E, the stretch from E to its first boundary is owed as one stub obligation whose stub is true, followed by the incoming schedule's regular periods. A seller with an active billing generation for an account MUST NOT deliver on a buy in that account outside the buy's flight, as reporting-subscription.json delivery_within_flight defines: it extends end_time before any later delivery, make-goods included, and a canceled or completed buy's make-good goes on a subsequent buy.",
                   "coverage_requirement": "A full configuration MUST NOT become ready for a current nonempty partial, none, or unknown scope and any later incomplete period becomes action_required with REPORTING_COVERAGE_INCOMPLETE. allow_partial MAY become ready when some scope is covered, but every obligation and revision freezes exact coverage and aggregate consumers keep the partial label.",
                   "offering_applicability": "Resolve the seller-wide offering through every selected product's reporting_capabilities.reporting_delivery_offering_ids, then apply account, seat, credential, provider, API, and upstream reporting-calendar constraints. Seller-wide advertisement alone is not proof that an individual package is eligible. A configuration MUST NOT become ready unless every covered source can produce the exact schedule periods natively or by lossless re-bucketing.",
                   "tier_boundaries": "method is present when and only when the selected offering declares one. A configuration selecting a Core (API-delivered) offering involves no destination, manifest, receipt machinery, or Managed external-materialization canonicalization code or contract. Every Core revision still carries the fixed RFC 8785/JCS revision-binding canonicalization and digest defined by reporting-revision.json."
@@ -2114,7 +2229,7 @@
               },
               "current_coverage": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "definitions": {
                   "ReportingMediaBuyId": {
                     "$ref": "#/definitions/Shared11"
@@ -2137,7 +2252,7 @@
                   "limitations": {
                     "description": "Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.",
                     "items": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "properties": {
                         "media_buy_id": {
                           "$ref": "#/definitions/Shared11"
@@ -2162,6 +2277,7 @@
                       ],
                       "type": "object"
                     },
+                    "maxItems": 100,
                     "type": "array"
                   },
                   "media_buy_ids": {
@@ -2169,6 +2285,7 @@
                     "items": {
                       "$ref": "#/definitions/Shared11"
                     },
+                    "maxItems": 1000,
                     "type": "array",
                     "uniqueItems": true
                   },
@@ -2177,6 +2294,7 @@
                     "items": {
                       "$ref": "#/definitions/Shared12"
                     },
+                    "maxItems": 1000,
                     "type": "array",
                     "uniqueItems": true
                   },
@@ -2241,7 +2359,7 @@
               "issues": {
                 "items": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "allOf": [
                     {
                       "if": {
@@ -2422,6 +2540,7 @@
                       "minLength": 1,
                       "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
                       "type": "string",
+                      "x-added-in": "3.3.0",
                       "x-entity": "reporting_revision"
                     },
                     "reporting_status_id": {
@@ -2457,10 +2576,11 @@
                     "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
                     "consumer_mismatch_lifecycle": "resolved requires a superseding agreeing consumer statement or a seller projection that no longer conflicts. waived is terminal only when consumer and seller explicitly agree off-protocol to disregard the exact caller/account mismatch identified by issue_id, causing reporting_status_id, and diagnosed conflict; a seller MUST NOT act unilaterally. Waiver leaves the consumer statement unchanged and not seller evidence. The seller retains a private audit, retires the issue from issues[], and projects underlying seller health even while the immutable statement remains current and visible in consumer_statuses[]. A later statement or different conflict is evaluated independently and receives a new issue_id if conflicting. A health change fires the advertised reporting.status_changed recovery transition with issue_ids empty or absent; otherwise no health-transition notification is required and polling remains authoritative.",
                     "issue_lifecycle": "issue_id identifies one logical condition. opened_at is fixed at first emission and MUST NOT advance while the same issue_id is re-emitted, even across ledger snapshots, health transitions, or a severity change from delayed to action_required. issue_state, when supported, moves only forward through open, acknowledged, and then resolved or waived; a recurrence after retirement receives a new issue_id and a new opened_at. external_ref is inert correlation text with no protocol meaning; a seller MUST NOT reuse one external_ref across callers on a caller-scoped issue, because that would leak the blast radius of a seller-side incident between tenants.",
-                    "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when the revision's status_retention_days window ends. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
+                    "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when content_retention in reporting-revision.json no longer requires the revision's content. If a later reporting adjustment makes a retired revision's content owed again and it is still unreadable, the seller opens a new issue with a new issue_id. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
                   },
                   "x-status": "experimental"
                 },
+                "maxItems": 100,
                 "minItems": 1,
                 "type": "array"
               },
@@ -2475,7 +2595,7 @@
                 "type": "string"
               },
               "setup": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Secret-free next step when provider-side authorization or recipient activation cannot be completed automatically.",
                 "properties": {
                   "action": {
@@ -2534,12 +2654,12 @@
           "x-status": "experimental"
         },
         "revision": {
-          "description": "Monotonically increasing optimistic-concurrency token for this account. Incremented on every persisted settings change, identity-change request, and identity-change disposition; reads, dry runs, validation failures, and exact idempotency replays do not increment it. Pass the latest observed value in a sync_accounts settings-update entry to prevent lost updates.",
+          "description": "Monotonically increasing optimistic-concurrency token for this account. Incremented on every persisted settings change, identity-change request, and identity-change disposition; reads, dry runs, validation failures, and exact idempotency replays do not increment it. Pass the latest observed value in a sync_accounts settings-update entry, or a request_account change, to prevent lost updates. A timezone change shows here as a new revision with the new timezone. Reporting subscription writes through sync_principal, including replace_account_configs deactivations, are caller configuration and do not increment it.",
           "minimum": 1,
           "type": "integer"
         },
         "sandbox": {
-          "description": "When true, this is a sandbox account \u2014 no real platform calls, no real spend. For account-id namespaces, sandbox accounts are pre-existing test accounts on the platform discovered via list_accounts or supplied out-of-band. For buyer-declared accounts, sandbox is part of the natural key: the same brand/operator pair can have both a production and sandbox account.",
+          "description": "When true, this is a sandbox account \u2014 no real platform calls, no real spend. For account-id namespaces, sandbox accounts are pre-existing test accounts on the platform discovered via list_accounts or supplied out-of-band. For buyer-declared accounts, sandbox is an account attribute set when the account opens and never changed: the same brand/operator pair can have a production and a sandbox account.",
           "type": "boolean"
         },
         "setup": {
@@ -2551,6 +2671,25 @@
               "format": "date-time",
               "type": "string"
             },
+            "kind": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "What is needed.",
+              "enum": [
+                "review",
+                "sign_up",
+                "accept_terms",
+                "credit_application",
+                "add_payment",
+                "grant",
+                "connect_credentials"
+              ],
+              "title": "Pending Action Kind",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-extensible": true,
+              "x-pattern": "^[a-z][a-z0-9_]*$",
+              "x-status": "experimental"
+            },
             "message": {
               "description": "Human-readable description of what's needed.",
               "type": "string"
@@ -2559,6 +2698,18 @@
               "description": "URL where the human can complete the required action (credit application, legal agreement, add funds).",
               "format": "uri",
               "type": "string"
+            },
+            "waiting_on": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Whose turn it is.",
+              "enum": [
+                "seller",
+                "buyer"
+              ],
+              "title": "Pending Action Party",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             }
           },
           "required": [
@@ -2589,7 +2740,7 @@
           "type": "string"
         },
         "timezone": {
-          "description": "Immutable operational timezone for this account, expressed as UTC or an IANA timezone identifier. AdCP 3.2 sellers return it on every account. It is the default calendar-day boundary for account-scoped behavior unless a feature explicitly declares another timezone basis. For buyer-selected account_fixed provisioning it participates in the natural account key.",
+          "description": "Operational timezone for this account, expressed as UTC or an IANA timezone identifier. An account attribute set when the account opens. AdCP 3.2 sellers return it on every account. It is the default calendar-day boundary for account-scoped behavior unless a feature explicitly declares another timezone basis.",
           "minLength": 1,
           "type": "string"
         },
@@ -2597,7 +2748,7 @@
           "description": "Recent webhook delivery attempts scoped to this account when the caller requested webhook activity on list_accounts and the seller surfaces the log. Includes account-anchored notifications such as account.status_changed and MAY include other account-level fires relevant to this account. Three-state presence follows the shared webhook_activity[] contract: omitted means unsupported or not requested, [] means supported but no retained fires, non-empty lists recent attempts most-recent-first.",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Single webhook delivery attempt surfaced to a calling principal as a buyer-side debug aid. Represents one HTTP attempt of a logical webhook fire from the seller to the buyer's registered endpoint \u2014 retries of the same logical fire share `idempotency_key` and differ by `attempt`. This is the canonical record shape for any AdCP resource that exposes a `webhook_activity[]` log on its read API; see snapshot-and-log.mdx \u00a7 Webhook activity log pattern for the full normative contract (scoping, retention, three-state presence, request-field conventions).",
             "properties": {
               "attempt": {
@@ -2624,7 +2775,7 @@
               "ext": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
                 "additionalProperties": true,
-                "description": "Resource-specific extension slot. Adopters MAY surface a resource-specific cross-reference (e.g., `creative_id` on a creative-lifecycle record, `media_buy_id` on a record nested inside an account-level read) under `ext` rather than adding top-level fields \u2014 the canonical record shape stays uniform across resources and the `ext` envelope absorbs per-resource needs. Top-level extensions are not permitted (`additionalProperties: false`).",
+                "description": "Resource-specific extension slot. Adopters MAY surface a resource-specific cross-reference (e.g., `creative_id` on a creative-lifecycle record, `media_buy_id` on a record nested inside an account-level read) under `ext` rather than adding top-level fields \u2014 the canonical record shape stays uniform across resources and the `ext` envelope absorbs per-resource needs.",
                 "title": "Extension Object",
                 "type": "object"
               },
@@ -2667,6 +2818,7 @@
                   "creative.assignment_changed",
                   "indicators.changed",
                   "creative.purged",
+                  "creative.staged_update_changed",
                   "account.status_changed",
                   "account.change_recorded",
                   "product.created",
@@ -2678,29 +2830,42 @@
                   "signal.priced",
                   "signal.removed",
                   "wholesale_feed.bulk_change",
+                  "collection_card.updated",
+                  "collection_card.removed",
+                  "collection_catalog.bulk_change",
                   "capabilities.changed",
                   "reporting.delivery_ready",
                   "reporting.status_changed",
                   "reporting.ledger_changed",
-                  "principal.changed"
+                  "principal.changed",
+                  "proposal.created",
+                  "account_request.changed",
+                  "proposal.offered"
                 ],
                 "enumDescriptions": {
                   "account.change_recorded": "Experimental (account.change_feed) account-anchored invalidation. Sent once per committed material change represented in `list_account_changes`, including changes made through AdCP, a seller operator or system, another authorized principal, or a connected platform. Payload: `account-change-recorded-webhook.json`. Receivers drain from their own persisted feed cursor and then call the change record's repair task; the webhook is not authoritative current state. **notification_id**: equals `change_id`. Transport retries reuse one `idempotency_key`; deliberate re-emission uses a new delivery key with the same notification_id.",
                   "account.status_changed": "Account-anchored fire. Sent when an account lifecycle status changes after the initial sync_accounts result, including `pending_approval -> active`, `pending_approval -> rejected`, `active -> payment_required`, `active -> suspended`, recovery back to `active`, and terminal `closed`. Fires per subscriber against each `notification_configs[]` entry whose `event_types` includes this value. Payload: `account-status-changed-webhook.json`. The payload does not include the full account document or setup.url; receivers SHOULD re-run `list_accounts` for the account_id and reconcile from the authoritative account snapshot. **notification_id**: stable per (account_id, previous_status, status, observed_at) \u2014 re-emissions reuse the id; a fresh transition cycle receives a new id.",
+                  "account_request.changed": "Experimental (account.requests) caller-anchored invalidation: a seller-driven change to one of the caller's account requests. **anchor**: caller. **notification_id**: per request transition; re-emissions reuse it. **repair key**: `request_id` via `list_accounts (include_requests)`. **classification**: invalidation.",
                   "adjusted": "Off-cadence delivery report fire indicating that the seller has revised a prior window's metrics (e.g., IVT filtering applied, attribution model run, makegood adjustment). Buyers SHOULD replace prior values for the affected window. **notification_id**: absent \u2014 point-in-time data event with no persistent state id (snapshot-and-log Rule 1). Dedupe by `idempotency_key` only.",
                   "capabilities.changed": "Agent-anchored fire. Sent when the seller's advertised `get_adcp_capabilities` document materially changes. Fires per subscriber against each caller-scoped agent `notification_configs[]` entry managed through `sync_principal` or `sync_agent_notification_configs` whose `event_types` includes this value. Payload: `capabilities-changed-webhook.json`. The payload does not include the full capability document; receivers SHOULD re-run `get_adcp_capabilities`, compare `adcp.capability_changes.capabilities_version` or `last_modified` when present, and update their cache from that fresh response. **notification_id**: stable per material capability revision; re-emissions of the same revision reuse the id, and a later material revision receives a new id.",
+                  "collection_card.removed": "Experimental (media_buy.collection_catalog) account-anchored fire. Sent when the seller no longer offers a collection card in the subscriber's account scope. Payload: `wholesale-feed-webhook.json` carrying a `collection_card.removed` event with `publisher_domain`, `collection_id`, optional `removal_reason`, and `applies_to`, never a card. It does not mean the collection was retired or that authorization changed; those arrive as registry `collection.removed` and `authorization.revoked`. Receivers repair through `list_collections`. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
+                  "collection_card.updated": "Experimental (media_buy.collection_catalog) account-anchored fire. Sent when a collection card enters the seller's catalog for the subscriber's account scope, or any field of its copy changes (an upsert; there is no created event). Payload: `wholesale-feed-webhook.json` carrying a `collection_card.updated` event with the full post-change card (`core/response-collection.json`), advisory `changed_fields[]`, and required `applies_to`. The card is a response copy, never authorization evidence, and wins over adagents.json only on the closed list of display fields. A follower refresh that leaves the count's bounds and precision unchanged fires nothing. Distinct from registry `collection.*` events, which report the publisher's adagents.json declaration. Receivers repair through `list_collections`. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
+                  "collection_catalog.bulk_change": "Experimental (media_buy.collection_catalog) account-anchored fire. Sent instead of per-card events when one operation touches more than 5% of the collection card catalog or more than 100 cards, whichever is smaller, such as a scheduled follower-count sweep. Payload: `wholesale-feed-webhook.json` carrying a `collection_catalog.bulk_change` event with a summary, approximate count, repair recommendation, and `applies_to`; no cards. Receivers replace the card mirror from a complete unfiltered `list_collections` read without `if_collections_version`. Separate from `wholesale_feed.bulk_change`, whose subscribers never receive it. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
                   "creative.assignment_changed": "Optional account-anchored invalidation for any seller that can detect assignment or approval changes, including inline-only sellers without an indicator catalog. Sent when a package\u2013creative relationship is assigned, unassigned, or its aggregate/scoped approval outcome changes. Payload identifies account, media buy, package, and creative; receivers repair through get_media_buys. list_creatives may provide a bounded reverse projection but is not required. **notification_id**: stable per logical assignment change across re-emissions.",
                   "creative.purged": "Account-anchored fire. Sent when a creative is destroyed from the seller's library (retention sweep, takedown, legal erasure). Fires per subscriber against each `notification_configs[]` entry whose `event_types` includes this value. Soft purges retain a tombstone on `list_creatives` (with `include_purged: true`) for the webhook retention window and form a conformant snapshot/log pair. Hard purges do not retain a tombstone because compelled legal erasure forbids read-side recovery; they are explicitly outside the snapshot/log contract, and the webhook is the buyer's only signal. Payload: `creative-purged-webhook.json`. **notification_id**: stable per (creative_id, purge event); not coalesced (purge is a discrete destruction event).",
+                  "creative.staged_update_changed": "Experimental (creative.live_updates) account-anchored fire. Sent when review decides a staged update to a live creative, which the seller promoted or rejected. Fires per subscriber against each `notification_configs[]` entry whose `event_types` includes this value, and only to those entries. It is separate from `creative.status_changed` because the creative's approved prior version keeps serving: a staged outcome is not a status transition. A rejection under `on_rejection: stops` that moves the creative to `rejected` also fires the ordinary `approved \u2192 rejected` transition on `creative.status_changed`. Supersession, withdrawal, and discard do not fire. Payload: `creative-staged-update-changed-webhook.json`. Receivers repair through `list_creatives` with `fields: [\"staged_update\"]`. **notification_id**: stable per (creative_id, staged revision, outcome); re-emissions reuse the id.",
                   "creative.status_changed": "Account-anchored fire. Sent when a creative in the account's library transitions status by seller or system initiative \u2014 `pending_review \u2192 approved`/`rejected`, `approved \u2192 pending_review` (re-review), `approved \u2192 suspended` (recoverable dependency/authorization loss), `suspended \u2192 approved` (recovery), `suspended \u2192 rejected` (terminal dependency/authorization loss), `approved \u2192 rejected` (post-approval revocation), `approved \u2192 archived` (seller-initiated). Fires per subscriber against each `notification_configs[]` entry whose `event_types` includes this value. Buyer-initiated transitions (archive, unarchive, resubmit) do NOT fire \u2014 those are acknowledged on the `sync_creatives` response path. Payload: `creative-status-changed-webhook.json`. **notification_id**: stable per (creative_id, transition) \u2014 re-emissions reuse the id; a fresh transition gets a new id.",
                   "delayed": "Off-cadence delivery report fire indicating that the seller has detected late-arriving data for a prior window. Buyers SHOULD reconcile the affected window against this fire. **notification_id**: absent \u2014 point-in-time data event with no persistent state id (snapshot-and-log Rule 1). Dedupe by `idempotency_key` only.",
                   "final": "Terminal delivery report fire. Sent once after the media buy reaches a terminal lifecycle state (completed, canceled, rejected). Carries final delivery aggregates. **notification_id**: absent \u2014 point-in-time data event with no persistent state id (snapshot-and-log Rule 1). Dedupe by `idempotency_key` only.",
                   "impairment": "Dependency state change fire. Sent when a resource referenced by the buy enters an offline state that affects delivery for at least one package. Payload carries the impairment object and the buy's updated health. See impairment.json and the impairment.coherence assertion. **notification_id**: equals `impairment.impairment_id`. Stable across re-emissions of the same open impairment and across the closing fire that signals resolution; a new impairment for the same resource after closure receives a new id.",
                   "indicators.changed": "Account-anchored invalidation. Sent to subscribed buyers when the semantic indicator assertion set or evaluated coverage changes on a media buy, package, or package\u2013creative assignment, including invalidation after a material in-place creative update. A timestamp-only reevaluation does not fire. Payload identifies the relationship and affected types; get_media_buys is the universal repair path and creative-library sellers may additionally declare list_creatives. **notification_id**: stable per logical snapshot change across re-emissions.",
-                  "principal.changed": "Caller-anchored invalidation. Sent when the seller changes the authenticated principal's standing configuration through a seller-driven transition that does not advance configuration_version: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing expires_at, a proof invalidation, or a change to the accepted declarations intersection. Not fired for the caller's own mutations \u2014 the sync response already reports those. Payload: `principal-changed-webhook.json`, an invalidation signal only; receivers repair by re-reading `get_principal`. **notification_id**: stable per logical principal-state transition; re-emissions reuse the id, and a later distinct transition receives a new id.",
+                  "principal.changed": "Caller-anchored invalidation. Sent when the seller changes the authenticated principal's standing configuration through a seller-driven transition that does not advance configuration_version: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing expires_at, a proof invalidation, a change to the accepted declarations intersection, or a reporting subscription change (accounts_unauthorized changing, a coverage exception opening or closing, or the subscription moving to action_required). Not fired for the caller's own mutations \u2014 the sync response already reports those. Payload: `principal-changed-webhook.json`, an invalidation signal only; receivers repair by re-reading `get_principal`. **notification_id**: stable per logical principal-state transition; re-emissions reuse the id, and a later distinct transition receives a new id.",
                   "product.created": "Sent when a new product is added to the seller's wholesale product feed for the subscriber's account scope. Payload: `wholesale-feed-webhook.json` carrying a `product.created` event with the full post-change Product object. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
                   "product.priced": "Sent when product pricing changes in the seller's wholesale product feed for the subscriber's account scope. Payload: `wholesale-feed-webhook.json` carrying a `product.priced` event with the full post-change `pricing_options[]`, optional retired pricing ids, and optional `effective_at`. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
                   "product.removed": "Sent when a product is no longer available in the seller's wholesale product feed for the subscriber's account scope. Payload: `wholesale-feed-webhook.json` carrying a `product.removed` event with the product id, optional removal reason, and cache scope. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
                   "product.updated": "Sent when product metadata changes in the seller's wholesale product feed for the subscriber's account scope. Payload: `wholesale-feed-webhook.json` carrying a `product.updated` event with the changed Product object when available and indicator `changed_fields[]`. **notification_id**: equals `event.event_id`; re-emissions of the same logical change reuse the same value under a new `idempotency_key`.",
+                  "proposal.created": "Experimental (media_buy.open_opportunities) account-anchored invalidation. Sent when the seller creates a later proposal for an opportunity under the buyer's later_proposals consent, after the creating task completed. A seller offer against an accepted media buy is not a later proposal and uses the buy-scoped sibling `proposal.offered` (media_buy.seller_offers); `media_buy_update` is out of scope for later proposals. Never sent for proposals returned in a task response, and never delivered to a task's push_notification_config. Payload: `proposal-created-webhook.json`, identifiers only; the payload is not the proposal, and receivers MUST read the snapshot with `list_proposals` before refining, accepting, or declining it. **anchor**: account. **notification_id**: equals `proposal_id`; a proposal is created once, so retries and deliberate re-emissions reuse it. **repair key**: `proposal_id` within the account, read through `list_proposals`. **classification**: invalidation.",
+                  "proposal.offered": "Experimental (media_buy.seller_offers). Sent when a seller creates a committed offer against an accepted media buy. Payload: `proposal-offered-webhook.json`, identifiers only. **anchor**: account. **notification_id**: `proposal_id`. **repair key**: `proposal_id` via `list_proposals`. **classification**: invalidation.",
                   "reporting.delivery_ready": "Experimental account-anchored readiness doorbell, managed-delivery tier only (it names a materialization at a destination; Core configurations never fire it). Fires after one immutable reporting materialization is observable through the intended consumer path. Payload: `reporting-delivery-ready-webhook.json`; it carries identities and readiness metadata, never report rows or credentials. Receivers repair missed, duplicate, or out-of-order fires through `get_reporting_status`. **notification_id**: stable per reporting_materialization_id reaching its ready state across re-emissions; a new retry/materialization receives a new id.",
                   "reporting.ledger_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires for each newly committed revision or post-official adjustment whether or not obligation health changes. Payload: `reporting-ledger-changed-webhook.json`; it carries the immutable record identity but no rows or credentials. Receivers repair missed, duplicate, or out-of-order fires from their own durable get_reporting_status changes_after checkpoint. **notification_id**: stable per reporting_revision_id or reporting_adjustment_id; re-emissions reuse it.",
                   "reporting.status_changed": "Experimental account-anchored invalidation, valid in every reporting tier including Core. Fires when an obligation or configuration health state transitions in either direction \u2014 waiting to delayed, delayed to action_required, and recovery back to healthy or complete \u2014 including purely clock-driven transitions that no positive doorbell would ever announce. Payload: `reporting-status-changed-webhook.json`; it carries identifiers, the new health, and stable issue ids, never report rows. Push is optional in every tier: polling `get_reporting_status` remains the authoritative recovery path, and receivers repair every fire through it. **notification_id**: stable per (reporting_obligation_id or delivery_config_id, health transition); re-emissions reuse the id, and a later distinct transition receives a new id.",
@@ -2793,10 +2958,17 @@
               "type": "array",
               "uniqueItems": true
             },
+            "authorized_at": {
+              "description": "When the caller's current authorization chain for this account began. A re-grant before the previous unauthorized_at plus status_retention_days continues the chain and leaves authorized_at unchanged; a later re-grant starts a new chain and sets it to the re-grant time. Reporting subscriptions cover the account from the first period boundary at or after it. Sellers advertising media_buy.reporting_subscriptions MUST populate it.",
+              "format": "date-time",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
             "field_scopes": {
               "additionalProperties": {
                 "items": {
-                  "$ref": "#/definitions/Shared3"
+                  "type": "string"
                 },
                 "type": "array",
                 "uniqueItems": true
@@ -2808,6 +2980,13 @@
               "default": false,
               "description": "Convenience flag. When true, the caller is permitted only non-mutating tasks. Sellers MUST reject any mutation from a read-only caller with READ_ONLY_SCOPE. For the AdCP 3.2 product split, read-only permits list_products but rejects request_proposals, refine_proposals, and decline_proposals; a legacy get_products call is permitted only when the seller can guarantee the selected arm is a synchronous side-effect-free read. Sellers MAY omit this field; omission is equivalent to `false`. Callers MUST NOT infer read-only from `allowed_tasks` alone \u2014 the seller MUST set this explicitly when it applies.",
               "type": "boolean"
+            },
+            "regranted_at": {
+              "description": "The latest re-grant within the caller's current authorization chain for this account: when authority last resumed after a loss that the re-grant continued, because it came before the previous unauthorized_at plus status_retention_days. Absent while the chain has had no re-grant. A re-grant that starts a new chain sets authorized_at to the re-grant time and leaves this absent. Reporting subscriptions owe withheld periods at this instant plus the offering's delivery_sla, and an unbackfilled gap ends at the first period boundary at or after it. Sellers advertising media_buy.reporting_subscriptions MUST populate it whenever the current chain has a re-grant. For reporting subscriptions, a grant reduced to allowed_tasks without get_reporting_status is a loss of authority at the reduction (unauthorized_at in accounts_unauthorized), and adding get_reporting_status back is a re-grant: it continues the chain and sets regranted_at, or starts a new chain, by the same rule.",
+              "format": "date-time",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             },
             "scope_name": {
               "anyOf": [
@@ -2843,7 +3022,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -2866,6 +3045,7 @@
       "x-adcp-model-context-inline": true
     },
     "Shared11": {
+      "maxLength": 500,
       "minLength": 1,
       "title": "Reporting Media Buy ID",
       "type": "string",
@@ -2873,6 +3053,7 @@
       "x-entity": "media_buy"
     },
     "Shared12": {
+      "maxLength": 500,
       "minLength": 1,
       "title": "Reporting Package ID",
       "type": "string",
@@ -2883,6 +3064,7 @@
       "items": {
         "$ref": "#/definitions/Shared11"
       },
+      "maxItems": 1000,
       "type": "array",
       "uniqueItems": true
     },
@@ -2890,6 +3072,7 @@
       "items": {
         "$ref": "#/definitions/Shared12"
       },
+      "maxItems": 1000,
       "type": "array",
       "uniqueItems": true
     },
@@ -2897,6 +3080,7 @@
       "items": {
         "$ref": "#/definitions/Shared11"
       },
+      "maxItems": 1000,
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
@@ -2936,12 +3120,13 @@
       "items": {
         "$ref": "#/definitions/Shared12"
       },
+      "maxItems": 1000,
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
     "Shared2": {
-      "description": "Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.",
+      "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
       "maxLength": 200,
       "minLength": 1,
       "type": "string"
@@ -2958,7 +3143,7 @@
     },
     "Shared22": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Storage or warehouse destination for durable reporting. The caller either references an existing seller-issued immutable destination generation or asks the seller to validate and bind a provider-native location. A destination_ref is owned by the stable authenticated principal's relationship with this seller and may be reused across accounts; each account delivery configuration separately authorizes its feed and scope. Changing proof-bound coordinates or the accepted delivery contract produces a new destination_ref. Access grants name advertised producer identities; credentials never transit AdCP.",
+      "description": "Storage or warehouse destination for durable reporting. The caller either references an existing seller-issued immutable destination generation or asks the seller to validate and bind a provider-native location. A destination_ref is owned by the stable authenticated principal's relationship with this seller and may be reused across accounts; each account delivery configuration separately authorizes its feed and scope. Changing proof-bound coordinates or the accepted delivery contract produces a new destination_ref. Access grants name advertised producer identities; credentials never transit AdCP. The producer authenticates to the destination as itself, through a producer_identity it advertises: a provider principal the caller grants, or, for https_put, the seller agent's Web Bot Auth origin, which signs every write. A seller MUST NOT hold, request, or store a caller-issued secret of any kind (such as a password, API key, bearer token, OAuth client secret, private key, signed URL, or shared signing key), directly or through a processor acting for it, to write a managed destination; a seller that does is non-conformant.",
       "oneOf": [
         {
           "additionalProperties": false,
@@ -2971,7 +3156,7 @@
               "x-entity": "reporting_destination"
             },
             "mode": {
-              "$ref": "#/definitions/Shared28"
+              "$ref": "#/definitions/Shared29"
             }
           },
           "required": [
@@ -2997,14 +3182,14 @@
               "type": "string"
             },
             "mode": {
-              "$ref": "#/definitions/Shared29"
+              "$ref": "#/definitions/Shared30"
             },
             "provider": {
               "additionalProperties": false,
               "description": "Platform hosting the destination.",
               "properties": {
                 "domain": {
-                  "$ref": "#/definitions/Shared30"
+                  "$ref": "#/definitions/Shared31"
                 }
               },
               "required": [
@@ -3049,26 +3234,28 @@
       "x-adcp-model-context-inline": true
     },
     "Shared27": {
+      "pattern": "^P(?:0+[YMD])*T"
+    },
+    "Shared28": {
       "required": [
         "period_anchor"
       ]
     },
-    "Shared28": {
+    "Shared29": {
       "const": "existing",
       "type": "string"
     },
-    "Shared29": {
+    "Shared3": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared30": {
       "const": "provision",
       "type": "string"
     },
-    "Shared3": {
-      "type": "string"
-    },
-    "Shared30": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "A lowercase DNS domain name, dot-separated LDH labels. Extracted unchanged from the 54 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+    "Shared31": {
+      "maxLength": 253,
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
-      "title": "Domain Name",
       "type": "string"
     },
     "Shared4": {
@@ -3081,12 +3268,13 @@
     },
     "Shared5": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
+      "deprecated": true,
       "description": "Complete desired operator identity submitted by the buyer.",
       "properties": {
         "operator": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Domain of the entity operating on the brand's behalf. When the brand operates directly, this is the brand's domain.",
+          "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf. When the brand operates directly, this is the brand's domain.",
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
           "title": "Domain Name",
           "type": "string",
@@ -3094,7 +3282,7 @@
         },
         "operator_unit": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Optional operator-owned business unit, agency seat, or platform account. Its id participates in account identity; name is mutable display metadata. Omission from a complete desired replacement means the account should have no operator unit.",
           "examples": [
             {
@@ -3126,7 +3314,8 @@
         "operator"
       ],
       "title": "Operator Identity",
-      "type": "object"
+      "type": "object",
+      "x-deprecated-in": "3.3.0"
     },
     "Shared6": {
       "description": "When the seller recorded the request.",

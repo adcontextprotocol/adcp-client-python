@@ -42,38 +42,47 @@
   "description": "A proposal-bound buyer change right. It binds to the resulting media buy and account, not personally to the caller, and may be exercised by any caller admitted by both seller account authorization and applicable signed governance delegation.",
   "properties": {
     "action": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Fine-grained MediaBuy action vocabulary for compact product and lifecycle surfaces. Deprecated coarse 3.x actions are absent.",
-      "enum": [
-        "pause",
-        "resume",
-        "cancel",
-        "extend_flight",
-        "shorten_flight",
-        "update_flight_dates",
-        "increase_budget",
-        "decrease_budget",
-        "reallocate_budget",
-        "update_budget_allocation",
-        "update_targeting",
-        "update_pacing",
-        "update_bidding",
-        "update_frequency_caps",
-        "update_media_buy_frequency_cap",
-        "update_catalog_assignments",
-        "update_keywords",
-        "update_optimization_goals",
-        "update_impression_goal",
-        "update_spend_target",
-        "update_reporting_webhook",
-        "replace_creative",
-        "update_creative_assignments",
-        "remove_creative",
-        "add_packages",
-        "remove_packages"
+      "allOf": [
+        {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Fine-grained MediaBuy action vocabulary for compact product and lifecycle surfaces. Deprecated coarse 3.x actions are absent. report_media_buy_issue is new in 3.3 and routes to the seller's operational issue-reporting task.",
+          "enum": [
+            "report_media_buy_issue",
+            "pause",
+            "resume",
+            "cancel",
+            "extend_flight",
+            "shorten_flight",
+            "update_flight_dates",
+            "increase_budget",
+            "decrease_budget",
+            "reallocate_budget",
+            "update_budget_allocation",
+            "update_targeting",
+            "update_pacing",
+            "update_bidding",
+            "update_frequency_caps",
+            "update_media_buy_frequency_cap",
+            "update_catalog_assignments",
+            "update_keywords",
+            "update_optimization_goals",
+            "update_impression_goal",
+            "update_spend_target",
+            "update_reporting_webhook",
+            "replace_creative",
+            "update_creative_assignments",
+            "remove_creative",
+            "add_packages",
+            "remove_packages"
+          ],
+          "title": "Canonical Media Buy Action Name",
+          "type": "string"
+        }
       ],
-      "title": "Canonical Media Buy Action Name",
-      "type": "string"
+      "description": "A buyer change right. Operational issue reporting is not a commercial amendment and cannot be negotiated here.",
+      "not": {
+        "const": "report_media_buy_issue"
+      }
     },
     "allowed_statuses": {
       "description": "Non-terminal MediaBuy statuses in which this negotiated right may be exercised. When absent, the right applies in every non-terminal status where the canonical action itself is meaningful. This field describes contractual lifecycle scope; available_actions[] remains authoritative for the current instant.",
@@ -256,7 +265,7 @@
             },
             "max_change": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Maximum extension, shortening, or shift in the direction named by the action.",
               "properties": {
                 "interval": {
@@ -275,7 +284,7 @@
             },
             "minimum_notice": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Minimum elapsed notice before the requested flight change may take effect.",
               "properties": {
                 "interval": {
@@ -375,7 +384,7 @@
             },
             "minimum_notice": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Minimum elapsed notice before pause, resume, cancellation, or another operational action may take effect.",
               "properties": {
                 "interval": {
@@ -411,7 +420,7 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },

@@ -12,12 +12,12 @@ class GovernanceMode(StrEnum):
     Operating mode for a governance agent. Controls whether findings block execution.
     """
     AUDIT = 'audit'
-    """Log all checks, never block. Findings are recorded but the governance agent always returns approved."""
+    """Log all checks. Findings are recorded and the governance agent returns approved, except in two cases that hold in every mode: plans with human_review_required: true escalate, and a failed approved_sellers or delegations evaluation is denied."""
 
 
     audit = MemberAlias('AUDIT')
     ADVISORY = 'advisory'
-    """Flag issues and return findings, but do not block execution. Human reviews happen post-hoc."""
+    """Flag issues and return findings, but do not block execution. Human reviews happen post-hoc. The same two exceptions apply as in audit mode."""
 
 
     advisory = MemberAlias('ADVISORY')

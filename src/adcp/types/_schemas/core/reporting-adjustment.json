@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "format": "date-time",
@@ -22,7 +22,7 @@
   "description": "One immutable post-official accounting-only correction to billing-purpose reporting evidence/control totals. It never edits rows, supersedes a revision, creates or changes invoices, calculates tax or FX, authorizes accounting entries, settles payment, or determines legal payment obligations.",
   "properties": {
     "accounting_period": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Period derived from the pinned billing calendar and correction policy. It is evidence metadata only: it does not authorize reopening books or altering invoices.",
       "properties": {
         "end": {
@@ -58,7 +58,7 @@
         "description": "One profile-defined aggregate used to reconcile a reporting revision without rereading every row. Names and units are defined by the immutable report definition. Values use canonical strings so currency and large integer comparisons are exact across SDKs.",
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
                 "$ref": "#/definitions/Shared1"
@@ -68,6 +68,7 @@
               },
               "value": {
                 "description": "Canonical base-10 integer with no exponent, grouping separator, decimal point, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)$",
                 "type": "string"
               },
@@ -85,7 +86,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
                 "$ref": "#/definitions/Shared1"
@@ -95,6 +96,7 @@
               },
               "value": {
                 "description": "Canonical base-10 decimal with no exponent, grouping separator, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
                 "type": "string"
               },
@@ -115,6 +117,7 @@
         "title": "Reporting Control Total",
         "x-status": "experimental"
       },
+      "maxItems": 100,
       "minItems": 1,
       "type": "array",
       "uniqueItems": true

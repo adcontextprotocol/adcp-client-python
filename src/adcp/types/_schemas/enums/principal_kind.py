@@ -9,7 +9,7 @@ __adcp_schema__ = SchemaRef(document='enums/principal-kind.json', pointer='#')
 
 class PrincipalKind(StrEnum):
     """
-    Seller-resolved kind of the authenticated principal: an autonomous buyer-agent workload or an operator-side identity such as a person at the operator.
+    Deprecated in 3.3: a principal is always the bound buyer agent, so the kind carries no information. Seller-resolved kind of the authenticated principal: an autonomous buyer-agent workload or an operator-side identity such as a person at the operator.
     """
     BUYER_AGENT = 'buyer_agent'
     buyer_agent = MemberAlias('BUYER_AGENT')

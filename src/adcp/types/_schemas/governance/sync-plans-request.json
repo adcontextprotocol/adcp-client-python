@@ -4,7 +4,7 @@
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
       "properties": {
         "adcp_major_version": {
           "deprecated": true,
@@ -23,7 +23,8 @@
             "3.1-rc.1"
           ],
           "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 32
         }
       },
       "title": "AdCP Version Envelope",
@@ -34,14 +35,65 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
     "Shared1": {
+      "maxLength": 64,
       "type": "string"
     },
     "Shared10": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Standardized advertising media channels describing how buyers allocate budget. Channels are planning abstractions, not technical substrates. See the Media Channel Taxonomy specification for detailed definitions.",
+      "enum": [
+        "display",
+        "olv",
+        "social",
+        "search",
+        "ctv",
+        "linear_tv",
+        "radio",
+        "streaming_audio",
+        "podcast",
+        "dooh",
+        "ooh",
+        "print",
+        "cinema",
+        "email",
+        "gaming",
+        "retail_media",
+        "influencer",
+        "affiliate",
+        "product_placement",
+        "sponsored_intelligence"
+      ],
+      "enumDescriptions": {
+        "affiliate": "Affiliate networks, comparison sites, and performance-based partnerships",
+        "cinema": "Movie theater advertising",
+        "ctv": "Connected TV and streaming on television screens",
+        "display": "Digital display advertising (banners, native, rich media) across web and app",
+        "dooh": "Digital out-of-home buying context, including inventory on venue-operated screens and audio players",
+        "email": "Email advertising and sponsored newsletter content",
+        "gaming": "In-game advertising across platforms",
+        "influencer": "Creator and influencer marketing partnerships",
+        "linear_tv": "Traditional broadcast and cable television",
+        "olv": "Online video advertising outside CTV (pre-roll, outstream, in-app video)",
+        "ooh": "Classic out-of-home (physical billboards, transit, etc.)",
+        "podcast": "Podcast advertising (host-read or dynamically inserted)",
+        "print": "Newspapers, magazines, and other print publications",
+        "product_placement": "Product placement, branded content, and sponsorship integrations",
+        "radio": "Traditional AM/FM radio broadcast",
+        "retail_media": "Retail media networks and commerce marketplaces (Amazon, Walmart, Instacart)",
+        "search": "Search engine advertising and search networks",
+        "social": "Social media platforms (Facebook, Instagram, TikTok, LinkedIn, etc.)",
+        "sponsored_intelligence": "Sponsored Intelligence \u2014 advertising within AI assistants, AI search, and generative AI experiences via the reversed data flow",
+        "streaming_audio": "Digital audio streaming services (Spotify, Pandora, etc.)"
+      },
+      "title": "Media Channel",
+      "type": "string"
+    },
+    "Shared11": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Selects an audience by signal reference or natural language description. Uses 'type' as the primary discriminator (signal vs description). Signal selectors additionally use 'value_type' to determine the targeting expression format (matching signal-targeting.json variants).",
       "oneOf": [
@@ -49,22 +101,22 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared18"
+              "$ref": "#/definitions/Shared20"
             },
             {
-              "$ref": "#/definitions/Shared19"
+              "$ref": "#/definitions/Shared21"
             }
           ],
           "description": "Signal-based selector for binary signals \u2014 user either matches or doesn't. The governance agent can resolve published signal definitions for structural validation.",
           "properties": {
             "signal_id": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared19"
             },
             "signal_ref": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared18"
             },
             "type": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared17"
             },
             "value": {
               "description": "Whether to include (true) or exclude (false) users matching this signal",
@@ -87,22 +139,22 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared18"
+              "$ref": "#/definitions/Shared20"
             },
             {
-              "$ref": "#/definitions/Shared19"
+              "$ref": "#/definitions/Shared21"
             }
           ],
           "description": "Signal-based selector for categorical signals \u2014 target users with specific values.",
           "properties": {
             "signal_id": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared19"
             },
             "signal_ref": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared18"
             },
             "type": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared17"
             },
             "value_type": {
               "const": "categorical",
@@ -112,7 +164,7 @@
             "values": {
               "description": "Values to target. Users with any of these values will be included.",
               "items": {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared15"
               },
               "minItems": 1,
               "type": "array"
@@ -129,10 +181,10 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared18"
+              "$ref": "#/definitions/Shared20"
             },
             {
-              "$ref": "#/definitions/Shared19"
+              "$ref": "#/definitions/Shared21"
             }
           ],
           "description": "Signal-based selector for numeric signals \u2014 target users within a value range.",
@@ -146,13 +198,13 @@
               "type": "number"
             },
             "signal_id": {
-              "$ref": "#/definitions/Shared17"
+              "$ref": "#/definitions/Shared19"
             },
             "signal_ref": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared18"
             },
             "type": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared17"
             },
             "value_type": {
               "const": "numeric",
@@ -195,8 +247,8 @@
       ],
       "title": "Audience Selector"
     },
-    "Shared11": {
-      "additionalProperties": false,
+    "Shared12": {
+      "additionalProperties": true,
       "properties": {
         "explanation": {
           "description": "Why this scenario passes or fails the policy.",
@@ -213,23 +265,26 @@
       ],
       "type": "object"
     },
-    "Shared12": {
+    "Shared13": {
       "type": "number"
     },
-    "Shared13": {
+    "Shared14": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
     },
-    "Shared14": {
+    "Shared15": {
+      "type": "string"
+    },
+    "Shared16": {
       "minLength": 1,
       "type": "string"
     },
-    "Shared15": {
+    "Shared17": {
       "const": "signal",
       "description": "Discriminator for signal-based selectors",
       "type": "string"
     },
-    "Shared16": {
+    "Shared18": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "The signal to target. New selectors SHOULD use signal_ref.",
       "discriminator": {
@@ -242,12 +297,6 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared25"
-              },
-              {
-                "$ref": "#/definitions/Shared26"
-              },
-              {
                 "$ref": "#/definitions/Shared27"
               },
               {
@@ -255,6 +304,12 @@
               },
               {
                 "$ref": "#/definitions/Shared29"
+              },
+              {
+                "$ref": "#/definitions/Shared30"
+              },
+              {
+                "$ref": "#/definitions/Shared31"
               }
             ]
           },
@@ -282,16 +337,16 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared27"
-              },
-              {
-                "$ref": "#/definitions/Shared26"
+                "$ref": "#/definitions/Shared29"
               },
               {
                 "$ref": "#/definitions/Shared28"
               },
               {
-                "$ref": "#/definitions/Shared29"
+                "$ref": "#/definitions/Shared30"
+              },
+              {
+                "$ref": "#/definitions/Shared31"
               }
             ]
           },
@@ -327,16 +382,16 @@
           "not": {
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared25"
-              },
-              {
                 "$ref": "#/definitions/Shared27"
               },
               {
-                "$ref": "#/definitions/Shared28"
+                "$ref": "#/definitions/Shared29"
               },
               {
-                "$ref": "#/definitions/Shared29"
+                "$ref": "#/definitions/Shared30"
+              },
+              {
+                "$ref": "#/definitions/Shared31"
               }
             ]
           },
@@ -368,7 +423,7 @@
       "title": "Signal Ref",
       "x-entity": "signal"
     },
-    "Shared17": {
+    "Shared19": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "deprecated": true,
       "description": "DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older clients.",
@@ -436,21 +491,22 @@
       "title": "Signal ID",
       "x-entity": "signal"
     },
-    "Shared18": {
-      "required": [
-        "signal_ref"
-      ]
-    },
-    "Shared19": {
-      "required": [
-        "signal_id"
-      ]
-    },
     "Shared2": {
+      "maxLength": 255,
       "type": "string",
       "x-entity": "governance_registry_policy"
     },
     "Shared20": {
+      "required": [
+        "signal_ref"
+      ]
+    },
+    "Shared21": {
+      "required": [
+        "signal_id"
+      ]
+    },
+    "Shared22": {
       "items": {
         "enum": [
           "account",
@@ -467,55 +523,63 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared21": {
+    "Shared23": {
       "items": {
-        "$ref": "#/definitions/Shared6"
+        "$ref": "#/definitions/Shared7"
       },
       "minItems": 1,
       "type": "array",
       "uniqueItems": true
     },
-    "Shared22": {
+    "Shared24": {
       "minLength": 1,
       "type": "string",
       "x-entity": "governance_registry_policy"
     },
-    "Shared23": {
+    "Shared25": {
       "pattern": "^[A-Z][A-Z0-9_-]*$",
       "type": "string"
     },
-    "Shared24": {
+    "Shared26": {
       "format": "date-time",
       "type": "string"
     },
-    "Shared25": {
+    "Shared27": {
       "required": [
         "data_provider_domain"
       ]
     },
-    "Shared26": {
+    "Shared28": {
       "required": [
         "signal_source_url"
       ]
     },
-    "Shared27": {
+    "Shared29": {
       "required": [
         "agent_url"
       ]
     },
-    "Shared28": {
+    "Shared3": {
+      "maxLength": 500,
+      "type": "string"
+    },
+    "Shared30": {
       "required": [
         "source"
       ]
     },
-    "Shared29": {
+    "Shared31": {
       "required": [
         "id"
       ]
     },
-    "Shared3": {
+    "Shared32": {
+      "pattern": "^[a-z][a-z0-9_.:-]*$",
+      "type": "string"
+    },
+    "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Personal data categories that may be restricted from use in audience targeting. Combines GDPR Article 9 special categories with US civil-rights protected classes (FHA familial_status, ADEA age). Used in two places: (1) on campaign plans via restricted_attributes to declare which categories are prohibited, and (2) on signal-definition.json via restricted_attributes to declare which categories a signal touches. Governance agents match plan restrictions against signal declarations for structural validation.",
+      "description": "Personal data categories that may be restricted from use in audience targeting. Includes GDPR Article 9 special categories and other policy-sensitive attributes such as age, familial_status, and sex_gender. The enum does not itself prohibit an attribute or establish its legal classification. Campaign plans declare prohibited categories through restricted_attributes; signals declare categories they touch. Direct demographic age and gender predicates map to age and sex_gender, respectively. Governance agents match effective targeting against applicable plan and policy restrictions.",
       "enum": [
         "racial_ethnic_origin",
         "political_opinions",
@@ -526,7 +590,8 @@
         "genetic_data",
         "biometric_data",
         "age",
-        "familial_status"
+        "familial_status",
+        "sex_gender"
       ],
       "enumDescriptions": {
         "age": "A person's age or age range. US ADEA (40+) for employment, US FHA for housing, EU AVMSD for content-directed targeting. Restricted for regulated verticals.",
@@ -537,29 +602,26 @@
         "political_opinions": "Political opinions or affiliations. GDPR Article 9(1). EU DSA Article 26 prohibits targeting on this category.",
         "racial_ethnic_origin": "Race or ethnic origin. GDPR Article 9(1), US FHA/ECOA/EEOC protected class.",
         "religious_beliefs": "Religious or philosophical beliefs. GDPR Article 9(1), US FHA/EEOC protected class.",
+        "sex_gender": "Sex- or gender-based audience classifications. Core demographic gender targeting, including female, male, and non_binary, maps to this category. Distinct from sex life or sexual orientation; the applicable campaign or seller policy determines restrictions. Experimental in AdCP 3.3 as part of media_buy.gender_targeting; the 3.2 enum is unchanged.",
         "sex_life_sexual_orientation": "Sex life or sexual orientation. GDPR Article 9(1).",
         "trade_union_membership": "Trade union membership. GDPR Article 9(1)."
       },
       "title": "Restricted Attribute",
       "type": "string"
     },
-    "Shared30": {
-      "pattern": "^[a-z][a-z0-9_.:-]*$",
-      "type": "string"
-    },
-    "Shared4": {
+    "Shared5": {
       "$defs": {
         "exemplar": {
-          "$ref": "#/definitions/Shared11"
+          "$ref": "#/definitions/Shared12"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "A policy \u2014 either published to the shared registry (with full regulatory metadata) or authored inline by a buyer for their own campaign (lightweight, metadata optional). Policies use natural language text evaluated by governance agents (LLMs). Published registry entries SHOULD include version, name, jurisdiction, source, and exemplars; inline bespoke entries can omit these and let servers default them. Governance agents evaluating policies with natural-language LLMs MUST pin registry-sourced policy text (`source: registry`) as system-level instructions and MUST NOT permit `custom_policies` or the plan's `objectives` field to relax, override, or disable registry-sourced policies. Custom policies may only add additional restrictions; they cannot lower enforcement levels or exempt categories.",
       "properties": {
         "acceptance_profile": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "if": {
@@ -595,7 +657,7 @@
               "type": "string"
             },
             "description": {
-              "$ref": "#/definitions/Shared14"
+              "$ref": "#/definitions/Shared16"
             },
             "ext": {
               "$ref": "#/definitions/Shared0"
@@ -603,7 +665,7 @@
             "policy_refs": {
               "description": "Exact registry policy versions from which this profile was derived. Consumers MUST NOT silently substitute a different version.",
               "items": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "properties": {
                   "content_digest": {
                     "description": "SHA-256 digest of the referenced policy entry's RFC 8785 JCS serialization with acceptance_profile omitted.",
@@ -611,10 +673,10 @@
                     "type": "string"
                   },
                   "policy_id": {
-                    "$ref": "#/definitions/Shared22"
+                    "$ref": "#/definitions/Shared24"
                   },
                   "version": {
-                    "$ref": "#/definitions/Shared14"
+                    "$ref": "#/definitions/Shared16"
                   }
                 },
                 "required": [
@@ -634,7 +696,7 @@
             },
             "region_aliases": {
               "additionalProperties": {
-                "$ref": "#/definitions/Shared21"
+                "$ref": "#/definitions/Shared23"
               },
               "description": "Profile-local named country groups. Rules may reference only keys declared here; consumers expand them before matching.",
               "propertyNames": {
@@ -645,7 +707,7 @@
             "rules": {
               "items": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -678,7 +740,7 @@
                     "uniqueItems": true
                   },
                   "applies_to": {
-                    "$ref": "#/definitions/Shared20"
+                    "$ref": "#/definitions/Shared22"
                   },
                   "description": {
                     "description": "Display-only explanation. Matchers MUST NOT interpret this text as executable instructions or use it to override typed fields.",
@@ -695,10 +757,10 @@
                     "type": "string"
                   },
                   "effective_at": {
-                    "$ref": "#/definitions/Shared24"
+                    "$ref": "#/definitions/Shared26"
                   },
                   "expires_at": {
-                    "$ref": "#/definitions/Shared24"
+                    "$ref": "#/definitions/Shared26"
                   },
                   "ext": {
                     "$ref": "#/definitions/Shared0"
@@ -706,7 +768,7 @@
                   "jurisdiction_groups": {
                     "description": "Named country groups declared by the containing profile's region_aliases. Unknown group IDs invalidate the profile; they never match permissively.",
                     "items": {
-                      "$ref": "#/definitions/Shared23"
+                      "$ref": "#/definitions/Shared25"
                     },
                     "minItems": 1,
                     "type": "array",
@@ -715,7 +777,7 @@
                   "jurisdictions": {
                     "description": "Delivery jurisdictions where this rule applies. Omission means every jurisdiction served by the seller.",
                     "items": {
-                      "$ref": "#/definitions/Shared6"
+                      "$ref": "#/definitions/Shared7"
                     },
                     "minItems": 1,
                     "type": "array",
@@ -724,7 +786,7 @@
                   "policy_ids": {
                     "description": "Registry policies that define the exact obligations behind this coarse rule.",
                     "items": {
-                      "$ref": "#/definitions/Shared22"
+                      "$ref": "#/definitions/Shared24"
                     },
                     "minItems": 1,
                     "type": "array",
@@ -739,13 +801,13 @@
                       },
                       "oneOf": [
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "declaration": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "category_declaration",
@@ -757,17 +819,17 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "advertiser_verification",
                               "type": "string"
                             },
                             "verification_scheme": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             }
                           },
                           "required": [
@@ -775,19 +837,19 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "criteria": {
                               "description": "Stable criteria such as domestic_entity, citizen_or_resident, official_election_authority, or eligible_agency.",
                               "items": {
-                                "$ref": "#/definitions/Shared30"
+                                "$ref": "#/definitions/Shared32"
                               },
                               "minItems": 1,
                               "type": "array",
                               "uniqueItems": true
                             },
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "advertiser_eligibility",
@@ -800,19 +862,19 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "criteria": {
                               "description": "Stable restrictions such as no_foreign_funding or sponsor_identity_required.",
                               "items": {
-                                "$ref": "#/definitions/Shared30"
+                                "$ref": "#/definitions/Shared32"
                               },
                               "minItems": 1,
                               "type": "array",
                               "uniqueItems": true
                             },
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "funding_restriction",
@@ -825,13 +887,13 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "credential": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "certification",
@@ -843,13 +905,13 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "credential": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "license",
@@ -861,10 +923,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "prior_authorization",
@@ -876,10 +938,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "account_setup",
@@ -891,10 +953,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "sales_assisted",
@@ -906,20 +968,20 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "format": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "disclosure",
                               "type": "string"
                             },
                             "placement": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             }
                           },
                           "required": [
@@ -927,10 +989,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "targeting_restriction",
@@ -938,7 +1000,7 @@
                             },
                             "restricted_attributes": {
                               "items": {
-                                "$ref": "#/definitions/Shared3"
+                                "$ref": "#/definitions/Shared4"
                               },
                               "minItems": 1,
                               "type": "array",
@@ -950,10 +1012,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "creative_restriction",
@@ -966,10 +1028,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "destination_restriction",
@@ -982,16 +1044,16 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "format_ids": {
                               "deprecated": true,
                               "description": "Deprecated in AdCP 3.2 and removed in AdCP 4.0. This named-format restriction is retained for 3.x compatibility; new policies identify canonical format options in description or an extension until a registry-stable format-option identity is standardized.",
                               "items": {
-                                "$ref": "#/definitions/Shared14"
+                                "$ref": "#/definitions/Shared16"
                               },
                               "minItems": 1,
                               "type": "array",
@@ -1009,20 +1071,20 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "ends_at": {
-                              "$ref": "#/definitions/Shared24"
+                              "$ref": "#/definitions/Shared26"
                             },
                             "kind": {
                               "const": "time_restriction",
                               "type": "string"
                             },
                             "starts_at": {
-                              "$ref": "#/definitions/Shared24"
+                              "$ref": "#/definitions/Shared26"
                             }
                           },
                           "required": [
@@ -1030,10 +1092,10 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "kind": {
                               "const": "transparency_reporting",
@@ -1045,16 +1107,16 @@
                           ]
                         },
                         {
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "properties": {
                             "description": {
-                              "$ref": "#/definitions/Shared14"
+                              "$ref": "#/definitions/Shared16"
                             },
                             "ext": {
                               "$ref": "#/definitions/Shared0"
                             },
                             "id": {
-                              "$ref": "#/definitions/Shared30"
+                              "$ref": "#/definitions/Shared32"
                             },
                             "kind": {
                               "const": "custom",
@@ -1110,7 +1172,7 @@
               "type": "array"
             },
             "scope": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "anyOf": [
                 {
                   "required": [
@@ -1136,19 +1198,19 @@
                   "type": "boolean"
                 },
                 "applies_to": {
-                  "$ref": "#/definitions/Shared20"
+                  "$ref": "#/definitions/Shared22"
                 },
                 "jurisdiction_groups": {
                   "description": "Named groups declared in this profile's region_aliases.",
                   "items": {
-                    "$ref": "#/definitions/Shared23"
+                    "$ref": "#/definitions/Shared25"
                   },
                   "minItems": 1,
                   "type": "array",
                   "uniqueItems": true
                 },
                 "jurisdictions": {
-                  "$ref": "#/definitions/Shared21"
+                  "$ref": "#/definitions/Shared23"
                 },
                 "subject_categories": {
                   "items": {
@@ -1168,7 +1230,7 @@
               "type": "object"
             },
             "version": {
-              "$ref": "#/definitions/Shared14"
+              "$ref": "#/definitions/Shared16"
             }
           },
           "required": [
@@ -1226,7 +1288,7 @@
         "channels": {
           "description": "Advertising channels this policy applies to. If omitted or null, the policy applies to all channels.",
           "items": {
-            "$ref": "#/definitions/Shared9"
+            "$ref": "#/definitions/Shared10"
           },
           "type": "array"
         },
@@ -1257,20 +1319,20 @@
           "type": "string"
         },
         "exemplars": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Calibration examples for governance agents, following the Content Standards pattern.",
           "properties": {
             "fail": {
               "description": "Scenarios that violate this policy.",
               "items": {
-                "$ref": "#/definitions/Shared11"
+                "$ref": "#/definitions/Shared12"
               },
               "type": "array"
             },
             "pass": {
               "description": "Scenarios that comply with this policy.",
               "items": {
-                "$ref": "#/definitions/Shared11"
+                "$ref": "#/definitions/Shared12"
               },
               "type": "array"
             }
@@ -1301,7 +1363,7 @@
           "type": "string"
         },
         "issuer": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Machine-readable identity of the regulator, standards body, or platform operator that issued the policy. Registry publishers SHOULD provide this when independently versioned issuer policies must be distinguished.",
           "properties": {
             "domain": {
@@ -1310,7 +1372,7 @@
               "type": "string"
             },
             "name": {
-              "$ref": "#/definitions/Shared14"
+              "$ref": "#/definitions/Shared16"
             }
           },
           "required": [
@@ -1321,7 +1383,7 @@
         "jurisdictions": {
           "description": "ISO 3166-1 alpha-2 country codes where this policy applies. Empty array means the policy is not jurisdiction-specific.",
           "items": {
-            "$ref": "#/definitions/Shared1"
+            "$ref": "#/definitions/Shared15"
           },
           "type": "array"
         },
@@ -1349,14 +1411,17 @@
         },
         "region_aliases": {
           "additionalProperties": {
-            "$ref": "#/definitions/Shared7"
+            "items": {
+              "$ref": "#/definitions/Shared15"
+            },
+            "type": "array"
           },
           "description": "Named groups of jurisdictions for convenience (e.g., {\"EU\": [\"AT\",\"BE\",\"BG\",...]}). Governance agents expand aliases when matching against a plan's target jurisdictions.",
           "type": "object"
         },
         "requires_human_review": {
           "default": false,
-          "description": "When true, plans subject to this policy MUST set plan.human_review_required = true. Use for policies that mandate human oversight of decisions affecting data subjects \u2014 e.g., GDPR Article 22 (solely automated decisions with legal or similarly significant effects) and EU AI Act Annex III high-risk categories (credit, insurance pricing, recruitment, housing allocation). Governance agents MUST escalate any plan action whose resolved policies include requires_human_review: true. Unlike `enforcement`, this flag applies as soon as the policy is resolved \u2014 it is NOT gated by `effective_date`. Art 22 GDPR and similar foundational obligations may predate an AI-Act-specific effective date; the human-review requirement fires regardless.",
+          "description": "When true, the governance agent MUST set plan.human_review_required = true on plans subject to this policy. Use for policies that mandate human oversight of decisions affecting data subjects \u2014 e.g., GDPR Article 22 (solely automated decisions with legal or similarly significant effects) and EU AI Act Annex III high-risk categories (credit, insurance pricing, recruitment, housing allocation). Governance agents MUST escalate any plan action whose resolved policies include requires_human_review: true. Unlike `enforcement`, this flag applies as soon as the policy is resolved \u2014 it is NOT gated by `effective_date`. Art 22 GDPR and similar foundational obligations may predate an AI-Act-specific effective date; the human-review requirement fires regardless.",
           "type": "boolean"
         },
         "source": {
@@ -1395,81 +1460,26 @@
       "title": "Policy Entry",
       "type": "object"
     },
-    "Shared5": {
+    "Shared6": {
       "properties": {
         "human_review_required": {
-          "$ref": "#/definitions/Shared8"
+          "$ref": "#/definitions/Shared9"
         }
-      },
-      "required": [
-        "human_review_required"
-      ]
+      }
     },
-    "Shared6": {
+    "Shared7": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared7": {
-      "items": {
-        "$ref": "#/definitions/Shared1"
-      },
-      "type": "array"
-    },
     "Shared8": {
-      "const": true
+      "type": "string",
+      "x-max-length-4.0": 128
     },
     "Shared9": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized advertising media channels describing how buyers allocate budget. Channels are planning abstractions, not technical substrates. See the Media Channel Taxonomy specification for detailed definitions.",
-      "enum": [
-        "display",
-        "olv",
-        "social",
-        "search",
-        "ctv",
-        "linear_tv",
-        "radio",
-        "streaming_audio",
-        "podcast",
-        "dooh",
-        "ooh",
-        "print",
-        "cinema",
-        "email",
-        "gaming",
-        "retail_media",
-        "influencer",
-        "affiliate",
-        "product_placement",
-        "sponsored_intelligence"
-      ],
-      "enumDescriptions": {
-        "affiliate": "Affiliate networks, comparison sites, and performance-based partnerships",
-        "cinema": "Movie theater advertising",
-        "ctv": "Connected TV and streaming on television screens",
-        "display": "Digital display advertising (banners, native, rich media) across web and app",
-        "dooh": "Digital out-of-home buying context, including inventory on venue-operated screens and audio players",
-        "email": "Email advertising and sponsored newsletter content",
-        "gaming": "In-game advertising across platforms",
-        "influencer": "Creator and influencer marketing partnerships",
-        "linear_tv": "Traditional broadcast and cable television",
-        "olv": "Online video advertising outside CTV (pre-roll, outstream, in-app video)",
-        "ooh": "Classic out-of-home (physical billboards, transit, etc.)",
-        "podcast": "Podcast advertising (host-read or dynamically inserted)",
-        "print": "Newspapers, magazines, and other print publications",
-        "product_placement": "Product placement, branded content, and sponsorship integrations",
-        "radio": "Traditional AM/FM radio broadcast",
-        "retail_media": "Retail media networks and commerce marketplaces (Amazon, Walmart, Instacart)",
-        "search": "Search engine advertising and search networks",
-        "social": "Social media platforms (Facebook, Instagram, TikTok, LinkedIn, etc.)",
-        "sponsored_intelligence": "Sponsored Intelligence \u2014 advertising within AI assistants, AI search, and generative AI experiences via the reversed data flow",
-        "streaming_audio": "Digital audio streaming services (Spotify, Pandora, etc.)"
-      },
-      "title": "Media Channel",
-      "type": "string"
+      "const": true
     }
   },
   "description": "Push campaign plans to the governance agent. A plan defines the authorized parameters for a campaign -- budget limits, channels, flight dates, and authorized markets.",
@@ -1496,7 +1506,7 @@
     "plans": {
       "description": "One or more campaign plans to sync.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "allOf": [
           {
             "if": {
@@ -1510,6 +1520,7 @@
                       "pharmaceutical_advertising"
                     ]
                   },
+                  "maxItems": 32,
                   "type": "array"
                 }
               },
@@ -1518,7 +1529,7 @@
               ]
             },
             "then": {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             }
           },
           {
@@ -1528,6 +1539,7 @@
                   "contains": {
                     "const": "eu_ai_act_annex_iii"
                   },
+                  "maxItems": 100,
                   "type": "array"
                 }
               },
@@ -1536,10 +1548,45 @@
               ]
             },
             "then": {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             }
           }
         ],
+        "description": "Rejects `version`, `status`, `syncedAt`, `revisionHistory`, `committedBudget` and `committedByType`: these names are reserved for the governance agent's persisted plan state and excluded from the plan_hash preimage, so a buyer MUST NOT send them.",
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "version"
+              ]
+            },
+            {
+              "required": [
+                "status"
+              ]
+            },
+            {
+              "required": [
+                "syncedAt"
+              ]
+            },
+            {
+              "required": [
+                "revisionHistory"
+              ]
+            },
+            {
+              "required": [
+                "committedBudget"
+              ]
+            },
+            {
+              "required": [
+                "committedByType"
+              ]
+            }
+          ]
+        },
         "properties": {
           "approved_sellers": {
             "description": "List of approved seller agent URLs. null means any seller.",
@@ -1547,6 +1594,7 @@
               "format": "uri",
               "type": "string"
             },
+            "maxItems": 100,
             "type": [
               "array",
               "null"
@@ -1554,14 +1602,14 @@
           },
           "audience": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Audience targeting constraints. Defines who the campaign should reach (include) and must not reach (exclude). The governance agent evaluates seller targeting against these constraints.",
             "minProperties": 1,
             "properties": {
               "exclude": {
                 "description": "Excluded audience criteria. The seller's targeting must not overlap with these. Exclusions take precedence over inclusions. Used for protected groups, vulnerable communities, regulatory restrictions, or brand safety.",
                 "items": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -1569,7 +1617,7 @@
               "include": {
                 "description": "Desired audience criteria. The seller's targeting should align with these. Each criterion is evaluated independently \u2014 the combined targeting should satisfy at least one inclusion criterion.",
                 "items": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "minItems": 1,
                 "type": "array"
@@ -1580,7 +1628,7 @@
           },
           "brand": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Brand or organization being governed. For campaign plans, the governance agent resolves the brand's compliance configuration. For portfolio plans, this is the holding company or parent organization.",
             "examples": [
               {
@@ -1604,7 +1652,7 @@
             "properties": {
               "brand_id": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+                "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
                 "examples": [
                   "tide",
                   "cheerios",
@@ -1615,24 +1663,25 @@
                 "pattern": "^[a-z0-9_]+$",
                 "title": "Brand ID",
                 "type": "string",
-                "x-entity": "advertiser_brand"
+                "x-entity": "advertiser_brand",
+                "x-max-length-4.0": 64
               },
               "brand_kit_override": {
                 "additionalProperties": true,
-                "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+                "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
                 "properties": {
                   "colors": {
                     "additionalProperties": true,
                     "description": "Override brand colors (hex strings).",
                     "properties": {
                       "accent": {
-                        "$ref": "#/definitions/Shared13"
+                        "$ref": "#/definitions/Shared14"
                       },
                       "primary": {
-                        "$ref": "#/definitions/Shared13"
+                        "$ref": "#/definitions/Shared14"
                       },
                       "secondary": {
-                        "$ref": "#/definitions/Shared13"
+                        "$ref": "#/definitions/Shared14"
                       }
                     },
                     "type": "object"
@@ -1645,7 +1694,8 @@
                       "alt_text": {
                         "description": "Alternative text for accessibility",
                         "type": "string",
-                        "x-accessibility": true
+                        "x-accessibility": true,
+                        "x-max-length-4.0": 512
                       },
                       "asset_type": {
                         "const": "image",
@@ -1654,7 +1704,8 @@
                       },
                       "breakpoint_id": {
                         "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "file_size_bytes": {
                         "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -1674,7 +1725,8 @@
                       },
                       "format": {
                         "description": "Image file format (jpg, png, gif, webp, etc.)",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "height": {
                         "description": "Height in pixels",
@@ -1695,15 +1747,18 @@
                             "properties": {
                               "name": {
                                 "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "provider": {
                                 "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 128
                               },
                               "version": {
                                 "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                                "type": "string"
+                                "type": "string",
+                                "x-max-length-4.0": 32
                               }
                             },
                             "required": [
@@ -1804,19 +1859,23 @@
                                   "properties": {
                                     "country": {
                                       "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "label_text": {
                                       "description": "Required disclosure label text for this jurisdiction, in the local language",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 256
                                     },
                                     "region": {
                                       "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "regulation": {
                                       "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "render_guidance": {
                                       "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -1879,7 +1938,8 @@
                                   "type": "object"
                                 },
                                 "minItems": 1,
-                                "type": "array"
+                                "type": "array",
+                                "x-max-items-4.0": 8
                               },
                               "required": {
                                 "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -1916,14 +1976,16 @@
                                 },
                                 "provider": {
                                   "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                                  "type": "string"
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
                                 },
                                 "standard": {
                                   "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                                  "type": "string"
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
                                 },
                                 "verify_agent": {
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                                   "properties": {
                                     "agent_url": {
@@ -1936,7 +1998,8 @@
                                     },
                                     "feature_id": {
                                       "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     }
                                   },
                                   "required": [
@@ -1952,7 +2015,8 @@
                               "type": "object"
                             },
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "x-max-items-4.0": 4
                           },
                           "ext": {
                             "$ref": "#/definitions/Shared0"
@@ -2006,7 +2070,8 @@
                                 },
                                 "verified_by": {
                                   "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                                  "type": "string"
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
                                 },
                                 "verified_time": {
                                   "description": "When the verification was performed (ISO 8601)",
@@ -2021,7 +2086,8 @@
                               "type": "object"
                             },
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "x-max-items-4.0": 4
                           },
                           "watermarks": {
                             "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -2066,10 +2132,11 @@
                                 },
                                 "provider": {
                                   "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                                  "type": "string"
+                                  "type": "string",
+                                  "x-max-length-4.0": 128
                                 },
                                 "verify_agent": {
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                                   "properties": {
                                     "agent_url": {
@@ -2082,7 +2149,8 @@
                                     },
                                     "feature_id": {
                                       "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     }
                                   },
                                   "required": [
@@ -2098,7 +2166,8 @@
                               "type": "object"
                             },
                             "minItems": 1,
-                            "type": "array"
+                            "type": "array",
+                            "x-max-items-4.0": 4
                           }
                         },
                         "title": "Provenance",
@@ -2106,7 +2175,8 @@
                       },
                       "state_id": {
                         "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "url": {
                         "description": "URL to the image asset",
@@ -2130,26 +2200,29 @@
                   },
                   "tagline": {
                     "description": "Override tagline.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 256
                   },
                   "voice": {
                     "description": "Override brand-voice description for surface-composed text/audio output.",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 512
                   }
                 },
                 "type": "object"
               },
               "countries": {
-                "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+                "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
                 "items": {
-                  "$ref": "#/definitions/Shared6"
+                  "$ref": "#/definitions/Shared7"
                 },
                 "minItems": 1,
                 "type": "array",
-                "uniqueItems": true
+                "uniqueItems": true,
+                "x-max-items-4.0": 256
               },
               "data_subject_contestation": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "anyOf": [
                   {
                     "required": [
@@ -2169,7 +2242,11 @@
                     "type": "string"
                   },
                   "languages": {
-                    "$ref": "#/definitions/Shared7"
+                    "items": {
+                      "$ref": "#/definitions/Shared8"
+                    },
+                    "type": "array",
+                    "x-max-items-4.0": 32
                   },
                   "url": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2187,14 +2264,16 @@
                 "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
                 "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                 "title": "Domain Name",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 253
               },
               "industries": {
                 "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
                 "items": {
-                  "$ref": "#/definitions/Shared1"
+                  "$ref": "#/definitions/Shared8"
                 },
-                "type": "array"
+                "type": "array",
+                "x-max-items-4.0": 32
               }
             },
             "required": [
@@ -2204,7 +2283,7 @@
             "type": "object"
           },
           "budget": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Budget authorization parameters.",
             "oneOf": [
               {
@@ -2225,7 +2304,7 @@
                 },
                 "properties": {
                   "reallocation_unlimited": {
-                    "$ref": "#/definitions/Shared8"
+                    "$ref": "#/definitions/Shared9"
                   }
                 },
                 "required": [
@@ -2245,7 +2324,7 @@
               },
               "allocations": {
                 "additionalProperties": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "properties": {
                     "amount": {
                       "description": "Maximum budget for this purchase type.",
@@ -2278,14 +2357,57 @@
               },
               "currency": {
                 "description": "ISO 4217 currency code.",
+                "maxLength": 64,
                 "type": "string"
               },
               "per_seller_max_pct": {
                 "description": "Maximum percentage of budget that can go to a single seller.",
                 "type": "number"
               },
+              "periods": {
+                "description": "Optional budget partition across time. `budget.allocations` partitions the budget by purchase type; `periods` partitions it by time window (monthly or quarterly flights, a launch burst followed by a sustain phase, money that must be spent before a fiscal close). Each period runs from `start` up to but not including `end`. Periods sit inside `flight` and do not overlap; adjacent periods MAY share a boundary, and delivery at the boundary belongs to the later period. `amount` values are denominated in `budget.currency` and sum to at most `budget.total`; any remainder is unallocated and cannot be committed to a dated action until the buyer assigns it to a period. When present, the governance agent derives the period that contains a dated action's whole flight, denies the action when none does or when the commitment would exceed the period's `amount`, and returns the matched `budget_period_id` on `check_governance`. The existing flight, `budget.total`, and `budget.allocations` checks still apply. A commitment without dates counts against `budget.total` and its purchase-type allocation only. When absent, behavior is unchanged: equivalent to one period covering the whole flight with the whole budget. At most 366 periods (enough for a daily split of a year). A re-sync is rejected with `VALIDATION_ERROR` when it leaves an existing dated commitment outside every period or sets a period's `amount` below what is already committed to it. See the sync_plans task reference for the normative encoding rules.",
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "amount": {
+                      "description": "Maximum budget committed to dated actions whose flight falls in this period, in `budget.currency`.",
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "budget_period_id": {
+                      "description": "Identifier for this period, unique within the plan and stable across syncs. Buyers MAY echo it as `budget_period_id` on `check_governance` to assert which period a buy belongs to.",
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "pattern": "^[A-Za-z0-9_.:-]+$",
+                      "type": "string",
+                      "x-entity": "governance_budget_period"
+                    },
+                    "end": {
+                      "description": "Period end (ISO 8601), exclusive. MUST be later than `start`.",
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "start": {
+                      "description": "Period start (ISO 8601), inclusive.",
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "budget_period_id",
+                    "start",
+                    "end",
+                    "amount"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 366,
+                "minItems": 1,
+                "type": "array",
+                "x-added-in": "3.3.0"
+              },
               "reallocation_threshold": {
-                "description": "Amount above which budget reallocations require human escalation. The orchestrator can reallocate spend across sellers, channels, or purchase types up to this threshold per change without asking a human. Set equal to `total` for effectively unlimited reallocation; set to 0 to require approval for every reallocation. Separate from `plan.human_review_required`, which governs decisions affecting data subjects (targeting, creative, delivery) under GDPR Art 22 / EU AI Act Annex III. Denominated in `budget.currency`.",
+                "description": "Amount above which budget reallocations require human escalation. The orchestrator can reallocate spend across sellers, channels, or purchase types up to this threshold per change without asking a human. Set to 0 to require approval for every reallocation. For unlimited reallocation use `reallocation_unlimited`; a threshold equal to `total` has the same effect only until `total` changes. Separate from `plan.human_review_required`, which governs decisions affecting data subjects (targeting, creative, delivery) under GDPR Art 22 / EU AI Act Annex III. Denominated in `budget.currency`.",
                 "minimum": 0,
                 "type": "number"
               },
@@ -2305,25 +2427,26 @@
             "type": "object"
           },
           "channels": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Channel constraints. If omitted, all channels are allowed.",
             "properties": {
               "allowed": {
                 "description": "Channels the orchestrator may use.",
                 "items": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
+                "maxItems": 32,
                 "type": "array"
               },
               "mix_targets": {
                 "additionalProperties": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "properties": {
                     "max_pct": {
-                      "$ref": "#/definitions/Shared12"
+                      "$ref": "#/definitions/Shared13"
                     },
                     "min_pct": {
-                      "$ref": "#/definitions/Shared12"
+                      "$ref": "#/definitions/Shared13"
                     }
                   },
                   "type": "object"
@@ -2334,8 +2457,9 @@
               "required": {
                 "description": "Channels that must be included in the media mix.",
                 "items": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
+                "maxItems": 32,
                 "type": "array"
               }
             },
@@ -2346,20 +2470,31 @@
             "items": {
               "$ref": "#/definitions/Shared1"
             },
+            "maxItems": 256,
             "minItems": 1,
             "type": "array"
           },
           "custom_policies": {
-            "description": "Bespoke policies specific to this campaign, using the same shape as registry entries. Each policy has a policy_id, enforcement (must|should), and natural-language policy text. Governance findings reference policy_id to identify which policy triggered. For quick authoring, omit version/name/category \u2014 servers default them.",
+            "description": "Bespoke policies specific to this campaign, using the same shape as registry entries. Each policy has a policy_id, enforcement (must|should), and natural-language policy text. A policy_id MUST NOT equal an ID in policy_ids. Governance findings reference policy_id to identify which policy triggered. For quick authoring, omit version/name/category \u2014 servers default them.",
             "items": {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             },
-            "type": "array"
+            "maxItems": 100,
+            "type": "array",
+            "x-adcp-validation": {
+              "spec": "docs/governance/campaign/tasks/sync_plans.mdx#error-codes",
+              "verifier_constraints": {
+                "registry_id_collision": {
+                  "on_violation": "INVALID_REQUEST",
+                  "policy_id": "not_in_policy_ids"
+                }
+              }
+            }
           },
           "delegations": {
             "description": "Agents authorized to execute against this plan. Each delegation scopes an agent's authority by budget, markets, and expiration. The governance agent validates that the requesting agent matches a delegation before approving actions.",
             "items": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "agent_url": {
                   "description": "URL of the delegated agent.",
@@ -2375,7 +2510,7 @@
                     "propose_only"
                   ],
                   "enumDescriptions": {
-                    "execute_only": "Can execute pre-approved actions but cannot initiate new campaigns or reallocate budget.",
+                    "execute_only": "Can execute pre-approved actions but cannot initiate new campaigns or reallocate budget. A pre-approved action is one whose opaque action binding already holds an approved intent check in the plan's lifecycle: the delegate may act only on such an action, which includes accept_proposal for it. The governance agent MUST deny an intent check from an execute_only delegate that would create a new binding or increase committed spend.",
                     "full": "Can execute any action within the delegation's budget and market constraints.",
                     "propose_only": "Can propose actions for governance review but cannot execute without explicit approval."
                   },
@@ -2383,11 +2518,11 @@
                   "type": "string"
                 },
                 "budget_limit": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Maximum budget this agent can commit. When omitted, the agent can commit up to the plan's total budget.",
                   "properties": {
                     "amount": {
-                      "$ref": "#/definitions/Shared12"
+                      "$ref": "#/definitions/Shared13"
                     },
                     "currency": {
                       "$ref": "#/definitions/Shared1"
@@ -2400,15 +2535,16 @@
                   "type": "object"
                 },
                 "expires_at": {
-                  "description": "When this delegation expires. After expiration, the governance agent denies actions from this agent.",
+                  "description": "When this delegation expires. After expiration this agent is no longer a current delegate. Its intent re-check that presents a `consultation_context` issued for the plan, and an execution check on an action it proposed, are `denied` with a `delegation_authority` finding. Any other check from this agent returns `PLAN_NOT_FOUND`, as for a plan that does not exist.",
                   "format": "date-time",
                   "type": "string"
                 },
                 "markets": {
                   "description": "ISO 3166-1/3166-2 codes this agent is authorized for. When omitted, the agent can operate in all plan markets.",
                   "items": {
-                    "$ref": "#/definitions/Shared1"
+                    "$ref": "#/definitions/Shared3"
                   },
+                  "maxItems": 100,
                   "type": "array"
                 }
               },
@@ -2418,17 +2554,18 @@
               ],
               "type": "object"
             },
+            "maxItems": 100,
             "type": "array"
           },
           "ext": {
             "$ref": "#/definitions/Shared0"
           },
           "flight": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Authorized flight dates. Governed actions with dates outside this window are rejected.",
             "properties": {
               "end": {
-                "description": "Flight end (ISO 8601).",
+                "description": "Flight end (ISO 8601). MUST be later than `start`.",
                 "format": "date-time",
                 "type": "string"
               },
@@ -2442,11 +2579,19 @@
               "start",
               "end"
             ],
-            "type": "object"
+            "type": "object",
+            "x-adcp-validation": {
+              "spec": "docs/governance/campaign/tasks/sync_plans.mdx#error-codes",
+              "verifier_constraints": {
+                "flight_order": {
+                  "end": "later_than_start",
+                  "on_violation": "INVALID_REQUEST"
+                }
+              }
+            }
           },
           "human_review_required": {
-            "default": false,
-            "description": "When true, the governance agent MUST escalate any action on this plan for human review before execution \u2014 regardless of budget. Required by regulations that prohibit solely automated decisions affecting data subjects (GDPR Art 22, EU AI Act Annex III): credit, insurance pricing, recruitment, housing allocation. Governance agents MUST set this to true automatically when any resolved policy or policy_category has requires_human_review: true. Distinct from budget.reallocation_threshold, which only governs budget reallocation autonomy \u2014 human_review_required covers decisions affecting individuals (targeting, creative, delivery).",
+            "description": "When true, the governance agent MUST escalate any action on this plan for human review before execution \u2014 regardless of budget. Required by regulations that prohibit solely automated decisions affecting data subjects (GDPR Art 22, EU AI Act Annex III): credit, insurance pricing, recruitment, housing allocation. Governance agents MUST set this to true automatically when any resolved policy or policy_category has requires_human_review: true. When a plan omits this field, the governance agent derives it from the plan's resolved policies and policy categories; a caller-supplied false is rejected when any of them requires human review. Distinct from budget.reallocation_threshold, which only governs budget reallocation autonomy \u2014 human_review_required covers decisions affecting individuals (targeting, creative, delivery).",
             "type": "boolean"
           },
           "min_audience_size": {
@@ -2460,42 +2605,57 @@
             "type": "string"
           },
           "plan_id": {
-            "description": "Unique identifier for this plan.",
+            "description": "Identifier for this plan, unique per owner principal. Two principals may use the same `plan_id`; neither can read, change or detect the other's plan.",
+            "maxLength": 255,
             "type": "string",
             "x-entity": "governance_plan"
           },
           "policy_categories": {
             "description": "Regulatory categories that apply to this campaign. Determines which policy regimes the governance agent enforces (e.g., 'children_directed' activates COPPA/AADC, 'political_advertising' activates disclosure requirements). The governance agent resolves categories to specific policies based on the plan's jurisdictions. When omitted, governance agents MAY infer categories from the brand's industries and the plan's objectives. Values are registry-defined category IDs (intentionally freeform strings, not an enum \u2014 new categories are added as regulations evolve).",
             "items": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared3"
             },
+            "maxItems": 32,
             "minItems": 1,
             "type": "array"
           },
           "policy_ids": {
-            "description": "Registry policy IDs to enforce for this plan. The governance agent resolves full policy definitions from the registry and evaluates actions against them. Intersected with the plan's countries/regions to activate only geographically relevant policies.",
+            "description": "Registry policy IDs to enforce for this plan. Each ID MUST appear at most once. The governance agent resolves full policy definitions from the registry and evaluates actions against them. Intersected with the plan's countries/regions to activate only geographically relevant policies.",
             "items": {
               "$ref": "#/definitions/Shared2"
             },
-            "type": "array"
+            "maxItems": 100,
+            "type": "array",
+            "x-adcp-validation": {
+              "spec": "docs/governance/campaign/tasks/sync_plans.mdx#error-codes",
+              "verifier_constraints": {
+                "unique_policy_ids": {
+                  "on_violation": "INVALID_REQUEST",
+                  "policy_ids": "unique"
+                }
+              }
+            }
           },
           "portfolio": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Portfolio-level governance constraints. When present, this plan acts as a portfolio plan that governs member plans. Portfolio plans define cross-brand constraints that no individual brand plan can override.",
             "properties": {
               "member_plan_ids": {
                 "description": "Plan IDs governed by this portfolio plan. The governance agent validates member plan actions against portfolio constraints.",
                 "items": {
+                  "maxLength": 255,
                   "type": "string",
                   "x-entity": "governance_plan"
                 },
+                "maxItems": 100,
                 "type": "array"
               },
               "shared_exclusions": {
                 "description": "Bespoke exclusion policies applied across all member plans, using the same shape as registry entries. Authored typically as enforcement: must policies with exclusion language in the policy text (e.g., 'No advertising on properties owned by competitor holding companies').",
                 "items": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared5"
                 },
+                "maxItems": 100,
                 "type": "array"
               },
               "shared_policy_ids": {
@@ -2503,14 +2663,15 @@
                 "items": {
                   "$ref": "#/definitions/Shared2"
                 },
+                "maxItems": 100,
                 "type": "array"
               },
               "total_budget_cap": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "description": "Maximum aggregate budget across all member plans.",
                 "properties": {
                   "amount": {
-                    "$ref": "#/definitions/Shared12"
+                    "$ref": "#/definitions/Shared13"
                   },
                   "currency": {
                     "$ref": "#/definitions/Shared1"
@@ -2533,22 +2694,25 @@
             "items": {
               "$ref": "#/definitions/Shared1"
             },
+            "maxItems": 1000,
             "minItems": 1,
             "type": "array"
           },
           "restricted_attributes": {
             "description": "Personal data categories that must not be used for targeting in this campaign. Applies horizontally across all audience criteria. Used for EU DSA Article 26 compliance (prohibits targeting on GDPR Article 9 special categories) and similar regulations. The governance agent flags any audience targeting that references these attributes.",
             "items": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
+            "maxItems": 32,
             "minItems": 1,
             "type": "array"
           },
           "restricted_attributes_custom": {
             "description": "Additional restricted attributes not covered by the restricted-attribute enum. Freeform strings for jurisdiction-specific or brand-specific restrictions beyond GDPR Article 9 categories (e.g., 'financial_status', 'immigration_status'). Governance agents use semantic matching for these.",
             "items": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared3"
             },
+            "maxItems": 100,
             "minItems": 1,
             "type": "array"
           }
@@ -2562,6 +2726,7 @@
         ],
         "type": "object"
       },
+      "maxItems": 100,
       "type": "array"
     }
   },

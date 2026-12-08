@@ -11,10 +11,9 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class DeleteCollectionListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class DeleteCollectionListResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for delete_collection_list task
     """

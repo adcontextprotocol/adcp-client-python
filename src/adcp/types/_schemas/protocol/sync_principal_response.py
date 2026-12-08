@@ -7,6 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types.constraints import StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpResponse
 
@@ -15,7 +16,6 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.principal_state import PrincipalState
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.principal_kind import PrincipalKind
 
 
@@ -43,14 +43,14 @@ class AppliedPrincipalConfigurationAction(StrEnum):
 
 class AppliedPrincipalConfiguration(Result):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/sync-principal-response.json', pointer='#/properties/result/oneOf/0')
     kind: Annotated[Literal['applied'], PinnedDefault]
     action: Annotated[AppliedPrincipalConfigurationAction, Field(description="Persisted outcome for the submitted sections, computed solely against the caller's own prior state. cleared applies only when every submitted section was []; any other change is updated; unchanged means no submitted section differed.")]
     dry_run: Annotated[Literal[False], PinnedDefault]
     principal_id: Annotated[StrMinLen1MaxLen255, Field(description='Seller-issued opaque identifier for this authenticated principal record. It is response-only, not a credential, not caller identity, and not advertiser-account authority.')]
-    principal_kind: Annotated[PrincipalKind, Field(description="Seller-resolved party kind of the authenticated principal: a buyer-agent workload, or an operator-side identity such as a person at the operator. Resolved solely from the seller's authorization system, never from request content, so per-party policy such as billing gates can rely on it.")]
+    principal_kind: Annotated[PrincipalKind, Field(deprecated=True, description="Deprecated in 3.3. Seller-resolved party kind of the authenticated principal: a buyer-agent workload, or an operator-side identity such as a person at the operator. Resolved solely from the seller's authorization system, never from request content, so per-party policy such as billing gates can rely on it.")]
     configuration_version: Annotated[StrMinLen1MaxLen255, Field(description='Opaque version of the persisted configuration. Compare only for equality and return it as expected_configuration_version on a later guarded replacement.')]
     configuration: PrincipalState
     warnings: Annotated[list[Error] | None, Field(max_length=16)] = None
@@ -66,10 +66,16 @@ class ValidatedPrincipalDryRunAction(StrEnum):
 
 
 class ValidatedPrincipalDryRun(Result):
+    """
+    Rejects `destination_ref` and `configuration_version`: a dry run issues no durable identifier.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/sync-principal-response.json', pointer='#/properties/result/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('destination_ref',), ('configuration_version',))),
+    )
     kind: Annotated[Literal['validated'], PinnedDefault]
     action: ValidatedPrincipalDryRunAction
     dry_run: Annotated[Literal[True], PinnedDefault]
@@ -89,7 +95,7 @@ Result._branch_models = (AppliedPrincipalConfiguration, ValidatedPrincipalDryRun
 Result.model_rebuild(force=True)
 
 
-class SyncPrincipalResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncPrincipalResponse(ProtocolEnvelope, AdcpResponse):
     """
     Result of synchronizing selected sections of the principal's standing configuration. Applied responses return the complete current credential-free configuration. Validated dry-run responses report the would-be action without issuing durable identifiers. Failed responses deliberately cannot carry principal identifiers, versions, or configuration state.
     """

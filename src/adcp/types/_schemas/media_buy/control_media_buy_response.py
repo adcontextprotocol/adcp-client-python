@@ -8,21 +8,27 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import IntMin1, StrMaxLen2000, StrMinLen1, UnpublishedDefault
+from adcp.types.constraints import IntMin1, StrMinLen1
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_media_buy_action import CanonicalMediaBuyAction
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_id import TaskID
+from ..core.task_submitted import TaskSubmitted
 from ..core.warning import Warning
 from ..enums.media_buy_status import MediaBuyStatus
 
 
-class ControlMediaBuyResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
+class ControlMediaBuyResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Result of applying operational controls without embedding the package or creative object graphs.
     """
+    model_config = ConfigDict(
+        extra='allow',
+    )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/control-media-buy-response.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -45,7 +51,7 @@ class Item(Warning):
 
 class ControlApplied(ControlMediaBuyResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/control-media-buy-response.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -53,7 +59,7 @@ class ControlApplied(ControlMediaBuyResponse):
         UniqueItems('affected_package_ids'),
         UniqueItems('available_actions'),
     )
-    status: Annotated[Literal['completed'], PinnedDefault]
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     media_buy_id: StrMinLen1
     revision: IntMin1
     media_buy_status: MediaBuyStatus | None = None
@@ -63,52 +69,38 @@ class ControlApplied(ControlMediaBuyResponse):
     warnings: Annotated[list[Item] | None, Field(description='Non-blocking observations about this completed control. The control was still applied exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class ControlError(ControlMediaBuyResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/control-media-buy-response.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('media_buy_id',),)),
+        ForbiddenGroups((('media_buy_id',), ('warnings',))),
     )
-    status: Annotated[Literal['failed'], PinnedDefault]
+    status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     errors: Annotated[list[Error], Field(min_length=1)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
-class ControlSubmitted(ControlMediaBuyResponse):
+class ControlSubmitted(ControlMediaBuyResponse, TaskSubmitted):
+    """
+    The submitted task acknowledgement: status is submitted and task_id identifies the task the caller polls and webhooks reference. Every submitted response body and branch composes this schema through allOf, so the rule lives in one place.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/control-media-buy-response.json', pointer='#/oneOf/2')
-    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('media_buy_id',),)),
-    )
-    status: Annotated[Literal['submitted'], PinnedDefault]
-    task_id: StrMinLen1
-    message: StrMaxLen2000 | None = None
     errors: list[Error] | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
+    task_id: TaskID
 
 
 ControlMediaBuyResponse._branch_models = (ControlApplied, ControlError, ControlSubmitted,)
 ControlMediaBuyResponse.model_rebuild(force=True)
-
-
-ControlMediaBuyResponse1 = ControlApplied
-
-
-ControlMediaBuyResponse2 = ControlError
-
-
-ControlMediaBuyResponse3 = ControlSubmitted
 
 
 __all__ = ["ControlMediaBuyResponse"]

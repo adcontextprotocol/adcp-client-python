@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
     ReportingAdjustmentReceiptRejectionCode,
     StrIdempotencyKey,
@@ -36,7 +36,7 @@ class ReportingReceipt(AdCPBaseModel):
     Authenticated consumer evidence for one materialization. A receipt closes the knowledge gap between producer availability and consumer reconciliation. Buyer and governance consumers submit independently; neither consumer's receipt implies acceptance by another principal.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-receipt.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -48,19 +48,19 @@ class ReportingReceipt(AdCPBaseModel):
         ConditionalRequired((Match('verification_profile', True, ('native_commit',)),Match('status', True, ('accepted',)),), require=('observed_native_version_ref',), forbid=()),
     )
     reporting_receipt_id: StrIdempotencyKey
-    reporting_obligation_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
-    reporting_materialization_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    reporting_obligation_id: ComplyTestControllerRequestParamsOpportunityId
+    reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId
+    reporting_materialization_id: ComplyTestControllerRequestParamsOpportunityId
     supersedes_reporting_receipt_id: Annotated[StrIdempotencyKey | None, Field(description="Optional immutable rejected receipt replaced by this new receipt. It MUST name the caller's current rejected receipt for this obligation and revision; accepted current receipts are terminal.")] = None
     status: Status
     verification_profile: ReportingVerificationProfile
     observed_row_count: NonNegativeInt
-    observed_control_totals: Annotated[list[ReportingControlTotal], Field(json_schema_extra={'uniqueItems': True})]
+    observed_control_totals: Annotated[list[ReportingControlTotal], Field(json_schema_extra={'uniqueItems': True}, max_length=100)]
     observed_canonical_content_digest: ReportingCanonicalContentDigest | None = None
     observed_manifest_sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256 | None = None
     observed_native_version_ref: ReportingNativeVersionReference | None = None
     consumer_commit_ref: Annotated[StrMinLen1MaxLen512 | None, Field(description='Optional non-secret consumer checkpoint, transaction, or load identifier. It is evidence for operations, not authorization or a credential.')] = None
-    rejection_codes: Annotated[list[ReportingAdjustmentReceiptRejectionCode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    rejection_codes: Annotated[list[ReportingAdjustmentReceiptRejectionCode] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=100, min_length=1)] = None
     observed_at: WireDatetime
     received_at: WireDatetime | None = None
 

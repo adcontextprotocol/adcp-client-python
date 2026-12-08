@@ -24,7 +24,7 @@ class DerivativeOf(AdCPBaseModel):
     When this installment is a clip, highlight, or recap derived from a full installment. The source installment_id must reference an installment within the same response.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/installment.json', pointer='#/properties/derivative_of')
     installment_id: Annotated[str, Field(description='The source installment this content is derived from')]

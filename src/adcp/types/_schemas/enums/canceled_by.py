@@ -5,18 +5,20 @@ from enum import StrEnum
 
 from adcp.types._base import MemberAlias, SchemaRef, strict_alias
 
+from ..common._vocabularies import _VALUES_BUYER_SELLER
+
 __adcp_schema__ = SchemaRef(document='enums/canceled-by.json', pointer='#')
 
 class CanceledBy(StrEnum):
     """
     Identifies which party initiated a cancellation.
     """
-    BUYER = 'buyer'
+    BUYER = _VALUES_BUYER_SELLER[0]
     """Cancellation initiated by the buyer via update_media_buy"""
 
 
     buyer = MemberAlias('BUYER')
-    SELLER = 'seller'
+    SELLER = _VALUES_BUYER_SELLER[1]
     """Cancellation initiated by the seller (e.g., policy violation, inventory withdrawal)"""
 
 

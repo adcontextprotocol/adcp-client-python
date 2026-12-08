@@ -34,7 +34,7 @@ from ..enums.sponsored_placement_type import SponsoredPlacementType
 from ..enums.transport_mode import TransportMode
 from ..enums.video_placement_type import VideoPlacementType
 from ._vocabularies import _VALUES_INCLUDE_EXCLUDE
-from .audience_activation_method import DirectionsItem, ObjAgentUrl
+from .audience_activation_method import BuyerAgent, DirectionsItem
 from .audience_evidence_requirements import AudienceEvidenceRequirements
 from .brand_ref import BrandReference
 from .budget_range import BudgetRange
@@ -54,7 +54,7 @@ from .vendor_metric_id import VendorMetricID
 
 class ObjSystemCode(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/metros/items')
     system: Annotated[MetroAreaSystem, Field(description='Metro classification system')]
@@ -81,7 +81,7 @@ class ObjProvidersResponseTypes(AdCPBaseModel):
     Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/trusted_match')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -108,7 +108,7 @@ class SyncAudiences(AudienceActivationMethodsItem):
     Filter by AdCP audience sync path.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/0')
     pattern: Annotated[Literal['sync_audiences'], PinnedDefault]
@@ -119,11 +119,11 @@ class TmpIdentityMatch(AudienceActivationMethodsItem):
     Filter by TMP identity-match path, optionally pinned to a specific buyer agent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/1')
     pattern: Annotated[Literal['tmp_identity_match'], PinnedDefault]
-    buyer_agent: Annotated[ObjAgentUrl | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.')] = None
+    buyer_agent: Annotated[BuyerAgent | None, Field(description='Require this buyer agent on tmp_identity_match entries. Buyers typically filter on their own agent_url.')] = None
 
 
 class ItemFileTransfer(AudienceActivationMethodsItem):
@@ -131,7 +131,7 @@ class ItemFileTransfer(AudienceActivationMethodsItem):
     Filter by bucket-addressed file exchange, optionally pinning transport, directions, or vendor.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -139,7 +139,7 @@ class ItemFileTransfer(AudienceActivationMethodsItem):
     )
     pattern: Annotated[Literal['file_transfer'], PinnedDefault]
     transport: Annotated[CloudStorageProtocol | None, Field(description='Require this storage protocol (file_transfer only).')] = None
-    directions: Annotated[list[DirectionsItem] | None, Field(description="Require a non-empty intersection with the method's declared directions (file_transfer only).", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    directions: Annotated[list[DirectionsItem] | None, Field(description="Require a non-empty intersection with the method's declared directions (file_transfer only).", json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
     vendor: Annotated[BrandReference | None, Field(description="Require the method's vendor to match this reference.")] = None
 
 
@@ -148,7 +148,7 @@ class ItemDatasetQuery(AudienceActivationMethodsItem):
     Filter by vendor-mediated dataset query path.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/3')
     pattern: Annotated[Literal['dataset_query'], PinnedDefault]
@@ -160,7 +160,7 @@ class ItemCleanRoom(AudienceActivationMethodsItem):
     Filter by clean-room path.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/4')
     pattern: Annotated[Literal['clean_room'], PinnedDefault]
@@ -172,7 +172,7 @@ class ItemPlatformDistribution(AudienceActivationMethodsItem):
     Filter by platform distribution path.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/audience_activation_methods/items/oneOf/5')
     pattern: Annotated[Literal['platform_distribution'], PinnedDefault]
@@ -185,7 +185,7 @@ AudienceActivationMethodsItem.model_rebuild(force=True)
 
 class RequiredGeoTargetingItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/required_geo_targeting/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -324,7 +324,7 @@ GeoProximityItem.model_rebuild(force=True)
 
 class RequiredVendorMetricsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/required_vendor_metrics/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -336,7 +336,7 @@ class RequiredVendorMetricsItem(AdCPBaseModel):
 
 class KeywordsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/keywords/items')
     keyword: Annotated[StrMinLen1, Field(description='The keyword to target')]
@@ -396,7 +396,7 @@ class ProductFilters(AdCPBaseModel):
     social_placement_surfaces: Annotated[list[SocialPlacementSurface] | None, Field(description='Filter social-product metadata by declared placement surfaces (feed, stories, short_video, explore, or search). A product matches when its declared array intersects the requested array. This is discovery classification only and does not promise delivery exclusively on a requested surface; buyers needing an exact public placement use targeting_overlay.placement_selection. This filter has set semantics for wholesale feed canonicalization.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     required_axe_integrations: Annotated[list[HostedWireUrl] | None, Field(deprecated=True, description='Deprecated: Use trusted_match filter instead. Filter to products executable through specific agentic ad exchanges. URLs are canonical identifiers.', min_length=1)] = None
     trusted_match: Annotated[ObjProvidersResponseTypes | None, Field(description='Filter products by Trusted Match Protocol capabilities. Only products with matching TMP support are returned.')] = None
-    audience_activation_methods: Annotated[list[AudienceActivationMethodsItem] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    audience_activation_methods: Annotated[list[AudienceActivationMethodsItem] | None, Field(description="Filter to products whose audience_activation.methods matches at least one requested entry (OR across entries). Within an entry every specified field must match (AND); omitted optional fields are wildcards; directions matches on non-empty intersection, and a method that omits directions matches any requested directions; vendor matches on domain, plus brand_id when specified. Fields inapplicable to the requested pattern (e.g. transport on a clean_room entry) make that entry unsatisfiable. Sellers MUST exclude products with no audience_activation declaration when this filter is present; exclusions MAY be reported via filter_diagnostics.excluded_by. Experimental: part of the media_buy.audience_activation surface — buyers SHOULD check the seller's experimental_features before filtering on it; sellers that do not list the feature ignore this filter.", json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
     required_features: Annotated[MediaBuyFeatures | None, Field(description='Filter to products from sellers supporting specific protocol features. Only features set to true are used for filtering.')] = None
     required_geo_targeting: Annotated[list[RequiredGeoTargetingItem] | None, Field(deprecated=True, description='DEPRECATED. Use get_products.required_overlay_support, which is product-scoped and applies consistently to geographic and non-geographic targeting dimensions.', min_length=1)] = None
     signal_targeting: Annotated[list[SignalTargetingItem] | None, Field(deprecated=True, description='DEPRECATED legacy signal-option eligibility filter. Retained get_products handlers MUST preserve the signal identity, value predicate, and requested include/exclude capability. This does not activate delivery targeting. Native buyers use criteria.targeting_overlay.signal_targeting_groups only for concrete delivery selections, preserving exclusion through group operators; copying targeting_mode into targeting_overlay.signal_targeting does not preserve it.', min_length=1)] = None

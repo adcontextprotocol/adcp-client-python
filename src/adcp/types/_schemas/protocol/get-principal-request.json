@@ -4,7 +4,7 @@
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
       "properties": {
         "adcp_major_version": {
           "deprecated": true,
@@ -23,7 +23,8 @@
             "3.1-rc.1"
           ],
           "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 32
         }
       },
       "title": "AdCP Version Envelope",
@@ -74,9 +75,56 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
+    },
+    "reporting_subscription_page": {
+      "additionalProperties": true,
+      "description": "Experimental (media_buy.reporting_subscriptions). Page through one reporting subscription's accounts_with_exceptions, accounts_unauthorized, or prior_versions when the inline list in configuration.reporting_subscriptions is shorter than its count. The response carries the usual result plus reporting_subscription_page. An unknown subscription_id fails with INVALID_REQUEST.",
+      "properties": {
+        "list": {
+          "enum": [
+            "accounts_with_exceptions",
+            "accounts_unauthorized",
+            "prior_versions"
+          ],
+          "type": "string"
+        },
+        "pagination": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "additionalProperties": true,
+          "description": "Standard cursor-based pagination parameters for list operations",
+          "properties": {
+            "cursor": {
+              "description": "Opaque cursor from a previous response to fetch the next page",
+              "type": "string"
+            },
+            "max_results": {
+              "default": 50,
+              "description": "Maximum number of items to return per page",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "title": "Pagination Request",
+          "type": "object"
+        },
+        "subscription_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+          "type": "string",
+          "x-entity": "reporting_subscription"
+        }
+      },
+      "required": [
+        "subscription_id",
+        "list"
+      ],
+      "type": "object",
+      "x-status": "experimental"
     }
   },
   "title": "Get Principal Request",
@@ -84,7 +132,7 @@
   "x-adcp-validation": {
     "principal_isolation": "Return only the authenticated caller's seller-resolved identity and own principal state. A caller that maps to an existing durable record with no standing configuration receives recognized; a stable authenticated caller with no durable record receives unconfigured. These lifecycle distinctions apply only to the caller and MUST NOT reveal whether any other principal exists or has configuration.",
     "read_only": "This task MUST NOT mutate state, create a principal record, issue durable identifiers, send endpoint proof challenges, or advance configuration_version. Seller-side setup-state transitions observed here (for example validating to ready) do not advance the version; only successful configuration mutations do.",
-    "signed_agent_identity": "For an RFC 9421 signed caller, reuse sync_principal's verified mapping from exactly one canonical brand.json agents[].url to the seller-local principal. Domain, jwks_uri, kid, key material, and request-body URLs are not principal identifiers; key rotation under the same canonical Agent URL preserves the principal, while distinct canonical Agent URLs remain isolated.",
+    "signed_agent_identity": "For an RFC 9421 signed caller, reuse sync_principal's verified mapping from exactly one canonical brand.json agents[].url to the seller-local principal. Domain, jwks_uri, kid, key material, and request-body URLs are not principal identifiers; key rotation under the same canonical Agent URL preserves the principal, while distinct canonical Agent URLs remain isolated. For a Web Bot Auth signed caller, reuse sync_principal's binding of the verified canonical origin; an unbound verified origin reads as unconfigured.",
     "stable_principal": "Resolve the same server-side stable authenticated principal as sync_principal and reject NO_AUTH, anonymous, or unstable caller identities. Any unmodeled request-body field MUST be ignored for identity and authorization."
   },
   "x-status": "experimental",

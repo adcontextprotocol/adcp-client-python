@@ -18,7 +18,7 @@ class FrequencyCapIntervalConstraints(BranchDispatchMixin, AdCPBaseModel):
     Exact supported intervals for one duration unit, declared as either an exhaustive preset list or an inclusive integer range. The two forms are mutually exclusive.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-interval-constraints.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -43,7 +43,7 @@ class FrequencyCapIntervalConstraints(BranchDispatchMixin, AdCPBaseModel):
 
 class AllowedIntervals(FrequencyCapIntervalConstraints):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-interval-constraints.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -54,7 +54,7 @@ class AllowedIntervals(FrequencyCapIntervalConstraints):
 
 class MaximumIntervalMinimumInterval(FrequencyCapIntervalConstraints):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/frequency-cap-interval-constraints.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -6,10 +6,12 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_input_required import TaskInputRequired
 
 
 class UpdateMediaBuyInputRequiredReason(StrEnum):
@@ -20,7 +22,7 @@ class UpdateMediaBuyInputRequiredReason(StrEnum):
     CHANGE_CONFIRMATION = 'CHANGE_CONFIRMATION'
 
 
-class UpdateMediaBuyInputRequired(AdCPBaseModel):
+class UpdateMediaBuyInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Payload when update_media_buy task is paused waiting for user input or approval.
     """

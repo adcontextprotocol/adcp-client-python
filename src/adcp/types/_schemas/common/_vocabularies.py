@@ -35,6 +35,12 @@ _VALUES_BINARY_QUANTITATIVE_CATEGORICAL: tuple[str, ...] = (
 )
 
 
+_VALUES_BUYER_SELLER: tuple[str, ...] = (
+    'buyer',
+    'seller',
+)
+
+
 _VALUES_CAPABILITIES_CHANGED: tuple[str, ...] = (
     'capabilities.changed',
 )

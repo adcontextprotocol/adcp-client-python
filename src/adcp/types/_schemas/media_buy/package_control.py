@@ -21,16 +21,16 @@ class PackageControl(AdCPBaseModel):
     Operational controls for an existing package that remain inside its accepted commercial envelope. targeting_overlay is a per-dimension patch; keyword add/remove arrays are incremental, and the same keyword MUST NOT appear in both directions. Creative mutation, flight changes, new products, pricing changes, and billing-term changes require their dedicated lifecycle or a refined proposal.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/package-control.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('creatives',), ('creative_assignments',), ('start_time',), ('end_time',), ('product_id',), ('pricing_option_id',), ('catalogs',))),
-        RequiredGroups((('budget',), ('daily_budget_cap',), ('min_spend_target',), ('impressions',), ('pacing',), ('bidding',), ('paused',), ('canceled',), ('targeting_overlay',), ('catalog_ids',), ('keyword_targets_add',), ('keyword_targets_remove',), ('negative_keywords_add',), ('negative_keywords_remove',), ('optimization_goals',)), 'anyOf'),
+        RequiredGroups((('budget',), ('daily_budget_cap',), ('min_spend_target',), ('impressions',), ('pacing',), ('bidding',), ('start_requires_all_creatives_approved',), ('paused',), ('canceled',), ('targeting_overlay',), ('catalog_ids',), ('keyword_targets_add',), ('keyword_targets_remove',), ('negative_keywords_add',), ('negative_keywords_remove',), ('optimization_goals',)), 'anyOf'),
         UniqueItems('catalog_ids'),
         ConditionalRequired((Match('targeting_overlay', True, None),), require=(), forbid=('keyword_targets_add', 'keyword_targets_remove', 'negative_keywords_add', 'negative_keywords_remove')),
         ConditionalRequired((Match('cancellation_reason', True, None),), require=('canceled',), forbid=()),
-        ConditionalRequired((Match('canceled', True, None),), require=(), forbid=('budget', 'daily_budget_cap', 'min_spend_target', 'impressions', 'pacing', 'bidding', 'paused', 'targeting_overlay', 'catalog_ids', 'keyword_targets_add', 'keyword_targets_remove', 'negative_keywords_add', 'negative_keywords_remove', 'optimization_goals')),
+        ConditionalRequired((Match('canceled', True, None),), require=(), forbid=('budget', 'daily_budget_cap', 'min_spend_target', 'impressions', 'pacing', 'bidding', 'start_requires_all_creatives_approved', 'paused', 'targeting_overlay', 'catalog_ids', 'keyword_targets_add', 'keyword_targets_remove', 'negative_keywords_add', 'negative_keywords_remove', 'optimization_goals')),
     )
     package_id: StrMinLen1
     budget: Annotated[NonNegativeFloat | None, Field(description="Replace this package's hard lifetime spend cap. A number in a resulting seller-optimized buy requires advertised media_buy.features.seller_optimized_package_budgets; otherwise rejected with UNSUPPORTED_FEATURE before any over-subscription validation."), OmittedWhenNone] = None
@@ -39,6 +39,7 @@ class PackageControl(AdCPBaseModel):
     impressions: NonNegativeFloat | None = None
     pacing: Annotated[Pacing | None, Field(description='Replace package pacing, subordinate to media-buy pacing. In a resulting seller-optimized buy, pacing that differs from the media-buy pacing requires advertised media_buy.features.seller_optimized_package_pacing; otherwise rejected with UNSUPPORTED_FEATURE.')] = None
     bidding: Annotated[BiddingPolicy | None, OmittedWhenNone] = None
+    start_requires_all_creatives_approved: Annotated[StrictBool | None, Field(description='AdCP 3.3 initial-start policy. False (default) serves eligible approved assignments. True MUST retain booking and inventory commitment but block first enablement for serving until every current assignment is approved in all applicable package scopes; an empty set or library approval alone is insufficient. Retain pending-review/rejected assignments; same-creative_id resubmission needs no reassignment. Flight, pause, format-coverage and commitment constraints still apply. After first enablement, ordinary serving and impairment rules apply. Opt-in requires media_buy.features.creative_start_policy: true; otherwise buyers MUST NOT send true and sellers MUST reject true with UNSUPPORTED_FEATURE before mutation. Stage the full initial set atomically or while paused; the gate cannot anticipate future assignments. Omission preserves the stored policy; false clears the gate before first enablement for serving. A change to this policy after the package has first been enabled for serving MUST be rejected with INVALID_STATE. Operational control on control_media_buy, authorized by update_creative_start_policy in available_actions; it does not change accepted commercial terms.')] = None
     paused: StrictBool | None = None
     canceled: Annotated[Literal[True] | None, Field(description='Exercise an already-accepted unilateral package cancellation right. If seller agreement is required, refine the accepted proposal with change_kind amendment; cancellation proposals terminate the whole MediaBuy.'), UnpublishedDefault] = None
     cancellation_reason: StrMinLen1MaxLen500 | None = None

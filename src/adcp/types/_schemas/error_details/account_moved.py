@@ -13,10 +13,11 @@ from ..core.canonical_account_ref import CanonicalAccountReference
 
 class AccountMovedDetails(AdCPBaseModel):
     """
-    Recommended details shape for ACCOUNT_MOVED. Provides the current canonical account reference after an authorized caller used a tombstoned natural key.
+    Deprecated in 3.3 with ACCOUNT_MOVED and planned for removal in 4.0. Recommended details shape for ACCOUNT_MOVED. Provides the current canonical account reference after an authorized caller used a tombstoned natural key.
     """
     model_config = ConfigDict(
         extra='allow',
+        json_schema_extra={'deprecated': True},
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/account-moved.json', pointer='#')
     current_account: Annotated[CanonicalAccountReference, Field(description='Current canonical reference. Buyer-declared account sellers return the complete current natural key; account-id namespaces may return account_id.')]

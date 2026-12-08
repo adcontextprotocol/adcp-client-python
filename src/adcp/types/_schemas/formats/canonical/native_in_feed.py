@@ -41,7 +41,7 @@ class FocusBehavior(StrEnum):
 
 class MainImageSizesItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/native_in_feed.json', pointer='#/properties/main_image_sizes/items')
     width: IntMin1
@@ -53,7 +53,7 @@ class IconSize(AdCPBaseModel):
     Required logical (width, height) for the icon slot when present (typical: 80×80 or 100×100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/native_in_feed.json', pointer='#/properties/icon_size')
     width: IntMin1
@@ -139,7 +139,7 @@ class CanonicalFormatNativeInFeed(CanonicalFormatBase):
     title_max_chars: Annotated[IntMin1 | None, Field(description='Maximum character length for the title slot. IAB native typical: 25 (short) to 90 (long). Buyer agents SHOULD validate ship-time title length against this.')] = None
     body_text_max_chars: Annotated[IntMin1 | None, Field(description='Maximum character length for the body_text slot. IAB native typical: 90 (mainline) to 140 (extended).')] = None
     cta_max_chars: Annotated[IntMin1 | None, Field(description='Maximum character length for the cta slot. Typical: 15–25.')] = None
-    cta_values: Annotated[list[str] | None, Field(description="Permitted CTA values for this product (e.g., ['LEARN_MORE', 'SHOP_NOW', 'SIGN_UP', 'DOWNLOAD']). When set, narrows the cta slot to a closed enum.")] = None
+    cta_values: Annotated[list[str] | None, Field(description="Permitted CTA values for this product (e.g., ['LEARN_MORE', 'SHOP_NOW', 'SIGN_UP', 'DOWNLOAD']). When set, narrows the cta slot to a closed enum. When absent, the cta slot takes free text within any declared `cta_max_chars`, and a seller does not refuse a CTA value as `CREATIVE_VALUE_NOT_ALLOWED`.")] = None
     main_image_sizes: Annotated[list[MainImageSizesItem] | None, Field(description='Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200×627 (1.91:1), 1080×1080 (1:1), 1080×1350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x.', min_length=1)] = None
     icon_size: Annotated[IconSize | None, Field(description='Required logical (width, height) for the icon slot when present (typical: 80×80 or 100×100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x.')] = None
     max_image_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes for main_image and icon.')] = None

@@ -3,7 +3,7 @@
   "description": "Self-contained identity for either a publisher-catalog placement or a sales-agent-defined inline placement. The discriminator names which authority owns placement_id.",
   "oneOf": [
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "publisher_ref",
@@ -31,7 +31,7 @@
       "type": "object"
     },
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "kind": {
           "const": "seller_inline",
@@ -45,7 +45,7 @@
         },
         "seller_agent": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Sales agent that defines and maintains the inline placement namespace.",
           "examples": [
             {
@@ -60,6 +60,7 @@
             },
             "id": {
               "description": "Reserved for a future registry-assigned stable seller identifier. Not used today \u2014 senders MUST NOT populate this field until a registry is defined. When a future release populates both `agent_url` and `id`, `agent_url` remains authoritative and `id` is advisory.",
+              "maxLength": 255,
               "minLength": 1,
               "pattern": "^[a-zA-Z0-9_-]+$",
               "type": "string"

@@ -21,7 +21,7 @@ class MacroTranslationTarget(AdCPBaseModel):
     The exact downstream-native token produced by a `translate_to_native` operation. The output asset replaces the source declaration with a declaration for this token and its next operation.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/macro-translation-target.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

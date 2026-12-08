@@ -5,8 +5,8 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types._runtime import Rule, UniqueItems
+from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 
 from ..enums.canonical_media_buy_action import CanonicalMediaBuyActionName
 from ..enums.canonical_media_buy_action_mode import CanonicalMediaBuyActionMode
@@ -17,15 +17,19 @@ from .sla_window import SLAWindow
 
 class CanonicalProductAction(AdCPBaseModel):
     """
-    Fine-grained action template advertised on a compact product. The resulting MediaBuy exposes the authoritative routed task in available_actions.
+    Fine-grained action template advertised on a compact product. The resulting MediaBuy exposes the authoritative routed task in available_actions. Rejects `review_sla`: a product's review commitment is creative_policy.review_sla.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-product-action.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('review_sla',),)),
         UniqueItems('modes'),
         UniqueItems('allowed_statuses'),
+    )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/canonical-product-action.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'action': {'const': 'report_media_buy_issue'}}, 'required': ['action']}, reason='no-rule-carries-the-conditional'),
     )
     action: CanonicalMediaBuyActionName
     modes: Annotated[list[CanonicalMediaBuyActionMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]

@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types.constraints import (
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd,
     StrMinLen1MaxLen64,
     StrMinLen1MaxLen128,
@@ -19,19 +19,32 @@ from adcp.types.constraints import (
     UnpublishedDefault,
 )
 
-from ..enums.daast_version import DAASTVersion
-from .reporting_dataset_share_destination import ObjDomain
+from ..enums.reporting_custody import ReportingCustody
+from .reporting_delivery_offering import ProducerIdentityProvider
+
+
+class ContractVersion(StrEnum):
+    """
+    1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. `1.2`, added in 3.3, keeps every 1.1 rule and requires a package_id dimension on a media-buy definition, one whose dimensions include media_buy_id. Versions 1.0 and 1.1 remain accepted unchanged; 1.0 is kept for compatibility with the preceding experimental managed-reporting contract. Callers pinned below 3.3 accept only 1.0 and 1.1, so a 1.2 definition serves 3.3 callers only.
+    """
+    V_1_0 = '1.0'
+    field_1_0 = MemberAlias('V_1_0')
+    V_1_1 = '1.1'
+    field_1_1 = MemberAlias('V_1_1')
+    V_1_2 = '1.2'
+    field_1_2 = MemberAlias('V_1_2')
 
 
 class Source(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/source')
-    provider: ObjDomain
+    provider: ProducerIdentityProvider
     system: StrMinLen1MaxLen128
     api_version: StrMinLen1MaxLen128
     query_semantics: Annotated[dict[str, Any], Field(description='Canonical JSON object containing every source option that can change the numbers, including attribution settings, action-report-time, filters, and mapping version.')]
+    custody: Annotated[ReportingCustody | None, Field(description='Whether the producer is the system of record for the numbers or derived them from the upstream provider and system named in this source. Optional; omitted means the definition makes no custody claim. Fixed per definition by report_definition_sha256, so no per-revision field exists.')] = None
 
 
 class ReportCalendarTimezoneBasis(StrEnum):
@@ -50,7 +63,7 @@ class ReportCalendarTimezoneBasis(StrEnum):
 
 class Calendar(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/calendar')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -81,7 +94,7 @@ class Aggregation(StrEnum):
 
 class MetricsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/metrics/items')
     name: StrMinLen1MaxLen128
@@ -92,7 +105,7 @@ class MetricsItem(AdCPBaseModel):
 
 class RestatementPolicy(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/restatement_policy')
     source_requery_duration: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
@@ -112,30 +125,30 @@ class FinalityPoliciesItem(BranchDispatchMixin, AdCPBaseModel):
 
 class SourceFinal(FinalityPoliciesItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/finality_policies/items/oneOf/0')
-    finality_policy_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    finality_policy_id: ComplyTestControllerRequestParamsOpportunityId
     basis: Annotated[Literal['source_final'], PinnedDefault]
     source_signal: StrMinLen1MaxLen512
 
 
 class ContractualCutoff(FinalityPoliciesItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/finality_policies/items/oneOf/1')
-    finality_policy_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    finality_policy_id: ComplyTestControllerRequestParamsOpportunityId
     basis: Annotated[Literal['contractual_cutoff'], PinnedDefault]
     duration_after_period_end: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
 
 
 class Stabilized(FinalityPoliciesItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#/properties/finality_policies/items/oneOf/2')
-    finality_policy_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    finality_policy_id: ComplyTestControllerRequestParamsOpportunityId
     basis: Annotated[Literal['stabilized'], PinnedDefault]
     minimum_age: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
     unchanged_for: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
@@ -150,26 +163,27 @@ class ReportingReportDefinition(AdCPBaseModel):
     Immutable, inspectable semantic contract for how a reporting feed is produced and finalized. Its exact bytes are pinned by report_definition_sha256.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-report-definition.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('dimensions'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'const': '1.1'}}, 'required': ['contract_version']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'enum': ['1.1', '1.2']}}, 'required': ['contract_version']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-report-definition.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'contract_version': {'const': '1.2'}, 'dimensions': {'contains': {'const': 'media_buy_id'}}}, 'required': ['contract_version', 'dimensions']}, reason='no-rule-carries-the-conditional'),
     )
-    contract_version: Annotated[DAASTVersion, Field(description='1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. Version 1.0 remains accepted for compatibility with the preceding experimental managed-reporting contract.')]
+    contract_version: Annotated[ContractVersion, Field(description='1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. `1.2`, added in 3.3, keeps every 1.1 rule and requires a package_id dimension on a media-buy definition, one whose dimensions include media_buy_id. Versions 1.0 and 1.1 remain accepted unchanged; 1.0 is kept for compatibility with the preceding experimental managed-reporting contract. Callers pinned below 3.3 accept only 1.0 and 1.1, so a 1.2 definition serves 3.3 callers only.')]
     media_type: Annotated[Literal['application/vnd.adcp.reporting-definition+json'], PinnedDefault]
-    report_definition_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    report_definition_id: ComplyTestControllerRequestParamsOpportunityId
     reporting_profile: StrMinLen1MaxLen128
     grain: StrMinLen1MaxLen128
     source: Source
     calendar: Calendar
-    metrics: Annotated[list[MetricsItem], Field(min_length=1)]
-    dimensions: Annotated[list[StrMinLen1MaxLen128], Field(json_schema_extra={'uniqueItems': True})]
+    metrics: Annotated[list[MetricsItem], Field(max_length=32, min_length=1)]
+    dimensions: Annotated[list[StrMinLen1MaxLen128], Field(description="Native row dimensions. media_buy_id and package_id name the AdCP media buy and package a row reports. At contract_version 1.2, a definition whose rows are scoped to a media buy MUST name that dimension media_buy_id, not a seller-native name, and a definition whose dimensions include media_buy_id MUST include package_id, so every row carries the buyer-visible package. A definition whose rows are not scoped to a media buy, such as an account-level summary, declares no media_buy_id and is exempt. Reporting subscription selectors and offering standard_dimensions name a 1.2 definition's package_id dimension as package. At contract_version 1.2, a definition that breaks rows down by geography names each geography dimension with its standard name, country, region, metro or postal_area, and each row carries a code in it, never a display name: an ISO 3166-1 alpha-2 code for country, an ISO 3166-2 code for region, a code in the offering's dimension_systems.metro system for metro, and a code in one of its dimension_systems.postal_area systems for postal_area, the same values geo-delivery-metrics.json uses for geo_code. A native geography dimension that does not follow this rule is unmapped.", json_schema_extra={'uniqueItems': True}, max_length=32)]
     restatement_policy: RestatementPolicy
-    finality_policies: Annotated[list[FinalityPoliciesItem], Field(min_length=1)]
+    finality_policies: Annotated[list[FinalityPoliciesItem], Field(max_length=100, min_length=1)]
 
 
 FinalityPolicies = SourceFinal

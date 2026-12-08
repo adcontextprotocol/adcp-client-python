@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "allOf": [
+    {
+      "else": {
+        "not": {
+          "$ref": "#/definitions/Shared0"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "$ref": "#/definitions/Shared0"
+      }
+    }
+  ],
+  "definitions": {
+    "Shared0": {
+      "required": [
+        "rejection_reason"
+      ]
+    }
+  },
+  "description": "A change to a live creative that the seller accepted in staged mode and has not yet promoted. The creative's approved prior version keeps serving under the same creative_id until the seller promotes this update. A creative has at most one staged update; a later staged sync with different content supersedes it, a sync of the same staged content leaves it and its review unchanged, and a sync whose content equals the serving version withdraws it. Once promoted, the staged content and revision_id become the creative's current state and this object is removed.",
+  "properties": {
+    "change_kinds": {
+      "description": "Kinds of change the staged update makes relative to the serving version.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "A kind of change a sync_creatives item makes to a creative, classified from the item's diff against the version of the creative that serves. Buyer and seller compute the same classification, so a buyer can tell before it sends a change which live-update rules apply. Fields excluded from canonical revision content (name, tags, status, weight, placement_refs, placement_ids) are not a change kind.",
+        "enum": [
+          "clickthrough",
+          "trackers",
+          "asset_content",
+          "format"
+        ],
+        "enumDescriptions": {
+          "asset_content": "Any other asset was added, removed, or changed, including markup or VAST that embeds clicks or trackers; or localization or representation_selection changed.",
+          "clickthrough": "A url asset with url_type clickthrough was added, removed, or changed.",
+          "format": "format_id, format_kind, or format_option_ref changed.",
+          "trackers": "A url asset with url_type tracker_pixel or tracker_script, or a pixel_tracker, vast_tracker, or daast_tracker asset, was added, removed, or changed."
+        },
+        "title": "Creative Change Kind",
+        "type": "string",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "rejection_reason": {
+      "description": "Human-readable reason. Present only when status is rejected.",
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "revision_id": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Buyer-authored revision of the staged content, when the sync supplied one. The creative's top-level revision_id stays the serving revision until promotion.",
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Creative Revision ID",
+      "type": "string",
+      "x-entity": "creative_revision"
+    },
+    "staged_at": {
+      "description": "When the seller accepted the staged update.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "status": {
+      "description": "Review state of the staged update. rejected appears only when the seller's on_rejection is keeps_prior; the prior version keeps serving until the buyer supersedes or withdraws the update.",
+      "enum": [
+        "processing",
+        "pending_review",
+        "rejected"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "change_kinds",
+    "staged_at"
+  ],
+  "title": "Creative Staged Update",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

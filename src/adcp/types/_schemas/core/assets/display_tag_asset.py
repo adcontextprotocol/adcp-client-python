@@ -7,14 +7,17 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import InlineMarkupMarkup
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
+from adcp.types.constraints import IntMin1, StrMinLen1MaxLen1048576
 
 from ...enums.macro_value_context import MacroValueContext
 from ..macro_bearing_url import MacroBearingURL
 from ..macro_declaration import MacroDeclaration
 from ..provenance import Provenance
+from .html_asset import ObjWidthHeight
 from .url_asset import Item
+
+SizesItem = Annotated[ObjWidthHeight, Field(description='Rejects `unit`: sizes are in pixels, and a unit would change what they mean.')]
 
 
 class DisplayTagAsset(BranchDispatchMixin, AdCPBaseModel):
@@ -31,12 +34,17 @@ class DisplayTagAsset(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('height', ('width',)),
+        Dependencies('width', ('height',)),
+        ForbiddenGroups((('width', 'sizes'), ('height', 'sizes'))),
+    )
     asset_type: Annotated[Literal['display_tag'], Field(description='Discriminator identifying an atomic third-party display-tag representation.'), PinnedDefault]
     macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
+    width: Annotated[IntMin1 | None, Field(description='Rendered width in logical pixels of the entry canvas, independent of target placement and embedded image density. For expandable units, this is the initial width. When set, height must also be set. Mutually exclusive with sizes.')] = None
+    height: Annotated[IntMin1 | None, Field(description='Rendered height in logical pixels of the entry canvas. For expandable units, this is the initial height. When set, width must also be set. Mutually exclusive with sizes.')] = None
+    sizes: Annotated[list[SizesItem] | None, Field(description='Selectable entry-canvas sizes in logical pixels at which the same representation can render, rather than placement constraints or expanded states. Mutually exclusive with width/height. Omit all size fields for an unsized or responsive asset; absence does not establish compatibility with a size-constrained option.', max_length=32, min_length=1)] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overriding manifest-level provenance.')] = None
-
-
-TagURLMacroDeclarationsItem = Annotated[Item, Field(description='The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.')]
 
 
 class TagURL(DisplayTagAsset):
@@ -47,17 +55,16 @@ class TagURL(DisplayTagAsset):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('markup',), ('ad_request_url',), ('clickthrough_url',))),
     )
-    macro_declarations: Annotated[list[TagURLMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
-    provenance: Provenance | None = None
+    macro_declarations: Annotated[list[Item] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
     delivery_type: Annotated[Literal['tag_url'], PinnedDefault]
     url: Annotated[MacroBearingURL, Field(description='Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: "ad_request"`.')]
 
 
 class InlineMarkupMacroDeclarationsItemLocation(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/display-tag-asset.json', pointer='#/oneOf/1/properties/macro_declarations/items/allOf/1/properties/location')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/display-tag-asset.json', pointer='#/oneOf/1/properties/macro_declarations/items/properties/location')
     field: Annotated[Literal['markup'], Field(description='Asset field containing this occurrence.'), PinnedDefault]
     occurrence: Annotated[NonNegativeInt, Field(description='Zero-based occurrence of this exact token within the named field.')]
     context: MacroValueContext
@@ -68,7 +75,7 @@ class InlineMarkupMacroDeclarationsItem(MacroDeclaration):
     The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/display-tag-asset.json', pointer='#/oneOf/1/properties/macro_declarations/items')
     location: InlineMarkupMacroDeclarationsItemLocation
@@ -95,10 +102,9 @@ class InlineMarkup(DisplayTagAsset):
         ForbiddenGroups((('url',), ('ad_request_url',), ('clickthrough_url',))),
     )
     macro_declarations: Annotated[list[InlineMarkupMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
-    provenance: Provenance | None = None
     delivery_type: Annotated[Literal['inline_markup'], PinnedDefault]
     markup_type: Annotated[MarkupType, Field(description='How the destination traffics the byte-preserved markup.')]
-    markup: Annotated[InlineMarkupMarkup, Field(description='Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.')]
+    markup: Annotated[StrMinLen1MaxLen1048576, Field(description='Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.')]
 
 
 class LocationField(StrEnum):
@@ -113,9 +119,9 @@ class LocationField(StrEnum):
 
 class PairedRedirectMacroDeclarationsItemLocation(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/display-tag-asset.json', pointer='#/oneOf/2/properties/macro_declarations/items/allOf/1/properties/location')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/display-tag-asset.json', pointer='#/oneOf/2/properties/macro_declarations/items/properties/location')
     field: Annotated[LocationField, Field(description='Asset field containing this occurrence.')]
     occurrence: Annotated[NonNegativeInt, Field(description='Zero-based occurrence of this exact token within the named field.')]
     context: MacroValueContext
@@ -126,7 +132,7 @@ class PairedRedirectMacroDeclarationsItem(MacroDeclaration):
     The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/display-tag-asset.json', pointer='#/oneOf/2/properties/macro_declarations/items')
     location: PairedRedirectMacroDeclarationsItemLocation
@@ -141,7 +147,6 @@ class PairedRedirect(DisplayTagAsset):
         ForbiddenGroups((('url',), ('markup',))),
     )
     macro_declarations: Annotated[list[PairedRedirectMacroDeclarationsItem] | None, Field(description='Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.', min_length=1)] = None
-    provenance: Provenance | None = None
     delivery_type: Annotated[Literal['paired_redirect'], PinnedDefault]
     ad_request_url: Annotated[MacroBearingURL, Field(description='Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates.')]
     clickthrough_url: Annotated[MacroBearingURL, Field(description='Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently.')]
@@ -149,15 +154,6 @@ class PairedRedirect(DisplayTagAsset):
 
 DisplayTagAsset._branch_models = (TagURL, InlineMarkup, PairedRedirect,)
 DisplayTagAsset.model_rebuild(force=True)
-
-
-DisplayTagAsset4 = TagURL
-
-
-DisplayTagAsset5 = InlineMarkup
-
-
-DisplayTagAsset6 = PairedRedirect
 
 
 __all__ = ["DisplayTagAsset"]

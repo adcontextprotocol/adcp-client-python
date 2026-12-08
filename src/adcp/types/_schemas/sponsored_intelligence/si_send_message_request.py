@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
+from adcp.types.constraints import StrMaxLen255, StrMaxLen2000
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.context import ContextObject
@@ -24,7 +25,7 @@ class ActionResponse(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-send-message-request.json', pointer='#/properties/action_response')
-    action: Annotated[str | None, Field(description='The action that was triggered')] = None
+    action: Annotated[StrMaxLen255 | None, Field(description='The action that was triggered')] = None
     payload: Annotated[dict[str, Any] | None, Field(description='Action-specific response data')] = None
 
 
@@ -40,8 +41,8 @@ class SISendMessageRequest(AdCPVersionEnvelope, AdcpRequest):
         RequiredGroups((('message',), ('action_response',)), 'anyOf'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for at-most-once execution. Each conversational turn is a distinct mutation of session transcript — without this key, a timeout-and-retry produces a duplicate turn and a duplicate model response. MUST be unique per (seller, request) pair. Use a fresh UUID v4 for each user turn.')]
-    session_id: Annotated[str, Field(description='Active session identifier')]
-    message: Annotated[str | None, Field(description="User's message to the brand agent")] = None
+    session_id: Annotated[StrMaxLen255, Field(description='Active session identifier')]
+    message: Annotated[StrMaxLen2000 | None, Field(description="User's message to the brand agent")] = None
     action_response: Annotated[ActionResponse | None, Field(description='Response to a previous action_button (e.g., user clicked checkout)')] = None
     sponsored_context_receipt: Annotated[SISponsoredContextReceipt | None, Field(description="Host receipt for sponsored context accepted from a prior SI response in this session. This gives the brand/seller an audit-visible record of the host's accepted use mode and disclosure commitment for that context.")] = None
     context: ContextObject | None = None

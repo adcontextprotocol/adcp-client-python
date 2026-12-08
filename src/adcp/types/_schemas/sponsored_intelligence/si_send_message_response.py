@@ -7,6 +7,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import ConfigDict, Field, StrictFloat
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
+from adcp.types.constraints import StrMaxLen64, StrMaxLen255, StrMaxLen500, StrMaxLen2000, StrMaxLen2048
 from adcp.types.envelopes import AdcpResponse
 
 from ..a2ui.surface import A2UISurface
@@ -14,7 +15,6 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.si_session_status import SISessionStatus
 from .si_sponsored_context import SISponsoredContext
 from .si_ui_element import SIUIElement
@@ -28,9 +28,9 @@ class Response(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-send-message-response.json', pointer='#/properties/response')
-    message: Annotated[str | None, Field(description='Conversational message from brand agent')] = None
+    message: Annotated[StrMaxLen2000 | None, Field(description='Conversational message from brand agent')] = None
     surface: Annotated[A2UISurface | None, Field(description='A2UI surface with interactive components')] = None
-    ui_elements: Annotated[list[SIUIElement] | None, Field(deprecated=True, description='Visual components to render (DEPRECATED: use surface instead)')] = None
+    ui_elements: Annotated[list[SIUIElement] | None, Field(deprecated=True, description='Visual components to render (DEPRECATED: use surface instead)', max_length=100)] = None
 
 
 class HandoffType(StrEnum):
@@ -49,7 +49,7 @@ class IntentPrice(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-send-message-response.json', pointer='#/properties/handoff/properties/intent/properties/price')
     amount: StrictFloat | None = None
-    currency: str | None = None
+    currency: StrMaxLen64 | None = None
 
 
 class Intent(AdCPBaseModel):
@@ -60,7 +60,7 @@ class Intent(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-send-message-response.json', pointer='#/properties/handoff/properties/intent')
-    action: Annotated[str | None, Field(description="The commerce action (e.g., 'purchase')")] = None
+    action: Annotated[StrMaxLen255 | None, Field(description="The commerce action (e.g., 'purchase')")] = None
     product: Annotated[dict[str, Any] | None, Field(description='Product details for checkout')] = None
     price: Annotated[IntentPrice | None, Field(description='Price information')] = None
 
@@ -73,8 +73,8 @@ class ContextForCheckout(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-send-message-response.json', pointer='#/properties/handoff/properties/context_for_checkout')
-    conversation_summary: Annotated[str | None, Field(description='Summary of the conversation leading to purchase')] = None
-    applied_offers: Annotated[list[str] | None, Field(description='Offer IDs that were applied during the conversation')] = None
+    conversation_summary: Annotated[StrMaxLen2000 | None, Field(description='Summary of the conversation leading to purchase')] = None
+    applied_offers: Annotated[list[StrMaxLen500] | None, Field(description='Offer IDs that were applied during the conversation', max_length=100)] = None
 
 
 class Handoff(AdCPBaseModel):
@@ -90,7 +90,7 @@ class Handoff(AdCPBaseModel):
     context_for_checkout: Annotated[ContextForCheckout | None, Field(description='Context to pass to ACP for seamless checkout')] = None
 
 
-class SISendMessageResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SISendMessageResponse(ProtocolEnvelope, AdcpResponse):
     """
     Brand agent's response to a user message
     """
@@ -98,13 +98,13 @@ class SISendMessageResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-send-message-response.json', pointer='#')
-    session_id: Annotated[str, Field(description='Session identifier')]
+    session_id: Annotated[StrMaxLen255, Field(description='Session identifier')]
     response: Annotated[Response | None, Field(description="Brand agent's response")] = None
-    mcp_resource_uri: Annotated[str | None, Field(description='MCP resource URI for hosts with MCP Apps support (e.g., ui://si/session-abc123)')] = None
+    mcp_resource_uri: Annotated[StrMaxLen2048 | None, Field(description='MCP resource URI for hosts with MCP Apps support (e.g., ui://si/session-abc123)')] = None
     sponsored_context: Annotated[SISponsoredContext | None, Field(description='Declaration for sponsored context carried by this brand-agent response. Hosts MUST either honor the declared context_use and disclosure_obligation or reject the context before presenting, comparing, or otherwise using it.')] = None
     session_status: Annotated[SISessionStatus, Field(description='Current session status. On a successful response, one of: active, pending_handoff, or complete. Terminated sessions return error codes (SESSION_NOT_FOUND or SESSION_TERMINATED) instead of a success response.')]
     handoff: Annotated[Handoff | None, Field(description='Handoff request when session_status is pending_handoff')] = None
-    errors: list[Error] | None = None
+    errors: Annotated[list[Error] | None, Field(max_length=100)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

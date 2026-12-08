@@ -17,7 +17,7 @@ class AudienceStatus(StrEnum):
 
     processing = MemberAlias('PROCESSING')
     READY = 'ready'
-    """Audience is available for targeting. `matched_count` and `effective_match_rate` are populated. Sellers MAY re-enter 'processing' on a subsequent re-sync while re-matching runs, and MAY transition to 'too_small' if matched counts later fall below `minimum_size`, or to 'suspended' on a seller-initiated offline transition."""
+    """Audience is available for targeting. `matched_count` and `effective_match_rate` are populated when the seller can report them and MAY be absent when it cannot (buyers MUST NOT read absence as zero); `audience_size` and `targetable_size` carry the size as a range when the seller can report one. Sellers MAY re-enter 'processing' on a subsequent re-sync while re-matching runs, and MAY transition to 'too_small' if matched counts later fall below `minimum_size`, or to 'suspended' on a seller-initiated offline transition."""
 
 
     ready = MemberAlias('READY')

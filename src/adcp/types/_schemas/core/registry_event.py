@@ -315,7 +315,7 @@ class Status(StrEnum):
 
 class CollectionIdentifier(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/$defs/collectionIdentifier')
     publisher_domain: Annotated[DomainName, Field(description='Distribution platform domain, such as youtube.com or spotify.com.')]
@@ -595,6 +595,8 @@ class Value(StrEnum):
     unknown = MemberAlias('UNKNOWN')
     SKIPPED = 'skipped'
     skipped = MemberAlias('SKIPPED')
+    PASSED = 'passed'
+    passed = MemberAlias('PASSED')
 
 
 class StoryboardStatus(StrEnum):
@@ -639,7 +641,7 @@ class CompliancePayload(AdCPBaseModel):
     previous_status: ComplianceStatus
     current_status: ComplianceStatus
     headline: Annotated[str | None, OmittedWhenNone] = None
-    tracks: Annotated[dict[str, Value], Field(description='Map of compliance track id to track status.')]
+    tracks: Annotated[dict[str, Value], Field(description='Map of compliance track id to track status. `passed` replaces `pass`, which is deprecated in 3.3 and removed in 4.0; consumers treat the two as the same status.')]
     storyboards_passing: NonNegativeInt
     storyboards_total: NonNegativeInt
     storyboards: list[Item] | None = None
@@ -922,9 +924,6 @@ Payload9 = AgentVerificationLostAgentPayload
 
 
 Storyboard = Item
-
-
-Tracks = Value
 
 
 __all__ = ["AgentProfilePayload", "AuthorizationPayload", "ChangedFields", "Classification", "CollectionIdentifier", "CollectionPayload", "CompliancePayload", "ComplianceStatus", "Countries", "PropertyPayload", "PropertySource", "PublisherAdagentsPayload", "RegistryEvent", "StoryboardStatus", "StringArray"]

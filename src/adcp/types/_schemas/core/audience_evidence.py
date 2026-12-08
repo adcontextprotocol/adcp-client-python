@@ -11,6 +11,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import FloatMin0Max1, IntMin1, StrMinLen1, ZipAssetDigest
 
 from ..enums.audience_evidence_methodology import AudienceEvidenceMethodology
+from ..enums.audience_evidence_relationship import AudienceEvidenceRelationship
 from ..enums.audience_resolution_method import AudienceResolutionMethod
 from ..enums.audience_subject_type import AudienceSubjectType
 from .attestation_reference import AttestationReference
@@ -20,17 +21,6 @@ from .brand_ref import BrandReference
 from .date_range import DateRange
 from .ext import ExtensionObject
 from .https_url import HTTPSURL
-
-
-class Relationship(StrEnum):
-    """
-    What the estimate says: population share, ratio to a baseline, or estimated reachable count.
-    """
-    COMPOSITION = 'composition'
-    composition = MemberAlias('COMPOSITION')
-    INDEX = 'index'
-    REACH_ESTIMATE = 'reach_estimate'
-    reach_estimate = MemberAlias('REACH_ESTIMATE')
 
 
 class Unit(StrEnum):
@@ -49,7 +39,7 @@ class Baseline(AdCPBaseModel):
     Reference population against which the estimate was calculated.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence.json', pointer='#/properties/baseline')
     system: HTTPSURL
@@ -75,7 +65,7 @@ class Subject(AttestationResourceSubject):
     Typed identity of the entity or object an attestation credential is about. Brand and agent subjects reuse canonical AdCP identities. Other resources use an open, URI-namespaced resource_type plus an identifier whose namespace is explicit. Evaluators MUST compare the resolved credential subject to this complete typed identity, not to id alone.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence.json', pointer='#/properties/attestation_refs/items/allOf/1/properties/subject')
     resource_type: Annotated[Literal['https://adcontextprotocol.org/claims/subjects/audience-evidence'], Field(description='Open, absolute URI naming the subject vocabulary, such as https://adcontextprotocol.org/claims/subjects/signal. AdCP does not maintain an exhaustive enum.'), PinnedDefault]
@@ -84,10 +74,10 @@ class Subject(AttestationResourceSubject):
 
 class Item(AttestationReference):
     """
-    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.
+    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence.json', pointer='#/properties/attestation_refs/items')
     subject: Annotated[Subject, Field(description='Typed identity of the entity or object an attestation credential is about. Brand and agent subjects reuse canonical AdCP identities. Other resources use an open, URI-namespaced resource_type plus an identifier whose namespace is explicit. Evaluators MUST compare the resolved credential subject to this complete typed identity, not to id alone.')]
@@ -98,7 +88,7 @@ class AudienceEvidence(AdCPBaseModel):
     An immutable, population-level claim about an inventory audience's composition, affinity, or estimated reach. This object is discovery and planning evidence only: it MUST NOT be interpreted as an exact targeting predicate, proof that any particular impression belongs to the audience, or legal-age verification.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-evidence.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -111,7 +101,7 @@ class AudienceEvidence(AdCPBaseModel):
     version: Annotated[StrMinLen1, Field(description='Provider version of this evidence snapshot.')]
     content_digest: Annotated[ZipAssetDigest, Field(description='SHA-256 of the RFC 8785 (JCS) canonical evidence core with content_digest and attestation_refs omitted. Attestation references are excluded so independently issued credentials can be attached without changing the immutable evidence snapshot and without creating a recursive digest. This digest is required even when snapshot_id is present so buyers can detect identifier reuse or catalog drift.')]
     audience: AudienceCharacteristic
-    relationship: Annotated[Relationship, Field(description='What the estimate says: population share, ratio to a baseline, or estimated reachable count.')]
+    relationship: Annotated[AudienceEvidenceRelationship, Field(description='What the estimate says: population share, ratio to a baseline, or estimated reachable count.')]
     value: Annotated[NonNegativeFloat, Field(description='Estimated relationship value, interpreted according to unit.')]
     unit: Annotated[Unit, Field(description='composition uses fraction in [0,1], index uses ratio, and reach_estimate uses count.')]
     baseline: Annotated[Baseline, Field(description='Reference population against which the estimate was calculated.')]

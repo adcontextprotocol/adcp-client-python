@@ -5,14 +5,16 @@ from typing import ClassVar
 
 from pydantic import ConfigDict
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types.constraints import FloatMin0Max100, IntMin1, StrMaxLen500
 
 from .context import ContextObject
 from .ext import ExtensionObject
+from .protocol_envelope import ProtocolEnvelope
+from .task_working import TaskWorking
 
 
-class CompactTaskWorking(AdCPBaseModel):
+class CompactTaskWorking(ProtocolEnvelope, TaskWorking):
     """
     Bounded progress payload shared by the compact lifecycle tools.
     """

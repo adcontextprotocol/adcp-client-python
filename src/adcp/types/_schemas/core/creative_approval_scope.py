@@ -17,7 +17,7 @@ class ScopedCreativeApproval(AdCPBaseModel):
     Approval outcome for one publisher or placement scope inside a package–creative assignment. Used when a multi-publisher package does not have one uniform approval outcome.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-approval-scope.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

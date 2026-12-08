@@ -7,10 +7,9 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import ContextMatchResponseRouterPublisherSignalsByProvider
+from adcp.types.constraints import ContextMatchResponseRouterPublisherSignalsByProvider, StrMaxLen255
 
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .offer import Offer
 
 
@@ -22,16 +21,16 @@ class Signals(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-response.json', pointer='#/properties/signals')
-    segments: Annotated[list[str] | None, Field(description='Contextual segment identifiers combined across provider responses.')] = None
+    segments: Annotated[list[StrMaxLen255] | None, Field(description='Contextual segment identifiers combined across provider responses.', max_length=100)] = None
 
 
 class ObjKeyValue(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-response.json', pointer='#/definitions/targeting_kvs/items')
-    key: Annotated[str, Field(description='Provider-local targeting key. Publishers resolve this together with provider_id; it is not a globally unique or publisher-owned ad-server key.')]
-    value: Annotated[str, Field(description='Targeting value preserved unchanged by the router.')]
+    key: Annotated[StrMaxLen255, Field(description='Provider-local targeting key. Publishers resolve this together with provider_id; it is not a globally unique or publisher-owned ad-server key.')]
+    value: Annotated[StrMaxLen255, Field(description='Targeting value preserved unchanged by the router.')]
 
 
 ContextMatchResponseRouterPublisherTargetingKvs = Annotated[list[ObjKeyValue], Field(description='Provider-local key-value pairs for ad-server targeting. The router preserves each pair unchanged and attributes it by provider_id; the publisher maps the tuple (provider_id, key) to a local ad-server destination.')]
@@ -39,13 +38,13 @@ ContextMatchResponseRouterPublisherTargetingKvs = Annotated[list[ObjKeyValue], F
 
 class Value(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/context-match-response.json', pointer='#/properties/signals_by_provider/additionalProperties')
     targeting_kvs: Annotated[ContextMatchResponseRouterPublisherTargetingKvs, Field(min_length=1)]
 
 
-class ContextMatchResponseRouterPublisher(AdCPVersionEnvelope, ProtocolEnvelope):
+class ContextMatchResponseRouterPublisher(ProtocolEnvelope):
     """
     Router-to-publisher shape of the Context Match response. The router collects offers and non-keyed signals from provider responses, and preserves provider-local targeting pairs under signals_by_provider using the publisher-assigned provider_id from registration. Flattened signals.targeting_kvs is a provider-hop field and MUST NOT appear on this shape. Publisher-local targeting destination names never travel on either protocol hop; the publisher resolves each (provider_id, key) tuple through deployment configuration and drops tuples without a mapping. Envelope extension fields (ext, context) are intentionally omitted and forbidden because extension data in the context path could inadvertently carry or correlate user identity signals.
     """
@@ -57,8 +56,8 @@ class ContextMatchResponseRouterPublisher(AdCPVersionEnvelope, ProtocolEnvelope)
         ForbiddenGroups((('context',), ('ext',))),
     )
     type: Annotated[Literal['context_match_response'], Field(description='Message type discriminator for deserialization.'), PinnedDefault]
-    request_id: Annotated[str, Field(description='Echoed request identifier from the context match request.')]
-    offers: Annotated[list[Offer], Field(description='Offers collected across the provider fan-out, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.')]
+    request_id: Annotated[StrMaxLen255, Field(description='Echoed request identifier from the context match request.')]
+    offers: Annotated[list[Offer], Field(description='Offers collected across the provider fan-out, one per activated package. An empty array means no packages matched. For simple activation, each offer has just package_id. For richer responses, offers include brand, price, summary, and creative manifest.', max_length=100)]
     signals: Annotated[Signals | None, Field(description='Merged non-keyed response-level signals. Provider-local targeting pairs do not pass through this object; the router emits them only in signals_by_provider.')] = None
     signals_by_provider: Annotated[dict[ContextMatchResponseRouterPublisherSignalsByProvider, Value] | None, Field(description="Router-authored map of provider targeting pairs, keyed by the publisher-assigned provider_id from provider registration. For every provider response containing a non-empty signals.targeting_kvs list, the router copies the complete list unchanged into that provider's bucket. The router derives the map key from its registration and MUST ignore or reject provider-supplied signals_by_provider data. A provider with no targeting pairs is omitted. Publishers resolve each (provider_id, key) tuple to a local ad-server destination and drop tuples that have no local mapping.", min_length=1)] = None
 

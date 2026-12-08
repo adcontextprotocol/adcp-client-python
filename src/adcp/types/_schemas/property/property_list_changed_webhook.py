@@ -18,7 +18,7 @@ class ChangeSummary(AdCPBaseModel):
     Summary of changes to the resolved list
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-list-changed-webhook.json', pointer='#/properties/change_summary')
     properties_added: Annotated[StrictInt | None, Field(description='Number of properties added since last resolution'), SchemaIntegral] = None
@@ -31,7 +31,7 @@ class PropertyListChangedWebhook(AdCPBaseModel):
     Webhook notification sent when a property list's resolved properties change. Contains a summary only - recipients must call get_property_list to retrieve the updated properties. This keeps payloads small and avoids redundant data transfer. Deliveries MUST use the AdCP RFC 9421 webhook profile; property-list webhook registrations do not define a legacy authentication selector.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/property-list-changed-webhook.json', pointer='#')
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same webhook event. Governance agents MUST generate a cryptographically random value (UUID v4 recommended) per distinct list-change event and reuse the same key on every retry. Recipients MUST dedupe by this key, scoped to the authenticated sender identity established by the RFC 9421 signing key — keys from different governance agents are independent.')]

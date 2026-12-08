@@ -8,13 +8,15 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1, UnpublishedDefault
+from adcp.types.constraints import StrMinLen1
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.compact_task_submitted import CompactTaskSubmitted
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_id import TaskID
 
 
 class Outcome(StrEnum):
@@ -26,7 +28,7 @@ class Outcome(StrEnum):
 
 class Item(BranchDispatchMixin, AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-response.json', pointer='#/properties/results/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -42,7 +44,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
 
 class Declined(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-response.json', pointer='#/properties/results/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -53,7 +55,7 @@ class Declined(Item):
 
 class DeclineProposalsResponseResultsItemUnable(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-response.json', pointer='#/properties/results/items/oneOf/1')
     outcome: Annotated[Literal[Outcome.UNABLE], PinnedDefault]
@@ -64,12 +66,12 @@ Item._branch_models = (Declined, DeclineProposalsResponseResultsItemUnable,)
 Item.model_rebuild(force=True)
 
 
-class DeclineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
+class DeclineProposalsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     One ordered terminal result for each requested proposal decline.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-response.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -78,25 +80,22 @@ class DeclineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
     @classmethod
     def _branch_combinator(cls) -> str:
         return "anyOf"
-    results: Annotated[list[Item] | None, Field(min_length=1)] = None
-    status: Annotated[Literal['submitted'] | None, UnpublishedDefault] = None
-    task_id: StrMinLen1 | None = None
-    message: StrMaxLen2000 | None = None
+    results: Annotated[list[Item] | None, Field(description='One result per requested decline, in request order. Empty only when the request carried an empty declines array with an opportunity update.', min_length=0)] = None
     errors: list[Error] | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
-class Results(DeclineProposalsResponse):
+class DeclineProposalsResponseCompleted(DeclineProposalsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-response.json', pointer='#/anyOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('status',), ('task_id',))),
+        ForbiddenGroups((('task_id',),)),
     )
-    results: Annotated[list[Item], Field(min_length=1)]
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
+    results: Annotated[list[Item], Field(description='One result per requested decline, in request order. Empty only when the request carried an empty declines array with an opportunity update.', min_length=0)]
 
 
 class DeclineProposalsResponseSubmitted(DeclineProposalsResponse, CompactTaskSubmitted):
@@ -104,18 +103,15 @@ class DeclineProposalsResponseSubmitted(DeclineProposalsResponse, CompactTaskSub
     Bounded submitted envelope shared by the compact lifecycle tools.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/decline-proposals-response.json', pointer='#/anyOf/1')
-    task_id: Annotated[StrMinLen1, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
+    task_id: TaskID
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-DeclineProposalsResponse._branch_models = (Results, DeclineProposalsResponseSubmitted,)
+DeclineProposalsResponse._branch_models = (DeclineProposalsResponseCompleted, DeclineProposalsResponseSubmitted,)
 DeclineProposalsResponse.model_rebuild(force=True)
-
-
-DeclineProposalsResponse1 = Results
 
 
 __all__ = ["DeclineProposalsResponse"]

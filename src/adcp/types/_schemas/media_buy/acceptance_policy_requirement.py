@@ -29,7 +29,7 @@ class AcceptancePolicyRequirement(BranchDispatchMixin, AdCPBaseModel):
 
 class CategoryDeclaration(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/0')
     kind: Annotated[Literal['category_declaration'], PinnedDefault]
@@ -39,7 +39,7 @@ class CategoryDeclaration(AcceptancePolicyRequirement):
 
 class AdvertiserVerification(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/1')
     kind: Annotated[Literal['advertiser_verification'], PinnedDefault]
@@ -49,7 +49,7 @@ class AdvertiserVerification(AcceptancePolicyRequirement):
 
 class AdvertiserEligibility(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -62,7 +62,7 @@ class AdvertiserEligibility(AcceptancePolicyRequirement):
 
 class FundingRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/3')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -75,7 +75,7 @@ class FundingRestriction(AcceptancePolicyRequirement):
 
 class Certification(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/4')
     kind: Annotated[Literal['certification'], PinnedDefault]
@@ -85,7 +85,7 @@ class Certification(AcceptancePolicyRequirement):
 
 class License(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/5')
     kind: Annotated[Literal['license'], PinnedDefault]
@@ -95,7 +95,7 @@ class License(AcceptancePolicyRequirement):
 
 class PriorAuthorization(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/6')
     kind: Annotated[Literal['prior_authorization'], PinnedDefault]
@@ -104,7 +104,7 @@ class PriorAuthorization(AcceptancePolicyRequirement):
 
 class AccountSetup(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/7')
     kind: Annotated[Literal['account_setup'], PinnedDefault]
@@ -113,7 +113,7 @@ class AccountSetup(AcceptancePolicyRequirement):
 
 class SalesAssisted(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/8')
     kind: Annotated[Literal['sales_assisted'], PinnedDefault]
@@ -122,7 +122,7 @@ class SalesAssisted(AcceptancePolicyRequirement):
 
 class Disclosure(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/9')
     kind: Annotated[Literal['disclosure'], PinnedDefault]
@@ -133,7 +133,7 @@ class Disclosure(AcceptancePolicyRequirement):
 
 class TargetingRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/10')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -146,7 +146,7 @@ class TargetingRestriction(AcceptancePolicyRequirement):
 
 class CreativeRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/11')
     kind: Annotated[Literal['creative_restriction'], PinnedDefault]
@@ -155,7 +155,7 @@ class CreativeRestriction(AcceptancePolicyRequirement):
 
 class DestinationRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/12')
     kind: Annotated[Literal['destination_restriction'], PinnedDefault]
@@ -164,7 +164,7 @@ class DestinationRestriction(AcceptancePolicyRequirement):
 
 class FormatRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/13')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -177,7 +177,7 @@ class FormatRestriction(AcceptancePolicyRequirement):
 
 class TimeRestriction(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/14')
     kind: Annotated[Literal['time_restriction'], PinnedDefault]
@@ -188,7 +188,7 @@ class TimeRestriction(AcceptancePolicyRequirement):
 
 class TransparencyReporting(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/15')
     kind: Annotated[Literal['transparency_reporting'], PinnedDefault]
@@ -197,7 +197,7 @@ class TransparencyReporting(AcceptancePolicyRequirement):
 
 class Custom(AcceptancePolicyRequirement):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-requirement.json', pointer='#/oneOf/16')
     kind: Annotated[Literal['custom'], PinnedDefault]

@@ -14,7 +14,7 @@ class AgentEncryptionKey(AdCPBaseModel):
     X25519 public key for HPKE encryption. Used for TMPX exposure token encryption with HPKE mode_base.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-encryption-key.json', pointer='#')
     kid: Annotated[Kid, Field(description='Key identifier. Opaque — MUST NOT encode geographic or deployment information.')]

@@ -17,7 +17,7 @@ from .ext import ExtensionObject
 
 class ProductExecutionRequirement(BranchDispatchMixin, AdCPBaseModel):
     """
-    Experimental. One account resource a package on the product needs before it can be created. `kind` determines the binding: `event_source` via `packages[].optimization_goals[].event_sources[]`, `catalog` via `packages[].catalogs[]`, `downstream_connection` by completing the connection. Account-independent: MUST NOT carry account-specific resource IDs or names. Alternatives inside one requirement are any-of.
+    Experimental. One account resource a purchase (or legacy package) on the product needs before it can be bought. `kind` determines the binding: `event_source` via `purchases[].optimization_goals[].event_sources[]` on `buy_products` (`packages[].optimization_goals[].event_sources[]` on the legacy `create_media_buy`), `catalog` via `purchases[].catalog_ids[]` naming a synced catalog (`packages[].catalogs[]` on the legacy task), `downstream_connection` by completing the connection. Account-independent: MUST NOT carry account-specific resource IDs or names. Alternatives inside one requirement are any-of.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-execution-requirement.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -46,7 +46,7 @@ class EventSourceExecutionRequirement(ProductExecutionRequirement):
 
 class CatalogExecutionRequirement(ProductExecutionRequirement):
     """
-    Each package needs a catalog. Satisfied by a `packages[].catalogs[]` entry whose `type` is in `catalog_types`. App promotion uses `["app"]`; app items carry `app_id`, `bundle_id`, `apple_id`, and `store_url`. Every listed type MUST also appear in the product's `catalog_types`.
+    Each purchase or package needs a catalog. Satisfied on `buy_products` by a `purchases[].catalog_ids[]` entry naming a synced catalog whose `type` is in `catalog_types`, and on the legacy `create_media_buy` by a `packages[].catalogs[]` entry of such a type. App promotion uses `["app"]`; app items carry `app_id`, `bundle_id`, `apple_id`, and `store_url`. Every listed type MUST also appear in the product's `catalog_types`.
     """
     model_config = ConfigDict(
         extra='allow',

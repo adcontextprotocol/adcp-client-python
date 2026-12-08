@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types.constraints import IntMin1
+from adcp.types.constraints import IntMin1, StrMaxLen255, StrMaxLen500
 
 from ..core.country_code import CountryCode
 from ..core.currency_code import CurrencyCode
@@ -23,8 +23,8 @@ class RightsTermsExclusivity(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/rights-terms.json', pointer='#/properties/exclusivity')
-    scope: str | None = None
-    countries: list[CountryCode] | None = None
+    scope: StrMaxLen500 | None = None
+    countries: Annotated[list[CountryCode] | None, Field(max_length=256)] = None
 
 
 class RightsTerms(AdCPBaseModel):
@@ -35,11 +35,11 @@ class RightsTerms(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/rights-terms.json', pointer='#')
-    pricing_option_id: str
+    pricing_option_id: StrMaxLen255
     amount: NonNegativeFloat
     currency: CurrencyCode
     period: RightsBillingPeriod | None = None
-    uses: list[RightUse]
+    uses: Annotated[list[RightUse], Field(max_length=32)]
     impression_cap: IntMin1 | None = None
     overage_cpm: NonNegativeFloat | None = None
     start_date: date | None = None

@@ -20,7 +20,7 @@ class GeographicPlaceArea(AdCPBaseModel):
     A catalog-backed named place target. Values are stable identifiers in the declared system. Entries within geo_places form a union; different geographic inclusion dimensions intersect. value_labels are diagnostic only and MUST NOT be used to resolve targeting.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-place-area.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -12,10 +12,9 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class CreateContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class CreateContentStandardsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload for creating a content standards configuration
     """
@@ -30,7 +29,7 @@ class CreateContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, P
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='content-standards/create-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns the created standards identifier', 'properties': {'standards_id': {'type': 'string', 'description': 'Unique identifier for the created standards configuration'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['standards_id']}, {'type': 'object', 'description': 'Error response', 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/error.json'}}, 'conflicting_standards_id': {'type': 'string', 'description': 'If the error is a scope conflict, the ID of the existing standards that conflict'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.2.7/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
+        Approximation(document='content-standards/create-content-standards-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'type': 'object', 'description': 'Success response - returns the created standards identifier', 'properties': {'standards_id': {'type': 'string', 'description': 'Unique identifier for the created standards configuration'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['standards_id']}, {'type': 'object', 'description': 'Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.', 'not': {'$ref': '#/oneOf/0'}, 'properties': {'errors': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'conflicting_standards_id': {'type': 'string', 'description': 'If the error is a scope conflict, the ID of the existing standards that conflict'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['errors']}), reason='the-union-cannot-count-its-branches'),
     )
 
 
@@ -49,7 +48,7 @@ class StandardsId(CreateContentStandardsResponse):
 
 class CreateContentStandardsResponseErrors(CreateContentStandardsResponse):
     """
-    Error response
+    Error response. A body that is also a valid success response is the success shape, even when it lists `errors`.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -71,4 +70,4 @@ CreateContentStandardsResponse1 = StandardsId
 CreateContentStandardsResponse2 = CreateContentStandardsResponseErrors
 
 
-__all__ = ["CreateContentStandardsResponse"]
+__all__ = ["CreateContentStandardsResponse", "StandardsId"]

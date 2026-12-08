@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
-  "description": "A targeted metro area.",
+  "additionalProperties": true,
+  "description": "A targeted metro area. value_labels are diagnostic only and MUST NOT be used to resolve targeting.",
   "properties": {
     "system": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -15,6 +15,14 @@
       ],
       "title": "Metro Area System",
       "type": "string"
+    },
+    "value_labels": {
+      "additionalProperties": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "description": "Optional human-readable diagnostic labels keyed by codes present in values (e.g., { \"501\": \"New York\" }). Extra keys are a conformance error. Labels are non-authoritative and MUST NOT be used to resolve or apply targeting.",
+      "type": "object"
     },
     "values": {
       "description": "Metro codes within the system (e.g., ['501', '602'] for Nielsen DMAs)",
@@ -30,5 +38,12 @@
     "values"
   ],
   "title": "Geo Metro",
-  "type": "object"
+  "type": "object",
+  "x-adcp-validation": {
+    "description": "Every value_labels key MUST also appear in values. JSON Schema draft-07 cannot express this sibling-field key membership constraint, so conformance tooling must enforce it.",
+    "map_keys_subset_of_array": {
+      "array_field": "values",
+      "map_field": "value_labels"
+    }
+  }
 }

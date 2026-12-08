@@ -5,14 +5,16 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictInt
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types.constraints import FloatMin0Max100, SchemaIntegral
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_working import TaskWorking
 
 
-class GetProductsWorking(AdCPBaseModel):
+class GetProductsWorking(ProtocolEnvelope, TaskWorking):
     """
     Progress payload for active get_products task.
     """

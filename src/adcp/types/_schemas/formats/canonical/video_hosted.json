@@ -55,7 +55,7 @@
               },
               "uri": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
                 "format": "uri",
                 "pattern": "^https://",
                 "title": "HTTPS URL",
@@ -416,6 +416,7 @@
                         "vast",
                         "display_tag",
                         "card",
+                        "video_brief",
                         "object",
                         "pixel_tracker",
                         "vast_tracker",
@@ -463,6 +464,7 @@
                   "display_tag",
                   "webhook",
                   "brief",
+                  "video_brief",
                   "catalog",
                   "published_post",
                   "zip",
@@ -647,7 +649,7 @@
       ]
     }
   },
-  "description": "Direct video file (mp4/webm/mov) hosted by the buyer. Slot: `video_main` (video asset, file or hosted URL), optional `headline`, `brand_name`, `cta`, `companion_banner`, `landing_page_url`. Tracking model: IAB Open Measurement SDK + external impression/click/quartile pixels via universal_macros. Orientation is a parameter (vertical 9:16 / horizontal 16:9 / square 1:1); slot shape includes optional `brand_name` (typical for vertical short-form) and optional `companion_banner` (typical for horizontal instream). Distinct from `video_vast` (VAST tag, inherent VAST event tracking) \u2014 receivers fire impression and click pixels at delivery time.",
+  "description": "Direct video file (mp4/webm/mov, or mxf for broadcast delivery) hosted by the buyer. Slot: `video_main` (video asset, file or hosted URL), optional `headline`, `brand_name`, `cta`, `companion_banner`, `landing_page_url`. Tracking model: IAB Open Measurement SDK + external impression, click and playback pixels (`pixel_tracker` events `start`, `first_quartile`, `midpoint`, `third_quartile`, `complete`, added in 3.3.0) via universal_macros. Orientation is a parameter (vertical 9:16 / horizontal 16:9 / square 1:1); slot shape includes optional `brand_name` (typical for vertical short-form) and optional `companion_banner` (typical for horizontal instream). Distinct from `video_vast` (VAST tag, inherent VAST event tracking) \u2014 receivers fire impression and click pixels at delivery time and playback pixels at the matching playback point.",
   "properties": {
     "aspect_ratio": {
       "description": "Aspect ratio. Inferred from orientation if omitted.",
@@ -713,11 +715,13 @@
       "type": "array"
     },
     "containers": {
+      "description": "Accepted container formats. `mxf` (SMPTE Material Exchange Format) is the delivery wrapper for broadcast television spots. The `mxf` value was added in AdCP 3.3.",
       "items": {
         "enum": [
           "mp4",
           "webm",
-          "mov"
+          "mov",
+          "mxf"
         ],
         "type": "string"
       },
@@ -776,6 +780,38 @@
     },
     "headline_max_chars": {
       "$ref": "#/definitions/Shared0"
+    },
+    "loudness": {
+      "additionalProperties": true,
+      "description": "Audio loudness delivery requirement for the video asset's audio track, typical for broadcast television. Experimental in AdCP 3.3: shape may change in a 3.x release with notice per docs/reference/experimental-status. Field semantics match `loudness_lufs`, `loudness_tolerance_db`, and `true_peak_dbfs` on `audio_hosted`, plus a named `standard`. The numeric fields are the values a receiver checks; `standard` is a label for the requirement and does not imply numeric values when they are omitted. Sellers that populate this object MUST list `creative.broadcast_loudness` in `experimental_features`.",
+      "minProperties": 1,
+      "properties": {
+        "max_true_peak_dbfs": {
+          "description": "Maximum true-peak level in dBTP/dBFS (typical: -1 for EBU R128, -2 for ATSC A/85).",
+          "type": "number"
+        },
+        "standard": {
+          "description": "Loudness standard the requirement follows. `ebu_r128` is EBU R 128 (Europe), `atsc_a85` is ATSC A/85 (US), `custom` is a seller-defined requirement carried by the numeric fields.",
+          "enum": [
+            "ebu_r128",
+            "atsc_a85",
+            "custom"
+          ],
+          "type": "string"
+        },
+        "target_lufs": {
+          "description": "Target integrated loudness in LUFS/LKFS (typical: -23 for EBU R128, -24 for ATSC A/85). Negative values.",
+          "type": "number"
+        },
+        "tolerance_db": {
+          "description": "Permitted deviation from `target_lufs` in dB (LU) (typical: 0.5 for EBU R128, 2 for ATSC A/85).",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
     },
     "max_bitrate_kbps": {
       "$ref": "#/definitions/Shared0"
@@ -856,6 +892,7 @@
       "description": "Default slots for video_hosted canonical. Buyer ships a video asset (file or hosted URL); optional headline, primary text (long-form caption), CTA (typically constrained via `cta_values`), brand_name (typical for vertical short-form), companion_banner (typical for horizontal instream), and clickthrough URL. Products MAY override or extend the default \u2014 e.g., remove `companion_banner` for short-form vertical, narrow `cta` to a value enum, mark `landing_page_url` as required."
     },
     "video_codecs": {
+      "description": "Accepted video codecs. `mpeg2`, `avc_intra`, and `xavc` are broadcast mezzanine codec families: `mpeg2` covers MPEG-2 video (typically 4:2:2 in broadcast delivery, as in XDCAM HD422), `avc_intra` is AVC-Intra (H.264 intra-only), and `xavc` is XAVC (H.264 Intra / Long GOP). These are distinct from `h264`: a product that accepts `h264` does not thereby accept them. Wrapper is declared via `containers` and bitrate via the bitrate fields; chroma subsampling and profile are not encoded in the slug. The `mpeg2`, `avc_intra`, and `xavc` values were added in AdCP 3.3.",
       "items": {
         "enum": [
           "h264",
@@ -863,7 +900,10 @@
           "vp8",
           "vp9",
           "av1",
-          "prores"
+          "prores",
+          "mpeg2",
+          "avc_intra",
+          "xavc"
         ],
         "type": "string"
       },

@@ -11,6 +11,7 @@ from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedWireUrl, IntMin1, StrMinLen1, ZipAssetDigest
 
+from ..enums.channels import MediaChannel
 from ..enums.right_type import RightType
 from ..enums.right_use import RightUse
 from .attestation_issuer import AttestationBrandIssuer
@@ -64,7 +65,7 @@ class Disclosure(AdCPBaseModel):
     Disclosure obligation issued with the grant and bound by content_digest.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-constraint.json', pointer='#/properties/disclosure')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -76,7 +77,7 @@ class Disclosure(AdCPBaseModel):
 
 class ObjTypeResourceType(AttestationResourceSubject):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-constraint.json', pointer='#/properties/attestation_refs/items/allOf/1/properties/subject')
     resource_type: Annotated[Literal['https://adcontextprotocol.org/claims/subjects/rights-grant'], Field(description='Open, absolute URI naming the subject vocabulary, such as https://adcontextprotocol.org/claims/subjects/signal. AdCP does not maintain an exhaustive enum.'), PinnedDefault]
@@ -85,10 +86,10 @@ class ObjTypeResourceType(AttestationResourceSubject):
 
 class Item(AttestationReference):
     """
-    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.
+    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-constraint.json', pointer='#/properties/attestation_refs/items')
     issuer: AttestationBrandIssuer
@@ -105,6 +106,8 @@ class RightsConstraint(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/rights-constraint.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('channels'),
+        UniqueItems('excluded_channels'),
         UniqueItems('restrictions'),
         UniqueItems('attestation_refs'),
         ConditionalRequired((Match('attestation_refs', True, None),), require=('rights_holder', 'grant_status', 'content_digest'), forbid=()),
@@ -125,6 +128,8 @@ class RightsConstraint(AdCPBaseModel):
     uses: Annotated[list[RightUse], Field(description='Rights uses covered by this constraint', min_length=1)]
     countries: Annotated[list[CountryCode] | None, Field(description='Countries where this creative may be served under these rights (ISO 3166-1 alpha-2). If omitted, no country restriction. When both countries and excluded_countries are present, the effective set is countries minus excluded_countries.')] = None
     excluded_countries: Annotated[list[CountryCode] | None, Field(description='Countries excluded from rights availability (ISO 3166-1 alpha-2). Use when the grant is worldwide except specific markets.')] = None
+    channels: Annotated[list[MediaChannel] | None, Field(description='Media channels where this creative may run under these rights, using the standard media channel vocabulary (the same enums/channels.json values as sync_plans). If omitted, no channel restriction. When present, only these channels are granted (an empty array grants no channel), less any also in excluded_channels (deny wins). When only excluded_channels is present, every channel except those excluded is permitted. Mirrors countries and excluded_countries. Advisory, like the other constraint fields on the wire: orchestrators and serving parties SHOULD NOT place the creative on a channel outside the effective set, and creative agents SHOULD NOT build for one (see build_creative). While approval_status is `pending` the entry grants no placement on any channel (the existing rule that a pending grant never authorizes serving); that rule applies to placement and serving, not to building, so creative agents do not raise a channel advisory for pending status alone. Verifying an attestation proves the term was granted; it does not turn this advisory check into a mandatory one in 3.3, and terms the holder needs enforced belong in `restrictions`. This is a channel-level restriction only; finer platform or placement scope (for example a single social network) is carried in ext until a platform axis is specified. When the constraint is attested, channels and excluded_channels are covered by content_digest like every other serving-relevant field.', json_schema_extra={'uniqueItems': True}, max_length=32)] = None
+    excluded_channels: Annotated[list[MediaChannel] | None, Field(description='Media channels excluded under these rights (enums/channels.json values); the creative SHOULD NOT be placed there. Use when the grant is for every channel except specific ones. Wins over channels when a channel appears in both.', json_schema_extra={'uniqueItems': True}, max_length=32)] = None
     impression_cap: Annotated[IntMin1 | None, Field(description='Maximum total impressions allowed for the full validity period (valid_from to valid_until). This is the absolute cap across all creatives using this rights grant, not a per-creative or per-period limit.')] = None
     right_type: Annotated[RightType | None, Field(description='Type of rights (talent, music, etc.). Helps identify constraints when a creative combines multiple rights types.')] = None
     approval_status: Annotated[ApprovalStatus | None, Field(description='Approval status from the rights holder at manifest creation time (snapshot, not a live value)')] = None

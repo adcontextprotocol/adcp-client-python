@@ -29,7 +29,7 @@ class Audience(StrEnum):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-modeling-disclosure.json', pointer='#/properties/jurisdictions/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -50,7 +50,7 @@ class SignalModelingDisclosure(AdCPBaseModel):
     Disclosure requirements and jurisdictional notes for modeled data signals. This schema is intentionally separate from core/provenance.json because creative provenance is about generated content, render guidance, and asset-level chain of custody, while signal modeling disclosure is about data-segment methodology and data-use transparency.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-modeling-disclosure.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

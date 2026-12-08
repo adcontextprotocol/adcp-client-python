@@ -9,11 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import (
-    PeriodDuration,
-    ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd,
-    StrMinLen1MaxLen255,
-)
+from adcp.types.constraints import DeliverySla, ReportingScheduleOfferingPeriodDuration, StrMinLen1MaxLen255
 
 from .reporting_schedule import ReportingScheduleAlignment
 
@@ -43,22 +39,23 @@ class ReportingScheduleOffering(AdCPBaseModel):
     Schedule constraint advertised by a seller. Unlike an installed reporting-schedule, an offering may resolve an account-specific upstream source timezone or let a billing-cycle configuration select its own anchor and IANA timezone.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-schedule-offering.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ConditionalRequired((Match('alignment', True, ('billing_cycle',)),), require=('period_anchor_policy',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'enum': ['account_timezone', 'source_timezone', 'billing_cycle']}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-schedule-offering.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
     )
-    period_duration: PeriodDuration
+    period_duration: ReportingScheduleOfferingPeriodDuration
     alignment: ReportingScheduleAlignment
     period_anchor_policy: Annotated[PeriodAnchorPolicy | None, Field(description='For billing_cycle only. fixed requires the advertised anchor and timezone; configurable lets each authorized account configuration select them.')] = None
     period_timezone_policy: Annotated[PeriodTimezonePolicy | None, Field(description="For source_timezone only. fixed advertises one exact upstream IANA timezone; account_resolved requires the seller to resolve and echo the account's upstream reporting timezone during configuration.")] = None
     period_anchor: WireDatetime | None = None
     period_timezone: StrMinLen1MaxLen255 | None = None
-    delivery_sla: ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd
+    delivery_sla: DeliverySla
 
 
 __all__ = ["ReportingScheduleOffering"]

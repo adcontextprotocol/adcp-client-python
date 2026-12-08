@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
     StrMinLen1MaxLen128,
     StrMinLen1MaxLen2048,
@@ -50,7 +50,7 @@ class ReportingResource(AdCPBaseModel):
     Secret-free authenticated descriptor for an exact reporting materialization. The descriptor MUST select immutable bytes or a provider-native immutable snapshot/version so an exact older revision never resolves to mutable latest state. Callers resolve access through the previously validated caller/account-bound destination/share binding, never from credentials embedded here. No field, including future extensions, may contain credentials, signed URLs, bearer material, or private keys.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-resource.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -58,7 +58,7 @@ class ReportingResource(AdCPBaseModel):
         ConditionalRequired((Match('kind', True, ('manifest',)),), require=('manifest_version', 'manifest_sha256'), forbid=()),
         ConditionalRequired((Match('immutability', True, ('native_version',)),), require=('native_version_ref',), forbid=()),
     )
-    resource_ref: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Seller-issued opaque reference to this exact authenticated resource descriptor.')]
+    resource_ref: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Seller-issued opaque reference to this exact authenticated resource descriptor.')]
     kind: Annotated[Kind, Field(description='Shape through which the durable revision is consumed.')]
     location: Annotated[StrMinLen1MaxLen2048, Field(description='Non-secret provider-native object, relation, or share identifier. MUST NOT contain an activation URL, signed URL, bearer token, password, private key, or embedded credential.')]
     native_version_ref: ReportingNativeVersionReference | None = None
@@ -66,7 +66,7 @@ class ReportingResource(AdCPBaseModel):
     manifest_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256 | None, Field(description='SHA-256 over the exact manifest bytes. Consumers verify this before parsing the manifest.')] = None
     immutability: Annotated[Immutability, Field(description='How this descriptor selects the exact immutable materialization.')]
     expires_at: Annotated[WireDatetime, Field(description='Mandatory finite lower-bound endpoint through which this exact resource remains resolvable; it cannot be earlier than the advertised retention contract.')]
-    reader_compatibility: Annotated[list[ReportingReaderCompatibilityItem] | None, Field(description='Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.', json_schema_extra={'uniqueItems': True})] = None
+    reader_compatibility: Annotated[list[ReportingReaderCompatibilityItem] | None, Field(description='Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.', json_schema_extra={'uniqueItems': True}, max_length=100)] = None
 
 
 __all__ = ["ReportingReaderCompatibilityItem", "ReportingResource"]

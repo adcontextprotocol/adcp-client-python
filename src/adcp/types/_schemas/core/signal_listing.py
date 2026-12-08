@@ -6,10 +6,11 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, StrictFloat
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule
+from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedWireUrl, StrMinLen1MaxLen500
 
+from ..enums.age_determination_basis import AgeDeterminationBasis
 from ..enums.restricted_attribute import RestrictedAttribute
 from ..enums.signal_value_type import SignalValueType
 from .demographic_predicate import DemographicPredicate
@@ -22,7 +23,7 @@ class ObjMinMax(AdCPBaseModel):
     Valid range for numeric signals. Present when value_type is 'numeric'.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-listing.json', pointer='#/properties/range')
     min: Annotated[StrictFloat, Field(description='Minimum value, inclusive.')]
@@ -39,14 +40,17 @@ class SignalListing(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/signal-listing.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         RequiredGroups((('signal_ref',), ('signal_id',)), 'anyOf'),
-        ConditionalRequired((Match('demographic_predicate', True, None),), require=('restricted_attributes',), forbid=()),
+        UniqueItems('age_determination_bases'),
+        ConditionalRequired((Match('age_determination_bases', True, None),), require=('demographic_predicate',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/signal-listing.json', pointer='#/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/signal-listing.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'signal_ref': {'type': 'object', 'properties': {'scope': {'const': 'product'}}, 'required': ['scope']}}, 'required': ['signal_ref']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/signal-listing.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-listing.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['age_determination_bases']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-listing.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'signal_ref': {'type': 'object', 'properties': {'scope': {'const': 'product'}}, 'required': ['scope']}}, 'required': ['signal_ref']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-listing.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'demographic_predicate': {'required': ['age']}}, 'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/signal-listing.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'demographic_predicate': {'required': ['gender']}}, 'required': ['demographic_predicate']}, reason='no-rule-carries-the-conditional'),
     )
     signal_ref: Annotated[SignalRef | None, Field(description="Canonical signal reference. Use scope 'product' for a product-local signal defined by this listing; use scope 'data_provider' with data_provider_domain for a signal defined in a data provider's published adagents.json signals[]; use scope 'signal_source' with signal_source_url for a source-native signal.")] = None
     signal_id: Annotated[SignalID | None, Field(deprecated=True, description='DEPRECATED. Use signal_ref instead. Legacy SignalId retained for compatibility with older Signals Protocol clients.')] = None
@@ -57,8 +61,10 @@ class SignalListing(AdCPBaseModel):
     value_type: Annotated[SignalValueType | None, Field(description="The data type of this signal's values. Required when signal_ref.scope is 'product'.")] = None
     categories: Annotated[list[str] | None, Field(description="Valid values for categorical signals. Present when value_type is 'categorical'.", min_length=1)] = None
     range: Annotated[ObjMinMax | None, Field(description="Valid range for numeric signals. Present when value_type is 'numeric'.")] = None
-    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description='Restricted attribute categories this listing touches. Required with demographic_predicate and must include age. For referenced provider/source signals, any projected values must match the authoritative definition.', min_length=1)] = None
+    restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description='Restricted attribute categories this listing touches. Required with demographic_predicate and must include age for age predicates and sex_gender for gender predicates. For referenced provider/source signals, any projected values must match the authoritative definition.', min_length=1)] = None
+    pricing_group: Annotated[StrMinLen1MaxLen500 | None, Field(description='Experimental (signals.pricing_groups). Optional seller-defined key naming the set of signals whose fees combine under one signal_pricing_group_rules entry when selected in the same package. The key is scoped to the listing surface (product options or the get_signals agent) it appears on. A product-scoped value overrides the get_signals value, as product-scoped pricing_options do; an option omitting it inherits. Omit when the fee is independent. Distinct from selection_group, which governs targeting composability, not fees.')] = None
     demographic_predicate: Annotated[DemographicPredicate | None, Field(description='Machine-readable demographic meaning. For product-local signals this listing is authoritative; for data-provider and signal-source refs, any projected value MUST match the referenced authoritative definition. Signal names alone never establish demographic semantics.')] = None
+    age_determination_bases: Annotated[list[AgeDeterminationBasis] | None, Field(description="User-level bases by which the ages of this signal's members were established: verified, declared, and/or inferred. Sibling of demographic_predicate, not nested in it; only valid when demographic_predicate.age is present. Population estimates are out of scope (aggregate composition cannot establish an individual's age; use audience_evidence). Absent means the signal makes no basis claim (for a listing that projects a data_provider or signal_source definition, resolve the value from that definition; only the resolved value counts), and a buyer whose request names accepted_bases MUST NOT treat a signal with no resolved basis as satisfying the age predicate. A signal satisfies a requested age predicate with accepted_bases only when its demographic_predicate.age is within the request AND every value in age_determination_bases is in accepted_bases. The bases describe how known ages were established; unknown-age membership is governed only by include_unknown. Forward note: when gender targeting (#7925, experimental) graduates, gender will need an equivalent disclosure; this field is age-specific and the enum is not generalized. For product-scoped listings this listing is authoritative; for data_provider and signal_source refs, any projected value MUST match the referenced authoritative definition, the same rule demographic_predicate follows.", json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
 
 
 Range = ObjMinMax

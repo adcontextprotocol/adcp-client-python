@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "The seller's commercial relationship with the authenticated caller, as get_principal reports it. Present when a relationship or an application exists; omitted when the seller has no relationship with the caller and no application in progress, as for an identity-established caller (docs/building/by-layer/L1/security.mdx#web-bot-auth-identities). See docs/protocol/get_principal.mdx#relationship-status.",
+  "properties": {
+    "expires_at": {
+      "description": "When the relationship lapses unless renewed. Absent means no scheduled expiry. principal.changed fires with reason relationship_expiring at a seller-chosen lead time before this instant.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "setup": {
+      "additionalProperties": true,
+      "description": "The caller's next step while status is pending_approval, in the same shape as sync_accounts setup. Specific to the authenticated caller, never seller-wide.",
+      "properties": {
+        "expires_at": {
+          "description": "When this step expires.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "kind": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "What is needed. Same meaning as pending-action.json.",
+          "enum": [
+            "review",
+            "sign_up",
+            "accept_terms",
+            "credit_application",
+            "add_payment",
+            "grant",
+            "connect_credentials"
+          ],
+          "title": "Pending Action Kind",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-extensible": true,
+          "x-pattern": "^[a-z][a-z0-9_]*$",
+          "x-status": "experimental"
+        },
+        "message": {
+          "description": "Human-readable description of what is needed.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "url": {
+          "description": "URL where a human at the buyer completes the step.",
+          "format": "uri",
+          "type": "string"
+        },
+        "waiting_on": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Experimental (account.requests). Whose turn it is: seller (application under review) or buyer (a human must complete url). Same meaning as pending-action.json.",
+          "enum": [
+            "seller",
+            "buyer"
+          ],
+          "title": "Pending Action Party",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Current state of the relationship.",
+      "enum": [
+        "pending_approval",
+        "active",
+        "suspended",
+        "blocked"
+      ],
+      "enumDescriptions": {
+        "active": "The relationship is in good standing.",
+        "blocked": "The relationship is permanently denied; calls that need it fail with AGENT_BLOCKED.",
+        "pending_approval": "The seller is reviewing an application or approval for this caller. The same value and meaning as enums/account-status.json pending_approval, which the same human sees on sync_accounts. setup, when present, carries the caller's next step.",
+        "suspended": "The relationship is temporarily paused; calls that need it fail with AGENT_SUSPENDED."
+      },
+      "title": "Principal Relationship Status",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "Principal Relationship",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

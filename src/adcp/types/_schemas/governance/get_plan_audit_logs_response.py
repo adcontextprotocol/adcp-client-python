@@ -15,6 +15,10 @@ from adcp.types.constraints import (
     HostedWireUrl,
     PlansItemEntriesItemPlanHash,
     SchemaIntegral,
+    StrMaxLen255,
+    StrMaxLen500,
+    StrMaxLen2000,
+    StrMaxLen4096,
     StrMinLen1MaxLen255,
     ZipAssetDigest,
 )
@@ -25,10 +29,9 @@ from ..core.attestation_evaluation import AttestationEvaluation
 from ..core.attestation_reference import AttestationReference
 from ..core.context import ContextObject
 from ..core.currency_code import CurrencyCode
+from ..core.datetime_range import DatetimeRange
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.reporting_adjustment import ObjStartEnd
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.governance_decision import GovernanceDecision
 from ..enums.governance_mode import GovernanceMode
 from ..enums.outcome_type import OutcomeType
@@ -67,7 +70,7 @@ class Budget(AdCPBaseModel):
     Budget state.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/budget')
     authorized: Annotated[StrictFloat | None, Field(description='Total authorized budget from the plan.')] = None
@@ -86,7 +89,7 @@ class Budget(AdCPBaseModel):
 
 class Value(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/channel_allocation/additionalProperties')
     committed: Annotated[StrictFloat | None, Field(description='Budget committed to this channel.')] = None
@@ -98,7 +101,7 @@ class Statuses(AdCPBaseModel):
     Count of each governance check status.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/summary/properties/statuses')
     approved: Annotated[StrictInt | None, SchemaIntegral] = None
@@ -109,12 +112,12 @@ class Statuses(AdCPBaseModel):
 
 class EscalationsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/summary/properties/escalations/items')
-    check_id: Annotated[str, Field(description='The escalated governance check.')]
-    reason: Annotated[str, Field(description='Why it was escalated.')]
-    resolution: Annotated[str | None, Field(description="How it was resolved (e.g., 'approved_by_human', 'rejected_by_human').")] = None
+    check_id: Annotated[StrMaxLen255, Field(description='The escalated governance check.')]
+    reason: Annotated[StrMaxLen2000, Field(description='Why it was escalated.')]
+    resolution: Annotated[StrMaxLen500 | None, Field(description="How it was resolved (e.g., 'approved_by_human', 'rejected_by_human').")] = None
     resolved_at: Annotated[WireDatetime | None, Field(description='ISO 8601 resolution timestamp.')] = None
 
 
@@ -135,7 +138,7 @@ class Thresholds(AdCPBaseModel):
     Organization-defined thresholds for drift metrics. When a metric crosses its threshold, the governance agent SHOULD include a finding on the next check. Set by the organization in governance agent configuration, echoed here for visibility.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/summary/properties/drift_metrics/properties/thresholds')
     escalation_rate_max: Annotated[FloatMin0Max1 | None, Field(description='Maximum acceptable escalation rate. A rate above this suggests policy miscalibration.')] = None
@@ -149,7 +152,7 @@ class DriftMetrics(AdCPBaseModel):
     Aggregate governance metrics for detecting oversight drift. A declining escalation rate may indicate well-calibrated governance or eroding human oversight -- surfacing the trend lets the organization make that judgment.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/summary/properties/drift_metrics')
     escalation_rate: Annotated[FloatMin0Max1 | None, Field(description='Fraction of checks that resulted in escalation.')] = None
@@ -165,7 +168,7 @@ class Summary(AdCPBaseModel):
     Aggregate validation and outcome statistics.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/summary')
     checks_performed: Annotated[StrictInt | None, Field(description='Total governance checks performed.'), SchemaIntegral] = None
@@ -174,7 +177,7 @@ class Summary(AdCPBaseModel):
     adjustments_verified: Annotated[StrictInt | None, Field(description='Count of adjustment records accepted by the plan owner, including makegoods.'), SchemaIntegral] = None
     statuses: Annotated[Statuses | None, Field(description='Count of each governance check status.')] = None
     findings_count: Annotated[StrictInt | None, Field(description='Total findings across all checks and outcomes.'), SchemaIntegral] = None
-    escalations: Annotated[list[EscalationsItem] | None, Field(description='All escalations and their resolutions.')] = None
+    escalations: Annotated[list[EscalationsItem] | None, Field(description='All escalations and their resolutions.', max_length=100)] = None
     drift_metrics: Annotated[DriftMetrics | None, Field(description='Aggregate governance metrics for detecting oversight drift. A declining escalation rate may indicate well-calibrated governance or eroding human oversight -- surfacing the trend lets the organization make that judgment.')] = None
 
 
@@ -209,7 +212,7 @@ class Amount(AdCPBaseModel):
     Adjustment amount and currency (present for adjustment entries).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/amount')
     amount: FloatGt0
@@ -237,9 +240,9 @@ class Delivery(AdCPBaseModel):
     observation_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Stable buyer-issued identifier for this observation.')] = None
     source: Annotated[Source | None, Field(description='Whether the buyer is forwarding the seller statement it received or reporting an independently measured observation. A forwarded seller statement is not independent evidence.')] = None
     observed_at: WireDatetime | None = None
-    seller_statement_id: Annotated[str | None, Field(description='Seller statement identifier as received by the buyer. Required for seller_statement_copy.')] = None
+    seller_statement_id: Annotated[StrMaxLen255 | None, Field(description='Seller statement identifier as received by the buyer. Required for seller_statement_copy.')] = None
     seller_statement_digest: Annotated[ZipAssetDigest | None, Field(description='Digest received with the seller statement. Governance compares it to the seller-authenticated canonical digest.')] = None
-    reporting_period: Annotated[ObjStartEnd | None, Field(description='Start and end timestamps for the reporting window.')] = None
+    reporting_period: Annotated[DatetimeRange | None, Field(description='Start and end timestamps for the reporting window.')] = None
     cumulative_spend: Annotated[NonNegativeFloat | None, Field(description='Buyer-attributed cumulative spend for the governed action.')] = None
     currency: CurrencyCode | None = None
     period_closed: Annotated[StrictBool | None, Field(description='Buyer-declared operational closure of this governance reporting period. When true, governance freezes the period after recording this observation. An unresolved mismatch becomes closed_unresolved and no longer blocks later governance. Closure is not final billing or commercial settlement.')] = False
@@ -248,7 +251,7 @@ class Delivery(AdCPBaseModel):
 
 class RuntimeAttestationsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/runtime_attestations/items')
     reference: AttestationReference
@@ -300,10 +303,10 @@ class EvidenceType(StrEnum):
 
 class Evidence(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/evidence')
-    evidence_id: str
+    evidence_id: StrMaxLen255
     evidence_type: EvidenceType
     digest: ZipAssetDigest
     issued_at: WireDatetime
@@ -311,7 +314,7 @@ class Evidence(AdCPBaseModel):
 
 class EntriesItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -325,39 +328,39 @@ class EntriesItem(AdCPBaseModel):
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    id: Annotated[str, Field(description='Entry identifier.')]
+    id: Annotated[StrMaxLen255, Field(description='Entry identifier.')]
     type: Annotated[ItemType, Field(description='Entry type.')]
     timestamp: Annotated[WireDatetime, Field(description='ISO 8601 timestamp.')]
-    plan_id: Annotated[str | None, Field(description='Plan this entry belongs to. Present when querying multiple plans or a portfolio.')] = None
+    plan_id: Annotated[StrMaxLen255 | None, Field(description='Plan this entry belongs to. Present when querying multiple plans or a portfolio.')] = None
     caller: Annotated[HostedWireUrl | None, Field(description='URL of the agent that made the request. Resolved from the credentials used on the governance callback.')] = None
-    tool: Annotated[str | None, Field(description='The AdCP tool (present for check entries).')] = None
+    tool: Annotated[StrMaxLen500 | None, Field(description='The AdCP tool (present for check entries).')] = None
     verdict: Annotated[GovernanceDecision | None, Field(description='Governance verdict (present for check entries). Renamed from `status` in 3.1 alongside check-governance-response for vocabulary consistency.')] = None
     check_type: Annotated[CheckType | None, Field(description='Whether the check was an intent check (orchestrator) or execution check (seller). Inferred from the fields present on the original check request. Present for check entries.')] = None
-    mode: Annotated[GovernanceMode | None, Field(description="Governance mode active at the moment this specific check was evaluated. Governance agents SHOULD populate this field on check entries, recording the mode from their runtime configuration at the moment check_governance was processed — not derived from a plan field. This is a per-check value: if the operator changes mode between checks for the same governed action, each entry records the mode active for that entry. A future `governed_actions[].mode` field would describe the action's current mode, which may differ from the most recent entry's `mode` if the plan has since been re-synced. Absent for outcome entries and for pre-3.1 governance agents that do not surface mode on audit responses.")] = None
-    explanation: Annotated[str | None, Field(description='Human-readable explanation of the governance decision (present for check entries).')] = None
-    policies_evaluated: Annotated[list[str] | None, Field(description="Policy IDs evaluated during this check. Includes registry policy IDs (resolved via the policy registry) and any inline `policy_id`s declared in the plan's `custom_policies`. Present for check entries.")] = None
-    categories_evaluated: Annotated[list[str] | None, Field(description="Governance categories evaluated (e.g., 'budget_authority', 'regulatory_compliance'). Present for check entries.")] = None
-    findings: Annotated[list[FindingsItem] | None, Field(description='Findings from this check or outcome. Same structure as check_governance response findings.')] = None
+    mode: Annotated[GovernanceMode | None, Field(description='Governance mode active at the moment this specific check was evaluated. Governance agents SHOULD populate this field on check entries, recording the mode from their runtime configuration at the moment check_governance was processed — not derived from a plan field. This is a per-check value: if the operator changes mode between checks for the same governed action, each entry records the mode active for that entry. Absent for outcome entries and for pre-3.1 governance agents that do not surface mode on audit responses.')] = None
+    explanation: Annotated[StrMaxLen2000 | None, Field(description='Human-readable explanation of the governance decision (present for check entries).')] = None
+    policies_evaluated: Annotated[list[StrMaxLen2000] | None, Field(description="Policy IDs evaluated during this check. Includes registry policy IDs (resolved via the policy registry) and any inline `policy_id`s declared in the plan's `custom_policies`. Present for check entries.", max_length=100)] = None
+    categories_evaluated: Annotated[list[StrMaxLen500] | None, Field(description="Governance categories evaluated (e.g., 'budget_authority', 'regulatory_compliance'). Present for check entries.", max_length=100)] = None
+    findings: Annotated[list[FindingsItem] | None, Field(description='Findings from this check or outcome. Same structure as check_governance response findings.', max_length=100)] = None
     delivery_statement: Annotated[DeliveryStatement | None, Field(description='Canonical seller statement retained on a delivery check entry.')] = None
     outcome: Annotated[OutcomeType | None, Field(description='Outcome type (present for outcome entries).')] = None
     error: Annotated[ReportedOutcomeError | None, Field(description='Buyer-attributed error retained from a failed report_plan_outcome call. This is a copy or classification supplied by the reporter, not authenticated seller evidence.')] = None
-    outcome_id: Annotated[str | None, Field(description='Source completed outcome (present for adjustment entries).')] = None
-    seller_adjustment_id: Annotated[str | None, Field(description='Seller-issued source adjustment identifier (present for adjustment entries).')] = None
+    outcome_id: Annotated[StrMaxLen255 | None, Field(description='Source completed outcome (present for adjustment entries).')] = None
+    seller_adjustment_id: Annotated[StrMaxLen255 | None, Field(description='Seller-issued source adjustment identifier (present for adjustment entries).')] = None
     adjustment_type: Annotated[AdjustmentType | None, Field(description='Commercial adjustment type (present for adjustment entries).')] = None
     amount: Annotated[Amount | None, Field(description='Adjustment amount and currency (present for adjustment entries).')] = None
     headroom_restored: Annotated[NonNegativeFloat | None, Field(description='Current-obligation headroom restored by this adjustment. Zero for audit-only types.')] = None
-    reason: Annotated[str | None, Field(description='Seller-supplied adjustment reason.')] = None
+    reason: Annotated[StrMaxLen2000 | None, Field(description='Seller-supplied adjustment reason.')] = None
     effective_at: Annotated[WireDatetime | None, Field(description="When the seller's adjustment became effective.")] = None
     committed_budget: Annotated[StrictFloat | None, Field(description='Governance-authorized budget reserved (present for completed outcome entries).')] = None
     reported_committed_budget: Annotated[NonNegativeFloat | None, Field(description='Caller-reported seller amount retained for reconciliation. Never ledger authority.')] = None
-    seller_reference: Annotated[str | None, Field(description='Seller resource identifier retained on an outcome entry.')] = None
+    seller_reference: Annotated[StrMaxLen255 | None, Field(description='Seller resource identifier retained on an outcome entry.')] = None
     delivery: Annotated[Delivery | None, Field(description='Buyer-attributed observation retained as audit evidence on a delivery outcome. It never overwrites the seller statement.')] = None
-    governance_context: Annotated[str | None, Field(description='Governance context for this entry (present for check and outcome entries).')] = None
+    governance_context: Annotated[StrMaxLen4096 | None, Field(description='Governance context for this entry (present for check and outcome entries).')] = None
     plan_hash: Annotated[PlansItemEntriesItemPlanHash | None, Field(description='Audit-layer binding to the plan revision this attestation was evaluated over — base64url_no_pad(SHA-256(JCS(plan_payload))) per Plan binding and audit in the campaign-governance specification. Present on check entries. Auditors and buyer-side compliance verify by recomputing over the retained plan revision and byte-comparing the decoded 32-byte digests.')] = None
     runtime_attestations: Annotated[list[RuntimeAttestationsItem] | None, Field(description='Portable attestation presentations and their evaluator-of-record results retained as ordered pairs for this check entry. Auditors recompute each evaluation.reference_digest from JCS(reference), then recompute runtime_attestation_binding_digest from the ordered evaluations and attestation-bound findings.', max_length=10, min_length=1)] = None
     runtime_attestation_binding_digest: Annotated[ZipAssetDigest | None, Field(description="Binding digest copied from the check response and signed governance_context. Auditors recompute it from this entry's ordered runtime_attestations[].evaluation values plus findings carrying attestation_reference_digest after verifying each paired reference digest.")] = None
     purchase_type: Annotated[PurchaseType | None, Field(description='Purchase type for this entry.')] = None
-    outcome_status: Annotated[str | None, Field(description='Outcome status (present for outcome entries).')] = None
+    outcome_status: Annotated[StrMaxLen500 | None, Field(description='Outcome status (present for outcome entries).')] = None
     delivery_reconciliation_status: DeliveryReconciliationStatus | None = None
     delivery_period_state: Annotated[EntriesItemDeliveryPeriodState | None, Field(description='Operational governance-window state for this delivery observation.')] = None
     adjustment_state: AdjustmentState | None = None
@@ -365,7 +368,7 @@ class EntriesItem(AdCPBaseModel):
     evidence: Evidence | None = None
     reviewed_by: HostedWireUrl | None = None
     reviewed_at: WireDatetime | None = None
-    review_reason: str | None = None
+    review_reason: StrMaxLen2000 | None = None
 
 
 class GovernedActionsItemStatus(StrEnum):
@@ -395,10 +398,10 @@ class GovernedActionsItemDeliveryPeriodState(StrEnum):
 
 class GovernedActionsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/governed_actions/items')
-    governance_context: Annotated[str, Field(description="Governance context correlating this action's lifecycle.")]
+    governance_context: Annotated[StrMaxLen4096, Field(description="Governance context correlating this action's lifecycle.")]
     purchase_type: Annotated[PurchaseType, Field(description='Type of financial commitment.')]
     status: Annotated[GovernedActionsItemStatus, Field(description='Action status.')]
     committed: Annotated[StrictFloat, Field(description='Gross authoritative commitment recorded for this action.')]
@@ -409,17 +412,17 @@ class GovernedActionsItem(AdCPBaseModel):
     net_committed: Annotated[StrictFloat | None, Field(description='Current ledger obligation for this action after restored headroom.')] = None
     seller_reported_spend: NonNegativeFloat | None = None
     buyer_observed_spend: NonNegativeFloat | None = None
-    delivery_reporting_period: Annotated[ObjStartEnd | None, Field(description='Current seller statement period summarized for this governed action.')] = None
+    delivery_reporting_period: Annotated[DatetimeRange | None, Field(description='Current seller statement period summarized for this governed action.')] = None
     conservative_exposure: Annotated[NonNegativeFloat | None, Field(description='Greater of seller-reported and buyer-observed spend while evidence is unresolved.')] = None
     delivery_reconciliation_status: ItemDeliveryReconciliationStatus | None = None
     delivery_period_state: Annotated[GovernedActionsItemDeliveryPeriodState | None, Field(description='Whether the current governance reporting period remains actionable. Closure is not final billing.')] = None
     check_count: Annotated[StrictInt, Field(description='Number of governance checks performed for this action.'), SchemaIntegral]
-    seller_reference: Annotated[str | None, Field(description="The seller's identifier for the resource (e.g., media_buy_id, rights_grant_id). Present when reported via report_plan_outcome.")] = None
+    seller_reference: Annotated[StrMaxLen255 | None, Field(description="The seller's identifier for the resource (e.g., media_buy_id, rights_grant_id). Present when reported via report_plan_outcome.")] = None
 
 
 class PlansItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -430,17 +433,17 @@ class PlansItem(AdCPBaseModel):
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    plan_id: Annotated[str, Field(description='Plan identifier.')]
+    plan_id: Annotated[StrMaxLen255, Field(description='Plan identifier.')]
     plan_version: Annotated[StrictInt, Field(description='Current plan version.'), SchemaIntegral]
     status: Annotated[PlansItemStatus, Field(description='Plan lifecycle status.')]
     budget: Annotated[Budget, Field(description='Budget state.')]
     channel_allocation: Annotated[dict[str, Value] | None, Field(description='Current channel mix. Keyed by channel ID.')] = None
     summary: Annotated[Summary, Field(description='Aggregate validation and outcome statistics.')]
-    entries: Annotated[list[EntriesItem] | None, Field(description='Ordered audit trail. Only present when include_entries is true.')] = None
-    governed_actions: Annotated[list[GovernedActionsItem], Field(description="Per-action breakdown joined by the governance agent's stable opaque action binding. governance_context is the original intent context exposed for correlation; lifecycle tokens may differ because each approval is freshly signed.")]
+    entries: Annotated[list[EntriesItem] | None, Field(description='Ordered audit trail. Only present when include_entries is true.', max_length=10000)] = None
+    governed_actions: Annotated[list[GovernedActionsItem], Field(description="Per-action breakdown joined by the governance agent's stable opaque action binding. governance_context is the original intent context exposed for correlation; lifecycle tokens may differ because each approval is freshly signed.", max_length=100)]
 
 
-class GetPlanAuditLogsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetPlanAuditLogsResponse(ProtocolEnvelope, AdcpResponse):
     """
     Governance state and audit trail for one or more plans.
     """
@@ -456,7 +459,7 @@ class GetPlanAuditLogsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRespon
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='governance/get-plan-audit-logs-response.json', pointer='#/properties/plans/items/properties/entries/items/properties/reviewed_by', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    plans: Annotated[list[PlansItem], Field(description='Audit data for each requested plan.')]
+    plans: Annotated[list[PlansItem], Field(description='Audit data for each requested plan.', max_length=100)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

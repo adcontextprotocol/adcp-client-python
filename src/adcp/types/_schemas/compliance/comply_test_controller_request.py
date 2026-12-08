@@ -11,9 +11,9 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDe
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     FloatMin0Max100,
-    StrMaxLen128,
+    ParamsAllowedTasksItem,
     StrMaxLen2000,
     StrMinLen1,
     StrMinLen1MaxLen255,
@@ -29,6 +29,7 @@ from ..core.context import ContextObject
 from ..core.delivery_metrics import DoohMetrics, ObjKindPeriod, Viewability
 from ..core.ext import ExtensionObject
 from ..core.reporting_status_issue import ReportingStatusSeverity
+from ..core.task_id import TaskID
 from ..core.vendor_metric_id import VendorMetricID
 from ..core.vendor_metric_value import VendorMetricValue
 from ..core.version_envelope import AdCPVersionEnvelope
@@ -37,9 +38,19 @@ from ..enums.reach_unit import ReachUnit
 from .task_completion_data import ComplianceTaskCompletionData
 
 
+class Action(StrEnum):
+    """
+    force_media_buy_confirmation: hold the next create_media_buy (confirmed_at null), or confirm media_buy_id.
+    """
+    HOLD = 'hold'
+    hold = MemberAlias('HOLD')
+    CONFIRM = 'confirm'
+    confirm = MemberAlias('CONFIRM')
+
+
 class Operation(StrEnum):
     """
-    Scenario-specific probe operation. catalog_item_availability_probe uses seed_inaccessible_item, query_eligibility, advance_time, and recreate_catalog. compact_product_lifecycle_probe uses prepare to make one seeded product's compact proposal, acceptance, operational-control, and MediaBuy readback path deterministic and expire_proposal to advance strictly beyond a committed proposal's stored expires_at and process the hold lapse. compact_direct_buy_lifecycle_probe uses prepare to make one seeded product's list, direct-purchase, operational-control, and readback path deterministic. reporting_core_lifecycle_probe uses prepare, advance_time, publish_zero_row, publish_nonempty, restate_snapshot, restate_after_received, omit_obligation, advance_past_status_deadline, and advance_past_escalation to exercise obligation availability, health deadlines, explicit reporting, provisional restatement, stale-received grace, buyer-side missing-obligation detection, counted consumer-status silence, and consumer-mismatch escalation. advance_past_status_deadline moves the clock strictly past expected_at plus the advertised automated_recovery_window_seconds without recording any consumer status, so obligation_counts.consumer_status_pending is gradable; advance_past_escalation moves it strictly past the open CONSUMER_STATUS_MISMATCH issue opened_at plus the advertised consumer_mismatch_escalation_seconds and returns both that boundary and any still-future stale_received_grace_deadline, so the escalation precedence rule is gradable. restate_snapshot publishes a new snapshot revision that immediately supersedes the current snapshot for the same logical slice and is invalid when the current revision is official. restate_after_received does the same restatement but only against the revision named in received_reporting_revision_id, so the stale-received grace projection can be graded live; it returns the grace deadline and advance_to positions the virtual clock inside or past it. Reliable Reporting tier probes use prepare plus publish_official_adjustment, probe_scheduler_dst, suppress_readiness, advance_within_retention, revoke_access, or publish_adjustment to seed deterministic Core-integrity, Managed Delivery, and Reconciled Billing lifecycle evidence.
+    Scenario-specific probe operation. catalog_item_availability_probe uses seed_inaccessible_item, query_eligibility, advance_time, and recreate_catalog. compact_product_lifecycle_probe uses prepare to make one seeded product's compact proposal, acceptance, operational-control, and MediaBuy readback path deterministic and expire_proposal to advance strictly beyond a committed proposal's stored expires_at and process the hold lapse. compact_direct_buy_lifecycle_probe uses prepare to make one seeded product's list, direct-purchase, operational-control, and readback path deterministic. reporting_core_lifecycle_probe uses prepare, advance_time, publish_zero_row, publish_nonempty, restate_snapshot, restate_after_received, omit_obligation, advance_past_status_deadline, and advance_past_escalation to exercise obligation availability, health deadlines, explicit reporting, provisional restatement, stale-received grace, buyer-side missing-obligation detection, counted consumer-status silence, and consumer-mismatch escalation. advance_past_status_deadline moves the clock strictly past expected_at plus the advertised automated_recovery_window_seconds without recording any consumer status, so obligation_counts.consumer_status_pending is gradable; advance_past_escalation moves it strictly past the open CONSUMER_STATUS_MISMATCH issue opened_at plus the advertised consumer_mismatch_escalation_seconds and returns both that boundary and any still-future stale_received_grace_deadline, so the escalation precedence rule is gradable. restate_snapshot publishes a new snapshot revision that immediately supersedes the current snapshot for the same logical slice and is invalid when the current revision is official. restate_after_received does the same restatement but only against the revision named in received_reporting_revision_id, so the stale-received grace projection can be graded live; it returns the grace deadline and advance_to positions the virtual clock inside or past it. Reliable Reporting tier probes use prepare plus publish_official_adjustment, probe_scheduler_dst, suppress_readiness, advance_within_retention, revoke_access, or publish_adjustment to seed deterministic Core-integrity, Managed Delivery, and Reconciled Billing lifecycle evidence. reporting_subscription_probe (experimental, media_buy.reporting_subscriptions) uses revoke_grant, regrant, reduce_grant, set_account_timezone, and advance_time to drive grants, account timezone cutovers, and the sandbox clock for reporting-subscription coverage.
     """
     SEED_INACCESSIBLE_ITEM = 'seed_inaccessible_item'
     seed_inaccessible_item = MemberAlias('SEED_INACCESSIBLE_ITEM')
@@ -79,6 +90,14 @@ class Operation(StrEnum):
     revoke_access = MemberAlias('REVOKE_ACCESS')
     PUBLISH_ADJUSTMENT = 'publish_adjustment'
     publish_adjustment = MemberAlias('PUBLISH_ADJUSTMENT')
+    REVOKE_GRANT = 'revoke_grant'
+    revoke_grant = MemberAlias('REVOKE_GRANT')
+    REGRANT = 'regrant'
+    regrant = MemberAlias('REGRANT')
+    REDUCE_GRANT = 'reduce_grant'
+    reduce_grant = MemberAlias('REDUCE_GRANT')
+    SET_ACCOUNT_TIMEZONE = 'set_account_timezone'
+    set_account_timezone = MemberAlias('SET_ACCOUNT_TIMEZONE')
 
 
 class AdvanceTo(StrEnum):
@@ -101,9 +120,60 @@ class PurgeKind(StrEnum):
     hard = MemberAlias('HARD')
 
 
+class PropertyDeliveryItemIdentifier(AdCPBaseModel):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params/properties/property_delivery/items/properties/identifier')
+    type: Any
+    value: Any
+
+
+class PropertyDeliveryItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params/properties/property_delivery/items')
+    publisher_domain: str
+    identifier: PropertyDeliveryItemIdentifier
+    impressions: NonNegativeFloat
+    spend: NonNegativeFloat
+
+
+class InstallmentPropertyDeliveryItemInstallmentRef(AdCPBaseModel):
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params/properties/installment_property_delivery/items/properties/installment_ref')
+    collection_ref: Any
+    installment_id: Any
+
+
+InstallmentPropertyDeliveryItemIdentifier = PropertyDeliveryItemIdentifier
+
+
+class InstallmentPropertyDeliveryItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params/properties/installment_property_delivery/items')
+    installment_ref: InstallmentPropertyDeliveryItemInstallmentRef
+    publisher_domain: str
+    identifier: InstallmentPropertyDeliveryItemIdentifier
+    impressions: NonNegativeFloat
+    spend: NonNegativeFloat
+
+
+InstallmentDeliveryItemInstallmentRef = InstallmentPropertyDeliveryItemInstallmentRef
+
+
+class InstallmentDeliveryItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params/properties/installment_delivery/items')
+    installment_ref: InstallmentDeliveryItemInstallmentRef
+    impressions: NonNegativeFloat | None = None
+    spend: NonNegativeFloat
+
+
 class NotYetMeasurableVendorMetricsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params/properties/not_yet_measurable_vendor_metrics/items')
     vendor: BrandReference
@@ -145,26 +215,31 @@ class Params(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/comply-test-controller-request.json', pointer='#/properties/params')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('allowed_tasks'),
         UniqueItems('metrics'),
     )
     creative_id: Annotated[str | None, Field(description='Creative to transition (force_creative_status) or seed (seed_creative).')] = None
     account_id: Annotated[str | None, Field(description='Account to transition, simulate, or seed. Used by force_account_status, simulate_budget_spend, and seed_account.')] = None
     media_buy_id: Annotated[str | None, Field(description='Media buy to transition or purge (force_media_buy_status, force_media_buy_purge), simulate (simulate_delivery, simulate_budget_spend), or seed (seed_media_buy).')] = None
     session_id: Annotated[str | None, Field(description='Session to transition. Used by force_session_status.')] = None
+    action: Annotated[Action | None, Field(description='force_media_buy_confirmation: hold the next create_media_buy (confirmed_at null), or confirm media_buy_id.')] = None
     product_id: Annotated[str | None, Field(description='Product to seed or prepare for deterministic compact lifecycle testing. Used by seed_product, seed_pricing_option, compact_product_lifecycle_probe prepare, and compact_direct_buy_lifecycle_probe prepare.')] = None
-    proposal_id: Annotated[StrMinLen1 | None, Field(description='Committed proposal whose hold the compact_product_lifecycle_probe expires.')] = None
+    opportunity_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Open opportunity with later_proposals consent for which simulate_later_proposal makes the seller create one later proposal now, as it would after the creating task completed, including the proposal.created notification and any change-feed record. Experimental (media_buy.open_opportunities). The seller still enforces the consent window, max_count, and min_interval and fails the scenario when they forbid a proposal.')] = None
+    proposal_id: Annotated[StrMinLen1 | None, Field(description='Committed proposal whose hold the compact_product_lifecycle_probe expires, the holdable draft proposal whose next finalize force_hold_unavailable fails with hold_unavailable.')] = None
     pricing_option_id: Annotated[str | None, Field(description='Pricing option to seed, scoped to a product. Used by seed_pricing_option.')] = None
     plan_id: Annotated[str | None, Field(description='Plan to seed. Used by seed_plan.')] = None
     rights_id: Annotated[str | None, Field(description='Rights grant to seed. Used by seed_rights_grant.')] = None
     fixture: Annotated[dict[str, Any] | None, Field(description='Arbitrary fixture payload carried by seed_* scenarios. Shape matches the domain object the seed scenario creates (account, product, creative, plan, media buy, pricing option, rights grant). Seller MAY reject malformed fixtures with INVALID_PARAMS. Kept permissive so storyboard authors can declare the minimum shape each test needs without the spec locking down every field.')] = None
-    operation: Annotated[Operation | None, Field(description="Scenario-specific probe operation. catalog_item_availability_probe uses seed_inaccessible_item, query_eligibility, advance_time, and recreate_catalog. compact_product_lifecycle_probe uses prepare to make one seeded product's compact proposal, acceptance, operational-control, and MediaBuy readback path deterministic and expire_proposal to advance strictly beyond a committed proposal's stored expires_at and process the hold lapse. compact_direct_buy_lifecycle_probe uses prepare to make one seeded product's list, direct-purchase, operational-control, and readback path deterministic. reporting_core_lifecycle_probe uses prepare, advance_time, publish_zero_row, publish_nonempty, restate_snapshot, restate_after_received, omit_obligation, advance_past_status_deadline, and advance_past_escalation to exercise obligation availability, health deadlines, explicit reporting, provisional restatement, stale-received grace, buyer-side missing-obligation detection, counted consumer-status silence, and consumer-mismatch escalation. advance_past_status_deadline moves the clock strictly past expected_at plus the advertised automated_recovery_window_seconds without recording any consumer status, so obligation_counts.consumer_status_pending is gradable; advance_past_escalation moves it strictly past the open CONSUMER_STATUS_MISMATCH issue opened_at plus the advertised consumer_mismatch_escalation_seconds and returns both that boundary and any still-future stale_received_grace_deadline, so the escalation precedence rule is gradable. restate_snapshot publishes a new snapshot revision that immediately supersedes the current snapshot for the same logical slice and is invalid when the current revision is official. restate_after_received does the same restatement but only against the revision named in received_reporting_revision_id, so the stale-received grace projection can be graded live; it returns the grace deadline and advance_to positions the virtual clock inside or past it. Reliable Reporting tier probes use prepare plus publish_official_adjustment, probe_scheduler_dst, suppress_readiness, advance_within_retention, revoke_access, or publish_adjustment to seed deterministic Core-integrity, Managed Delivery, and Reconciled Billing lifecycle evidence.")] = None
+    operation: Annotated[Operation | None, Field(description="Scenario-specific probe operation. catalog_item_availability_probe uses seed_inaccessible_item, query_eligibility, advance_time, and recreate_catalog. compact_product_lifecycle_probe uses prepare to make one seeded product's compact proposal, acceptance, operational-control, and MediaBuy readback path deterministic and expire_proposal to advance strictly beyond a committed proposal's stored expires_at and process the hold lapse. compact_direct_buy_lifecycle_probe uses prepare to make one seeded product's list, direct-purchase, operational-control, and readback path deterministic. reporting_core_lifecycle_probe uses prepare, advance_time, publish_zero_row, publish_nonempty, restate_snapshot, restate_after_received, omit_obligation, advance_past_status_deadline, and advance_past_escalation to exercise obligation availability, health deadlines, explicit reporting, provisional restatement, stale-received grace, buyer-side missing-obligation detection, counted consumer-status silence, and consumer-mismatch escalation. advance_past_status_deadline moves the clock strictly past expected_at plus the advertised automated_recovery_window_seconds without recording any consumer status, so obligation_counts.consumer_status_pending is gradable; advance_past_escalation moves it strictly past the open CONSUMER_STATUS_MISMATCH issue opened_at plus the advertised consumer_mismatch_escalation_seconds and returns both that boundary and any still-future stale_received_grace_deadline, so the escalation precedence rule is gradable. restate_snapshot publishes a new snapshot revision that immediately supersedes the current snapshot for the same logical slice and is invalid when the current revision is official. restate_after_received does the same restatement but only against the revision named in received_reporting_revision_id, so the stale-received grace projection can be graded live; it returns the grace deadline and advance_to positions the virtual clock inside or past it. Reliable Reporting tier probes use prepare plus publish_official_adjustment, probe_scheduler_dst, suppress_readiness, advance_within_retention, revoke_access, or publish_adjustment to seed deterministic Core-integrity, Managed Delivery, and Reconciled Billing lifecycle evidence. reporting_subscription_probe (experimental, media_buy.reporting_subscriptions) uses revoke_grant, regrant, reduce_grant, set_account_timezone, and advance_time to drive grants, account timezone cutovers, and the sandbox clock for reporting-subscription coverage.")] = None
     target_health: Annotated[ReportingStatusSeverity | None, Field(description='Clock-derived health boundary selected by reporting_core_lifecycle_probe advance_time. The controller chooses the corresponding deterministic target time; callers do not supply timestamps.')] = None
-    received_reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description="Revision the caller currently reports as received, required by reporting_core_lifecycle_probe restate_after_received. The seller MUST reject the operation unless this names the caller's current required revision for the fixture obligation, and a seller advertising consumer_status_task MUST additionally require a current received consumer status from this caller naming it. This binds the restatement to a real prior read instead of restating into a vacuum.")] = None
+    received_reporting_revision_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description="Revision the caller currently reports as received, required by reporting_core_lifecycle_probe restate_after_received. The seller MUST reject the operation unless this names the caller's current required revision for the fixture obligation, and a seller advertising consumer_status_task MUST additionally require a current received consumer status from this caller naming it. This binds the restatement to a real prior read instead of restating into a vacuum.")] = None
     advance_to: Annotated[AdvanceTo | None, Field(description='Where reporting_core_lifecycle_probe restate_after_received leaves the virtual clock relative to the returned stale_received_grace_deadline. within_grace grades the delayed projection; past_grace grades the escalation to action_required. Repeating the operation is convergent: it reuses the committed restatement and only moves the clock.', json_schema_extra={'default': 'within_grace'})] = Field(default_factory=lambda: TypeAdapter(AdvanceTo).validate_python('within_grace'))
     catalog_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Catalog operated on by catalog_item_availability_probe.')] = None
     catalog_generation: Annotated[StrMinLen1MaxLen255 | None, Field(description='Catalog incarnation operated on by catalog_item_availability_probe.')] = None
     item_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Catalog item operated on by catalog_item_availability_probe.')] = None
-    target_time: Annotated[WireDatetime | None, Field(description='Deterministic sandbox clock target used by catalog_item_availability_probe advance_time.')] = None
+    allowed_tasks: Annotated[list[ParamsAllowedTasksItem] | None, Field(description="reporting_subscription_probe reduce_grant: the complete allowed_tasks the caller's grant on account_id keeps, for example only get_reporting_status, sync_reporting_receipts, and sync_reporting_status to model a wind-down.", json_schema_extra={'uniqueItems': True}, max_length=64, min_length=1)] = None
+    timezone: Annotated[StrMinLen1MaxLen255 | None, Field(description="reporting_subscription_probe set_account_timezone: the account's new IANA timezone.")] = None
+    target_time: Annotated[WireDatetime | None, Field(description='Deterministic sandbox clock target used by catalog_item_availability_probe advance_time and reporting_subscription_probe advance_time.')] = None
     status: Annotated[str | None, Field(description="Target status for the resource. Type depends on scenario: creative-status for force_creative_status, account-status for force_account_status, media-buy-status for force_media_buy_status. For force_session_status, must be 'complete' or 'terminated'.")] = None
     rejection_reason: Annotated[str | None, Field(description='Reason for rejection. Used by force_creative_status and force_media_buy_status when status = rejected.')] = None
     purge_kind: Annotated[PurgeKind | None, Field(description='Purge mode for force_creative_purge. soft retains a list_creatives tombstone; hard removes the creative entirely.')] = None
@@ -175,6 +250,9 @@ class Params(AdCPBaseModel):
     clicks: Annotated[NonNegativeInt | None, Field(description='Clicks to simulate. Used by simulate_delivery.')] = None
     plays: Annotated[NonNegativeInt | None, Field(description='Raw DOOH or broadcast plays to add to delivery. Used by simulate_delivery for single-package buys; sellers MUST surface the cumulative value at totals.plays and by_package[0].plays in the next get_media_buy_delivery response. Multi-package simulations require a future package-scoped form and MUST reject this media-buy-scoped field.')] = None
     dooh_metrics: Annotated[DoohMetrics | None, Field(description='DOOH delivery detail to inject. Used by simulate_delivery for single-package buys; the latest injected block replaces the previous simulated DOOH detail and MUST surface at totals.dooh_metrics and by_package[0].dooh_metrics. Multi-package simulations require a future package-scoped form and MUST reject this media-buy-scoped field.')] = None
+    property_delivery: Annotated[list[PropertyDeliveryItem] | None, Field(description='Property-grain rows for simulate_delivery on single-package buys; each MUST be a complete core/property-delivery-metrics.json row. The latest array replaces the previous one and is neither dated nor added to totals. Sandbox sellers MUST build by_property from exactly these rows (applying limit, sort_by, sort_direction), MUST NOT synthesize property delivery from catalog eligibility, and SHOULD validate each row against the full row schema. Injected rows are exempt from threshold suppression. Multi-package buys or delivery_date MUST be rejected with INVALID_PARAMS.', min_length=1)] = None
+    installment_property_delivery: Annotated[list[InstallmentPropertyDeliveryItem] | None, Field(description='Installment x property rows for simulate_delivery on single-package buys; each MUST be a complete core/installment-property-delivery-metrics.json row, where installment_ref.collection_ref.publisher_domain is the collection owner and publisher_domain namespaces the host property. Same replace, undated, suppression-exempt, and rejection rules as property_delivery; sandbox sellers MUST build by_installment_property from exactly these rows.', min_length=1)] = None
+    installment_delivery: Annotated[list[InstallmentDeliveryItem] | None, Field(description='Installment rows for simulate_delivery on single-package buys; each MUST be a complete core/installment-delivery-metrics.json row, including installment_status and publication when set; this item schema is loose, so sellers SHOULD validate each row against the full row schema. Same replace, undated, and rejection rules as installment_property_delivery; sandbox sellers MUST build by_installment from exactly these rows.', max_length=100, min_length=1)] = None
     conversions: Annotated[NonNegativeInt | None, Field(description='Conversions to simulate. Used by simulate_delivery.')] = None
     delivery_date: Annotated[date | None, Field(description="Calendar date, in the product's reporting_capabilities.timezone, attributable to this simulated delivery batch. Used by simulate_delivery to seed deterministic date-range tests. When get_media_buy_delivery supplies start_date or end_date, dated batches are included when delivery_date is greater than or equal to start_date and strictly less than end_date. Omit to preserve cumulative, unfiltered simulation behavior.")] = None
     conversion_value: Annotated[NonNegativeFloat | None, Field(description='Total attributed conversion value to simulate in the delivery reporting currency. Used by simulate_delivery.')] = None
@@ -191,7 +269,7 @@ class Params(AdCPBaseModel):
     not_yet_measurable_vendor_metrics_by_package: Annotated[dict[str, list[ValueItem]] | None, Field(description="Package-scoped committed vendor metrics that are not yet measurable for the simulated window, keyed by package_id. Used by simulate_delivery for multi-package buys so a deferral on one package never suppresses another package's overdue gap.")] = None
     spend_percentage: Annotated[FloatMin0Max100 | None, Field(description='Spend to this percentage of budget (0–100). Used by simulate_budget_spend.')] = None
     arm: Annotated[Arm | None, Field(description="Response arm for the next forced operation call. Used by force_create_media_buy_arm, force_get_products_arm, force_get_signals_arm, and force_get_creative_features_arm. 'submitted' is supported for all four operations; get_creative_features also supports 'completed' with a deterministic result; create_media_buy also supports 'input-required'; get_products also supports 'rejected'. Async completion after a submitted task is covered by force_task_completion; 'working' is an out-of-band progress signal, not an initial response arm.")] = None
-    task_id: Annotated[StrMaxLen128 | None, Field(description="Deterministic task handle the seller MUST emit verbatim on the next forced operation response when arm is 'submitted'. The seller MUST accept this exact value on subsequent tasks/get or get_task_status calls within the same authenticated sandbox account + principal pair and MUST return REFERENCE_NOT_FOUND for the same task_id under any other account or principal. Sandbox task_ids are caller-opaque strings - the seller's production task-id format rules do not apply.")] = None
+    task_id: Annotated[TaskID | None, Field(description="Deterministic task handle the seller MUST emit verbatim on the next forced operation response when arm is 'submitted'. The seller MUST accept this exact value on subsequent tasks/get or get_task_status calls within the same authenticated sandbox account + principal pair and MUST return REFERENCE_NOT_FOUND for the same task_id under any other account or principal. Sandbox task_ids are caller-opaque strings - the seller's production task-id format rules do not apply.", max_length=128)] = None
     evaluation_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Deterministic provider evaluation identity the seller MUST emit on the next forced get_creative_features submitted acknowledgement and preserve on its terminal completion result.')] = None
     message: Annotated[StrMaxLen2000 | None, Field(description='Optional human-readable explanation surfaced on the next forced operation response. Used by force_create_media_buy_arm, force_get_products_arm, force_get_signals_arm, and force_get_creative_features_arm for the submitted arm. Plain text only.')] = None
     reason: Annotated[StrMinLen1MaxLen2000 | None, Field(description="Deterministic buyer-facing reason the seller MUST emit on the next get_products response when force_get_products_arm uses arm 'rejected'. Plain text only; MUST NOT expose confidential internal rules, inventory identifiers, credentials, or stack traces.")] = None
@@ -231,12 +309,14 @@ class ComplyTestControllerRequest(AdCPVersionEnvelope, AdcpRequest):
         ConditionalRequired((Match('scenario', None, ('force_media_buy_status',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_media_buy_purge',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_create_media_buy_arm',)),), require=('params',), forbid=()),
+        ConditionalRequired((Match('scenario', None, ('force_media_buy_confirmation',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_get_products_arm',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_get_signals_arm',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_get_creative_features_arm',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_task_completion',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_session_status',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('simulate_delivery',)),), require=('params',), forbid=()),
+        ConditionalRequired((Match('scenario', None, ('simulate_later_proposal',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('simulate_budget_spend',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('seed_product',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('seed_pricing_option',)),), require=('params',), forbid=()),
@@ -248,11 +328,13 @@ class ComplyTestControllerRequest(AdCPVersionEnvelope, AdcpRequest):
         ConditionalRequired((Match('scenario', None, ('seed_creative_format',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('seed_measurement_catalog',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('query_provenance_audit_observations',)),), require=('params',), forbid=()),
+        ConditionalRequired((Match('scenario', None, ('force_hold_unavailable',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', None, ('force_upstream_unavailable',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', True, ('catalog_item_availability_probe',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', True, ('compact_product_lifecycle_probe',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', True, ('compact_direct_buy_lifecycle_probe',)),), require=('params',), forbid=()),
         ConditionalRequired((Match('scenario', True, ('reporting_core_lifecycle_probe',)),), require=('params',), forbid=()),
+        ConditionalRequired((Match('scenario', True, ('reporting_subscription_probe',)),), require=('params',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'expire_account_change_cursor'}}}, reason='no-rule-carries-the-conditional'),
@@ -262,31 +344,35 @@ class ComplyTestControllerRequest(AdCPVersionEnvelope, AdcpRequest):
         Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_media_buy_status'}}}, reason='no-rule-carries-the-conditional'),
         Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_media_buy_purge'}}}, reason='no-rule-carries-the-conditional'),
         Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_create_media_buy_arm'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_get_products_arm'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_get_signals_arm'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_get_creative_features_arm'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_task_completion'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_session_status'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/13', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'simulate_delivery'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/14', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'simulate_budget_spend'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/15', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_product'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/16', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_pricing_option'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/17', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_creative'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/18', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_plan'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/19', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_media_buy'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/20', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_account'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/21', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_rights_grant'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/22', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_creative_format'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/23', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_measurement_catalog'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/24', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'query_upstream_traffic'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/25', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'query_provenance_audit_observations'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/26', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_upstream_unavailable'}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/27', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'catalog_item_availability_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/28', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'compact_product_lifecycle_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/29', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'compact_direct_buy_lifecycle_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/30', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'reporting_core_lifecycle_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_media_buy_confirmation'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_get_products_arm'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_get_signals_arm'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_get_creative_features_arm'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_task_completion'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/13', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_session_status'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/14', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'simulate_delivery'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/15', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'simulate_later_proposal'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/16', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'simulate_budget_spend'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/17', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_product'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/18', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_pricing_option'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/19', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_creative'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/20', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_plan'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/21', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_media_buy'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/22', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_account'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/23', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_rights_grant'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/24', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_creative_format'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/25', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'seed_measurement_catalog'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/26', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'query_upstream_traffic'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/27', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'query_provenance_audit_observations'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/28', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_hold_unavailable'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/29', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'force_upstream_unavailable'}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/30', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'catalog_item_availability_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/31', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'compact_product_lifecycle_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/32', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'compact_direct_buy_lifecycle_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/33', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'reporting_core_lifecycle_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='compliance/comply-test-controller-request.json', pointer='#/allOf/34', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scenario': {'const': 'reporting_subscription_probe'}}, 'required': ['scenario']}, reason='no-rule-carries-the-conditional'),
     )
-    scenario: Annotated[str, Field(description="Test scenario to execute. 'list_scenarios' discovers supported scenarios. 'force_*' and 'simulate_*' trigger state transitions. 'reporting_core_lifecycle_probe' installs a caller/account-scoped Core fixture whose first elapsed obligation is visible before any report, advances its virtual clock into delayed or action_required, and can publish deterministic zero-row or non-empty revisions, restate a provisional revision, restate one the caller already received, or cross the consumer-status deadline and consumer-mismatch escalation boundaries, without waiting for wall-clock boundaries. Other scenarios provide deterministic sandbox probes for their documented lifecycle checks. Runners and sellers MUST accept unknown scenario strings - new scenarios may be added in additive releases.")]
+    scenario: Annotated[str, Field(description="Test scenario to execute. 'list_scenarios' discovers supported scenarios. 'reporting_subscription_probe' (experimental, media_buy.reporting_subscriptions) revokes, re-grants, or reduces the caller's own grant on a sandbox account, changes a sandbox account's timezone, or advances the sandbox clock, so storyboards can test reporting-subscription coverage across grants and cutovers against a remote seller. 'reset_state' takes no params and returns the authenticated caller's sandbox to a baseline; a runner that finds it in list_scenarios calls it once before each storyboard. It acts only on the caller's own sandbox state, and what it discards is implementation-defined except where a scenario names its reset effects: a seller that lists reporting_subscription_probe MUST also list reset_state, which MUST unpin the caller's sandbox clock (simulated_now reads the seller's wall clock again until the next advance_time) and discard every grant and timezone change the probe made for the caller. 'force_*' and 'simulate_*' trigger state transitions. 'reporting_core_lifecycle_probe' installs a caller/account-scoped Core fixture whose first elapsed obligation is visible before any report, advances its virtual clock into delayed or action_required, and can publish deterministic zero-row or non-empty revisions, restate a provisional revision, restate one the caller already received, or cross the consumer-status deadline and consumer-mismatch escalation boundaries, without waiting for wall-clock boundaries. 'force_hold_unavailable' (experimental, media_buy.hold_policy) makes the next refine_proposals finalize of one draft proposal fail with hold_unavailable, its batch siblings with batch_aborted, and is then consumed. Other scenarios provide deterministic sandbox probes for their documented lifecycle checks. Runners and sellers MUST accept unknown scenario strings - new scenarios may be added in additive releases.")]
     params: Annotated[Params | None, Field(description='Scenario-specific parameters. Required for all scenarios except list_scenarios.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

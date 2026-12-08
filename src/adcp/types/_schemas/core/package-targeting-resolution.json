@@ -1,15 +1,277 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
     "Shared1": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+      "properties": {
+        "include_unknown": {
+          "description": "Include unstated/unknown gender: unavailable or explicitly withheld (prefer not to say). Required; no default. Independent of unknown age; known categories outside values are excluded.",
+          "type": "boolean",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "values": {
+          "description": "Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.",
+          "items": {
+            "enum": [
+              "female",
+              "male",
+              "non_binary"
+            ],
+            "enumDescriptions": {
+              "female": "Female gender category; distinct from sex recorded at birth.",
+              "male": "Male gender category; distinct from sex recorded at birth.",
+              "non_binary": "Non-binary gender category; a known category, not unknown or a mapping from Other Gender."
+            },
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "values",
+        "include_unknown"
+      ],
+      "title": "Demographic Gender",
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "Shared10": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "Shared11": {
+      "contains": {
+        "const": "verified"
+      }
+    },
+    "Shared12": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Reference to a named signal definition. Uses scope as discriminator: 'data_provider' for a signal resolved through published adagents.json signals[], 'signal_source' for a source-native signal resolved through the issuing signal source, or 'product' for a product-local signal option. Scope is the resolution path, not provenance; authoritative enrichment lives on the seller, signal source, or data-provider signal definition, not on this reference.",
+      "discriminator": {
+        "propertyName": "scope"
+      },
+      "oneOf": [
+        {
+          "additionalProperties": true,
+          "description": "Product-scoped signal. The signal_id is meaningful only within the selected product/package context and MUST match a Product.included_signals[].signal_ref.signal_id or Product.signal_targeting_options[].signal_ref.signal_id for that product, depending on whether the signal is descriptive or selectable.",
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Shared14"
+              },
+              {
+                "$ref": "#/definitions/Shared15"
+              },
+              {
+                "$ref": "#/definitions/Shared16"
+              },
+              {
+                "$ref": "#/definitions/Shared17"
+              },
+              {
+                "$ref": "#/definitions/Shared18"
+              }
+            ]
+          },
+          "properties": {
+            "scope": {
+              "const": "product",
+              "description": "Discriminator indicating the signal resolves through the selected product's included_signals or signal_targeting_options.",
+              "type": "string"
+            },
+            "signal_id": {
+              "description": "Product-local signal identifier. For local signals exposed on both get_signals and get_products, this MUST match get_signals.signals[].signal_ref.signal_id for the same signal.",
+              "pattern": "^[a-zA-Z0-9_-]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scope",
+            "signal_id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Data-provider-scoped signal. The signal_id resolves through the data provider's published adagents.json signals[] and can be authorization-verified there.",
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Shared16"
+              },
+              {
+                "$ref": "#/definitions/Shared15"
+              },
+              {
+                "$ref": "#/definitions/Shared17"
+              },
+              {
+                "$ref": "#/definitions/Shared18"
+              }
+            ]
+          },
+          "properties": {
+            "data_provider_domain": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Domain that publishes the signal definition in its adagents.json signals[].",
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+              "title": "Domain Name",
+              "type": "string"
+            },
+            "scope": {
+              "const": "data_provider",
+              "description": "Discriminator indicating the signal resolves through a data provider's published adagents.json signals[].",
+              "type": "string"
+            },
+            "signal_id": {
+              "description": "Signal identifier within the data provider's published adagents.json signals[].",
+              "pattern": "^[a-zA-Z0-9_-]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scope",
+            "data_provider_domain",
+            "signal_id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Signal-source-scoped signal. Use this for source-native signals that are not published in upstream adagents.json signals[]. The buyer trusts the issuing signal source for this identity; use scope 'data_provider' instead when the signal is published in adagents.json signals[], even if the publisher is also the seller or signal source.",
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Shared14"
+              },
+              {
+                "$ref": "#/definitions/Shared16"
+              },
+              {
+                "$ref": "#/definitions/Shared17"
+              },
+              {
+                "$ref": "#/definitions/Shared18"
+              }
+            ]
+          },
+          "properties": {
+            "scope": {
+              "const": "signal_source",
+              "description": "Discriminator indicating the signal resolves through the issuing signal source.",
+              "type": "string"
+            },
+            "signal_id": {
+              "description": "Signal identifier within the issuing signal source's signal set.",
+              "pattern": "^[a-zA-Z0-9_-]+$",
+              "type": "string"
+            },
+            "signal_source_url": {
+              "description": "URL of the signal source that issues this source-native signal.",
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "scope",
+            "signal_source_url",
+            "signal_id"
+          ],
+          "type": "object"
+        }
+      ],
+      "title": "Signal Ref",
+      "x-entity": "signal"
+    },
+    "Shared13": {
+      "additionalProperties": true,
+      "properties": {
+        "ext": {
+          "$ref": "#/definitions/Shared10"
+        },
+        "signal_refs": {
+          "description": "Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.",
+          "items": {
+            "$ref": "#/definitions/Shared12"
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "type": {
+          "const": "signals",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "type",
+        "signal_refs"
+      ],
+      "type": "object"
+    },
+    "Shared14": {
+      "required": [
+        "data_provider_domain"
+      ]
+    },
+    "Shared15": {
+      "required": [
+        "signal_source_url"
+      ]
+    },
+    "Shared16": {
+      "required": [
+        "agent_url"
+      ]
+    },
+    "Shared17": {
+      "required": [
+        "source"
+      ]
+    },
+    "Shared18": {
+      "required": [
+        "id"
+      ]
+    },
+    "Shared2": {
+      "required": [
+        "age"
+      ]
+    },
+    "Shared3": {
+      "required": [
+        "gender"
+      ]
+    },
+    "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "anyOf": [
@@ -49,17 +311,7 @@
       "title": "Demographic Age Range",
       "type": "object"
     },
-    "Shared10": {
-      "required": [
-        "source"
-      ]
-    },
-    "Shared11": {
-      "required": [
-        "id"
-      ]
-    },
-    "Shared2": {
+    "Shared5": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "User-level bases that may resolve age for demographic targeting execution. Population estimates are deliberately absent because aggregate composition cannot establish an individual impression's age.",
       "enum": [
@@ -75,7 +327,7 @@
       "title": "Age Determination Basis",
       "type": "string"
     },
-    "Shared3": {
+    "Shared6": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Methods for verifying user age for compliance. Does not include 'inferred' as it is not accepted for regulatory compliance.",
       "enum": [
@@ -88,40 +340,26 @@
       "title": "Age Verification Method",
       "type": "string"
     },
-    "Shared4": {
+    "Shared7": {
       "required": [
         "applied_verification_methods"
       ]
     },
-    "Shared5": {
+    "Shared8": {
       "properties": {
         "applied_bases": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared11"
         }
       },
       "required": [
         "applied_bases"
       ]
     },
-    "Shared6": {
-      "contains": {
-        "const": "verified"
-      }
-    },
-    "Shared7": {
-      "required": [
-        "data_provider_domain"
-      ]
-    },
-    "Shared8": {
-      "required": [
-        "signal_source_url"
-      ]
-    },
     "Shared9": {
-      "required": [
-        "agent_url"
-      ]
+      "const": "gender_values",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
     }
   },
   "description": "Execution details for targeting accepted on a booked Package. Product discovery modifications and response-level brief interpretation are not valid here. Additional execution dimensions may be added in future minor versions.",
@@ -140,9 +378,15 @@
                       "accepted_bases"
                     ]
                   }
-                }
+                },
+                "required": [
+                  "age"
+                ]
               }
-            }
+            },
+            "required": [
+              "requested"
+            ]
           },
           "then": {
             "required": [
@@ -152,18 +396,168 @@
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared7"
           },
           "then": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared8"
           }
         },
         {
           "if": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared8"
           },
           "then": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared7"
+          }
+        },
+        {
+          "else": {
+            "properties": {
+              "applied": {
+                "not": {
+                  "$ref": "#/definitions/Shared2"
+                }
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "requested": {
+                "$ref": "#/definitions/Shared2"
+              }
+            },
+            "required": [
+              "requested"
+            ]
+          },
+          "then": {
+            "properties": {
+              "applied": {
+                "$ref": "#/definitions/Shared2"
+              }
+            }
+          }
+        },
+        {
+          "else": {
+            "properties": {
+              "applied": {
+                "not": {
+                  "$ref": "#/definitions/Shared3"
+                }
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "requested": {
+                "$ref": "#/definitions/Shared3"
+              }
+            },
+            "required": [
+              "requested"
+            ]
+          },
+          "then": {
+            "properties": {
+              "applied": {
+                "$ref": "#/definitions/Shared3"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "continuous_bounds",
+                      "enumerated_intervals"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "requested": {
+                "not": {
+                  "$ref": "#/definitions/Shared3"
+                },
+                "required": [
+                  "age"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "properties": {
+                  "type": {
+                    "const": "gender_values"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "requested": {
+                "not": {
+                  "$ref": "#/definitions/Shared2"
+                },
+                "required": [
+                  "gender"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution": {
+                "properties": {
+                  "type": {
+                    "const": "per_dimension"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "execution"
+            ]
+          },
+          "then": {
+            "properties": {
+              "requested": {
+                "required": [
+                  "age",
+                  "gender"
+                ]
+              }
+            }
           }
         }
       ],
@@ -186,22 +580,30 @@
         "applied": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Shared2"
+            },
+            {
+              "$ref": "#/definitions/Shared3"
+            }
+          ],
           "description": "Canonical demographic predicate actually applied by the seller.",
           "properties": {
             "age": {
+              "$ref": "#/definitions/Shared4"
+            },
+            "gender": {
               "$ref": "#/definitions/Shared1"
             }
           },
-          "required": [
-            "age"
-          ],
           "title": "Demographic Predicate",
           "type": "object"
         },
         "applied_bases": {
-          "description": "Effective user-level determination bases configured for this package after intersecting buyer accepted_bases, product supported_bases, and age_restriction. This is an auditable configuration readback, not proof that every impression used every listed basis.",
+          "description": "Effective user-level age determination bases configured for this package after intersecting buyer accepted_bases, product supported_bases, and age_restriction. This is an auditable configuration readback, not proof that every impression used every listed basis.",
           "items": {
-            "$ref": "#/definitions/Shared2"
+            "$ref": "#/definitions/Shared5"
           },
           "minItems": 1,
           "type": "array",
@@ -210,7 +612,7 @@
         "applied_verification_methods": {
           "description": "Effective verification methods when applied_bases contains verified. A method name does not establish that a particular proof or claim was valid; runtime verification and claim entailment remain required.",
           "items": {
-            "$ref": "#/definitions/Shared3"
+            "$ref": "#/definitions/Shared6"
           },
           "minItems": 1,
           "type": "array",
@@ -218,7 +620,7 @@
         },
         "equivalent": {
           "const": true,
-          "description": "Always true for a stored package. requested and applied MUST denote exactly the same set, including unknown-age membership; sellers reject non-equivalent requests instead of storing an alternative.",
+          "description": "Always true for a stored package. All requested and applied dimensions MUST match exactly, including independent unknown-age and unknown-gender membership. Sellers reject non-equivalent requests rather than store alternatives.",
           "type": "boolean"
         },
         "execution": {
@@ -276,143 +678,7 @@
                 "signal_refs": {
                   "description": "Authoritative signal references whose demographic predicates were unioned to produce applied. Signal names alone never establish equivalence.",
                   "items": {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Reference to a named signal definition. Uses scope as discriminator: 'data_provider' for a signal resolved through published adagents.json signals[], 'signal_source' for a source-native signal resolved through the issuing signal source, or 'product' for a product-local signal option. Scope is the resolution path, not provenance; authoritative enrichment lives on the seller, signal source, or data-provider signal definition, not on this reference.",
-                    "discriminator": {
-                      "propertyName": "scope"
-                    },
-                    "oneOf": [
-                      {
-                        "additionalProperties": true,
-                        "description": "Product-scoped signal. The signal_id is meaningful only within the selected product/package context and MUST match a Product.included_signals[].signal_ref.signal_id or Product.signal_targeting_options[].signal_ref.signal_id for that product, depending on whether the signal is descriptive or selectable.",
-                        "not": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/definitions/Shared7"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared8"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared9"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared10"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared11"
-                            }
-                          ]
-                        },
-                        "properties": {
-                          "scope": {
-                            "const": "product",
-                            "description": "Discriminator indicating the signal resolves through the selected product's included_signals or signal_targeting_options.",
-                            "type": "string"
-                          },
-                          "signal_id": {
-                            "description": "Product-local signal identifier. For local signals exposed on both get_signals and get_products, this MUST match get_signals.signals[].signal_ref.signal_id for the same signal.",
-                            "pattern": "^[a-zA-Z0-9_-]+$",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "scope",
-                          "signal_id"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": true,
-                        "description": "Data-provider-scoped signal. The signal_id resolves through the data provider's published adagents.json signals[] and can be authorization-verified there.",
-                        "not": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/definitions/Shared9"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared8"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared10"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared11"
-                            }
-                          ]
-                        },
-                        "properties": {
-                          "data_provider_domain": {
-                            "$schema": "http://json-schema.org/draft-07/schema#",
-                            "description": "Domain that publishes the signal definition in its adagents.json signals[].",
-                            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
-                            "title": "Domain Name",
-                            "type": "string"
-                          },
-                          "scope": {
-                            "const": "data_provider",
-                            "description": "Discriminator indicating the signal resolves through a data provider's published adagents.json signals[].",
-                            "type": "string"
-                          },
-                          "signal_id": {
-                            "description": "Signal identifier within the data provider's published adagents.json signals[].",
-                            "pattern": "^[a-zA-Z0-9_-]+$",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "scope",
-                          "data_provider_domain",
-                          "signal_id"
-                        ],
-                        "type": "object"
-                      },
-                      {
-                        "additionalProperties": true,
-                        "description": "Signal-source-scoped signal. Use this for source-native signals that are not published in upstream adagents.json signals[]. The buyer trusts the issuing signal source for this identity; use scope 'data_provider' instead when the signal is published in adagents.json signals[], even if the publisher is also the seller or signal source.",
-                        "not": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/definitions/Shared7"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared9"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared10"
-                            },
-                            {
-                              "$ref": "#/definitions/Shared11"
-                            }
-                          ]
-                        },
-                        "properties": {
-                          "scope": {
-                            "const": "signal_source",
-                            "description": "Discriminator indicating the signal resolves through the issuing signal source.",
-                            "type": "string"
-                          },
-                          "signal_id": {
-                            "description": "Signal identifier within the issuing signal source's signal set.",
-                            "pattern": "^[a-zA-Z0-9_-]+$",
-                            "type": "string"
-                          },
-                          "signal_source_url": {
-                            "description": "URL of the signal source that issues this source-native signal.",
-                            "format": "uri",
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "scope",
-                          "signal_source_url",
-                          "signal_id"
-                        ],
-                        "type": "object"
-                      }
-                    ],
-                    "title": "Signal Ref",
-                    "x-entity": "signal"
+                    "$ref": "#/definitions/Shared12"
                   },
                   "minItems": 1,
                   "type": "array",
@@ -428,6 +694,133 @@
                 "signal_refs"
               ],
               "type": "object"
+            },
+            {
+              "additionalProperties": true,
+              "properties": {
+                "ext": {
+                  "$ref": "#/definitions/Shared10"
+                },
+                "type": {
+                  "$ref": "#/definitions/Shared9"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
+            {
+              "additionalProperties": true,
+              "description": "Mixed age and gender execution. Results compose with AND; signals within either dimension compose with OR. Both dimensions MUST be requested and applied. Joint age-and-gender signals instead use top-level signals execution and full predicate union.",
+              "properties": {
+                "age": {
+                  "description": "Exact age execution. Signal references MUST carry age-only predicates; dropping a correlated gender constraint is forbidden.",
+                  "oneOf": [
+                    {
+                      "additionalProperties": true,
+                      "properties": {
+                        "ext": {
+                          "$ref": "#/definitions/Shared10"
+                        },
+                        "type": {
+                          "const": "continuous_bounds",
+                          "type": "string",
+                          "x-added-in": "3.3.0",
+                          "x-status": "experimental"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": true,
+                      "properties": {
+                        "ext": {
+                          "$ref": "#/definitions/Shared10"
+                        },
+                        "interval_ids": {
+                          "description": "Seller-scoped interval identifiers whose union produced applied.",
+                          "items": {
+                            "maxLength": 255,
+                            "minLength": 1,
+                            "type": "string",
+                            "x-entity": "demographic_interval_id"
+                          },
+                          "maxItems": 1000,
+                          "minItems": 1,
+                          "type": "array",
+                          "uniqueItems": true,
+                          "x-added-in": "3.3.0",
+                          "x-status": "experimental"
+                        },
+                        "type": {
+                          "const": "enumerated_intervals",
+                          "type": "string",
+                          "x-added-in": "3.3.0",
+                          "x-status": "experimental"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "interval_ids"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/definitions/Shared13"
+                    }
+                  ],
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                },
+                "ext": {
+                  "$ref": "#/definitions/Shared10"
+                },
+                "gender": {
+                  "description": "Exact gender execution. Signal references MUST carry gender-only predicates; dropping a correlated age constraint is forbidden. Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+                  "oneOf": [
+                    {
+                      "additionalProperties": true,
+                      "properties": {
+                        "ext": {
+                          "$ref": "#/definitions/Shared10"
+                        },
+                        "type": {
+                          "$ref": "#/definitions/Shared9"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/definitions/Shared13"
+                    }
+                  ],
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                },
+                "type": {
+                  "const": "per_dimension",
+                  "type": "string",
+                  "x-added-in": "3.3.0",
+                  "x-status": "experimental"
+                }
+              },
+              "required": [
+                "type",
+                "age",
+                "gender"
+              ],
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             }
           ]
         },
@@ -437,12 +830,20 @@
         "requested": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "additionalProperties": true,
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Shared2"
+            },
+            {
+              "$ref": "#/definitions/Shared3"
+            }
+          ],
           "description": "Canonical demographic predicate and determination constraints requested by the buyer.",
           "properties": {
             "age": {
               "allOf": [
                 {
-                  "$ref": "#/definitions/Shared1"
+                  "$ref": "#/definitions/Shared4"
                 },
                 {
                   "additionalProperties": true,
@@ -456,7 +857,7 @@
                       "then": {
                         "properties": {
                           "accepted_bases": {
-                            "$ref": "#/definitions/Shared6"
+                            "$ref": "#/definitions/Shared11"
                           }
                         },
                         "required": [
@@ -469,7 +870,7 @@
                     "accepted_bases": {
                       "description": "User-level age determination bases the buyer permits for this predicate. Sellers MUST use only these bases or reject the request; they MUST NOT silently fall back to another basis. When omitted, the buyer imposes no determination-basis constraint beyond product capability and any age_restriction. population_estimate is structurally unavailable because aggregate evidence cannot identify an eligible user.",
                       "items": {
-                        "$ref": "#/definitions/Shared2"
+                        "$ref": "#/definitions/Shared5"
                       },
                       "minItems": 1,
                       "type": "array",
@@ -478,7 +879,7 @@
                     "accepted_verification_methods": {
                       "description": "Verification methods acceptable when verified is an accepted basis. This field narrows verified demographic execution; age_restriction.accepted_methods independently governs legal eligibility and the two sets are intersected when both are present.",
                       "items": {
-                        "$ref": "#/definitions/Shared3"
+                        "$ref": "#/definitions/Shared6"
                       },
                       "minItems": 1,
                       "type": "array",
@@ -488,11 +889,11 @@
                   "type": "object"
                 }
               ]
+            },
+            "gender": {
+              "$ref": "#/definitions/Shared1"
             }
           },
-          "required": [
-            "age"
-          ],
           "title": "Demographic Targeting Intent",
           "type": "object"
         }

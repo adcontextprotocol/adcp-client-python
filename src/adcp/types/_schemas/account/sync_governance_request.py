@@ -22,7 +22,7 @@ class Authentication(AdCPBaseModel):
     Authentication the seller presents when calling this governance agent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/sync-governance-request.json', pointer='#/properties/accounts/items/properties/governance_agents/items/properties/authentication')
     schemes: Annotated[list[Literal['Bearer']], Field(description='The seller authenticates outbound check_governance calls with the registered Bearer credential. Other shared webhook authentication schemes are not valid for this agent-to-agent call.', max_length=1, min_length=1)]
@@ -31,7 +31,7 @@ class Authentication(AdCPBaseModel):
 
 class GovernanceAgentsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/sync-governance-request.json', pointer='#/properties/accounts/items/properties/governance_agents/items')
     url: Annotated[HTTPSURL, Field(description='Governance agent endpoint URL. Must use HTTPS.')]
@@ -40,7 +40,7 @@ class GovernanceAgentsItem(AdCPBaseModel):
 
 class AccountsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/sync-governance-request.json', pointer='#/properties/accounts/items')
     account: Annotated[AccountReference, Field(description='Account to sync governance agents for. Use account_id for account-id namespaces or brand + operator for buyer-declared accounts.')]

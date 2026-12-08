@@ -897,7 +897,7 @@
               "parameter_mappings": {
                 "description": "Machine-readable forwarding rules for parameters carried by a structured v1 format_id. SDKs copy each present source_field to the target_parameter after applying transform; absent source fields leave the target parameter omitted. Static v2.parameters are applied before these forwarded values.",
                 "items": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "properties": {
                     "source_field": {
                       "description": "Field read from the matched v1 format_id object.",

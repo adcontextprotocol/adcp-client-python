@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Dependencies, ForbiddenGroups, Match, Rule
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     FloatMin0Max1,
@@ -38,22 +38,8 @@ from ..core.start_timing import StartTiming
 from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.advertiser_industry import AdvertiserIndustry
 from ..enums.pacing import Pacing
-from .change_term_constraints import Money
-from .package_request import PackageRequest
-
-
-class Opportunity(OpportunityContext):
-    """
-    Optional planning-cycle closure. Sellers infer successful proposal execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.
-    """
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/create-media-buy-request.json', pointer='#/properties/opportunity')
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
-    )
-    status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), UnpublishedDefault] = None
+from ..governance.check_governance_request import ExecutionCommitment
+from .package_request import PackageRequest, PackageRequestBudget
 
 
 class IoAcceptance(AdCPBaseModel):
@@ -104,8 +90,8 @@ class ArtifactWebhook(AdCPBaseModel):
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: Annotated[HostedWireUrl, Field(description='Webhook endpoint URL for artifact delivery')]
-    token: Annotated[StrMinLen16 | None, Field(description='Optional client-provided token for webhook validation. Echoed back in webhook payload to validate request authenticity.')] = None
-    authentication: Annotated[Authentication, Field(deprecated=True, description="Legacy authentication configuration for webhook delivery (A2A-compatible). Opts the receiver into Bearer or HMAC-SHA256 signing. Both schemes are deprecated; the preferred signing profile for new integrations is RFC 9421, where the seller signs with a key published at its brand.json agents[] entry and the buyer verifies against the seller's JWKS — no shared secret crosses the wire (see docs/building/by-layer/L1/security.mdx#webhook-callbacks). This field is required in AdCP 3.x; the requirement is removed in AdCP 4.0 when the default RFC 9421 path becomes the only path.")]
+    token: Annotated[StrMinLen16 | None, Field(description="Optional client-provided token. The seller echoes it verbatim in every delivery. A receiver MUST NOT treat a valid token echo as a substitute for verifying the delivery's signature.")] = None
+    authentication: Annotated[Authentication | None, Field(deprecated=True, description='Legacy authentication for webhook delivery (A2A-compatible): Bearer or HMAC-SHA256, both deprecated and removed in AdCP 4.0 (#4288). Required on a request served below 3.3. When this block is absent, the seller signs every delivery with `adcp/webhook-signing/v1`, as for a `push_notification_config` that selects no `signing_profile` (docs/building/by-layer/L1/security.mdx#webhook-callbacks).')] = None
     delivery_mode: Annotated[DeliveryMode, Field(description="How artifacts are delivered. 'realtime' pushes artifacts as impressions occur. 'batched' aggregates artifacts and pushes periodically (see batch_frequency).")]
     batch_frequency: Annotated[BatchFrequency | None, Field(description="For batched delivery, how often to push artifacts. Required when delivery_mode is 'batched'.")] = None
     sampling_rate: Annotated[FloatMin0Max1 | None, Field(description='Fraction of impressions to include (0-1). 1.0 = all impressions, 0.1 = 10% sample. Default: 1.0')] = None
@@ -128,22 +114,21 @@ class CreateMediaBuyRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpReques
         return "anyOf"
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         Dependencies('proposal_id', ('total_budget',)),
-        ConditionalRequired((Match('opportunity', True, None),), require=('proposal_id',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/opportunity/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['bidding']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['bidding']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/anyOf/2/properties/opportunity', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
     governance_context: Annotated[GovernanceContext | None, Field(description='Opaque intent authorization for this media-buy commitment. Required when governance applies to the resolved account.')] = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated unique key for this request. If a request with the same idempotency_key and account has already been processed, the seller returns the existing media buy rather than creating a duplicate. MUST be unique per (seller, request) pair to prevent cross-seller correlation. Use a fresh UUID v4 for each request.')]
     plan_id: Annotated[str | None, Field(deprecated=True, description='DEPRECATED on seller-facing requests. New buyers send the approved governance_context on the protocol envelope; the seller forwards that opaque context and does not need the plan identifier. If both are present, the governance agent MUST reject a mismatch. Removed in 4.0.')] = None
-    account: Annotated[AccountReference, Field(description='Account to bill for this media buy. Pass a natural key (brand, operator, optional sandbox) or a seller-assigned account_id from list_accounts.')]
+    account: Annotated[AccountReference, Field(description='Account to bill for this media buy. Pass the seller-assigned account_id from sync_accounts or list_accounts. During 3.x, a natural key (brand, operator, optional sandbox) that matches exactly one account also resolves.')]
     proposal_id: Annotated[str | None, Field(description="ID of the exact committed proposal snapshot to execute. With total_budget, the publisher creates packages using the proposal's fixed percentages or seller-optimized constraints. Mutually exclusive: provide packages or proposal_id, not both. AdCP 3.2 request_proposals and ordinary refine_proposals revisions issue drafts; refine_proposals action finalize creates the executable committed hold. Sellers reject draft, declined, or previously executed snapshots, while exact retries with the original idempotency key replay historical success. Changed commercial terms are issued under a new proposal_id, so no separate proposal version is required.")] = None
-    opportunity: Annotated[Opportunity | None, Field(description='Optional planning-cycle closure. Sellers infer successful proposal execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.')] = None
-    total_budget: Annotated[Money | None, Field(description='Hard aggregate lifetime budget for the media buy. Required when executing a proposal and for seller-optimized explicit packages. Optional in fixed explicit-package mode; when present there, amount MUST equal the sum of package budgets. For a fixed proposal, the publisher applies allocation percentages to this amount. For a seller-optimized proposal or explicit buy, packages draw dynamically from this shared total.')] = None
+    opportunity: Annotated[OpportunityContext | None, Field(description='Optional planning-cycle context. In AdCP 3.3 and later, explicit packages may carry opportunity_id for correlation only: status, close_reason, close_detail, and later_proposals MUST be omitted, and the buy MUST NOT change opportunity status or consent. The opaque ID is buyer-assigned; sellers MAY correlate messages with the same ID only within the same seller and buyer account and MUST NOT use it for authorization or cross-account linking. Buyers send this explicit-package context only to sellers advertising the negotiated release that supports it. In proposal mode, sellers infer successful execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.')] = None
+    total_budget: Annotated[ExecutionCommitment | None, Field(description='Hard aggregate lifetime budget for the media buy. Required when executing a proposal and for seller-optimized explicit packages. Optional in fixed explicit-package mode; when present there, amount MUST equal the sum of package budgets. For a fixed proposal, the publisher applies allocation percentages to this amount. For a seller-optimized proposal or explicit buy, packages draw dynamically from this shared total.')] = None
     daily_budget_cap: Annotated[NonNegativeFloat | None, Field(description='Optional hard aggregate daily spend ceiling in the media-buy currency. It limits total spend without allocating package amounts. Package caps are subordinate and need not sum to it. Requires advertised media_buy budget-capping scope; otherwise rejected with UNSUPPORTED_FEATURE.')] = None
     frequency_cap: Annotated[MediaBuyFrequencyCap | None, Field(description='Optional max-impression cap using one counter across explicit packages. Requires advertised aggregate_frequency_capping and compatible media_buy_support on every product; otherwise sellers MUST reject with UNSUPPORTED_FEATURE before any mutation and MUST NOT silently drop, soften, or clamp the cap. Omit when executing proposal_id because accepted terms are authoritative.')] = None
     budget_cap_timezone: Annotated[StrMinLen1 | None, Field(description='Optional shared IANA day boundary override for all caps. Requires buyer_timezone_override; otherwise rejected with UNSUPPORTED_FEATURE. When omitted, budget_capping.timezone_basis selects Account.timezone or the advertised fixed_timezone.')] = None
@@ -168,6 +153,19 @@ class CreateMediaBuyRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpReques
     ext: ExtensionObject | None = None
 
 
+class ExplicitPackagesWithFixedAllocationOpportunity(OpportunityContext):
+    """
+    Optional planning-cycle context. In AdCP 3.3 and later, explicit packages may carry opportunity_id for correlation only: status, close_reason, close_detail, and later_proposals MUST be omitted, and the buy MUST NOT change opportunity status or consent. The opaque ID is buyer-assigned; sellers MAY correlate messages with the same ID only within the same seller and buyer account and MUST NOT use it for authorization or cross-account linking. Buyers send this explicit-package context only to sellers advertising the negotiated release that supports it. In proposal mode, sellers infer successful execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/create-media-buy-request.json', pointer='#/anyOf/0/properties/opportunity')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('status',), ('close_reason',), ('close_detail',), ('later_proposals',))),
+    )
+
+
 class Item(PackageRequest):
     """
     Package configuration for media buy creation.
@@ -183,7 +181,7 @@ class Item(PackageRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('min_spend_target',),)),
     )
-    budget: Annotated[NonNegativeFloat, Field(description="Hard lifetime spend cap for this package in the media buy's currency. Required in fixed allocation mode. Optional in seller-optimized mode; when omitted, the package is bounded by the shared total_budget and any other package constraints. In seller-optimized mode this is a ceiling, not a reserved or current allocation, and requires advertised media_buy.features.seller_optimized_package_budgets; otherwise rejected with UNSUPPORTED_FEATURE before any over-subscription validation.")]
+    budget: Annotated[PackageRequestBudget, Field(description="Hard lifetime spend cap for this package in the media buy's currency. Required in fixed allocation mode. Optional in seller-optimized mode; when omitted, the package is bounded by the shared total_budget and any other package constraints. In seller-optimized mode this is a ceiling, not a reserved or current allocation, and requires advertised media_buy.features.seller_optimized_package_budgets; otherwise rejected with UNSUPPORTED_FEATURE before any over-subscription validation.")]
 
 
 class ExplicitPackagesWithFixedAllocation(CreateMediaBuyRequest):
@@ -194,8 +192,12 @@ class ExplicitPackagesWithFixedAllocation(CreateMediaBuyRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('proposal_id',),)),
     )
+    opportunity: Annotated[ExplicitPackagesWithFixedAllocationOpportunity | None, Field(description='Optional planning-cycle context. In AdCP 3.3 and later, explicit packages may carry opportunity_id for correlation only: status, close_reason, close_detail, and later_proposals MUST be omitted, and the buy MUST NOT change opportunity status or consent. The opaque ID is buyer-assigned; sellers MAY correlate messages with the same ID only within the same seller and buyer account and MUST NOT use it for authorization or cross-account linking. Buyers send this explicit-package context only to sellers advertising the negotiated release that supports it. In proposal mode, sellers infer successful execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.')] = None
     budget_allocation: Annotated[BudgetAllocationFixed | None, Field(description='How budget is allocated across explicit packages. Omission means fixed allocation (legacy-compatible). Buyer agents SHOULD send budget_allocation explicitly ({mode: "fixed"} or seller_optimized) rather than rely on omission, and when the principal\'s instruction does not determine whether the budget is one shared pool across packages or split per package, SHOULD ask the principal rather than guess. seller_optimized requires advertised media_buy.features.seller_optimized_budget; inside it, package budget caps, min_spend_target, and package pacing each require their own advertised sub-capability (seller_optimized_package_budgets, seller_optimized_min_spend_targets, seller_optimized_package_pacing), otherwise the request is rejected with UNSUPPORTED_FEATURE before any over-subscription validation. In proposal mode the committed proposal supplies this configuration and callers MUST omit it here.')] = None
     packages: Annotated[list[Item], Field(description='Array of package configurations. Required when not using proposal_id. Mutually exclusive: provide packages or proposal_id, not both. Fixed allocation requires budget on every package. Seller-optimized allocation permits package budget to be omitted or to act as a hard cap. When executing a proposal, omit packages; the seller derives them from the committed proposal.', min_length=1)]
+
+
+ExplicitPackagesWithSellerOptimizedAllocationOpportunity = ExplicitPackagesWithFixedAllocationOpportunity
 
 
 class ExplicitPackagesWithSellerOptimizedAllocation(CreateMediaBuyRequest):
@@ -206,9 +208,27 @@ class ExplicitPackagesWithSellerOptimizedAllocation(CreateMediaBuyRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('proposal_id',),)),
     )
+    opportunity: Annotated[ExplicitPackagesWithSellerOptimizedAllocationOpportunity | None, Field(description='Optional planning-cycle context. In AdCP 3.3 and later, explicit packages may carry opportunity_id for correlation only: status, close_reason, close_detail, and later_proposals MUST be omitted, and the buy MUST NOT change opportunity status or consent. The opaque ID is buyer-assigned; sellers MAY correlate messages with the same ID only within the same seller and buyer account and MUST NOT use it for authorization or cross-account linking. Buyers send this explicit-package context only to sellers advertising the negotiated release that supports it. In proposal mode, sellers infer successful execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.')] = None
     budget_allocation: Annotated[BudgetAllocationSellerOptimized, Field(description='How budget is allocated across explicit packages. Omission means fixed allocation (legacy-compatible). Buyer agents SHOULD send budget_allocation explicitly ({mode: "fixed"} or seller_optimized) rather than rely on omission, and when the principal\'s instruction does not determine whether the budget is one shared pool across packages or split per package, SHOULD ask the principal rather than guess. seller_optimized requires advertised media_buy.features.seller_optimized_budget; inside it, package budget caps, min_spend_target, and package pacing each require their own advertised sub-capability (seller_optimized_package_budgets, seller_optimized_min_spend_targets, seller_optimized_package_pacing), otherwise the request is rejected with UNSUPPORTED_FEATURE before any over-subscription validation. In proposal mode the committed proposal supplies this configuration and callers MUST omit it here.')]
     packages: Annotated[list[PackageRequest], Field(description='Array of package configurations. Required when not using proposal_id. Mutually exclusive: provide packages or proposal_id, not both. Fixed allocation requires budget on every package. Seller-optimized allocation permits package budget to be omitted or to act as a hard cap. When executing a proposal, omit packages; the seller derives them from the committed proposal.', min_length=1)]
-    total_budget: Annotated[Money, Field(description='Hard aggregate lifetime budget for the media buy. Required when executing a proposal and for seller-optimized explicit packages. Optional in fixed explicit-package mode; when present there, amount MUST equal the sum of package budgets. For a fixed proposal, the publisher applies allocation percentages to this amount. For a seller-optimized proposal or explicit buy, packages draw dynamically from this shared total.')]
+    total_budget: Annotated[ExecutionCommitment, Field(description='Hard aggregate lifetime budget for the media buy. Required when executing a proposal and for seller-optimized explicit packages. Optional in fixed explicit-package mode; when present there, amount MUST equal the sum of package budgets. For a fixed proposal, the publisher applies allocation percentages to this amount. For a seller-optimized proposal or explicit buy, packages draw dynamically from this shared total.')]
+
+
+class CommittedProposalExecutionOpportunity(OpportunityContext):
+    """
+    Optional planning-cycle context. In AdCP 3.3 and later, explicit packages may carry opportunity_id for correlation only: status, close_reason, close_detail, and later_proposals MUST be omitted, and the buy MUST NOT change opportunity status or consent. The opaque ID is buyer-assigned; sellers MAY correlate messages with the same ID only within the same seller and buyer account and MUST NOT use it for authorization or cross-account linking. Buyers send this explicit-package context only to sellers advertising the negotiated release that supports it. In proposal mode, sellers infer successful execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/create-media-buy-request.json', pointer='#/anyOf/2/properties/opportunity')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('later_proposals',),)),
+    )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/anyOf/2/properties/opportunity', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+    )
+    status: Annotated[Literal['closed'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), UnpublishedDefault] = None
 
 
 class CommittedProposalExecution(CreateMediaBuyRequest):
@@ -219,12 +239,19 @@ class CommittedProposalExecution(CreateMediaBuyRequest):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('packages',), ('budget_allocation',), ('frequency_cap',))),
     )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='media-buy/create-media-buy-request.json', pointer='#/anyOf/2/properties/opportunity', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'closed'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+    )
+    opportunity: Annotated[CommittedProposalExecutionOpportunity | None, Field(description='Optional planning-cycle context. In AdCP 3.3 and later, explicit packages may carry opportunity_id for correlation only: status, close_reason, close_detail, and later_proposals MUST be omitted, and the buy MUST NOT change opportunity status or consent. The opaque ID is buyer-assigned; sellers MAY correlate messages with the same ID only within the same seller and buyer account and MUST NOT use it for authorization or cross-account linking. Buyers send this explicit-package context only to sellers advertising the negotiated release that supports it. In proposal mode, sellers infer successful execution as closed with close_reason accepted_with_seller when status is omitted; when status is present it MUST be closed with that reason. If the proposal was issued under an opportunity_id, a supplied ID MUST match it.')] = None
     proposal_id: Annotated[str, Field(description="ID of the exact committed proposal snapshot to execute. With total_budget, the publisher creates packages using the proposal's fixed percentages or seller-optimized constraints. Mutually exclusive: provide packages or proposal_id, not both. AdCP 3.2 request_proposals and ordinary refine_proposals revisions issue drafts; refine_proposals action finalize creates the executable committed hold. Sellers reject draft, declined, or previously executed snapshots, while exact retries with the original idempotency key replay historical success. Changed commercial terms are issued under a new proposal_id, so no separate proposal version is required.")]
-    total_budget: Annotated[Money, Field(description='Hard aggregate lifetime budget for the media buy. Required when executing a proposal and for seller-optimized explicit packages. Optional in fixed explicit-package mode; when present there, amount MUST equal the sum of package budgets. For a fixed proposal, the publisher applies allocation percentages to this amount. For a seller-optimized proposal or explicit buy, packages draw dynamically from this shared total.')]
+    total_budget: Annotated[ExecutionCommitment, Field(description='Hard aggregate lifetime budget for the media buy. Required when executing a proposal and for seller-optimized explicit packages. Optional in fixed explicit-package mode; when present there, amount MUST equal the sum of package budgets. For a fixed proposal, the publisher applies allocation percentages to this amount. For a seller-optimized proposal or explicit buy, packages draw dynamically from this shared total.')]
 
 
 CreateMediaBuyRequest._branch_models = (ExplicitPackagesWithFixedAllocation, ExplicitPackagesWithSellerOptimizedAllocation, CommittedProposalExecution,)
 CreateMediaBuyRequest.model_rebuild(force=True)
+
+
+Opportunity = CommittedProposalExecutionOpportunity
 
 
 __all__ = ["CreateMediaBuyRequest"]

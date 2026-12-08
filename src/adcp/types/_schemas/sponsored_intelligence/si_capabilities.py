@@ -7,7 +7,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import ConfigDict, Field, StrictBool, StrictInt
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
-from adcp.types.constraints import SchemaIntegral
+from adcp.types.constraints import SchemaIntegral, StrMaxLen128
 
 
 class Voice(AdCPBaseModel):
@@ -15,8 +15,8 @@ class Voice(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/modalities/properties/voice/oneOf/1')
-    provider: Annotated[str | None, Field(description='TTS provider (elevenlabs, openai, etc.)')] = None
-    voice_id: Annotated[str | None, Field(description='Brand voice identifier')] = None
+    provider: Annotated[StrMaxLen128 | None, Field(description='TTS provider (elevenlabs, openai, etc.)')] = None
+    voice_id: Annotated[StrMaxLen128 | None, Field(description='Brand voice identifier')] = None
 
 
 class Video(AdCPBaseModel):
@@ -24,7 +24,7 @@ class Video(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/modalities/properties/video/oneOf/1')
-    formats: Annotated[list[str] | None, Field(description='Supported video formats (mp4, webm, etc.)')] = None
+    formats: Annotated[list[StrMaxLen128] | None, Field(description='Supported video formats (mp4, webm, etc.)', max_length=32)] = None
     max_duration_seconds: Annotated[StrictInt | None, Field(description='Maximum video duration'), SchemaIntegral] = None
 
 
@@ -33,8 +33,8 @@ class Avatar(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/modalities/properties/avatar/oneOf/1')
-    provider: Annotated[str | None, Field(description='Avatar provider (d-id, heygen, synthesia, etc.)')] = None
-    avatar_id: Annotated[str | None, Field(description='Brand avatar identifier')] = None
+    provider: Annotated[StrMaxLen128 | None, Field(description='Avatar provider (d-id, heygen, synthesia, etc.)')] = None
+    avatar_id: Annotated[StrMaxLen128 | None, Field(description='Brand avatar identifier')] = None
 
 
 class Modalities(AdCPBaseModel):
@@ -74,7 +74,7 @@ class Components(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/components')
-    standard: Annotated[list[Item] | None, Field(description='Standard components that all SI hosts must render')] = None
+    standard: Annotated[list[Item] | None, Field(description='Standard components that all SI hosts must render', max_length=16)] = None
     extensions: Annotated[dict[str, Any] | None, Field(description='Platform-specific extensions (chatgpt_apps_sdk, maps, forms, etc.)')] = None
 
 
@@ -98,7 +98,7 @@ class A2ui(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/a2ui')
     supported: Annotated[StrictBool | None, Field(description='Supports A2UI surface rendering')] = False
-    catalogs: Annotated[list[str] | None, Field(description="Supported A2UI component catalogs (e.g., 'si-standard', 'standard')")] = None
+    catalogs: Annotated[list[StrMaxLen128] | None, Field(description="Supported A2UI component catalogs (e.g., 'si-standard', 'standard')", max_length=32)] = None
 
 
 class SICapabilities(AdCPBaseModel):

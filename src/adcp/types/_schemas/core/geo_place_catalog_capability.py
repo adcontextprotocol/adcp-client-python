@@ -18,7 +18,7 @@ class GeographicPlaceCatalogCapability(AdCPBaseModel):
     Catalog version and resolution contract for one supported place identifier system. Versions are exact opaque strings, not ordered ranges.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-place-catalog-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

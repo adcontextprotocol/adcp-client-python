@@ -24,10 +24,34 @@
       "type": "string"
     },
     "bleed": {
-      "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.",
+      "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.",
       "oneOf": [
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "top"
+                ]
+              },
+              {
+                "required": [
+                  "right"
+                ]
+              },
+              {
+                "required": [
+                  "bottom"
+                ]
+              },
+              {
+                "required": [
+                  "left"
+                ]
+              }
+            ]
+          },
           "properties": {
             "uniform": {
               "description": "Same bleed on all four sides",
@@ -40,7 +64,12 @@
           ]
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "required": [
+              "uniform"
+            ]
+          },
           "properties": {
             "bottom": {
               "$ref": "#/definitions/Shared0"

@@ -12,10 +12,9 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class UpdateContentStandardsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class UpdateContentStandardsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from updating a content standards configuration
     """

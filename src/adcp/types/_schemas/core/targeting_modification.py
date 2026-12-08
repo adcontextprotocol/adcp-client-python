@@ -29,7 +29,7 @@ class TargetingModification(BranchDispatchMixin, AdCPBaseModel):
 
 class ReplaceTargetingValue(TargetingModification):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-modification.json', pointer='#/oneOf/0')
     operation: Annotated[Literal['replace'], PinnedDefault]
@@ -80,7 +80,7 @@ class Selector(AdCPBaseModel):
     Stable identity of exactly one postal-area group in the requested array. Required only for postal-area paths. Zero or multiple matches make the modification invalid.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-modification.json', pointer='#/oneOf/1/properties/selector')
     country: CountryCode
@@ -89,7 +89,7 @@ class Selector(AdCPBaseModel):
 
 class RemoveTargetingSetValues(TargetingModification):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-modification.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

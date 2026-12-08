@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "What has to happen next, and on whose side, before a pending account request can move on (experimental, account.requests). waiting_on: seller means the buyer only waits. waiting_on: buyer means a human on the buyer side must act, normally at url. The URL is shown only to the authenticated caller that owns the request and MUST NOT carry credentials or bearer tokens. Possession of the URL, or of the request_id it may contain, MUST NOT by itself be enough to complete the action: the human authenticates with the seller first.",
+  "examples": [
+    {
+      "data": {
+        "kind": "review",
+        "message": "Checking for an existing Renault France relationship. Usually one business day.",
+        "waiting_on": "seller"
+      },
+      "description": "Seller sales ops matching the request against existing advertiser records"
+    },
+    {
+      "data": {
+        "expires_at": "2026-11-15T00:00:00Z",
+        "kind": "sign_up",
+        "message": "Register WPP Media France as an advertiser and accept the StreamHaus terms.",
+        "url": "https://advertisers.streamhaus.example/register?ref=areq_01K4F8",
+        "waiting_on": "buyer"
+      },
+      "description": "No relationship exists; a buyer-side human must register"
+    }
+  ],
+  "if": {
+    "properties": {
+      "waiting_on": {
+        "const": "buyer"
+      }
+    },
+    "required": [
+      "waiting_on"
+    ]
+  },
+  "properties": {
+    "expires_at": {
+      "description": "When this action lapses. A request still waiting on the buyer at this time moves to rejected.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "kind": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.",
+      "enum": [
+        "review",
+        "sign_up",
+        "accept_terms",
+        "credit_application",
+        "add_payment",
+        "grant",
+        "connect_credentials"
+      ],
+      "title": "Pending Action Kind",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-extensible": true,
+      "x-pattern": "^[a-z][a-z0-9_]*$",
+      "x-status": "experimental"
+    },
+    "message": {
+      "description": "Human-readable description of what is needed. Treat as untrusted text.",
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "url": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Where a human completes the action. Required when waiting_on is buyer. MAY be present when waiting_on is seller, for example to show review status.",
+      "format": "uri",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
+      "type": "string"
+    },
+    "waiting_on": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Whose turn it is. seller: the seller is reviewing; poll or wait for the webhook. buyer: a buyer-side human must complete the action.",
+      "enum": [
+        "seller",
+        "buyer"
+      ],
+      "title": "Pending Action Party",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    }
+  },
+  "required": [
+    "waiting_on",
+    "kind",
+    "message"
+  ],
+  "then": {
+    "required": [
+      "url"
+    ]
+  },
+  "title": "Pending Action",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

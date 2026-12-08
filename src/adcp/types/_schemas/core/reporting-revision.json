@@ -1,12 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "else": {
         "properties": {
           "data_through": {
-            "$ref": "#/definitions/Shared2"
+            "$ref": "#/definitions/Shared3"
           }
         }
       },
@@ -80,60 +80,75 @@
       "type": "string"
     },
     "Shared2": {
-      "format": "date-time",
+      "maxLength": 64,
+      "minLength": 1,
       "type": "string"
     },
     "Shared3": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "Shared4": {
+      "maxLength": 500,
       "minLength": 1,
       "title": "Reporting Media Buy ID",
       "type": "string",
       "x-adcp-model-context-inline": true,
       "x-entity": "media_buy"
     },
-    "Shared4": {
+    "Shared5": {
+      "maxLength": 500,
       "minLength": 1,
       "title": "Reporting Package ID",
       "type": "string",
       "x-adcp-model-context-inline": true,
       "x-entity": "package"
     },
-    "Shared5": {
-      "items": {
-        "$ref": "#/definitions/Shared3"
-      },
-      "type": "array",
-      "uniqueItems": true
-    },
     "Shared6": {
       "items": {
         "$ref": "#/definitions/Shared4"
       },
+      "maxItems": 1000,
       "type": "array",
       "uniqueItems": true
     },
     "Shared7": {
+      "items": {
+        "$ref": "#/definitions/Shared5"
+      },
+      "maxItems": 1000,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared8": {
       "maxLength": 128,
       "minLength": 1,
       "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,127}$",
       "type": "string"
     },
-    "Shared8": {
+    "Shared9": {
       "description": "Profile-defined unit such as impressions or an ISO 4217 currency code.",
       "maxLength": 32,
       "minLength": 1,
       "type": "string"
     }
   },
-  "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments.",
+  "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and keep the superseded snapshot's metadata for the advertised retention window; content_retention defines which superseded content stays readable. An official revision is terminal; later corrections are separate reporting adjustments. Rejects `destination_ref`: a revision is destination-independent.",
+  "not": {
+    "required": [
+      "destination_ref"
+    ]
+  },
   "properties": {
     "account_id": {
+      "maxLength": 255,
       "minLength": 1,
       "type": "string",
       "x-entity": "account"
     },
     "canonical_content_digest": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Cryptographic digest of logical reporting rows under an immutable canonicalization contract.",
       "properties": {
         "algorithm": {
@@ -147,9 +162,11 @@
           "$ref": "#/definitions/Shared0"
         },
         "canonicalization_uri": {
-          "description": "Location of the exact immutable canonicalization contract. Consumers verify canonicalization_sha256 before applying it.",
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Location of the exact immutable canonicalization contract. A fetch of it applies the protocol's SSRF rules (reserved-address rejection, no redirects, size and time caps), and consumers verify canonicalization_sha256 before applying it.",
           "format": "uri",
-          "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+          "pattern": "^https://",
+          "title": "HTTPS URL",
           "type": "string"
         },
         "value": {
@@ -174,16 +191,17 @@
         "description": "One profile-defined aggregate used to reconcile a reporting revision without rereading every row. Names and units are defined by the immutable report definition. Values use canonical strings so currency and large integer comparisons are exact across SDKs.",
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
-                "$ref": "#/definitions/Shared7"
+                "$ref": "#/definitions/Shared8"
               },
               "unit": {
-                "$ref": "#/definitions/Shared8"
+                "$ref": "#/definitions/Shared9"
               },
               "value": {
                 "description": "Canonical base-10 integer with no exponent, grouping separator, decimal point, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)$",
                 "type": "string"
               },
@@ -201,16 +219,17 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "name": {
-                "$ref": "#/definitions/Shared7"
+                "$ref": "#/definitions/Shared8"
               },
               "unit": {
-                "$ref": "#/definitions/Shared8"
+                "$ref": "#/definitions/Shared9"
               },
               "value": {
                 "description": "Canonical base-10 decimal with no exponent, grouping separator, or insignificant leading zeroes.",
+                "maxLength": 255,
                 "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
                 "type": "string"
               },
@@ -231,43 +250,45 @@
         "title": "Reporting Control Total",
         "x-status": "experimental"
       },
+      "maxItems": 100,
       "type": "array",
       "uniqueItems": true
     },
     "coverage": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "definitions": {
         "ReportingMediaBuyId": {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         "ReportingPackageId": {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared5"
         }
       },
       "description": "Frozen product/package denominator represented by this logical content. The same coverage follows the revision to every destination.",
       "properties": {
         "covered_package_ids": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared7"
         },
         "evaluated_at": {
-          "$ref": "#/definitions/Shared2"
+          "$ref": "#/definitions/Shared3"
         },
         "fully_covered_media_buy_ids": {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared6"
         },
         "limitations": {
           "description": "Stable reasons that some requested scope is not covered by the exact selected offering. These are capability facts, not delivery failures.",
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "media_buy_id": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "package_ids": {
                 "items": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared5"
                 },
+                "maxItems": 1000,
                 "minItems": 1,
                 "type": "array",
                 "uniqueItems": true
@@ -289,26 +310,29 @@
             ],
             "type": "object"
           },
+          "maxItems": 100,
           "type": "array"
         },
         "media_buy_ids": {
           "description": "Exact media-buy denominator, including unsupported and unknown buys. An empty array is an explicitly evaluated zero-buy scope.",
           "items": {
-            "$ref": "#/definitions/Shared3"
+            "$ref": "#/definitions/Shared4"
           },
+          "maxItems": 1000,
           "type": "array",
           "uniqueItems": true
         },
         "package_ids": {
           "description": "Exact package denominator for the evaluated media buys.",
           "items": {
-            "$ref": "#/definitions/Shared4"
+            "$ref": "#/definitions/Shared5"
           },
+          "maxItems": 1000,
           "type": "array",
           "uniqueItems": true
         },
         "partially_covered_media_buy_ids": {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared6"
         },
         "status": {
           "enum": [
@@ -320,16 +344,16 @@
           "type": "string"
         },
         "unknown_media_buy_ids": {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared6"
         },
         "unknown_package_ids": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared7"
         },
         "unsupported_media_buy_ids": {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared6"
         },
         "unsupported_package_ids": {
-          "$ref": "#/definitions/Shared6"
+          "$ref": "#/definitions/Shared7"
         }
       },
       "required": [
@@ -356,7 +380,7 @@
       "x-status": "experimental"
     },
     "created_at": {
-      "$ref": "#/definitions/Shared2"
+      "$ref": "#/definitions/Shared3"
     },
     "data_through": {
       "description": "Latest event time conservatively included, or null when precision is unknown.",
@@ -412,8 +436,9 @@
     "media_buy_ids": {
       "description": "Exact frozen media-buy denominator inherited from the obligation, including buys with zero rows. An empty array proves a zero-buy period rather than an unknown denominator.",
       "items": {
-        "$ref": "#/definitions/Shared3"
+        "$ref": "#/definitions/Shared4"
       },
+      "maxItems": 1000,
       "type": "array",
       "uniqueItems": true
     },
@@ -423,18 +448,17 @@
       "type": "string"
     },
     "period": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Half-open reporting interval with its source calendar boundary.",
       "properties": {
         "end": {
-          "$ref": "#/definitions/Shared2"
+          "$ref": "#/definitions/Shared3"
         },
         "source_timezone": {
-          "minLength": 1,
-          "type": "string"
+          "$ref": "#/definitions/Shared2"
         },
         "start": {
-          "$ref": "#/definitions/Shared2"
+          "$ref": "#/definitions/Shared3"
         }
       },
       "required": [
@@ -456,8 +480,11 @@
       "$ref": "#/definitions/Shared0"
     },
     "report_definition_uri": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
       "format": "uri",
-      "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
       "type": "string"
     },
     "reporting_profile": {
@@ -497,15 +524,15 @@
       "type": "string"
     },
     "schema_uri": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Machine-readable schema on the authenticated seller/provider or AdCP-registry origin.",
       "format": "uri",
-      "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+      "pattern": "^https://",
+      "title": "HTTPS URL",
       "type": "string"
     },
     "schema_version": {
-      "maxLength": 64,
-      "minLength": 1,
-      "type": "string"
+      "$ref": "#/definitions/Shared2"
     },
     "supersedes_reporting_revision_id": {
       "description": "Immediately superseded snapshot revision of the same logical slice. An official revision is terminal and MUST NOT be named here; later corrections use reporting-adjustment records.",
@@ -543,6 +570,7 @@
   "title": "Reporting Revision",
   "type": "object",
   "x-adcp-validation": {
+    "content_retention": "A revision's retention window is status_retention_days measured from its created_at. Once a later revision names it in supersedes_reporting_revision_id, the window runs from that successor's created_at instead. An official revision's window runs from the latest created_at among the revision and the reporting adjustments whose adjusts_reporting_revision_id names it. Metadata for every revision stays queryable throughout its window. Within its window, the seller MUST keep a revision's content readable through exact reads when the revision is (a) the current, unsuperseded revision of its logical slice, which includes every official revision; (b) the revision that the current revision names in supersedes_reporting_revision_id; (c) a superseded snapshot within its recovery grace, which runs from its successor's created_at for automated_recovery_window_seconds or one hour, whichever is longer; or (d) named, for the requesting caller, by that caller's own reporting receipt in any status or by its current consumer status statement with status received, unreadable, or content_mismatch. The seller MAY compact any other superseded snapshot revision to metadata only, and MAY retain content longer than required. An exact read of a revision whose window has ended, or whose content was compacted under this rule, returns the same nondisclosing REFERENCE_NOT_FOUND as an unknown ID. A caller can tell compaction from failure using the ledger and its own receipts and statements: a revision covered by (a) through (d) whose content cannot be served is REVISION_UNREADABLE, never REFERENCE_NOT_FOUND. A seller that keeps obligation metadata after its authoritative revision's window ends MUST treat that period as outside retained coverage (scope.ledger_retained_from), never as complete. Compaction under this rule takes effect only in the next eligible minor release after November 20, 2026. Until then, sellers keep every superseded snapshot's content readable throughout its window.",
     "coverage": "coverage.media_buy_ids MUST equal media_buy_ids. Rows, row_count, control_totals, and canonical_content_digest cover only coverage.covered_package_ids. If coverage.status is not full, consumers MUST retain the partial label and MUST NOT represent these values as complete totals for media_buy_ids.",
     "digest_requirement": "revision_content_sha256 is required for every revision and is SHA-256 of RFC 8785 JCS for {reporting_revision_id,row_count,control_totals,reporting_rows}. Exact revision reads MUST return metadata, rows, ID, count, totals, and this digest identically to status. canonical_content_digest is separate external-materialization evidence: it is optional for non-billing delivery profiles and mandatory when a referenced materialization selects canonical_digest and for every billing obligation.",
     "fan_out": "Delivery configuration, obligation, destination, feed purpose, and recipient identity belong only on reporting_materialization and reporting_obligation. They MUST NOT affect reporting_revision_id for identical content.",

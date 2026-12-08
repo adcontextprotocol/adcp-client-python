@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
@@ -19,10 +19,10 @@ from .proposal_refinement import ProposalRefinement
 
 class RefineProposalsRequest(AdCPVersionEnvelope, AdcpRequest):
     """
-    Create draft revisions or finalize draft proposals into held committed snapshots. Each result receives a new proposal_id and every source remains unchanged.
+    Create draft revisions, finalize draft proposals into held committed snapshots, or extend committed holds into new committed snapshots. Each result receives a new proposal_id and every source remains unchanged.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-request.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -35,7 +35,8 @@ class RefineProposalsRequest(AdCPVersionEnvelope, AdcpRequest):
     governance_context: StrMinLen1MaxLen4096 | None = None
     push_notification_config: PushNotificationConfig | None = None
     idempotency_key: Annotated[IdempotencyKey, Field(description='Client-generated key required for retry-safe proposal refinement.')]
-    refinements: Annotated[list[ProposalRefinement], Field(description='Proposal operations to apply, with at most 25 entries per request. revise creates a draft successor from a draft, committed, or accepted source. finalize MUST target a draft, reserves inventory, and creates a committed successor whose expires_at is the hold deadline. A batch containing finalize MUST contain only finalize entries and is atomic. proposal_id values MUST be unique; results preserve request order.', json_schema_extra={'uniqueItems': True}, max_length=25, min_length=1)]
+    refinements: Annotated[list[ProposalRefinement], Field(description='Proposal operations to apply, with at most 25 entries per request. revise creates a draft successor from a draft, committed, or accepted source. finalize MUST target a draft, reserves inventory, and creates a committed successor whose expires_at is the hold deadline. A batch containing finalize MUST contain only finalize entries and is atomic. extend_hold (experimental, media_buy.hold_extension) MUST target a committed, unexpired proposal that holds inventory and creates a committed successor with a later expires_at; a batch containing extend_hold MUST contain only extend_hold entries and is atomic. proposal_id values MUST be unique; results preserve request order.', json_schema_extra={'uniqueItems': True}, max_length=25, min_length=1)]
+    include_collections: Annotated[StrictBool | None, Field(description="Experimental (media_buy.collection_cards). When true, asks the seller to return the response-level collections array: the full object for each collection the returned products' collections selectors reference. Sellers MUST NOT return collections unless this is true, and when it is true they SHOULD include every referenced collection. The 3.2 schema of this request rejects unknown fields, so a seller validating against it rejects the flag; send it only to a seller that lists media_buy.collection_cards in experimental_features. Buyers detect omitted collections by comparing product selectors with the returned array and resolve those from the publisher's adagents.json.")] = False
 
 
 __all__ = ["RefineProposalsRequest"]

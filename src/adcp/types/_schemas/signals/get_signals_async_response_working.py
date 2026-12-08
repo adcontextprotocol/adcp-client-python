@@ -5,14 +5,16 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictInt
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 from adcp.types.constraints import FloatMin0Max100, SchemaIntegral
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_working import TaskWorking
 
 
-class GetSignalsWorking(AdCPBaseModel):
+class GetSignalsWorking(ProtocolEnvelope, TaskWorking):
     """
     Progress payload for an active get_signals task after a submitted semantic discovery request has started processing. Valid only for `discovery_mode: "brief"`; wholesale signals feed reads report partial completion via `incomplete[]`, not async task progress.
     """

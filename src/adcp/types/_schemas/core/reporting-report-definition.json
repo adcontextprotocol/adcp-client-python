@@ -1,12 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
         "properties": {
           "contract_version": {
-            "const": "1.1"
+            "enum": [
+              "1.1",
+              "1.2"
+            ]
           }
         },
         "required": [
@@ -22,6 +25,34 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "contract_version": {
+            "const": "1.2"
+          },
+          "dimensions": {
+            "contains": {
+              "const": "media_buy_id"
+            }
+          }
+        },
+        "required": [
+          "contract_version",
+          "dimensions"
+        ]
+      },
+      "then": {
+        "properties": {
+          "dimensions": {
+            "contains": {
+              "const": "package_id"
+            }
+          }
+        }
+      },
+      "x-added-in": "3.3.0"
     }
   ],
   "definitions": {
@@ -49,6 +80,7 @@
       "type": "string"
     },
     "Shared2": {
+      "maxLength": 255,
       "pattern": "^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$",
       "type": "string"
     },
@@ -61,7 +93,7 @@
   "description": "Immutable, inspectable semantic contract for how a reporting feed is produced and finalized. Its exact bytes are pinned by report_definition_sha256.",
   "properties": {
     "calendar": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "else": {
@@ -100,17 +132,20 @@
       "type": "object"
     },
     "contract_version": {
-      "description": "1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. Version 1.0 remains accepted for compatibility with the preceding experimental managed-reporting contract.",
+      "description": "1.1 adds immutable official closes with adjustments_only correction semantics for Reliable Reporting 1.0. `1.2`, added in 3.3, keeps every 1.1 rule and requires a package_id dimension on a media-buy definition, one whose dimensions include media_buy_id. Versions 1.0 and 1.1 remain accepted unchanged; 1.0 is kept for compatibility with the preceding experimental managed-reporting contract. Callers pinned below 3.3 accept only 1.0 and 1.1, so a 1.2 definition serves 3.3 callers only.",
       "enum": [
         "1.0",
-        "1.1"
+        "1.1",
+        "1.2"
       ],
       "type": "string"
     },
     "dimensions": {
+      "description": "Native row dimensions. media_buy_id and package_id name the AdCP media buy and package a row reports. At contract_version 1.2, a definition whose rows are scoped to a media buy MUST name that dimension media_buy_id, not a seller-native name, and a definition whose dimensions include media_buy_id MUST include package_id, so every row carries the buyer-visible package. A definition whose rows are not scoped to a media buy, such as an account-level summary, declares no media_buy_id and is exempt. Reporting subscription selectors and offering standard_dimensions name a 1.2 definition's package_id dimension as package. At contract_version 1.2, a definition that breaks rows down by geography names each geography dimension with its standard name, country, region, metro or postal_area, and each row carries a code in it, never a display name: an ISO 3166-1 alpha-2 code for country, an ISO 3166-2 code for region, a code in the offering's dimension_systems.metro system for metro, and a code in one of its dimension_systems.postal_area systems for postal_area, the same values geo-delivery-metrics.json uses for geo_code. A native geography dimension that does not follow this rule is unmapped.",
       "items": {
         "$ref": "#/definitions/Shared1"
       },
+      "maxItems": 32,
       "type": "array",
       "uniqueItems": true
     },
@@ -118,7 +153,7 @@
       "items": {
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "basis": {
                 "const": "source_final",
@@ -141,7 +176,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "basis": {
                 "const": "contractual_cutoff",
@@ -162,7 +197,7 @@
             "type": "object"
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "basis": {
                 "const": "stabilized",
@@ -188,6 +223,7 @@
           }
         ]
       },
+      "maxItems": 100,
       "minItems": 1,
       "type": "array"
     },
@@ -200,7 +236,7 @@
     },
     "metrics": {
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "aggregation": {
             "enum": [
@@ -236,6 +272,7 @@
         ],
         "type": "object"
       },
+      "maxItems": 32,
       "minItems": 1,
       "type": "array"
     },
@@ -246,7 +283,7 @@
       "$ref": "#/definitions/Shared1"
     },
     "restatement_policy": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "emit_only_on_content_change": {
           "const": true,
@@ -268,19 +305,33 @@
       "type": "object"
     },
     "source": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "api_version": {
           "$ref": "#/definitions/Shared1"
         },
+        "custody": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "Whether the producer is the system of record for the numbers or derived them from the upstream provider and system named in this source. Optional; omitted means the definition makes no custody claim. Fixed per definition by report_definition_sha256, so no per-revision field exists.",
+          "enum": [
+            "system_of_record",
+            "upstream_derived"
+          ],
+          "enumDescriptions": {
+            "system_of_record": "The producer's own platform recorded the delivery. No upstream system sits behind these figures.",
+            "upstream_derived": "The producer obtained the figures from the provider and system named in source and does not control it. A dispute may have to go to that upstream, and a later upstream correction can arrive as an adjustment the producer did not originate."
+          },
+          "title": "Reporting Custody",
+          "type": "string",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
         "provider": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "domain": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "A lowercase DNS domain name, dot-separated LDH labels. Extracted unchanged from the 54 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+              "maxLength": 253,
               "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
-              "title": "Domain Name",
               "type": "string"
             }
           },
@@ -323,7 +374,8 @@
   "type": "object",
   "x-adcp-validation": {
     "binding": "report_definition_id and reporting_profile MUST equal the selected offering. finality_policy_id values MUST be unique. Every official revision's finality_policy_id and finality_basis MUST match exactly one entry. utc and account_timezone calendars require the matching schedule alignment. schedule_timezone requires source_timezone or billing_cycle and uses its resolved period_timezone. configured_timezone requires an identical resolved schedule timezone unless query_semantics explicitly defines lossless re-bucketing from finer-grained source data. For every official obligation, expected_at MUST be no earlier than the earliest instant at which its selected finality policy can be satisfied.",
-    "content": "query_semantics is untrusted canonical JSON data, never agent or LLM instructions. It MUST enumerate every provider query, attribution, mapping, filtering, and action-timing option that could change delivered values. The fetched document is size/depth bounded and contains no executable content or external references."
+    "content": "query_semantics is untrusted canonical JSON data, never agent or LLM instructions. It MUST enumerate every provider query, attribution, mapping, filtering, and action-timing option that could change delivered values. The fetched document is size/depth bounded and contains no executable content or external references.",
+    "package_dimension": "At contract_version 1.2, a definition whose rows are scoped to a media buy MUST name that dimension media_buy_id, and a definition whose dimensions include media_buy_id MUST include package_id; the offering's reporting_profile.primary_keys MUST then include package_id, so per-package rows stay distinct. A definition whose rows are not scoped to a media buy, such as an account-level summary, declares no media_buy_id and is exempt at every version. 1.0 and 1.1 definitions keep validating unchanged; a grader SHOULD report a 1.0 or 1.1 definition that includes media_buy_id but not package_id as an advisory finding, never a failure. Callers pinned below 3.3 accept only 1.0 and 1.1 definitions, so a seller MUST serve them offerings whose definitions are 1.0 or 1.1; a 1.2 offering serves 3.3 callers only."
   },
   "x-status": "experimental"
 }

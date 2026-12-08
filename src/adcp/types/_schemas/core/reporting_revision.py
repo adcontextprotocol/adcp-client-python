@@ -7,18 +7,18 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule, UniqueItems
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, NegatedConditional, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    AdCPWireUrl,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
-    StrMinLen1,
     StrMinLen1MaxLen64,
     StrMinLen1MaxLen128,
+    StrMinLen1MaxLen255,
 )
 
 from ..enums.reporting_finality import ReportingFinality
+from .https_url import HTTPSURL
 from .reporting_canonical_content_digest import ReportingCanonicalContentDigest
 from .reporting_consumer_status import ObjStartEndSourceTimezone
 from .reporting_control_total import ReportingControlTotal
@@ -48,54 +48,47 @@ class DataThroughPrecision(StrEnum):
 
 class ReportingRevision(AdCPBaseModel):
     """
-    One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments.
+    One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and keep the superseded snapshot's metadata for the advertised retention window; content_retention defines which superseded content stays readable. An official revision is terminal; later corrections are separate reporting adjustments. Rejects `destination_ref`: a revision is destination-independent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-revision.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('destination_ref',),)),
         UniqueItems('media_buy_ids'),
         UniqueItems('control_totals'),
         ConditionalRequired((Match('finality', True, ('official',)),), require=('finality_basis', 'finality_policy_id', 'finalized_at'), forbid=()),
         NegatedConditional((Match('finality', True, ('official',)),), require=(), forbid=('finality_basis', 'finality_policy_id', 'finalized_at')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/report_definition_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/report_definition_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/report_definition_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/report_definition_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/schema_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/schema_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/schema_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-revision.json', pointer='#/properties/schema_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-revision.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'data_through_precision': {'const': 'unknown'}}, 'required': ['data_through_precision']}, reason='no-rule-carries-the-conditional'),
     )
-    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Portable AdCP identity for this immutable report publication. Distinct from package delivery_revision_id and provider-native versions.')]
+    reporting_revision_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Portable AdCP identity for this immutable report publication. Distinct from package delivery_revision_id and provider-native versions.')]
     revision_content_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='SHA-256 of the immutable RFC 8785 JCS binding object containing reporting_revision_id, row_count, control_totals, and reporting_rows. Reliable Reporting 1.0 Core revisions include it and exact reads return the identical value.')]
-    report_definition_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Identity or canonical fingerprint of immutable metric, grain, attribution, breakdown, action-definition, profile, and calendar/timezone semantics.')]
-    report_definition_uri: AdCPWireUrl
+    report_definition_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Identity or canonical fingerprint of immutable metric, grain, attribution, breakdown, action-definition, profile, and calendar/timezone semantics.')]
+    report_definition_uri: HTTPSURL
     report_definition_sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256
     reporting_profile: StrMinLen1MaxLen128
     schema_version: StrMinLen1MaxLen64
-    schema_uri: Annotated[AdCPWireUrl, Field(description='Machine-readable schema on the authenticated seller/provider or AdCP-registry origin.')]
+    schema_uri: Annotated[HTTPSURL, Field(description='Machine-readable schema on the authenticated seller/provider or AdCP-registry origin.')]
     schema_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest of the exact schema bytes used to validate this immutable revision.')]
     schema_dialect: Annotated[Literal['https://json-schema.org/draft/2020-12/schema'], Field(description='Closed SDK-bundled dialect; the metaschema is never network-fetched.'), PinnedDefault]
     schema_ref_policy: Annotated[Literal['local_fragment_only'], Field(description='The fetched schema is self-contained and every $ref is a local # fragment.'), PinnedDefault]
-    account_id: StrMinLen1
-    media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(description='Exact frozen media-buy denominator inherited from the obligation, including buys with zero rows. An empty array proves a zero-buy period rather than an unknown denominator.', json_schema_extra={'uniqueItems': True})]
+    account_id: StrMinLen1MaxLen255
+    media_buy_ids: Annotated[list[ReportingMediaBuyId], Field(description='Exact frozen media-buy denominator inherited from the obligation, including buys with zero rows. An empty array proves a zero-buy period rather than an unknown denominator.', json_schema_extra={'uniqueItems': True}, max_length=1000)]
     coverage: Annotated[ReportingCoverage, Field(description='Frozen product/package denominator represented by this logical content. The same coverage follows the revision to every destination.')]
     period: Annotated[ObjStartEndSourceTimezone, Field(description='Half-open reporting interval with its source calendar boundary.')]
     finality: ReportingFinality
     finality_basis: Annotated[FinalityBasis | None, Field(description='Why an official revision is considered final: an authoritative source signal, a versioned contractual cutoff, or a versioned stabilization rule.')] = None
-    finality_policy_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Immutable policy/version reference that defines the selected finality basis. It MUST be bound by report_definition_id.')] = None
+    finality_policy_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Immutable policy/version reference that defines the selected finality basis. It MUST be bound by report_definition_id.')] = None
     finalized_at: Annotated[WireDatetime | None, Field(description='When the producer applied the declared finality basis to this official revision.')] = None
     observed_at: Annotated[WireDatetime, Field(description='When the seller obtained or committed this source observation.')]
     data_through: Annotated[WireDatetime | None, Field(description='Latest event time conservatively included, or null when precision is unknown.')]
     data_through_precision: DataThroughPrecision
-    supersedes_reporting_revision_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Immediately superseded snapshot revision of the same logical slice. An official revision is terminal and MUST NOT be named here; later corrections use reporting-adjustment records.')] = None
+    supersedes_reporting_revision_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Immediately superseded snapshot revision of the same logical slice. An official revision is terminal and MUST NOT be named here; later corrections use reporting-adjustment records.')] = None
     row_count: Annotated[NonNegativeInt, Field(description='Logical row count, including zero for a successfully evaluated empty report.')]
-    control_totals: Annotated[list[ReportingControlTotal], Field(description='Profile-defined totals computed from the canonical logical revision. Names MUST be unique.', json_schema_extra={'uniqueItems': True})]
+    control_totals: Annotated[list[ReportingControlTotal], Field(description='Profile-defined totals computed from the canonical logical revision. Names MUST be unique.', json_schema_extra={'uniqueItems': True}, max_length=100)]
     canonical_content_digest: ReportingCanonicalContentDigest | None = None
     created_at: WireDatetime
 

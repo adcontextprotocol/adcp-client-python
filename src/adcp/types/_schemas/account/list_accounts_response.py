@@ -8,16 +8,16 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import SchemaRef
 from adcp.types.envelopes import AdcpResponse
 
+from ..core.account_request_record import AccountRequest
 from ..core.account_with_authorization import AccountWithAuthorization
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ListAccountsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ListAccountsResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for list_accounts task
     """
@@ -25,8 +25,10 @@ class ListAccountsResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/list-accounts-response.json', pointer='#')
-    accounts: Annotated[list[AccountWithAuthorization], Field(description='Array of accounts accessible to the authenticated agent. Each entry is the full Account object plus optional authorization. Buyer-declared entries include brand, operator, and any operator_unit, fixed currency, buyer-selected account timezone, and sandbox qualifiers so the natural AccountRef round-trips after a cold start.')]
+    accounts: Annotated[list[AccountWithAuthorization], Field(description='Array of accounts accessible to the authenticated agent. Each entry is the full Account object plus optional authorization. Buyer-declared entries include account_id, brand, operator, and any operator_unit, fixed currency, buyer-selected account timezone, and sandbox attributes so a buyer can recover its account IDs after a cold start. Sellers SHOULD return account_scope on every entry, with brand and/or operator wherever the scope names them, so a caller can map its buyers onto listed accounts. There is no preference order between scopes: the choice decides who is invoiced, so a person makes it.')]
     errors: Annotated[list[Error] | None, Field(description='Task-specific errors and warnings')] = None
+    account_requests: Annotated[list[AccountRequest] | None, Field(description="Experimental (account.requests). The caller's account requests, present when the request set include_requests, request_ids, or requests_pagination. Newest updated_at first, paged by account_requests_pagination. Requests are not accounts: an open request has no account_id until it resolves.", max_length=100)] = None
+    account_requests_pagination: Annotated[PaginationResponse | None, Field(description='Experimental (account.requests). Paging for account_requests[], present whenever account_requests[] is. has_more true means more requests remain; pass the cursor in requests_pagination. The top-level pagination field pages accounts only.')] = None
     pagination: PaginationResponse | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

@@ -6,11 +6,13 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_input_required import TaskInputRequired
 
 
 class CreateMediaBuyInputRequiredReason(StrEnum):
@@ -21,7 +23,7 @@ class CreateMediaBuyInputRequiredReason(StrEnum):
     BUDGET_EXCEEDS_LIMIT = 'BUDGET_EXCEEDS_LIMIT'
 
 
-class CreateMediaBuyInputRequired(AdCPBaseModel):
+class CreateMediaBuyInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Payload when task is paused waiting for user input or approval.
     """

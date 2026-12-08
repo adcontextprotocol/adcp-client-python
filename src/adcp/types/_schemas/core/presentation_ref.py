@@ -16,7 +16,7 @@ class PlacementPresentationReference(AdCPBaseModel):
     Immutable reference to a publisher-specific /schemas/core/placement-presentation.json document describing chrome, layout, safe areas, and disclosure positions needed to represent the placement offline. The referenced document is declarative data, not executable code. It remains in the publisher's namespace and applies only to the placement that declares it; it MUST NOT be copied onto a shared format entry or treated as a portable format contract.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/presentation-ref.json', pointer='#')
     uri: Annotated[HTTPSURL, Field(description='Publisher-controlled HTTPS URL for the presentation metadata. Consumers MUST apply the same SSRF, redirect, response-size, timeout, and DNS-rebinding protections used for format_schema fetches.')]

@@ -11,9 +11,9 @@ from adcp.types._runtime import ConditionalRequired, Match, PropertyCount, Rule,
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    AccountRequestRequestId,
+    ComplyTestControllerRequestParamsOpportunityId,
     IntMin1,
-    ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
     UnpublishedDefault,
 )
 
@@ -30,7 +30,7 @@ class Scope(AdCPBaseModel):
     Media buys covered by this configuration.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-config.json', pointer='#/properties/scope')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -38,7 +38,7 @@ class Scope(AdCPBaseModel):
         UniqueItems('media_buy_ids'),
     )
     all_media_buys: Annotated[Literal[True] | None, UnpublishedDefault] = None
-    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=1000, min_length=1)] = None
 
 
 class CoverageRequirement(StrEnum):
@@ -66,7 +66,7 @@ class ReportingDeliveryConfiguration(AdCPBaseModel):
     Desired durable reporting delivery for one account. Entries are owned by (authenticated caller, account) and keyed by (delivery_config_id, delivery_config_version). The generation's feed, report definition, profile, scope, coverage requirement, finality, schedule, method, and immutable destination generation are fixed; only lifecycle intent (`active` and `revocation_effective_at`) may change without a new generation. Sellers reject a reused version with different immutable content. sync_accounts replacement semantics apply only to the calling principal's set. Omission leaves that set unchanged; [] deactivates that caller's set and stops new publication without affecting another caller. Sellers implementing this schema MUST advertise media_buy.reporting_delivery in experimental_features.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-config.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -78,11 +78,11 @@ class ReportingDeliveryConfiguration(AdCPBaseModel):
     )
     delivery_config_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Caller-selected stable identifier, unique within the authenticated caller and account.')]
     delivery_config_version: Annotated[IntMin1, Field(description='Caller-selected immutable semantic generation. Increment when feed/profile/scope/finality/schedule/method/destination changes; lifecycle fields may change in place.')]
-    offering_id: Annotated[ReportingCanonicalizationContractGoldenVectorsAdditionalItemName, Field(description='Atomic reporting offering advertised by the seller that binds feed, profile, schedule, finality, and delivery support.')]
+    offering_id: Annotated[AccountRequestRequestId, Field(description='Atomic reporting offering advertised by the seller that binds feed, profile, schedule, finality, and delivery support.')]
     active: Annotated[StrictBool, Field(description='Whether new reporting obligations should use this configuration. Inactive configurations remain visible for historical resolution.')]
     feed_purpose: ReportingFeedPurpose
-    report_definition_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Exact immutable semantic definition selected from the offering. This makes the expected obligation identity independently derivable and prevents attribution, timezone, source-mapping, or restatement-policy drift behind a profile label.')]
-    reporting_profile: Annotated[ReportingCanonicalizationContractGoldenVectorsAdditionalItemName, Field(description='Versioned semantic profile for the aggregate report, such as media_buy_delivery_v1. It MUST match the selected offering.')]
+    report_definition_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Exact immutable semantic definition selected from the offering. This makes the expected obligation identity independently derivable and prevents attribution, timezone, source-mapping, or restatement-policy drift behind a profile label.')]
+    reporting_profile: Annotated[AccountRequestRequestId, Field(description='Versioned semantic profile for the aggregate report, such as media_buy_delivery_v1. It MUST match the selected offering.')]
     scope: Annotated[Scope, Field(description='Media buys covered by this configuration.')]
     coverage_requirement: Annotated[CoverageRequirement, Field(description='Whether every package in the resolved media-buy scope must support the exact selected offering. full fails closed when any package is unsupported or unknown. allow_partial permits publication only for the explicitly covered package denominator; every revision and status response still exposes partial coverage and MUST NOT present covered-subset totals as whole-buy totals.')]
     required_finality: Annotated[ReportingFinality, Field(description='Finality the durable path must ultimately provide. Snapshot delivery may still precede an official requirement.')]

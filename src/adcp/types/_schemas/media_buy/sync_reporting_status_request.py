@@ -19,10 +19,10 @@ from ..core.version_envelope import AdcpMajorVersion, AdcpVersion, AdCPVersionEn
 
 class Item(ReportingConsumerStatus):
     """
-    One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, and period while preserving append-only history.
+    One immutable, authenticated consumer statement about whether the required reporting for an expected configuration period could actually be consumed. It is operational status, not measurement data, delivery totals, a billing receipt, or authority to overwrite the seller's obligation/revision ledger. New statements supersede the current statement for the same consumer, configuration generation, report definition, offering_id when present, and period while preserving append-only history.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-status-request.json', pointer='#/properties/statuses/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -32,10 +32,10 @@ class Item(ReportingConsumerStatus):
 
 class SyncReportingStatusRequest(AdCPVersionEnvelope, AdcpRequest):
     """
-    Submit the authenticated consumer's operational reporting status for expected configuration periods. This is a batched idempotent append-only sync over seller-hosted task transport, not a webhook registration, measurement-data feed, or billing receipt. Identity comes from authenticated transport; the request MUST NOT assert a buyer or consumer principal.
+    Submit the authenticated consumer's operational reporting status for expected configuration periods. This is a batched idempotent append-only sync over seller-hosted task transport, not a webhook registration, measurement-data feed, or billing receipt. Identity comes from authenticated transport; the request MUST NOT assert a buyer or consumer principal. After the caller loses account authority, its statuses for that account are refused like any other reference; a seller that permits reconciliation after a relationship ends keeps a reduced grant instead of revoking.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/sync-reporting-status-request.json', pointer='#')
     adcp_version: AdcpVersion | None = None

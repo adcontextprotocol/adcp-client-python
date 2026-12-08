@@ -6,10 +6,19 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field, StrictBool, StrictInt, TypeAdapter
 
-from adcp.types._base import MemberAlias, SchemaRef
-from adcp.types.constraints import CanonicalFormatImageAspectRatio, IntMin1, MinCards, SchemaIntegral
+from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
+from adcp.types.constraints import CanonicalFormatImageAspectRatio, IntMin1, MinCards, SchemaIntegral, StrMaxLen500
 
 from ._base import CanonicalFormatBase, Item
+
+
+class CardImageSizesItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/image_carousel.json', pointer='#/properties/card_image_sizes/items')
+    width: IntMin1
+    height: IntMin1
 
 
 class AllowedCardMediaAssetTypesItem(StrEnum):
@@ -34,7 +43,8 @@ class CanonicalFormatImageCarousel(CanonicalFormatBase):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/image_carousel.json', pointer='#')
     v1_translatable: Annotated[StrictBool | None, Field(description="Inherently new in v2 — multi-card carousels (Meta carousel, Pinterest pin collections, Snap collection ads) weren't expressible as v1 named formats. SDKs MUST NOT emit `FORMAT_PROJECTION_FAILED` for products using this canonical; the v1-unreachability is structural.")] = False
     slots: Annotated[list[Item] | None, Field(description="Default slots for image_carousel. The `cards` slot's value in the manifest is an array of [card-asset](/schemas/core/assets/card-asset.json) objects; `min` / `max` constrain card count.", json_schema_extra={'default': [{'asset_group_id': 'cards', 'asset_type': 'card', 'required': True, 'min': 2, 'max': 10}, {'asset_group_id': 'primary_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]})] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'cards', 'asset_type': 'card', 'required': True, 'min': 2, 'max': 10}, {'asset_group_id': 'primary_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]))
-    card_aspect_ratio: Annotated[CanonicalFormatImageAspectRatio | None, Field(description="Aspect ratio shared across all cards (e.g., '1:1', '1.91:1', '4:5').")] = None
+    card_aspect_ratio: Annotated[CanonicalFormatImageAspectRatio | None, Field(description="Aspect ratio shared across all cards (e.g., '1:1', '1.91:1', '4:5'). When `card_image_sizes` is also declared, every listed size MUST have this ratio; see `card_image_sizes`.")] = None
+    card_image_sizes: Annotated[list[CardImageSizesItem] | None, Field(description="Accepted logical (width, height) pairs for image card media, the same shape as `native_in_feed` `main_image_sizes`. Each card image MUST match one pair exactly (a larger image at the same ratio does not match), times the selected ratio when the `cards` slot declares `pixel_ratios`. All card images in one creative MUST share one aspect ratio. Does not constrain video card media. When `card_aspect_ratio` is also declared, every pair MUST have that ratio within 1% (1200×627 matches '1.91:1'); a disagreeing declaration is invalid and neither field wins. Without `card_aspect_ratio`, the sizes imply the accepted ratios.", max_length=32, min_length=1)] = None
     min_cards: Annotated[MinCards | None, Field(description='Minimum card count (typical: 2 or 3).')] = None
     max_cards: Annotated[StrictInt | None, Field(description='Maximum card count (typical: 6, 10, or 35 depending on platform).'), SchemaIntegral] = None
     allowed_card_media_asset_types: Annotated[list[AllowedCardMediaAssetTypesItem] | None, Field(description='Asset types each card\'s `media` field may carry. Default: [\'image\']. Polymorphic carousels (Meta) allow [\'image\', \'video\']. Renamed from `allowed_card_asset_types` to disambiguate that this constrains the card\'s media payload, not the card-asset itself (which is always asset_type: "card").')] = None
@@ -45,6 +55,7 @@ class CanonicalFormatImageCarousel(CanonicalFormatBase):
     primary_text_max_chars: Annotated[IntMin1 | None, Field(description='Maximum length of the carousel-level primary text.')] = None
     card_headline_max_chars: Annotated[IntMin1 | None, Field(description='Per-card headline character limit. Governs the `headline` field on each card-asset in the `cards` slot.')] = None
     card_description_max_chars: Annotated[IntMin1 | None, Field(description='Per-card description character limit. Governs the `description` field on each card-asset in the `cards` slot. Distinct from `card_headline_max_chars`: description is longer body copy (typically 100-500 chars); headline is the short label (typically 25-40 chars).')] = None
+    cta_values: Annotated[list[StrMaxLen500] | None, Field(description="Permitted values for each card's `cta` (e.g., ['SHOP_NOW', 'LEARN_MORE']). When set, every card's `cta` MUST be one of these values, and a seller refuses any other value with `CREATIVE_VALUE_NOT_ALLOWED`, with `error.field` pointing at that card's `cta`. When absent, a card's `cta` takes free text, and a seller does not refuse it as `CREATIVE_VALUE_NOT_ALLOWED`.", max_length=100)] = None
     ssl_required: StrictBool | None = None
 
 

@@ -50,7 +50,7 @@ class ClaimedValue(AdCPBaseModel):
     Compact object of claimed provenance values that triggered the observation.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/audit-observation.json', pointer='#/properties/details/properties/claimed_value')
     human_oversight: Annotated[HumanOversight, Field(description='Human oversight level declared by the creative provenance.')]
@@ -62,7 +62,7 @@ class Details(AdCPBaseModel):
     Audit-safe structured details. Mirrors the safe allowlist keys used for `PROVENANCE_CLAIM_CONTRADICTED`; value shapes remain observation-specific. Top-level `ext` remains the standard protocol extension point, but details do not allow arbitrary verifier response fields.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/audit-observation.json', pointer='#/properties/details')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -86,7 +86,7 @@ class CreativeAuditObservation(AdCPBaseModel):
     Non-blocking observation emitted by a creative governance agent. Audit observations surface claims that deserve human or downstream audit review but are not verifier refutations and are not rejection grounds by themselves.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/audit-observation.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

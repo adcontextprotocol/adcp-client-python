@@ -12,14 +12,13 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_id import TaskID
 from ..core.tasks_get_response import ObjCodeMessageDetails, ObjTimestampTypeData, Progress
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.adcp_protocol import AdCPProtocol
-from ..enums.task_status import TaskStatus
 from ..enums.task_type import TaskType
 
 
-class GetTaskStatusResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetTaskStatusResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response from the get_task_status AdCP tool, a 3.x protocol-namespace alias for legacy AdCP tasks/get. Contains AdCP application-layer task status, task metadata, and optional conversation history or terminal result payload; distinct from transport-native MCP/A2A task responses.
     """
@@ -28,12 +27,10 @@ class GetTaskStatusResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-task-status-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='protocol/get-task-status-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'task_type': {'const': 'get_products'}, 'result': {'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}}, 'required': ['task_type', 'result']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-task-status-response.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'task_type': {'const': 'get_products'}, 'result': {'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}}, 'required': ['task_type', 'result']}, reason='no-rule-carries-the-conditional'),
     )
-    task_id: Annotated[str, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
     task_type: Annotated[TaskType, Field(description='Type of AdCP operation')]
     protocol: Annotated[AdCPProtocol, Field(description='AdCP protocol this task belongs to')]
-    status: Annotated[TaskStatus, Field(description='Current task status')]
     created_at: Annotated[WireDatetime, Field(description='When the task was initially created (ISO 8601)')]
     updated_at: Annotated[WireDatetime, Field(description='When the task was last updated (ISO 8601)')]
     completed_at: Annotated[WireDatetime | None, Field(description='When the task completed (ISO 8601, only for completed/failed/canceled tasks)')] = None
@@ -44,6 +41,7 @@ class GetTaskStatusResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse)
     result: Annotated[dict[str, Any] | None, Field(description='Canonical task-specific terminal payload. Present when include_result was true and a completed, failed, or rejected task produced a terminal artifact; canceled tasks may omit it. For failed tasks, the singular error field is a convenience summary and MUST agree with the canonical fatal error represented here. Consumers and sellers MUST resolve and validate the exact schema through manifest.task_result_resolution: use terminal_schema_overrides[task_type] when present, otherwise tools[task_type].response_schema. The polling envelope keeps this field generic so get_task_status does not embed every task response schema.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
+    task_id: Annotated[TaskID, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete. A submitted response carries it: every submitted body and branch composes core/task-submitted.json, which requires it.')]
 
 
 __all__ = ["GetTaskStatusResponse"]

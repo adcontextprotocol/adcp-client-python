@@ -10,6 +10,7 @@ from adcp.types.constraints import AdCPWireUrl
 
 from .brand_ref import BrandReference
 from .ext import ExtensionObject
+from .https_url import HTTPSURL
 
 
 class AttestationIssuer(BranchDispatchMixin, AdCPBaseModel):
@@ -24,10 +25,6 @@ class AttestationIssuer(BranchDispatchMixin, AdCPBaseModel):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/2/properties/origin', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+$'}, reason='the-carrier-cannot-state-the-keyword'),
         Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/2/properties/origin', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/2/properties/origin', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -37,7 +34,7 @@ class AttestationIssuer(BranchDispatchMixin, AdCPBaseModel):
 
 class AttestationBrandIssuer(AttestationIssuer):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-issuer.json', pointer='#/oneOf/0')
     type: Annotated[Literal['brand'], Field(description='The issuer is identified by an AdCP BrandRef.'), PinnedDefault]
@@ -47,23 +44,17 @@ class AttestationBrandIssuer(AttestationIssuer):
 
 class AttestationAgentIssuer(AttestationIssuer):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-issuer.json', pointer='#/oneOf/1')
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
     type: Annotated[Literal['agent'], Field(description='The issuer is an AdCP agent identified by its canonical HTTPS endpoint.'), PinnedDefault]
-    agent_url: Annotated[AdCPWireUrl, Field(description='Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules.')]
+    agent_url: Annotated[HTTPSURL, Field(description='Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules.')]
     ext: ExtensionObject | None = None
 
 
 class AttestationOriginIssuer(AttestationIssuer):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-issuer.json', pointer='#/oneOf/2')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

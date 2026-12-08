@@ -9,21 +9,27 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, OmittedWhenNone, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import IntMin1, MediaBuyName, StrMaxLen2000, StrMinLen1, UnpublishedDefault
+from adcp.types.constraints import IntMin1, MediaBuyName, StrMinLen1
 
 from ..core.canonical_media_buy_action import CanonicalMediaBuyAction
 from ..core.canonical_proposal import CanonicalProposal
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_id import TaskID
+from ..core.task_submitted import TaskSubmitted
 from ..core.warning import Warning
 from ..enums.media_buy_status import MediaBuyStatus
 
 
-class MediaBuyCommitmentResponse(BranchDispatchMixin, AdCPBaseModel):
+class MediaBuyCommitmentResponse(BranchDispatchMixin, ProtocolEnvelope):
     """
     Shared result for clean product purchase and proposal acceptance. A successful result returns the MediaBuy identity and the immutable accepted commercial snapshot without embedding creative or package graphs. Optional warnings report non-blocking observations at the commitment boundary; continuing conditions remain readable as indicators through get_media_buys.
     """
+    model_config = ConfigDict(
+        extra='allow',
+    )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-commitment-response.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -38,7 +44,7 @@ class AcceptedProposal(CanonicalProposal):
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-commitment-response.json', pointer='#/oneOf/0/properties/accepted_proposal')
     proposal_status: Annotated[Literal['accepted'], Field(description='draft is indicative and unreserved; committed has firm terms with inventory reserved until expires_at; accepted is the historical snapshot attached to a MediaBuy.'), PinnedDefault]
@@ -48,7 +54,7 @@ class AcceptedProposal(CanonicalProposal):
 
 class PurchaseBindingsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-commitment-response.json', pointer='#/oneOf/0/properties/purchase_bindings/items')
     purchase_index: NonNegativeInt
@@ -79,7 +85,7 @@ class WarningsItem(Warning):
 
 class CommittedMediaBuy(MediaBuyCommitmentResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-commitment-response.json', pointer='#/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -87,7 +93,7 @@ class CommittedMediaBuy(MediaBuyCommitmentResponse):
         UniqueItems('purchase_bindings'),
         UniqueItems('available_actions'),
     )
-    status: Annotated[Literal['completed'], PinnedDefault]
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     media_buy_id: StrMinLen1
     name: Annotated[MediaBuyName | None, Field(description='Persisted human-readable MediaBuy name for trafficking UI display and operational communication. The seller MUST echo a buyer-supplied request name unchanged; when the seller seeded a new MediaBuy name from an already-valid proposal.name, it MUST return that value unchanged here. Existing named MediaBuys return the stored value on amendment or cancellation commitments. This operational metadata is outside accepted_proposal and is not covered by terms_digest. This display label is not an identifier or financial reference.')] = None
     revision: IntMin1
@@ -99,52 +105,39 @@ class CommittedMediaBuy(MediaBuyCommitmentResponse):
     warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations about this completed commitment. The MediaBuy was still created or amended exactly as represented. Continuing conditions also appear as indicators on get_media_buys.', min_length=1)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class CommitmentError(MediaBuyCommitmentResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-commitment-response.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('media_buy_id',),)),
+        ForbiddenGroups((('media_buy_id',), ('warnings',))),
     )
-    status: Annotated[Literal['failed'], PinnedDefault]
+    status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     errors: Annotated[list[Error], Field(min_length=1)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
-class CommitmentSubmitted(MediaBuyCommitmentResponse):
+class CommitmentSubmitted(MediaBuyCommitmentResponse, TaskSubmitted):
+    """
+    The submitted task acknowledgement: status is submitted and task_id identifies the task the caller polls and webhooks reference. Every submitted response body and branch composes this schema through allOf, so the rule lives in one place.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/media-buy-commitment-response.json', pointer='#/oneOf/2')
-    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('media_buy_id',),)),
-    )
-    status: Annotated[Literal['submitted'], PinnedDefault]
-    task_id: StrMinLen1
-    message: StrMaxLen2000 | None = None
+    expected_confirmation_at: Annotated[WireDatetime | None, Field(description='Optional estimate of when the seller expects to confirm this request, used when confirmation depends on a scheduled event such as a booking round or a manual review window. A seller SHOULD set it when it knows that event; omit it when it does not. Buyers SHOULD schedule a status check (get_task_status, or reconciling against the webhook) for this time rather than polling tightly before it. This is an estimate, not a commitment: the seller MAY confirm earlier or later, the task status remains authoritative, and buyers MUST NOT treat a passed timestamp as a failure or auto-cancel on it. Sellers SHOULD NOT send a timestamp in the past. Not an expiry or SLA.')] = None
     errors: list[Error] | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
+    task_id: TaskID
 
 
 MediaBuyCommitmentResponse._branch_models = (CommittedMediaBuy, CommitmentError, CommitmentSubmitted,)
 MediaBuyCommitmentResponse.model_rebuild(force=True)
-
-
-MediaBuyCommitmentResponse1 = CommittedMediaBuy
-
-
-MediaBuyCommitmentResponse2 = CommitmentError
-
-
-MediaBuyCommitmentResponse3 = CommitmentSubmitted
 
 
 PurchaseBinding = PurchaseBindingsItem

@@ -1,7 +1,19 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": true,
-  "description": "Portable demographic targeting intent plus buyer constraints on how the seller may determine user eligibility. The age predicate retains its canonical interval meaning; accepted_bases narrows execution provenance without changing which ages are requested.",
+  "anyOf": [
+    {
+      "required": [
+        "age"
+      ]
+    },
+    {
+      "required": [
+        "gender"
+      ]
+    }
+  ],
+  "description": "Portable age and gender audience targeting. At least one named dimension is required; dimensions compose with AND. Age retains inclusive integer bounds and independent unknown-age membership. Gender uses an unordered set of selected values and independent unknown-gender membership. Optional age determination constraints remain age-specific and do not establish gender.",
   "properties": {
     "age": {
       "allOf": [
@@ -114,11 +126,51 @@
           "type": "object"
         }
       ]
+    },
+    "gender": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.",
+      "properties": {
+        "include_unknown": {
+          "description": "Include unstated/unknown gender: unavailable or explicitly withheld (prefer not to say). Required; no default. Independent of unknown age; known categories outside values are excluded.",
+          "type": "boolean",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "values": {
+          "description": "Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.",
+          "items": {
+            "enum": [
+              "female",
+              "male",
+              "non_binary"
+            ],
+            "enumDescriptions": {
+              "female": "Female gender category; distinct from sex recorded at birth.",
+              "male": "Male gender category; distinct from sex recorded at birth.",
+              "non_binary": "Non-binary gender category; a known category, not unknown or a mapping from Other Gender."
+            },
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        }
+      },
+      "required": [
+        "values",
+        "include_unknown"
+      ],
+      "title": "Demographic Gender",
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
     }
   },
-  "required": [
-    "age"
-  ],
   "title": "Demographic Targeting Intent",
   "type": "object"
 }

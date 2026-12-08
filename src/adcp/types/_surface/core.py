@@ -24,6 +24,7 @@ from .._schemas.core.account import Compression as AccountReportingBucketCompres
 from .._schemas.core.account import ReportingBucket as AccountReportingBucket
 from .._schemas.core.account_authorization import AccountAuthorization as AccountAuthorization
 from .._schemas.core.account_authorization import StandardScope as StandardScope
+from .._schemas.core.account_candidate import AccountCandidate as AccountCandidate
 from .._schemas.core.account_change import AccountChange as AccountChange
 from .._schemas.core.account_change import Actor as AccountChangeActor
 from .._schemas.core.account_change import ActorType as AccountChangeActorType
@@ -58,6 +59,10 @@ from .._schemas.core.account_identity_change_preview import NonblockingImpacts a
 from .._schemas.core.account_ref import AccountReference as AccountReference
 from .._schemas.core.account_ref import AccountReferenceAccountId as AccountReferenceAccountId
 from .._schemas.core.account_ref import AccountReferenceBrandOperator as AccountReferenceBrandOperator
+from .._schemas.core.account_request_changed_webhook import AccountRequestChangedWebhook as AccountRequestChangedWebhook
+from .._schemas.core.account_request_record import AccountRequest as AccountRequest
+from .._schemas.core.account_request_record import Item as AccountRequestNotCarriedOverItem
+from .._schemas.core.account_request_record import Requested as AccountRequestRequested
 from .._schemas.core.account_status_changed_webhook import AccountStatusChangedWebhook as AccountStatusChangedWebhook
 from .._schemas.core.account_status_changed_webhook import ReasonCode as AccountStatusChangedWebhookReasonCode
 from .._schemas.core.account_status_changed_webhook import Setup as AccountStatusChangedWebhookSetup
@@ -73,6 +78,9 @@ from .._schemas.core.agent_encryption_key import AgentEncryptionKey as AgentEncr
 from .._schemas.core.agent_notification_config import AgentNotificationConfig as AgentNotificationConfig
 from .._schemas.core.agent_notification_config_state import AgentNotificationConfigState as AgentNotificationConfigState
 from .._schemas.core.agent_notification_config_state import Authentication as AgentNotificationConfigStateAuthentication
+from .._schemas.core.agent_onboarding import AgentOnboardingPosture as AgentOnboardingPosture
+from .._schemas.core.agent_onboarding_requirement import AgentOnboardingRequirement as AgentOnboardingRequirement
+from .._schemas.core.agent_onboarding_tier import AgentOnboardingTier as AgentOnboardingTier
 from .._schemas.core.agent_reporting_destination import AgentReportingDestination as AgentReportingDestination
 from .._schemas.core.agent_reporting_destination import DatasetShareRecipient as DatasetShareRecipient
 from .._schemas.core.agent_reporting_destination import FileTransferDestination as FileTransferDestination
@@ -150,10 +158,11 @@ from .._schemas.core.assets.display_tag_asset import (
 from .._schemas.core.assets.display_tag_asset import (
     PairedRedirectMacroDeclarationsItemLocation as PairedRedirectMacroDeclarationsItemLocation,
 )
+from .._schemas.core.assets.display_tag_asset import SizesItem as SizesItem
 from .._schemas.core.assets.display_tag_asset import TagURL as TagURL
-from .._schemas.core.assets.display_tag_asset import TagURLMacroDeclarationsItem as TagURLMacroDeclarationsItem
 from .._schemas.core.assets.html_asset import Accessibility as HTMLAssetAccessibility
 from .._schemas.core.assets.html_asset import HTMLAsset as HTMLAsset
+from .._schemas.core.assets.html_asset import ObjWidthHeight as HTMLAssetSizesItem
 from .._schemas.core.assets.image_asset import ImageAsset as ImageAsset
 from .._schemas.core.assets.javascript_asset import JavaScriptAsset as JavaScriptAsset
 from .._schemas.core.assets.markdown_asset import MarkdownAsset as MarkdownAsset
@@ -180,16 +189,13 @@ from .._schemas.core.assets.video_asset import ColorSpace as VideoAssetColorSpac
 from .._schemas.core.assets.video_asset import HdrFormat as VideoAssetHdrFormat
 from .._schemas.core.assets.video_asset import VideoAsset as VideoAsset
 from .._schemas.core.assets.video_asset import VideoBitDepth as VideoAssetVideoBitDepth
+from .._schemas.core.assets.video_brief_asset import VideoBriefAsset as VideoBriefAsset
 from .._schemas.core.assets.webhook_asset import Security as WebhookAssetSecurity
 from .._schemas.core.assets.webhook_asset import WebhookAsset as WebhookAsset
+from .._schemas.core.assets.zip_asset import Item as Item
 from .._schemas.core.assets.zip_asset import ZipAsset as ZipAsset
+from .._schemas.core.assignment_tracker import AssignmentTracker as AssignmentTracker
 from .._schemas.core.async_response_data import AdCPAsyncResponseData as AdCPAsyncResponseData
-from .._schemas.core.async_response_data import (
-    AdCPAsyncResponseDataCompactTaskInputRequired as AdCPAsyncResponseDataCompactTaskInputRequired,
-)
-from .._schemas.core.async_response_data import (
-    AdCPAsyncResponseDataCompactTaskWorking as AdCPAsyncResponseDataCompactTaskWorking,
-)
 from .._schemas.core.async_response_data import (
     AdCPAsyncResponseDataGetSignalsResponse as AdCPAsyncResponseDataGetSignalsResponse,
 )
@@ -203,7 +209,7 @@ from .._schemas.core.async_response_data import BuildCreativeAsyncInputRequired 
 from .._schemas.core.async_response_data import BuildCreativeAsyncSubmitted as BuildCreativeAsyncSubmitted
 from .._schemas.core.async_response_data import BuildCreativeAsyncWorking as BuildCreativeAsyncWorking
 from .._schemas.core.async_response_data import BuildCreativeResponseError as BuildCreativeResponseError
-from .._schemas.core.async_response_data import BuildCreativeResponseStatusTaskId as BuildCreativeResponseStatusTaskId
+from .._schemas.core.async_response_data import BuildCreativeResponseSubmitted as BuildCreativeResponseSubmitted
 from .._schemas.core.async_response_data import BuildCreativeResponseSuccess as BuildCreativeResponseSuccess
 from .._schemas.core.async_response_data import ControlMediaBuyResponseCompleted as ControlMediaBuyResponseCompleted
 from .._schemas.core.async_response_data import ControlMediaBuyResponseFailed as ControlMediaBuyResponseFailed
@@ -212,12 +218,11 @@ from .._schemas.core.async_response_data import CreateMediaBuyAsyncInputRequired
 from .._schemas.core.async_response_data import CreateMediaBuyAsyncSubmitted as CreateMediaBuyAsyncSubmitted
 from .._schemas.core.async_response_data import CreateMediaBuyAsyncWorking as CreateMediaBuyAsyncWorking
 from .._schemas.core.async_response_data import CreateMediaBuyResponseError as CreateMediaBuyResponseError
-from .._schemas.core.async_response_data import CreateMediaBuyResponseStatusTaskId as CreateMediaBuyResponseStatusTaskId
+from .._schemas.core.async_response_data import CreateMediaBuyResponseSubmitted as CreateMediaBuyResponseSubmitted
 from .._schemas.core.async_response_data import CreateMediaBuyResponseSuccess as CreateMediaBuyResponseSuccess
 from .._schemas.core.async_response_data import (
     DeclineProposalsResponseCompactTaskSubmitted as DeclineProposalsResponseCompactTaskSubmitted,
 )
-from .._schemas.core.async_response_data import DeclineProposalsResponseResults as DeclineProposalsResponseResults
 from .._schemas.core.async_response_data import Estimate as Estimate
 from .._schemas.core.async_response_data import GetCreativeFeaturesAsyncSubmitted as GetCreativeFeaturesAsyncSubmitted
 from .._schemas.core.async_response_data import (
@@ -225,7 +230,7 @@ from .._schemas.core.async_response_data import (
 )
 from .._schemas.core.async_response_data import GetCreativeFeaturesResponseError as GetCreativeFeaturesResponseError
 from .._schemas.core.async_response_data import (
-    GetCreativeFeaturesResponseStatusTaskId as GetCreativeFeaturesResponseStatusTaskId,
+    GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponseSubmitted,
 )
 from .._schemas.core.async_response_data import GetProductsAsyncInputRequired as GetProductsAsyncInputRequired
 from .._schemas.core.async_response_data import GetProductsAsyncSubmitted as GetProductsAsyncSubmitted
@@ -236,6 +241,7 @@ from .._schemas.core.async_response_data import GetProductsResponseRejected as G
 from .._schemas.core.async_response_data import GetSignalsAsyncSubmitted as GetSignalsAsyncSubmitted
 from .._schemas.core.async_response_data import GetSignalsAsyncWorking as GetSignalsAsyncWorking
 from .._schemas.core.async_response_data import InFlight as InFlight
+from .._schemas.core.async_response_data import InputRequired as InputRequired
 from .._schemas.core.async_response_data import (
     MediaBuyCommitmentResponseCompleted as MediaBuyCommitmentResponseCompleted,
 )
@@ -244,11 +250,12 @@ from .._schemas.core.async_response_data import (
     MediaBuyCommitmentResponseSubmitted as MediaBuyCommitmentResponseSubmitted,
 )
 from .._schemas.core.async_response_data import MultiSuccess as MultiSuccess
+from .._schemas.core.async_response_data import PreviewCreativeResponseSubmitted as PreviewCreativeResponseSubmitted
+from .._schemas.core.async_response_data import ProductsResults as ProductsResults
 from .._schemas.core.async_response_data import RefineProposalsAsyncSubmitted as RefineProposalsAsyncSubmitted
 from .._schemas.core.async_response_data import (
     RefineProposalsResponseCompactTaskSubmitted as RefineProposalsResponseCompactTaskSubmitted,
 )
-from .._schemas.core.async_response_data import RefineProposalsResponseCompleted as RefineProposalsResponseCompleted
 from .._schemas.core.async_response_data import RequestProposalsAsyncSubmitted as RequestProposalsAsyncSubmitted
 from .._schemas.core.async_response_data import (
     RequestProposalsResponseCompactTaskSubmitted as RequestProposalsResponseCompactTaskSubmitted,
@@ -262,30 +269,31 @@ from .._schemas.core.async_response_data import (
 from .._schemas.core.async_response_data import (
     RequestProposalsResponseRejectedCompleted as RequestProposalsResponseRejectedCompleted,
 )
+from .._schemas.core.async_response_data import Results as Results
 from .._schemas.core.async_response_data import Single as Single
 from .._schemas.core.async_response_data import SubmittedResponse as SubmittedResponse
-from .._schemas.core.async_response_data import SubmittedSubmitted as SubmittedSubmitted
 from .._schemas.core.async_response_data import SyncCatalogsAsyncInputRequired as SyncCatalogsAsyncInputRequired
 from .._schemas.core.async_response_data import SyncCatalogsAsyncSubmitted as SyncCatalogsAsyncSubmitted
 from .._schemas.core.async_response_data import SyncCatalogsAsyncWorking as SyncCatalogsAsyncWorking
 from .._schemas.core.async_response_data import SyncCatalogsResponseCompleted as SyncCatalogsResponseCompleted
 from .._schemas.core.async_response_data import SyncCatalogsResponseError as SyncCatalogsResponseError
-from .._schemas.core.async_response_data import SyncCatalogsResponseStatusTaskId as SyncCatalogsResponseStatusTaskId
+from .._schemas.core.async_response_data import SyncCatalogsResponseSubmitted as SyncCatalogsResponseSubmitted
 from .._schemas.core.async_response_data import SyncCreativesAsyncInputRequired as SyncCreativesAsyncInputRequired
 from .._schemas.core.async_response_data import SyncCreativesAsyncSubmitted as SyncCreativesAsyncSubmitted
 from .._schemas.core.async_response_data import SyncCreativesAsyncWorking as SyncCreativesAsyncWorking
 from .._schemas.core.async_response_data import SyncCreativesResponseError as SyncCreativesResponseError
-from .._schemas.core.async_response_data import SyncCreativesResponseStatusTaskId as SyncCreativesResponseStatusTaskId
+from .._schemas.core.async_response_data import SyncCreativesResponseSubmitted as SyncCreativesResponseSubmitted
 from .._schemas.core.async_response_data import SyncCreativesResponseSuccess as SyncCreativesResponseSuccess
 from .._schemas.core.async_response_data import Unchanged as Unchanged
 from .._schemas.core.async_response_data import UpdateMediaBuyAsyncInputRequired as UpdateMediaBuyAsyncInputRequired
 from .._schemas.core.async_response_data import UpdateMediaBuyAsyncSubmitted as UpdateMediaBuyAsyncSubmitted
 from .._schemas.core.async_response_data import UpdateMediaBuyAsyncWorking as UpdateMediaBuyAsyncWorking
 from .._schemas.core.async_response_data import UpdateMediaBuyResponseError as UpdateMediaBuyResponseError
-from .._schemas.core.async_response_data import UpdateMediaBuyResponseStatusTaskId as UpdateMediaBuyResponseStatusTaskId
+from .._schemas.core.async_response_data import UpdateMediaBuyResponseSubmitted as UpdateMediaBuyResponseSubmitted
 from .._schemas.core.async_response_data import UpdateMediaBuyResponseSuccess as UpdateMediaBuyResponseSuccess
 from .._schemas.core.async_response_data import Variant as Variant
 from .._schemas.core.async_response_data import VariantSuccess as VariantSuccess
+from .._schemas.core.async_response_data import Working as Working
 from .._schemas.core.attestation_capabilities import AcceptedIssuersItem as AttestationCapabilitiesAcceptedIssuersItem
 from .._schemas.core.attestation_capabilities import (
     AcceptedVerifiersItem as AttestationCapabilitiesAcceptedVerifiersItem,
@@ -320,7 +328,6 @@ from .._schemas.core.attestation_subject import AttestationAgentSubject as Attes
 from .._schemas.core.attestation_subject import AttestationBrandSubject as AttestationBrandSubject
 from .._schemas.core.attestation_subject import AttestationResourceSubject as AttestationResourceSubject
 from .._schemas.core.attestation_subject import AttestationSubject as AttestationSubject
-from .._schemas.core.audience_activation_method import AdCPAudienceSync as AdCPAudienceSync
 from .._schemas.core.audience_activation_method import AudienceActivationMethod as AudienceActivationMethod
 from .._schemas.core.audience_activation_method import (
     AudienceActivationMethodCleanRoom as AudienceActivationMethodCleanRoom,
@@ -334,9 +341,12 @@ from .._schemas.core.audience_activation_method import (
 from .._schemas.core.audience_activation_method import (
     AudienceActivationMethodPlatformDistribution as AudienceActivationMethodPlatformDistribution,
 )
+from .._schemas.core.audience_activation_method import (
+    AudienceActivationMethodSyncAudiences as AudienceActivationMethodSyncAudiences,
+)
+from .._schemas.core.audience_activation_method import BuyerAgent as TMPIdentityMatchBuyerAgent
 from .._schemas.core.audience_activation_method import ConsumerIdentitiesItem as DatasetQueryConsumerIdentitiesItem
 from .._schemas.core.audience_activation_method import DirectionsItem as FileTransferDirectionsItem
-from .._schemas.core.audience_activation_method import ObjAgentUrl as TMPIdentityMatchBuyerAgent
 from .._schemas.core.audience_activation_method import TMPIdentityMatch as TMPIdentityMatch
 from .._schemas.core.audience_characteristic import AudienceCharacteristic as AudienceCharacteristic
 from .._schemas.core.audience_characteristic import Range as AudienceCharacteristicRange
@@ -345,7 +355,6 @@ from .._schemas.core.audience_evidence import AudienceEvidence as AudienceEviden
 from .._schemas.core.audience_evidence import Baseline as AudienceEvidenceBaseline
 from .._schemas.core.audience_evidence import EvidenceType as AudienceEvidenceEvidenceType
 from .._schemas.core.audience_evidence import Item as AudienceEvidenceAttestationRefsItem
-from .._schemas.core.audience_evidence import Relationship as AudienceEvidenceRelationship
 from .._schemas.core.audience_evidence import Subject as AudienceEvidenceAttestationRefsItemSubject
 from .._schemas.core.audience_evidence import Unit as AudienceEvidenceUnit
 from .._schemas.core.audience_evidence_pin import AudienceEvidencePin as AudienceEvidencePin
@@ -360,6 +369,7 @@ from .._schemas.core.audience_evidence_selection import (
     Evaluation as AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation,
 )
 from .._schemas.core.audience_evidence_selection import Item as AudienceEvidenceSelectionAttestationEvaluationsItem
+from .._schemas.core.audience_evidence_target import AudienceEvidenceTarget as AudienceEvidenceTarget
 from .._schemas.core.audience_member import AudienceMember as AudienceMember
 from .._schemas.core.audience_member import Item as AudienceMemberUidsItem
 from .._schemas.core.audience_selector import AudienceSelector as AudienceSelector
@@ -367,6 +377,7 @@ from .._schemas.core.audience_selector import Description as Description
 from .._schemas.core.audience_selector import SignalBinary as SignalBinary
 from .._schemas.core.audience_selector import SignalCategorical as SignalCategorical
 from .._schemas.core.audience_selector import SignalNumeric as SignalNumeric
+from .._schemas.core.audience_size import AudienceSize as AudienceSize
 from .._schemas.core.audience_source import AudienceSource as AudienceSource
 from .._schemas.core.audience_source import Dataset as Dataset
 from .._schemas.core.audience_source import PlatformSegment as PlatformSegment
@@ -399,11 +410,14 @@ from .._schemas.core.budget_allocation import BudgetAllocation as BudgetAllocati
 from .._schemas.core.budget_allocation import BudgetAllocationFixed as BudgetAllocationFixed
 from .._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as BudgetAllocationSellerOptimized
 from .._schemas.core.budget_range import BudgetRange as BudgetRange
+from .._schemas.core.business_calendar import BusinessCalendar as BusinessCalendar
+from .._schemas.core.business_calendar import Item as BusinessCalendarWorkingPeriodsItem
 from .._schemas.core.business_entity import Address as BusinessEntityAddress
 from .._schemas.core.business_entity import Bank as BusinessEntityBank
 from .._schemas.core.business_entity import BusinessEntity as BusinessEntity
 from .._schemas.core.business_entity import Item as BusinessEntityContactsItem
 from .._schemas.core.business_entity import Role as BusinessEntityContactsItemRole
+from .._schemas.core.buyer_onboarding_posture import BuyerOnboardingPosture as BuyerOnboardingPosture
 from .._schemas.core.cancellation_policy import CancellationFee as CancellationPolicyCancellationFee
 from .._schemas.core.cancellation_policy import CancellationFeeType as CancellationPolicyCancellationFeeType
 from .._schemas.core.cancellation_policy import CancellationPolicy as CancellationPolicy
@@ -432,7 +446,10 @@ from .._schemas.core.canonical_forecast_vendor_metric_value import (
 )
 from .._schemas.core.canonical_format_kind import CanonicalFormatKind as CanonicalFormatKind
 from .._schemas.core.canonical_format_option import CanonicalFormatOption as CanonicalFormatOption
-from .._schemas.core.canonical_format_option import FormatKind as CanonicalFormatOptionFormatKind
+from .._schemas.core.canonical_installment import CanonicalInstallment as CanonicalInstallment
+from .._schemas.core.canonical_installment import DerivativeOf as CanonicalInstallmentDerivativeOf
+from .._schemas.core.canonical_installment_ref import CanonicalInstallmentReference as CanonicalInstallmentReference
+from .._schemas.core.canonical_installment_ref import CollectionRef as CanonicalInstallmentReferenceCollectionRef
 from .._schemas.core.canonical_measurement_terms import (
     BillingMeasurement as CanonicalMeasurementTermsBillingMeasurement,
 )
@@ -447,11 +464,18 @@ from .._schemas.core.canonical_media_buy_action import RefineProposals as Refine
 from .._schemas.core.canonical_media_buy_action import (
     RefineProposalsAction as CanonicalMediaBuyActionRefineProposalsAction,
 )
+from .._schemas.core.canonical_media_buy_action import (
+    ReportMediaBuyIssueSellerManaged as ReportMediaBuyIssueSellerManaged,
+)
+from .._schemas.core.canonical_media_buy_action import (
+    ReportMediaBuyIssueSellerManagedAction as CanonicalMediaBuyActionReportMediaBuyIssueSellerManagedAction,
+)
 from .._schemas.core.canonical_media_buy_action import SyncCreatives as SyncCreatives
 from .._schemas.core.canonical_media_buy_action import SyncCreativesAction as CanonicalMediaBuyActionSyncCreativesAction
 from .._schemas.core.canonical_media_buy_action_fields import (
     CanonicalMediaBuyActionFields as CanonicalMediaBuyActionFields,
 )
+from .._schemas.core.canonical_media_buy_action_fields import Task as CanonicalMediaBuyActionFieldsTask
 from .._schemas.core.canonical_media_buy_features import CanonicalMediaBuyFeatures as CanonicalMediaBuyFeatures
 from .._schemas.core.canonical_optimization_goal import CanonicalOptimizationGoal as CanonicalOptimizationGoal
 from .._schemas.core.canonical_optimization_goal import CanonicalOptimizationGoalEvent as CanonicalOptimizationGoalEvent
@@ -461,14 +485,14 @@ from .._schemas.core.canonical_optimization_goal import (
 from .._schemas.core.canonical_optimization_goal import (
     CanonicalOptimizationGoalVendorMetric as CanonicalOptimizationGoalVendorMetric,
 )
-from .._schemas.core.canonical_optimization_goal import EventTarget as CanonicalOptimizationGoalEventTarget
 from .._schemas.core.canonical_optimization_goal import Item as CanonicalOptimizationGoalEventEventSourcesItem
 from .._schemas.core.canonical_optimization_goal import MetricMetric as CanonicalOptimizationGoalMetricMetric
 from .._schemas.core.canonical_optimization_goal import (
     TargetFrequency as CanonicalOptimizationGoalMetricTargetFrequency,
 )
-from .._schemas.core.canonical_optimization_goal import VendorMetricTarget as VendorMetricTarget
 from .._schemas.core.canonical_performance_standard import CanonicalPerformanceStandard as CanonicalPerformanceStandard
+from .._schemas.core.canonical_placement import CanonicalDoohAddress as CanonicalProductPlacementCanonicalDoohAddress
+from .._schemas.core.canonical_placement import CanonicalDoohLocation as CanonicalProductPlacementCanonicalDoohLocation
 from .._schemas.core.canonical_placement import (
     CanonicalDoohPlacementAttributes as CanonicalProductPlacementCanonicalDoohPlacementAttributes,
 )
@@ -483,10 +507,12 @@ from .._schemas.core.canonical_product import CanonicalProduct as CanonicalProdu
 from .._schemas.core.canonical_product import CatalogMatch as CanonicalProductCatalogMatch
 from .._schemas.core.canonical_product_action import CanonicalProductAction as CanonicalProductAction
 from .._schemas.core.canonical_projection_ref import CanonicalProjectionReference as CanonicalProjectionReference
+from .._schemas.core.canonical_projection_ref import Item as CanonicalProjectionReferenceSupportedDeliveryTypesItem
 from .._schemas.core.canonical_projection_slot_override import (
     CanonicalProjectionSlotOverride as CanonicalProjectionSlotOverride,
 )
 from .._schemas.core.canonical_proposal import CanonicalProposal as CanonicalProposal
+from .._schemas.core.canonical_proposal import Item as CanonicalProposalHoldsItem
 from .._schemas.core.canonical_proposal import ProposalKind as CanonicalProposalProposalKind
 from .._schemas.core.canonical_proposal import TotalBudgetGuidance as CanonicalProposalTotalBudgetGuidance
 from .._schemas.core.canonical_reporting_capabilities import (
@@ -516,6 +542,11 @@ from .._schemas.core.catalog import Query as Query
 from .._schemas.core.catalog import Tags as Tags
 from .._schemas.core.catalog_field_mapping import CatalogFieldMapping as CatalogFieldMapping
 from .._schemas.core.catalog_field_mapping import Transform as CatalogFieldMappingTransform
+from .._schemas.core.catalog_ingestion_capability import CatalogIngestionCapability as CatalogIngestionCapability
+from .._schemas.core.catalog_ingestion_capability import Item as CatalogIngestionCapabilityIngestionModesItem
+from .._schemas.core.catalog_ingestion_capability import (
+    ItemStatusReporting as CatalogIngestionCapabilityItemStatusReporting,
+)
 from .._schemas.core.catalog_item_availability_error import CatalogItemAvailabilityError as CatalogItemAvailabilityError
 from .._schemas.core.catalog_item_availability_ref import (
     CatalogItemAvailabilityReference as CatalogItemAvailabilityReference,
@@ -614,7 +645,11 @@ from .._schemas.core.creative_representation import CreativeRepresentation as Cr
 from .._schemas.core.creative_representation import FormatKind as FormatKind
 from .._schemas.core.creative_representation import Source as CreativeRepresentationSource
 from .._schemas.core.creative_representation_set import CreativeRepresentationSet as CreativeRepresentationSet
+from .._schemas.core.creative_review_sla import Clock as CreativeReviewSLAClock
+from .._schemas.core.creative_review_sla import CreativeReviewSLA as CreativeReviewSLA
 from .._schemas.core.creative_revision_id import CreativeRevisionID as CreativeRevisionID
+from .._schemas.core.creative_staged_update import CreativeStagedUpdate as CreativeStagedUpdate
+from .._schemas.core.creative_staged_update import Status as CreativeStagedUpdateStatus
 from .._schemas.core.creative_variable import CreativeVariable as CreativeVariable
 from .._schemas.core.creative_variable import VariableType as CreativeVariableVariableType
 from .._schemas.core.creative_variant import CreativeVariant as CreativeVariant
@@ -635,16 +670,27 @@ from .._schemas.core.data_provider_signal_selector import (
     DataProviderSignalSelectorByTag as DataProviderSignalSelectorByTag,
 )
 from .._schemas.core.date_range import DateRange as DateRange
-from .._schemas.core.datetime_range import DatetimeRange as DatetimeRange
 from .._schemas.core.daypart_target import DaypartTarget as DaypartTarget
+from .._schemas.core.daypart_target import EndHourStartHour as EndHourStartHour
+from .._schemas.core.daypart_target import EndTimeStartTime as EndTimeStartTime
 from .._schemas.core.deadline_policy import DeadlinePolicy as DeadlinePolicy
 from .._schemas.core.deadline_policy import Item as DeadlinePolicyMaterialStagesItem
+from .._schemas.core.definition_pin import DataProviderSignal as DataProviderSignal
+from .._schemas.core.definition_pin import DataProviderSignalReference as DefinitionPinDataProviderSignalReference
+from .._schemas.core.definition_pin import DefinitionPin as DefinitionPin
+from .._schemas.core.definition_pin import PublisherCollection as PublisherCollection
+from .._schemas.core.definition_pin import PublisherFormatOption as PublisherFormatOption
+from .._schemas.core.definition_pin import PublisherFormatOptionReference as DefinitionPinPublisherFormatOptionReference
+from .._schemas.core.definition_pin import PublisherPlacement as PublisherPlacement
+from .._schemas.core.definition_pin import PublisherPlacementReference as DefinitionPinPublisherPlacementReference
 from .._schemas.core.delivery_forecast import DeliveryForecast as DeliveryForecast
 from .._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregate as DeliveryMetricAggregate
 from .._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateStandard as DeliveryMetricAggregateStandard
 from .._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateVendor as DeliveryMetricAggregateVendor
+from .._schemas.core.delivery_metrics import BasisMetric as DeliveryMetricsDoohMetricsBasisMetric
 from .._schemas.core.delivery_metrics import ByActionSourceItem as DeliveryMetricsByActionSourceItem
 from .._schemas.core.delivery_metrics import ByEventTypeItem as DeliveryMetricsByEventTypeItem
+from .._schemas.core.delivery_metrics import CirculationBasis as DeliveryMetricsPrintMetricsCirculationBasis
 from .._schemas.core.delivery_metrics import DeliveryMetrics as DeliveryMetrics
 from .._schemas.core.delivery_metrics import DoohMetrics as DeliveryMetricsDoohMetrics
 from .._schemas.core.delivery_metrics import EstimationBasis as DeliveryMetricsOohMetricsEstimationBasis
@@ -654,6 +700,7 @@ from .._schemas.core.delivery_metrics import ItemEventType as DeliveryMetricsOoh
 from .._schemas.core.delivery_metrics import OohMetrics as DeliveryMetricsOohMetrics
 from .._schemas.core.delivery_metrics import PanelsItem as DeliveryMetricsOohMetricsPanelsItem
 from .._schemas.core.delivery_metrics import PostingsItem as DeliveryMetricsOohMetricsPostingsItem
+from .._schemas.core.delivery_metrics import PrintMetrics as DeliveryMetricsPrintMetrics
 from .._schemas.core.delivery_metrics import QuartileData as DeliveryMetricsQuartileData
 from .._schemas.core.delivery_metrics import TimeBasedViewsItem as DeliveryMetricsTimeBasedViewsItem
 from .._schemas.core.delivery_metrics import VenueBreakdownItem as DeliveryMetricsDoohMetricsVenueBreakdownItem
@@ -664,9 +711,12 @@ from .._schemas.core.delivery_metrics import (
 from .._schemas.core.delivery_metrics import (
     ViewedSecondsPercentiles as DeliveryMetricsViewabilityViewedSecondsPercentiles,
 )
+from .._schemas.core.delivery_projection import DeliveryProjection as DeliveryProjection
 from .._schemas.core.delivery_provider import DeliveryProvider as DeliveryProvider
 from .._schemas.core.delivery_recipient import DeliveryRecipient as DeliveryRecipient
 from .._schemas.core.demographic_age_range import DemographicAgeRange as DemographicAgeRange
+from .._schemas.core.demographic_gender import DemographicGender as DemographicGender
+from .._schemas.core.demographic_gender import Item as DemographicGenderValuesItem
 from .._schemas.core.demographic_predicate import DemographicPredicate as DemographicPredicate
 from .._schemas.core.demographic_reporting_capability import Age as DemographicReportingCapabilityAge
 from .._schemas.core.demographic_reporting_capability import (
@@ -680,29 +730,56 @@ from .._schemas.core.demographic_reporting_capability import (
 )
 from .._schemas.core.demographic_targeting_capability import Age as DemographicTargetingCapabilityAge
 from .._schemas.core.demographic_targeting_capability import (
-    DemographicTargetingCapability as DemographicTargetingCapability,
+    AgeExecutionModesItem as DemographicTargetingCapabilityAgeExecutionModesItem,
 )
 from .._schemas.core.demographic_targeting_capability import (
-    ExecutionModesItem as DemographicTargetingCapabilityAgeExecutionModesItem,
+    AgeUnknownHandling as DemographicTargetingCapabilityAgeUnknownHandling,
+)
+from .._schemas.core.demographic_targeting_capability import (
+    DemographicTargetingCapability as DemographicTargetingCapability,
+)
+from .._schemas.core.demographic_targeting_capability import Gender as DemographicTargetingCapabilityGender
+from .._schemas.core.demographic_targeting_capability import (
+    GenderExecutionModesItem as DemographicTargetingCapabilityGenderExecutionModesItem,
+)
+from .._schemas.core.demographic_targeting_capability import (
+    GenderUnknownHandling as DemographicTargetingCapabilityGenderUnknownHandling,
 )
 from .._schemas.core.demographic_targeting_capability import (
     IntervalsItem as DemographicTargetingCapabilityAgeIntervalsItem,
 )
 from .._schemas.core.demographic_targeting_capability import (
-    UnknownHandling as DemographicTargetingCapabilityAgeUnknownHandling,
+    ValuesItem as DemographicTargetingCapabilityGenderValuesItem,
 )
 from .._schemas.core.demographic_targeting_intent import Age as DemographicTargetingIntentAge
 from .._schemas.core.demographic_targeting_intent import DemographicTargetingIntent as DemographicTargetingIntent
-from .._schemas.core.demographic_targeting_resolution import ContinuousBounds as ContinuousBounds
+from .._schemas.core.demographic_targeting_resolution import (
+    Age as DemographicTargetingResolutionExecutionPerDimensionAge,
+)
+from .._schemas.core.demographic_targeting_resolution import AgeContinuousBounds as AgeContinuousBounds
+from .._schemas.core.demographic_targeting_resolution import AgeEnumeratedIntervals as AgeEnumeratedIntervals
+from .._schemas.core.demographic_targeting_resolution import AgeSignals as AgeSignals
 from .._schemas.core.demographic_targeting_resolution import (
     DemographicTargetingResolution as DemographicTargetingResolution,
 )
-from .._schemas.core.demographic_targeting_resolution import EnumeratedIntervals as EnumeratedIntervals
 from .._schemas.core.demographic_targeting_resolution import Execution as DemographicTargetingResolutionExecution
-from .._schemas.core.demographic_targeting_resolution import Signals as Signals
+from .._schemas.core.demographic_targeting_resolution import ExecutionContinuousBounds as ExecutionContinuousBounds
+from .._schemas.core.demographic_targeting_resolution import (
+    ExecutionEnumeratedIntervals as ExecutionEnumeratedIntervals,
+)
+from .._schemas.core.demographic_targeting_resolution import ExecutionGenderValues as ExecutionGenderValues
+from .._schemas.core.demographic_targeting_resolution import ExecutionSignals as ExecutionSignals
+from .._schemas.core.demographic_targeting_resolution import (
+    Gender as DemographicTargetingResolutionExecutionPerDimensionGender,
+)
+from .._schemas.core.demographic_targeting_resolution import GenderGenderValues as GenderGenderValues
+from .._schemas.core.demographic_targeting_resolution import GenderSignals as GenderSignals
+from .._schemas.core.demographic_targeting_resolution import PerDimension as PerDimension
 from .._schemas.core.deployment import Deployment as Deployment
 from .._schemas.core.deployment import DeploymentAgent as DeploymentAgent
 from .._schemas.core.deployment import DeploymentPlatform as DeploymentPlatform
+from .._schemas.core.destination import DeliveryMethod as DestinationAgentDeliveryMethod
+from .._schemas.core.destination import DeliveryMethodPattern as DestinationAgentDeliveryMethodPattern
 from .._schemas.core.destination import Destination as Destination
 from .._schemas.core.destination import DestinationAgent as DestinationAgent
 from .._schemas.core.destination import DestinationPlatform as DestinationPlatform
@@ -712,6 +789,8 @@ from .._schemas.core.destination_item import ObjLatLng as DestinationItemLocatio
 from .._schemas.core.diagnostic_issue import DiagnosticIssue as DiagnosticIssue
 from .._schemas.core.diagnostic_issue import Severity as DiagnosticIssueSeverity
 from .._schemas.core.domain_name import DomainName as DomainName
+from .._schemas.core.dooh_inventory_summary import DOOHInventorySummary as DOOHInventorySummary
+from .._schemas.core.dooh_inventory_summary import DoohVenueCount as DOOHInventorySummaryDoohVenueCount
 from .._schemas.core.downstream_connection_requirement import (
     ConnectionType as DownstreamConnectionRequirementConnectionType,
 )
@@ -734,9 +813,10 @@ from .._schemas.core.error import Source as ErrorSource
 from .._schemas.core.evaluator_spec import AgentUrl as AgentUrl
 from .._schemas.core.evaluator_spec import Direction as EvaluatorSpecRankByItemDirection
 from .._schemas.core.evaluator_spec import EvalBudget as EvaluatorSpecEvalBudget
-from .._schemas.core.evaluator_spec import EvaluatorId as EvaluatorId
 from .._schemas.core.evaluator_spec import EvaluatorSpec as EvaluatorSpec
-from .._schemas.core.evaluator_spec import Exemplars as Exemplars
+from .._schemas.core.evaluator_spec import EvaluatorSpecExemplars as EvaluatorSpecExemplars
+from .._schemas.core.evaluator_spec import ExemplarsExemplars as EvaluatorSpecExemplarsExemplars
+from .._schemas.core.evaluator_spec import FeatureAgent as EvaluatorSpecFeatureAgent
 from .._schemas.core.evaluator_spec import Item as EvaluatorSpecRankByItem
 from .._schemas.core.event import Event as Event
 from .._schemas.core.event_custom_data import EventCustomData as EventCustomData
@@ -745,6 +825,12 @@ from .._schemas.core.event_source_health import Detail as EventSourceHealthDetai
 from .._schemas.core.event_source_health import EventSourceHealth as EventSourceHealth
 from .._schemas.core.event_surface import Category as EventSurfaceCategory
 from .._schemas.core.event_surface import EventSurface as EventSurface
+from .._schemas.core.execution_requirement_readiness import (
+    ExecutionRequirementReadiness as ExecutionRequirementReadiness,
+)
+from .._schemas.core.execution_requirement_readiness import Item as ExecutionRequirementReadinessCandidatesItem
+from .._schemas.core.execution_requirement_readiness import Resolved as ExecutionRequirementReadinessResolved
+from .._schemas.core.execution_requirement_readiness import UnknownReason as ExecutionRequirementReadinessUnknownReason
 from .._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeatureID
 from .._schemas.core.ext import ExtensionObject as ExtensionObject
 from .._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
@@ -803,6 +889,7 @@ from .._schemas.core.format import GroupUrlAsset as GroupUrlAsset
 from .._schemas.core.format import GroupVastAsset as GroupVastAsset
 from .._schemas.core.format import GroupVastTrackerAsset as GroupVastTrackerAsset
 from .._schemas.core.format import GroupVideoAsset as GroupVideoAsset
+from .._schemas.core.format import GroupVideoBriefAsset as GroupVideoBriefAsset
 from .._schemas.core.format import GroupWebhookAsset as GroupWebhookAsset
 from .._schemas.core.format import GroupZipAsset as GroupZipAsset
 from .._schemas.core.format import Individual as Individual
@@ -825,6 +912,7 @@ from .._schemas.core.format import IndividualUrlAsset as IndividualUrlAsset
 from .._schemas.core.format import IndividualVastAsset as IndividualVastAsset
 from .._schemas.core.format import IndividualVastTrackerAsset as IndividualVastTrackerAsset
 from .._schemas.core.format import IndividualVideoAsset as IndividualVideoAsset
+from .._schemas.core.format import IndividualVideoBriefAsset as IndividualVideoBriefAsset
 from .._schemas.core.format import IndividualWebhookAsset as IndividualWebhookAsset
 from .._schemas.core.format import IndividualZipAsset as IndividualZipAsset
 from .._schemas.core.format import LegacyFormat as LegacyFormat
@@ -892,15 +980,22 @@ from .._schemas.core.get_geo_place_resolution_request import (
 from .._schemas.core.get_geo_place_resolution_response import (
     GetGeographicPlaceResolutionResponse as GetGeographicPlaceResolutionResponse,
 )
+from .._schemas.core.hold_policy import HoldPolicy as HoldPolicy
+from .._schemas.core.hold_policy import PositiveDuration as PositiveDuration
 from .._schemas.core.hotel_item import Address as HotelItemAddress
 from .._schemas.core.hotel_item import HotelItem as HotelItem
 from .._schemas.core.https_url import HTTPSURL as HTTPSURL
 from .._schemas.core.iana_timezone import IANATimezoneIdentifier as IANATimezoneIdentifier
 from .._schemas.core.idempotency_key import IdempotencyKey as IdempotencyKey
 from .._schemas.core.identifier import Identifier as Identifier
+from .._schemas.core.identity_relying_party import IdentityRelyingParty as IdentityRelyingParty
+from .._schemas.core.identity_relying_party import Scope as IdentityRelyingPartyScope
 from .._schemas.core.impairment import Impairment as Impairment
 from .._schemas.core.impairment import ResourceType as ImpairmentResourceType
 from .._schemas.core.impairment import Transition as ImpairmentTransition
+from .._schemas.core.impression_basis_breakdown_entry import (
+    ImpressionBasisBreakdownEntry as ImpressionBasisBreakdownEntry,
+)
 from .._schemas.core.indicator import Indicator as Indicator
 from .._schemas.core.indicator_bearing import IndicatorBearingResourceState as IndicatorBearingResourceState
 from .._schemas.core.indicator_scope import IndicatorScope as IndicatorScope
@@ -914,11 +1009,15 @@ from .._schemas.core.insertion_order import TermsPaymentTerms as InsertionOrderT
 from .._schemas.core.insertion_order import TotalBudget as InsertionOrderTermsTotalBudget
 from .._schemas.core.installment import DerivativeOf as InstallmentDerivativeOf
 from .._schemas.core.installment import Installment as Installment
+from .._schemas.core.installment_change import Action as InstallmentChangeAction
+from .._schemas.core.installment_change import InstallmentChange as InstallmentChange
+from .._schemas.core.installment_change_set import InstallmentChangeSet as InstallmentChangeSet
 from .._schemas.core.installment_deadlines import InstallmentDeadlines as InstallmentDeadlines
 from .._schemas.core.installment_delivery_metrics import InstallmentDeliveryMetrics as InstallmentDeliveryMetrics
 from .._schemas.core.installment_property_delivery_metrics import (
     InstallmentPropertyDeliveryMetrics as InstallmentPropertyDeliveryMetrics,
 )
+from .._schemas.core.installment_publication import InstallmentPublication as InstallmentPublication
 from .._schemas.core.installment_ref import InstallmentReference as InstallmentReference
 from .._schemas.core.inventory_list_application import CollectionListApplication as CollectionListApplication
 from .._schemas.core.inventory_list_application import (
@@ -931,13 +1030,18 @@ from .._schemas.core.inventory_list_application import InventoryListApplication 
 from .._schemas.core.inventory_list_application import PropertyListApplication as PropertyListApplication
 from .._schemas.core.inventory_list_application import PropertyListApplicationEffect as PropertyListApplicationEffect
 from .._schemas.core.inventory_list_application import PropertyListApplicationSummary as PropertyListApplicationSummary
+from .._schemas.core.invoice_line import InvoiceLine as InvoiceLine
 from .._schemas.core.job_item import EmploymentType as JobItemEmploymentType
 from .._schemas.core.job_item import ExperienceLevel as JobItemExperienceLevel
 from .._schemas.core.job_item import JobItem as JobItem
 from .._schemas.core.job_item import Period as JobItemSalaryPeriod
 from .._schemas.core.job_item import Salary as JobItemSalary
 from .._schemas.core.keyword_delivery_metrics import KeywordDeliveryMetrics as KeywordDeliveryMetrics
+from .._schemas.core.later_proposals_state import LaterProposalsState as LaterProposalsState
 from .._schemas.core.limited_series import LimitedSeries as LimitedSeries
+from .._schemas.core.live_update_policy import Item as LiveUpdatePolicyInPlaceItem
+from .._schemas.core.live_update_policy import LiveUpdatePolicy as LiveUpdatePolicy
+from .._schemas.core.live_update_policy import OnRejection as LiveUpdatePolicyInPlaceItemOnRejection
 from .._schemas.core.locale_tag import LanguageTag as LanguageTag
 from .._schemas.core.localized_creative_asset import LocalizedCreativeAsset as LocalizedCreativeAsset
 from .._schemas.core.macro_bearing_url import MacroBearingURL as MacroBearingURL
@@ -953,6 +1057,7 @@ from .._schemas.core.macro_resolution_capability import Operation as MacroProces
 from .._schemas.core.macro_resolution_result import MacroResolutionResult as MacroResolutionResult
 from .._schemas.core.macro_resolution_result import Status as MacroResolutionResultStatus
 from .._schemas.core.macro_translation_target import MacroTranslationTarget as MacroTranslationTarget
+from .._schemas.core.match_key import MatchKey as MatchKey
 from .._schemas.core.material_deadline import MaterialDeadline as MaterialDeadline
 from .._schemas.core.mcp_webhook_payload import MCPWebhookPayload as MCPWebhookPayload
 from .._schemas.core.measurement_readiness import MeasurementReadiness as MeasurementReadiness
@@ -974,6 +1079,10 @@ from .._schemas.core.media_buy_frequency_cap_requirement import (
     MediaBuyFrequencyCapRequirement as MediaBuyFrequencyCapRequirement,
 )
 from .._schemas.core.media_buy_frequency_cap_support import MediaBuyFrequencyCapSupport as MediaBuyFrequencyCapSupport
+from .._schemas.core.media_buy_issue import Category as MediaBuyIssueCategory
+from .._schemas.core.media_buy_issue import MediaBuyIssue as MediaBuyIssue
+from .._schemas.core.media_buy_issue import Severity as MediaBuyIssueSeverity
+from .._schemas.core.media_buy_issue import Status as MediaBuyIssueStatus
 from .._schemas.core.media_buy_legacy_terms_ref import MediaBuyTermsReference as MediaBuyTermsReference
 from .._schemas.core.media_buy_support import ProductMediaBuySupport as ProductMediaBuySupport
 from .._schemas.core.media_buy_support_requirements import (
@@ -1009,25 +1118,26 @@ from .._schemas.core.operator_identity import OperatorIdentity as OperatorIdenti
 from .._schemas.core.operator_unit import OperatorUnit as OperatorUnit
 from .._schemas.core.opportunity_context import CloseReason as OpportunityContextCloseReason
 from .._schemas.core.opportunity_context import Intent as OpportunityContextIntent
+from .._schemas.core.opportunity_context import LaterProposals as OpportunityContextLaterProposals
 from .._schemas.core.opportunity_context import OpportunityContext as OpportunityContext
 from .._schemas.core.opportunity_context import Phase as OpportunityContextPhase
 from .._schemas.core.opportunity_context import Status as OpportunityContextStatus
 from .._schemas.core.optimization_goal import EventTarget as OptimizationGoalEventTarget
 from .._schemas.core.optimization_goal import EventTargetCostPer as EventTargetCostPer
 from .._schemas.core.optimization_goal import Item as OptimizationGoalEventEventSourcesItem
-from .._schemas.core.optimization_goal import MaximizeValue as MaximizeValue
 from .._schemas.core.optimization_goal import Metric as Metric
 from .._schemas.core.optimization_goal import MetricTarget as OptimizationGoalMetricTarget
 from .._schemas.core.optimization_goal import MetricTargetCostPer as MetricTargetCostPer
-from .._schemas.core.optimization_goal import MetricTargetThresholdRate as MetricTargetThresholdRate
+from .._schemas.core.optimization_goal import ObjKind as ObjKind
+from .._schemas.core.optimization_goal import ObjKindValue as ObjKindValue
 from .._schemas.core.optimization_goal import OptimizationGoal as OptimizationGoal
 from .._schemas.core.optimization_goal import OptimizationGoalEvent as OptimizationGoalEvent
 from .._schemas.core.optimization_goal import OptimizationGoalVendorMetric as OptimizationGoalVendorMetric
 from .._schemas.core.optimization_goal import PerAdSpend as PerAdSpend
 from .._schemas.core.optimization_goal import TargetFrequency as OptimizationGoalMetricTargetFrequency
+from .._schemas.core.optimization_goal import ThresholdRate as ThresholdRate
 from .._schemas.core.optimization_goal import VendorMetricTarget as OptimizationGoalVendorMetricTarget
 from .._schemas.core.optimization_goal import VendorMetricTargetCostPer as VendorMetricTargetCostPer
-from .._schemas.core.optimization_goal import VendorMetricTargetThresholdRate as VendorMetricTargetThresholdRate
 from .._schemas.core.outcome_measurement import OutcomeMeasurement as OutcomeMeasurement
 from .._schemas.core.outcome_target_cost_per import OutcomeTargetCostPer as OutcomeTargetCostPer
 from .._schemas.core.overlay import Bounds as OverlayBounds
@@ -1069,6 +1179,7 @@ from .._schemas.core.package_signal_targeting_groups import PackageSignalTargeti
 from .._schemas.core.package_targeting_resolution import PackageTargetingResolution as PackageTargetingResolution
 from .._schemas.core.pagination_request import PaginationRequest as PaginationRequest
 from .._schemas.core.pagination_response import PaginationResponse as PaginationResponse
+from .._schemas.core.pending_action import PendingAction as PendingAction
 from .._schemas.core.performance_feedback import PerformanceFeedback as PerformanceFeedback
 from .._schemas.core.performance_feedback import Status as PerformanceFeedbackStatus
 from .._schemas.core.performance_feedback_assertion import (
@@ -1087,11 +1198,15 @@ from .._schemas.core.performance_standard import PerformanceStandard as Performa
 from .._schemas.core.placement import Kind as PlacementKind
 from .._schemas.core.placement import Mode as PlacementMode
 from .._schemas.core.placement import Placement as Placement
+from .._schemas.core.placement import ProductDoohAddress as PlacementProductDoohAddress
+from .._schemas.core.placement import ProductDoohLocation as PlacementProductDoohLocation
 from .._schemas.core.placement import ProductDoohPlacementAttributes as PlacementProductDoohPlacementAttributes
 from .._schemas.core.placement import ProductDoohScreenResolution as PlacementProductDoohScreenResolution
 from .._schemas.core.placement_definition import FormatOptionId as FormatOptionId
 from .._schemas.core.placement_definition import Item as PlacementDefinitionIdentifiersItem
 from .._schemas.core.placement_definition import PlacementDefinition as PlacementDefinition
+from .._schemas.core.placement_definition import PublisherDoohAddress as PlacementDefinitionPublisherDoohAddress
+from .._schemas.core.placement_definition import PublisherDoohLocation as PlacementDefinitionPublisherDoohLocation
 from .._schemas.core.placement_definition import (
     PublisherDoohPlacementAttributes as PlacementDefinitionPublisherDoohPlacementAttributes,
 )
@@ -1121,6 +1236,7 @@ from .._schemas.core.placement_property_delivery_metrics import (
 from .._schemas.core.placement_ref import PlacementReference as PlacementReference
 from .._schemas.core.placement_selection import PlacementSelection as PlacementSelection
 from .._schemas.core.placement_selection import ProductDefaultPlacements as ProductDefaultPlacements
+from .._schemas.core.placement_selection import PublisherPlacementReference as PublisherPlacementReference
 from .._schemas.core.placement_selection import SelectedPlacements as SelectedPlacements
 from .._schemas.core.planned_delivery import Geo as PlannedDeliveryGeo
 from .._schemas.core.planned_delivery import PlannedDelivery as PlannedDelivery
@@ -1181,6 +1297,8 @@ from .._schemas.core.principal_declarations import AgentDeclarations as AgentDec
 from .._schemas.core.principal_declarations_state import Axis as PrincipalDeclarationsStateExclusionsItemAxis
 from .._schemas.core.principal_declarations_state import Item as PrincipalDeclarationsStateExclusionsItem
 from .._schemas.core.principal_declarations_state import PrincipalDeclarationsState as PrincipalDeclarationsState
+from .._schemas.core.principal_relationship import PrincipalRelationship as PrincipalRelationship
+from .._schemas.core.principal_relationship import Setup as PrincipalRelationshipSetup
 from .._schemas.core.principal_state import Item as PrincipalStateRetiredDestinationsItem
 from .._schemas.core.principal_state import PrincipalState as PrincipalState
 from .._schemas.core.product import AudienceActivation as ProductAudienceActivation
@@ -1224,6 +1342,7 @@ from .._schemas.core.product_card_reference_asset import ProductCardReferenceAss
 from .._schemas.core.product_card_reference_asset import Role as ProductCardReferenceAssetRole
 from .._schemas.core.product_change_map import ProductChangeMap as ProductChangeMap
 from .._schemas.core.product_change_map import Value as ProductChangeMapValue
+from .._schemas.core.product_execution_readiness import ProductExecutionReadiness as ProductExecutionReadiness
 from .._schemas.core.product_execution_requirement import CatalogExecutionRequirement as CatalogExecutionRequirement
 from .._schemas.core.product_execution_requirement import (
     Connection as DownstreamConnectionExecutionRequirementConnection,
@@ -1292,6 +1411,7 @@ from .._schemas.core.product_format_declaration import (
 )
 from .._schemas.core.product_format_declaration import VASTAudioFormatDeclaration as VASTAudioFormatDeclaration
 from .._schemas.core.product_format_declaration import VASTVideoFormatDeclaration as VASTVideoFormatDeclaration
+from .._schemas.core.product_identity import Item as ProductIdentityMatchKeysItem
 from .._schemas.core.product_identity import ProductIdentity as ProductIdentity
 from .._schemas.core.product_offer_filters import AvailabilityHorizon as ProductOfferFiltersAvailabilityHorizon
 from .._schemas.core.product_offer_filters import ProductOfferFilters as ProductOfferFilters
@@ -1317,22 +1437,24 @@ from .._schemas.core.property_ref import PropertyReference as PropertyReference
 from .._schemas.core.property_tag import PropertyTag as PropertyTag
 from .._schemas.core.proposal import Proposal as Proposal
 from .._schemas.core.proposal import TotalBudgetGuidance as ProposalTotalBudgetGuidance
+from .._schemas.core.proposal_created_webhook import ProposalCreatedWebhook as ProposalCreatedWebhook
+from .._schemas.core.proposal_offered_webhook import ProposalOfferedWebhook as ProposalOfferedWebhook
 from .._schemas.core.protocol_envelope import ProtocolEnvelope as ProtocolEnvelope
 from .._schemas.core.provenance import AiTool as ProvenanceAiTool
 from .._schemas.core.provenance import C2pa as ProvenanceC2pa
 from .._schemas.core.provenance import DeclaredBy as ProvenanceDeclaredBy
 from .._schemas.core.provenance import Disclosure as ProvenanceDisclosure
 from .._schemas.core.provenance import EmbeddedProvenanceItem as ProvenanceEmbeddedProvenanceItem
+from .._schemas.core.provenance import EmbeddedProvenanceItemVerifyAgent as ProvenanceEmbeddedProvenanceItemVerifyAgent
 from .._schemas.core.provenance import HumanOversight as ProvenanceHumanOversight
 from .._schemas.core.provenance import JurisdictionsItem as ProvenanceDisclosureJurisdictionsItem
-from .._schemas.core.provenance import ObjAgentUrlFeatureId as ProvenanceEmbeddedProvenanceItemVerifyAgent
 from .._schemas.core.provenance import Provenance as Provenance
 from .._schemas.core.provenance import RenderGuidance as ProvenanceDisclosureJurisdictionsItemRenderGuidance
 from .._schemas.core.provenance import Result as ProvenanceVerificationItemResult
 from .._schemas.core.provenance import Role as ProvenanceDeclaredByRole
 from .._schemas.core.provenance import VerificationItem as ProvenanceVerificationItem
-from .._schemas.core.provenance import VerifyAgent as ProvenanceWatermarksItemVerifyAgent
 from .._schemas.core.provenance import WatermarksItem as ProvenanceWatermarksItem
+from .._schemas.core.provenance import WatermarksItemVerifyAgent as ProvenanceWatermarksItemVerifyAgent
 from .._schemas.core.publisher_property_selector import PublisherPropertySelector as PublisherPropertySelector
 from .._schemas.core.publisher_property_selector import PublisherPropertySelectorAll as PublisherPropertySelectorAll
 from .._schemas.core.publisher_property_selector import PublisherPropertySelectorById as PublisherPropertySelectorById
@@ -1468,7 +1590,7 @@ from .._schemas.core.reporting_coverage import ReportingCoverage as ReportingCov
 from .._schemas.core.reporting_coverage import ReportingMediaBuyId as ReportingMediaBuyId
 from .._schemas.core.reporting_coverage import ReportingPackageId as ReportingPackageId
 from .._schemas.core.reporting_coverage import Status as ReportingCoverageStatus
-from .._schemas.core.reporting_dataset_share_destination import ObjDomain as ProvisionRecipientProvider
+from .._schemas.core.reporting_dataset_share_destination import Provider as ProvisionRecipientProvider
 from .._schemas.core.reporting_dataset_share_destination import ProvisionRecipient as ProvisionRecipient
 from .._schemas.core.reporting_dataset_share_destination import Recipient as ProvisionRecipientRecipient
 from .._schemas.core.reporting_dataset_share_destination import (
@@ -1477,12 +1599,14 @@ from .._schemas.core.reporting_dataset_share_destination import (
 from .._schemas.core.reporting_dataset_share_destination import (
     ReportingDatasetShareDestinationExisting as ReportingDatasetShareDestinationExisting,
 )
+from .._schemas.core.reporting_delivery_capabilities import Item as ReportingDeliveryCapabilitiesConfigurationTasksItem
 from .._schemas.core.reporting_delivery_capabilities import (
     OperationsContact as ReportingDeliveryCapabilitiesOperationsContact,
 )
 from .._schemas.core.reporting_delivery_capabilities import (
     ReportingDeliveryCapabilities as ReportingDeliveryCapabilities,
 )
+from .._schemas.core.reporting_delivery_capabilities import Subscriptions as ReportingDeliveryCapabilitiesSubscriptions
 from .._schemas.core.reporting_delivery_config import (
     AuthoritativeParty as ReportingDeliveryConfigurationAuthoritativeParty,
 )
@@ -1513,6 +1637,7 @@ from .._schemas.core.reporting_delivery_offering import Method as ReportingDeliv
 from .._schemas.core.reporting_delivery_offering import (
     ProducerIdentity as ReportingDeliveryOfferingMethodProducerIdentity,
 )
+from .._schemas.core.reporting_delivery_offering import ProducerIdentityProvider as ProducerIdentityProvider
 from .._schemas.core.reporting_delivery_offering import ReportingDeliveryOffering as ReportingDeliveryOffering
 from .._schemas.core.reporting_delivery_offering import (
     ReportingDeliveryPattern as ReportingDeliveryOfferingReportingDeliveryPattern,
@@ -1526,6 +1651,7 @@ from .._schemas.core.reporting_delivery_ready_webhook import Readiness as Report
 from .._schemas.core.reporting_delivery_ready_webhook import (
     ReportingDeliveryReadyWebhook as ReportingDeliveryReadyWebhook,
 )
+from .._schemas.core.reporting_dimension_systems import ReportingDimensionSystems as ReportingDimensionSystems
 from .._schemas.core.reporting_file_compression import ReportingFileCompression as ReportingFileCompression
 from .._schemas.core.reporting_file_entry import ReportingFileEntry as ReportingFileEntry
 from .._schemas.core.reporting_file_manifest import ReportingFileManifest as ReportingFileManifest
@@ -1562,6 +1688,7 @@ from .._schemas.core.reporting_reliability_statistics import (
 from .._schemas.core.reporting_report_definition import Aggregation as ReportingReportDefinitionMetricsItemAggregation
 from .._schemas.core.reporting_report_definition import Calendar as ReportingReportDefinitionCalendar
 from .._schemas.core.reporting_report_definition import ContractualCutoff as ContractualCutoff
+from .._schemas.core.reporting_report_definition import ContractVersion as ReportingReportDefinitionContractVersion
 from .._schemas.core.reporting_report_definition import (
     FinalityPoliciesItem as ReportingReportDefinitionFinalityPoliciesItem,
 )
@@ -1598,6 +1725,45 @@ from .._schemas.core.reporting_status_issue import IssueState as ReportingStatus
 from .._schemas.core.reporting_status_issue import RecommendedAction as ReportingStatusIssueRecommendedAction
 from .._schemas.core.reporting_status_issue import ReportingStatusIssue as ReportingStatusIssue
 from .._schemas.core.reporting_status_issue import ResponsibleParty as ReportingStatusIssueResponsibleParty
+from .._schemas.core.reporting_subscription import Item as ReportingSubscriptionDestinationOverridesItem
+from .._schemas.core.reporting_subscription import ReportingSubscription as ReportingSubscription
+from .._schemas.core.reporting_subscription import ReportingSubscriptionDestination as ReportingSubscriptionDestination
+from .._schemas.core.reporting_subscription import Scope as ReportingSubscriptionScope
+from .._schemas.core.reporting_subscription import Selector as ReportingSubscriptionSelector
+from .._schemas.core.reporting_subscription import SelectorMatch as ReportingSubscriptionSelectorMatch
+from .._schemas.core.reporting_subscription_coverage import ExcludedItem as ReportingSubscriptionCoverageExcludedItem
+from .._schemas.core.reporting_subscription_coverage import GapsItem as ReportingSubscriptionCoverageGapsItem
+from .._schemas.core.reporting_subscription_coverage import ItemReason as ReportingSubscriptionCoverageGapsItemReason
+from .._schemas.core.reporting_subscription_coverage import (
+    OverriddenBy as ReportingSubscriptionCoverageExcludedItemOverriddenBy,
+)
+from .._schemas.core.reporting_subscription_coverage import (
+    ReportingSubscriptionCoverage as ReportingSubscriptionCoverage,
+)
+from .._schemas.core.reporting_subscription_coverage import (
+    ReportingSubscriptionExclusionReason as ReportingSubscriptionCoverageReportingSubscriptionExclusionReason,
+)
+from .._schemas.core.reporting_subscription_coverage import Status as ReportingSubscriptionCoverageStatus
+from .._schemas.core.reporting_subscription_coverage import (
+    TimezoneCutoversItem as ReportingSubscriptionCoverageTimezoneCutoversItem,
+)
+from .._schemas.core.reporting_subscription_state import (
+    DestinationOverrideRefsItem as ReportingSubscriptionStateDestinationOverrideRefsItem,
+)
+from .._schemas.core.reporting_subscription_state import (
+    InactiveIntervalsItem as ReportingSubscriptionStateInactiveIntervalsItem,
+)
+from .._schemas.core.reporting_subscription_state import (
+    ReportingSubscriptionAccountExceptions as ReportingSubscriptionStateReportingSubscriptionAccountExceptions,
+)
+from .._schemas.core.reporting_subscription_state import (
+    ReportingSubscriptionPriorVersion as ReportingSubscriptionStateReportingSubscriptionPriorVersion,
+)
+from .._schemas.core.reporting_subscription_state import ReportingSubscriptionState as ReportingSubscriptionState
+from .._schemas.core.reporting_subscription_state import (
+    ReportingSubscriptionUnauthorizedAccount as ReportingSubscriptionStateReportingSubscriptionUnauthorizedAccount,
+)
+from .._schemas.core.reporting_subscription_state import State as ReportingSubscriptionStateState
 from .._schemas.core.reporting_verification import Item as ReportingVerificationPhysicalChecksumsItem
 from .._schemas.core.reporting_verification import NativeCommitEvidence as ReportingVerificationNativeCommitEvidence
 from .._schemas.core.reporting_verification import (
@@ -1622,6 +1788,7 @@ from .._schemas.core.representation_destination import RepresentationDestination
 from .._schemas.core.representation_rejection import Code as RepresentationRejectionCode
 from .._schemas.core.representation_rejection import RepresentationRejection as RepresentationRejection
 from .._schemas.core.representation_selection import RepresentationSelection as RepresentationSelection
+from .._schemas.core.representation_selection import ResolvedBy as RepresentationSelectionResolvedBy
 from .._schemas.core.requirements.asset_requirements import CSS as CSS
 from .._schemas.core.requirements.asset_requirements import DAAST as DAAST
 from .._schemas.core.requirements.asset_requirements import HTML as HTML
@@ -1679,10 +1846,12 @@ from .._schemas.core.requirements.vast_asset_requirements import VASTAssetRequir
 from .._schemas.core.requirements.video_asset_requirements import (
     AudioCodecsItem as VideoAssetRequirementsAudioCodecsItem,
 )
+from .._schemas.core.requirements.video_asset_requirements import CodecsItem as VideoAssetRequirementsCodecsItem
 from .._schemas.core.requirements.video_asset_requirements import ContainersItem as VideoAssetRequirementsContainersItem
 from .._schemas.core.requirements.video_asset_requirements import VideoAssetRequirements as VideoAssetRequirements
 from .._schemas.core.requirements.webhook_asset_requirements import WebhookAssetRequirements as WebhookAssetRequirements
 from .._schemas.core.response import ProtocolResponse as ProtocolResponse
+from .._schemas.core.response_collection import ResponseCollection as ResponseCollection
 from .._schemas.core.response_payload_jws_envelope import ResponsePayload as ResponsePayloadJWSEnvelopeResponsePayload
 from .._schemas.core.response_payload_jws_envelope import ResponsePayloadJWSEnvelope as ResponsePayloadJWSEnvelope
 from .._schemas.core.response_payload_jws_envelope import Task as ResponsePayloadJWSEnvelopeResponsePayloadTask
@@ -1735,6 +1904,16 @@ from .._schemas.core.signal_definition import Taxonomy as SignalDefinitionTaxono
 from .._schemas.core.signal_definition import ValueMappingsItem as SignalDefinitionTaxonomyValueMappingsItem
 from .._schemas.core.signal_definition_enrichment import LookbackWindow as LookbackWindow
 from .._schemas.core.signal_definition_enrichment import SignalDefinitionEnrichment as SignalDefinitionEnrichment
+from .._schemas.core.signal_delivery_method import SignalDeliveryMethod as SignalDeliveryMethod
+from .._schemas.core.signal_delivery_method import SignalDeliveryMethodCleanRoom as SignalDeliveryMethodCleanRoom
+from .._schemas.core.signal_delivery_method import SignalDeliveryMethodDatasetQuery as SignalDeliveryMethodDatasetQuery
+from .._schemas.core.signal_delivery_method import SignalDeliveryMethodFileTransfer as SignalDeliveryMethodFileTransfer
+from .._schemas.core.signal_delivery_method import (
+    SignalDeliveryMethodPlatformDistribution as SignalDeliveryMethodPlatformDistribution,
+)
+from .._schemas.core.signal_delivery_method import (
+    SignalDeliveryMethodSyncAudiences as SignalDeliveryMethodSyncAudiences,
+)
 from .._schemas.core.signal_filters import SignalFilters as SignalFilters
 from .._schemas.core.signal_id import SignalID as SignalID
 from .._schemas.core.signal_id import SignalIDAgent as SignalIDAgent
@@ -1751,6 +1930,8 @@ from .._schemas.core.signal_pricing import PercentOfMediaPricing as PercentOfMed
 from .._schemas.core.signal_pricing import Period as FlatFeePricingPeriod
 from .._schemas.core.signal_pricing import PerUnitPricing as PerUnitPricing
 from .._schemas.core.signal_pricing import VendorPricing as VendorPricing
+from .._schemas.core.signal_pricing_group_rule import PricingCombination as SignalPricingGroupRulePricingCombination
+from .._schemas.core.signal_pricing_group_rule import SignalPricingGroupRule as SignalPricingGroupRule
 from .._schemas.core.signal_pricing_option import SignalPricingOption as SignalPricingOption
 from .._schemas.core.signal_ref import DataProvider as DataProvider
 from .._schemas.core.signal_ref import SignalRef as SignalRef
@@ -1789,6 +1970,8 @@ from .._schemas.core.targeting import AxeExcludeSegment as AxeExcludeSegment
 from .._schemas.core.targeting import AxeIncludeSegment as AxeIncludeSegment
 from .._schemas.core.targeting import Browser as Browser
 from .._schemas.core.targeting import BrowserExclude as BrowserExclude
+from .._schemas.core.targeting import CollectionLists as CollectionLists
+from .._schemas.core.targeting import CollectionListsExclude as CollectionListsExclude
 from .._schemas.core.targeting import DaypartTargets as DaypartTargets
 from .._schemas.core.targeting import DevicePlatformExclude as DevicePlatformExclude
 from .._schemas.core.targeting import DeviceTypeExclude as DeviceTypeExclude
@@ -1803,6 +1986,7 @@ from .._schemas.core.targeting import GeoPostalAreasExclude as GeoPostalAreasExc
 from .._schemas.core.targeting import GeoProximityItem as TargetingOverlayGeoProximityItem
 from .._schemas.core.targeting import GeoRegions as GeoRegions
 from .._schemas.core.targeting import GeoRegionsExclude as GeoRegionsExclude
+from .._schemas.core.targeting import GeoValueLabels as GeoValueLabels
 from .._schemas.core.targeting import ObjTypeCoordinates as TargetingOverlayGeoProximityItemGeometry
 from .._schemas.core.targeting import Radius as TargetingOverlayGeoProximityItemRadius
 from .._schemas.core.targeting import StoreCatchments as StoreCatchments
@@ -1827,9 +2011,6 @@ from .._schemas.core.targeting_modification import TargetingModification as Targ
 from .._schemas.core.targeting_overlay_requirements import BrowserRequirement as BrowserRequirement
 from .._schemas.core.targeting_overlay_requirements import BrowserRequirementFamilies as BrowserRequirementFamilies
 from .._schemas.core.targeting_overlay_requirements import DaypartRequirement as DaypartRequirement
-from .._schemas.core.targeting_overlay_requirements import (
-    DaypartRequirementTimezoneModes as DaypartRequirementTimezoneModes,
-)
 from .._schemas.core.targeting_overlay_requirements import KeywordRequirement as KeywordRequirement
 from .._schemas.core.targeting_overlay_requirements import (
     KeywordRequirementSupportedMatchTypes as KeywordRequirementSupportedMatchTypes,
@@ -1838,7 +2019,7 @@ from .._schemas.core.targeting_overlay_requirements import MetroRequirement as M
 from .._schemas.core.targeting_overlay_requirements import MetroRequirementSystems as MetroRequirementSystems
 from .._schemas.core.targeting_overlay_requirements import TargetingOverlayRequirements as TargetingOverlayRequirements
 from .._schemas.core.targeting_overlay_requirements import (
-    TargetingOverlayRequirementsDemographicsAge as TargetingOverlayRequirementsDemographicsAge,
+    TargetingOverlayRequirementsDemographics as TargetingOverlayRequirementsDemographics,
 )
 from .._schemas.core.targeting_overlay_requirements import (
     TargetingOverlayRequirementsGeoProximity as TargetingOverlayRequirementsGeoProximity,
@@ -1846,15 +2027,17 @@ from .._schemas.core.targeting_overlay_requirements import (
 from .._schemas.core.targeting_overlay_requirements import (
     TargetingOverlayRequirementsRequired as TargetingOverlayRequirementsRequired,
 )
+from .._schemas.core.targeting_overlay_requirements import TimeGranularityTimezoneModes as TimeGranularityTimezoneModes
 from .._schemas.core.targeting_overlay_support import BrowserSupport as BrowserSupport
 from .._schemas.core.targeting_overlay_support import BrowserSupportFamilies as BrowserSupportFamilies
+from .._schemas.core.targeting_overlay_support import CollectionListsSupport as CollectionListsSupport
 from .._schemas.core.targeting_overlay_support import CountrySupport as CountrySupport
 from .._schemas.core.targeting_overlay_support import DaypartSupport as DaypartSupport
-from .._schemas.core.targeting_overlay_support import DaypartSupportTimezoneModes as DaypartSupportTimezoneModes
 from .._schemas.core.targeting_overlay_support import KeywordSupport as KeywordSupport
 from .._schemas.core.targeting_overlay_support import (
     KeywordSupportSupportedMatchTypes as KeywordSupportSupportedMatchTypes,
 )
+from .._schemas.core.targeting_overlay_support import MaxReferences as MaxReferences
 from .._schemas.core.targeting_overlay_support import MaxValuesPerPackage as MaxValuesPerPackage
 from .._schemas.core.targeting_overlay_support import MetroSupport as MetroSupport
 from .._schemas.core.targeting_overlay_support import MetroSupportSystems as MetroSupportSystems
@@ -1863,7 +2046,7 @@ from .._schemas.core.targeting_overlay_support import PlaceSupport as TargetingO
 from .._schemas.core.targeting_overlay_support import Supported as Supported
 from .._schemas.core.targeting_overlay_support import TargetingOverlaySupport as TargetingOverlaySupport
 from .._schemas.core.targeting_overlay_support import (
-    TargetingOverlaySupportDemographicsAge as TargetingOverlaySupportDemographicsAge,
+    TargetingOverlaySupportDemographics as TargetingOverlaySupportDemographics,
 )
 from .._schemas.core.targeting_overlay_support import (
     TargetingOverlaySupportGeoProximity as TargetingOverlaySupportGeoProximity,
@@ -1871,12 +2054,18 @@ from .._schemas.core.targeting_overlay_support import (
 from .._schemas.core.targeting_overlay_support import (
     TargetingOverlaySupportPlacementSelection as TargetingOverlaySupportPlacementSelection,
 )
+from .._schemas.core.targeting_overlay_support import TimezoneModes as TimezoneModes
 from .._schemas.core.targeting_unknown_age_eligibility_constraint import (
     TargetingUnknownAgeEligibilityConstraint as TargetingUnknownAgeEligibilityConstraint,
 )
 from .._schemas.core.targeting_verified_age_basis_constraint import (
     TargetingVerifiedAgeBasisConstraint as TargetingVerifiedAgeBasisConstraint,
 )
+from .._schemas.core.task_id import TaskID as TaskID
+from .._schemas.core.task_input_required import TaskInputRequired as TaskInputRequired
+from .._schemas.core.task_message import TaskMessage as TaskMessage
+from .._schemas.core.task_submitted import TaskSubmitted as TaskSubmitted
+from .._schemas.core.task_working import TaskWorking as TaskWorking
 from .._schemas.core.tasks_get_request import TasksGetRequest as TasksGetRequest
 from .._schemas.core.tasks_get_response import TasksGetResponse as TasksGetResponse
 from .._schemas.core.tasks_list_request import TasksListRequest as TasksListRequest
@@ -1923,6 +2112,8 @@ from .._schemas.core.vendor_metric_optimization_supported_metric import (
 from .._schemas.core.vendor_metric_optimization_supported_metric import (
     VendorMetricOptimizationSupportedMetric as VendorMetricOptimizationSupportedMetric,
 )
+from .._schemas.core.vendor_metric_provenance import VendorMetricProvenance as VendorMetricProvenance
+from .._schemas.core.vendor_metric_value import Qualifier as VendorMetricValueQualifier
 from .._schemas.core.vendor_metric_value import VendorMetricValue as VendorMetricValue
 from .._schemas.core.vendor_pricing_option import FlatFee as FlatFee
 from .._schemas.core.vendor_pricing_option import PercentOfMedia as PercentOfMedia
@@ -1949,6 +2140,21 @@ from .._schemas.core.wholesale_feed_event import (
 )
 from .._schemas.core.wholesale_feed_event import AppliesTo as WholesaleFeedEventAppliesTo
 from .._schemas.core.wholesale_feed_event import AppliesToAccount as AppliesToAccount
+from .._schemas.core.wholesale_feed_event import CollectionCardRemovedCollection as CollectionCardRemovedCollection
+from .._schemas.core.wholesale_feed_event import (
+    CollectionCardRemovedCollectionPayload as WholesaleFeedEventCollectionCardRemovedCollectionPayload,
+)
+from .._schemas.core.wholesale_feed_event import CollectionCardUpdatedCollection as CollectionCardUpdatedCollection
+from .._schemas.core.wholesale_feed_event import (
+    CollectionCardUpdatedCollectionPayload as WholesaleFeedEventCollectionCardUpdatedCollectionPayload,
+)
+from .._schemas.core.wholesale_feed_event import CollectionCatalogBulkChangeFeed as CollectionCatalogBulkChangeFeed
+from .._schemas.core.wholesale_feed_event import (
+    CollectionCatalogBulkChangeFeedPayload as WholesaleFeedEventCollectionCatalogBulkChangeFeedPayload,
+)
+from .._schemas.core.wholesale_feed_event import (
+    CollectionCatalogBulkChangeFeedPayloadRecommendation as WholesaleFeedEventCollectionCatalogBulkChangeFeedPayloadRecommendation,
+)
 from .._schemas.core.wholesale_feed_event import EntityType as WholesaleFeedEventEntityType
 from .._schemas.core.wholesale_feed_event import ProductCreatedProduct as ProductCreatedProduct
 from .._schemas.core.wholesale_feed_event import (
@@ -1967,9 +2173,6 @@ from .._schemas.core.wholesale_feed_event import (
     ProductUpdatedProductPayload as WholesaleFeedEventProductUpdatedProductPayload,
 )
 from .._schemas.core.wholesale_feed_event import Public as Public
-from .._schemas.core.wholesale_feed_event import (
-    Recommendation as WholesaleFeedEventWholesaleFeedBulkChangeFeedPayloadRecommendation,
-)
 from .._schemas.core.wholesale_feed_event import RemovalReason as WholesaleFeedEventRemovalReason
 from .._schemas.core.wholesale_feed_event import Signal as WholesaleFeedEventSignal
 from .._schemas.core.wholesale_feed_event import SignalCreatedSignal as SignalCreatedSignal
@@ -1992,8 +2195,15 @@ from .._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeed as 
 from .._schemas.core.wholesale_feed_event import (
     WholesaleFeedBulkChangeFeedPayload as WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload,
 )
+from .._schemas.core.wholesale_feed_event import (
+    WholesaleFeedBulkChangeFeedPayloadRecommendation as WholesaleFeedEventWholesaleFeedBulkChangeFeedPayloadRecommendation,
+)
 from .._schemas.core.wholesale_feed_event import WholesaleFeedEvent as WholesaleFeedEvent
+from .._schemas.core.wholesale_feed_event import WholesaleFeedEventEventType as WholesaleFeedEventEventType
 from .._schemas.core.wholesale_feed_webhook import WholesaleFeedWebhook as WholesaleFeedWebhook
+from .._schemas.core.wholesale_feed_webhook import (
+    WholesaleFeedWebhookNotificationType as WholesaleFeedWebhookNotificationType,
+)
 from .._schemas.core.x_entity_types import XEntityTypes as XEntityTypes
 
 __all__ = [
@@ -2010,6 +2220,7 @@ __all__ = [
     'AcceptancePolicyProfileIDs',
     'Account',
     'AccountAuthorization',
+    'AccountCandidate',
     'AccountChange',
     'AccountChangeActor',
     'AccountChangeActorType',
@@ -2038,6 +2249,10 @@ __all__ = [
     'AccountReferenceBrandOperator',
     'AccountReportingBucket',
     'AccountReportingBucketCompression',
+    'AccountRequest',
+    'AccountRequestChangedWebhook',
+    'AccountRequestNotCarriedOverItem',
+    'AccountRequestRequested',
     'AccountStatusChangedWebhook',
     'AccountStatusChangedWebhookReasonCode',
     'AccountStatusChangedWebhookSetup',
@@ -2048,18 +2263,18 @@ __all__ = [
     'ActivationKey',
     'AdCPAssetGroupVocabularyRegistry',
     'AdCPAsyncResponseData',
-    'AdCPAsyncResponseDataCompactTaskInputRequired',
-    'AdCPAsyncResponseDataCompactTaskWorking',
     'AdCPAsyncResponseDataGetSignalsResponse',
     'AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult',
     'AdCPAsyncResponseDataRejected',
     'AdCPAsyncResponseDataSubmitted',
-    'AdCPAudienceSync',
     'AdCPFormatShapeVocabularyRegistry',
     'AdCPVersionEnvelope',
     'AdInventoryConfiguration',
     'AdcpMajorVersion',
     'AdcpVersion',
+    'AgeContinuousBounds',
+    'AgeEnumeratedIntervals',
+    'AgeSignals',
     'AgentComplianceChangedAgent',
     'AgentDeclarations',
     'AgentDiscoveredAgent',
@@ -2067,6 +2282,9 @@ __all__ = [
     'AgentNotificationConfig',
     'AgentNotificationConfigState',
     'AgentNotificationConfigStateAuthentication',
+    'AgentOnboardingPosture',
+    'AgentOnboardingRequirement',
+    'AgentOnboardingTier',
     'AgentPlacement',
     'AgentPlacementFormatDeclaration',
     'AgentProfileUpdatedAgent',
@@ -2122,6 +2340,7 @@ __all__ = [
     'AssetVariantWebhook',
     'AssetVariantZip',
     'AssetVideo',
+    'AssignmentTracker',
     'AttestationAgentIssuer',
     'AttestationAgentSubject',
     'AttestationBrandIssuer',
@@ -2152,6 +2371,7 @@ __all__ = [
     'AudienceActivationMethodDatasetQuery',
     'AudienceActivationMethodFileTransfer',
     'AudienceActivationMethodPlatformDistribution',
+    'AudienceActivationMethodSyncAudiences',
     'AudienceCharacteristic',
     'AudienceCharacteristicRange',
     'AudienceCharacteristicTaxonomy',
@@ -2161,7 +2381,6 @@ __all__ = [
     'AudienceEvidenceBaseline',
     'AudienceEvidenceEvidenceType',
     'AudienceEvidencePin',
-    'AudienceEvidenceRelationship',
     'AudienceEvidenceRequirements',
     'AudienceEvidenceRequirementsMaximumAge',
     'AudienceEvidenceSelection',
@@ -2169,6 +2388,7 @@ __all__ = [
     'AudienceEvidenceSelectionAttestationEvaluationsItemEvaluation',
     'AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding',
     'AudienceEvidenceSelectionDecisionUse',
+    'AudienceEvidenceTarget',
     'AudienceEvidenceUnit',
     'AudienceExclude',
     'AudienceForecastDimension',
@@ -2176,6 +2396,7 @@ __all__ = [
     'AudienceMember',
     'AudienceMemberUidsItem',
     'AudienceSelector',
+    'AudienceSize',
     'AudienceSource',
     'AudioAsset',
     'AudioAssetRequirements',
@@ -2228,13 +2449,16 @@ __all__ = [
     'BuildCreativeAsyncSubmitted',
     'BuildCreativeAsyncWorking',
     'BuildCreativeResponseError',
-    'BuildCreativeResponseStatusTaskId',
+    'BuildCreativeResponseSubmitted',
     'BuildCreativeResponseSuccess',
+    'BusinessCalendar',
+    'BusinessCalendarWorkingPeriodsItem',
     'BusinessEntity',
     'BusinessEntityAddress',
     'BusinessEntityBank',
     'BusinessEntityContactsItem',
     'BusinessEntityContactsItemRole',
+    'BuyerOnboardingPosture',
     'CSSAsset',
     'CSSAssetRequirements',
     'CancellationPolicy',
@@ -2256,20 +2480,24 @@ __all__ = [
     'CanonicalFormatKind',
     'CanonicalFormatManifest',
     'CanonicalFormatOption',
-    'CanonicalFormatOptionFormatKind',
+    'CanonicalInstallment',
+    'CanonicalInstallmentDerivativeOf',
+    'CanonicalInstallmentReference',
+    'CanonicalInstallmentReferenceCollectionRef',
     'CanonicalMeasurementTerms',
     'CanonicalMeasurementTermsBillingMeasurement',
     'CanonicalMeasurementTermsMakegoodPolicy',
     'CanonicalMediaBuyAction',
     'CanonicalMediaBuyActionControlMediaBuyAction',
     'CanonicalMediaBuyActionFields',
+    'CanonicalMediaBuyActionFieldsTask',
     'CanonicalMediaBuyActionRefineProposalsAction',
+    'CanonicalMediaBuyActionReportMediaBuyIssueSellerManagedAction',
     'CanonicalMediaBuyActionSyncCreativesAction',
     'CanonicalMediaBuyFeatures',
     'CanonicalOptimizationGoal',
     'CanonicalOptimizationGoalEvent',
     'CanonicalOptimizationGoalEventEventSourcesItem',
-    'CanonicalOptimizationGoalEventTarget',
     'CanonicalOptimizationGoalMetric',
     'CanonicalOptimizationGoalMetricMetric',
     'CanonicalOptimizationGoalMetricTargetFrequency',
@@ -2280,11 +2508,15 @@ __all__ = [
     'CanonicalProductAction',
     'CanonicalProductCatalogMatch',
     'CanonicalProductPlacement',
+    'CanonicalProductPlacementCanonicalDoohAddress',
+    'CanonicalProductPlacementCanonicalDoohLocation',
     'CanonicalProductPlacementCanonicalDoohPlacementAttributes',
     'CanonicalProductPlacementCanonicalDoohScreenResolution',
     'CanonicalProjectionReference',
+    'CanonicalProjectionReferenceSupportedDeliveryTypesItem',
     'CanonicalProjectionSlotOverride',
     'CanonicalProposal',
+    'CanonicalProposalHoldsItem',
     'CanonicalProposalProposalKind',
     'CanonicalProposalTotalBudgetGuidance',
     'CanonicalReportingCapabilities',
@@ -2313,6 +2545,9 @@ __all__ = [
     'CatalogFieldMapping',
     'CatalogFieldMappingTransform',
     'CatalogGroup',
+    'CatalogIngestionCapability',
+    'CatalogIngestionCapabilityIngestionModesItem',
+    'CatalogIngestionCapabilityItemStatusReporting',
     'CatalogItemAvailabilityError',
     'CatalogItemAvailabilityReference',
     'CatalogItemAvailabilityState',
@@ -2333,6 +2568,9 @@ __all__ = [
     'Category',
     'ChangedFields',
     'Collection',
+    'CollectionCardRemovedCollection',
+    'CollectionCardUpdatedCollection',
+    'CollectionCatalogBulkChangeFeed',
     'CollectionCreatedCollection',
     'CollectionDeliveryMetrics',
     'CollectionDistribution',
@@ -2341,6 +2579,9 @@ __all__ = [
     'CollectionListApplicationEffect',
     'CollectionListApplicationSummary',
     'CollectionListReference',
+    'CollectionLists',
+    'CollectionListsExclude',
+    'CollectionListsSupport',
     'CollectionMergedCollection',
     'CollectionPropertyDeliveryMetrics',
     'CollectionReference',
@@ -2359,7 +2600,6 @@ __all__ = [
     'CompactTaskWorking',
     'ContentRating',
     'ContextObject',
-    'ContinuousBounds',
     'ContractualCutoff',
     'ControlMediaBuy',
     'ControlMediaBuyResponseCompleted',
@@ -2382,7 +2622,7 @@ __all__ = [
     'CreateMediaBuyAsyncSubmitted',
     'CreateMediaBuyAsyncWorking',
     'CreateMediaBuyResponseError',
-    'CreateMediaBuyResponseStatusTaskId',
+    'CreateMediaBuyResponseSubmitted',
     'CreateMediaBuyResponseSuccess',
     'CreativeAsset',
     'CreativeAssets',
@@ -2414,7 +2654,11 @@ __all__ = [
     'CreativeRepresentation',
     'CreativeRepresentationSet',
     'CreativeRepresentationSource',
+    'CreativeReviewSLA',
+    'CreativeReviewSLAClock',
     'CreativeRevisionID',
+    'CreativeStagedUpdate',
+    'CreativeStagedUpdateStatus',
     'CreativeVariable',
     'CreativeVariableVariableType',
     'CreativeVariant',
@@ -2435,9 +2679,12 @@ __all__ = [
     'DAASTTrackerConstraints',
     'DAASTTrackerConstraintsDaastEvent',
     'DAASTTrackerConstraintsDaastTarget',
+    'DOOHInventorySummary',
+    'DOOHInventorySummaryDoohVenueCount',
     'DaastOffset',
     'DaastVersions',
     'DataProvider',
+    'DataProviderSignal',
     'DataProviderSignalSelector',
     'DataProviderSignalSelectorAll',
     'DataProviderSignalSelectorById',
@@ -2447,18 +2694,18 @@ __all__ = [
     'DatasetShare',
     'DatasetShareRecipient',
     'DateRange',
-    'DatetimeRange',
     'DaypartRequirement',
-    'DaypartRequirementTimezoneModes',
     'DaypartSupport',
-    'DaypartSupportTimezoneModes',
     'DaypartTarget',
     'DaypartTargets',
     'DeadlinePolicy',
     'DeadlinePolicyMaterialStagesItem',
     'DecimalReportingControlTotal',
     'DeclineProposalsResponseCompactTaskSubmitted',
-    'DeclineProposalsResponseResults',
+    'DefinitionPin',
+    'DefinitionPinDataProviderSignalReference',
+    'DefinitionPinPublisherFormatOptionReference',
+    'DefinitionPinPublisherPlacementReference',
     'DeliveryForecast',
     'DeliveryMetricAggregate',
     'DeliveryMetricAggregateStandard',
@@ -2467,6 +2714,7 @@ __all__ = [
     'DeliveryMetricsByActionSourceItem',
     'DeliveryMetricsByEventTypeItem',
     'DeliveryMetricsDoohMetrics',
+    'DeliveryMetricsDoohMetricsBasisMetric',
     'DeliveryMetricsDoohMetricsVenueBreakdownItem',
     'DeliveryMetricsOohMetrics',
     'DeliveryMetricsOohMetricsEstimationBasis',
@@ -2475,14 +2723,19 @@ __all__ = [
     'DeliveryMetricsOohMetricsPanelsItemIdentifiersItemIdType',
     'DeliveryMetricsOohMetricsPostingsItem',
     'DeliveryMetricsOohMetricsPostingsItemEventType',
+    'DeliveryMetricsPrintMetrics',
+    'DeliveryMetricsPrintMetricsCirculationBasis',
     'DeliveryMetricsQuartileData',
     'DeliveryMetricsTimeBasedViewsItem',
     'DeliveryMetricsViewability',
     'DeliveryMetricsViewabilityViewedSecondsHistogramItem',
     'DeliveryMetricsViewabilityViewedSecondsPercentiles',
+    'DeliveryProjection',
     'DeliveryProvider',
     'DeliveryRecipient',
     'DemographicAgeRange',
+    'DemographicGender',
+    'DemographicGenderValuesItem',
     'DemographicPredicate',
     'DemographicReportingCapability',
     'DemographicReportingCapabilityAge',
@@ -2493,16 +2746,24 @@ __all__ = [
     'DemographicTargetingCapabilityAgeExecutionModesItem',
     'DemographicTargetingCapabilityAgeIntervalsItem',
     'DemographicTargetingCapabilityAgeUnknownHandling',
+    'DemographicTargetingCapabilityGender',
+    'DemographicTargetingCapabilityGenderExecutionModesItem',
+    'DemographicTargetingCapabilityGenderUnknownHandling',
+    'DemographicTargetingCapabilityGenderValuesItem',
     'DemographicTargetingIntent',
     'DemographicTargetingIntentAge',
     'DemographicTargetingResolution',
     'DemographicTargetingResolutionExecution',
+    'DemographicTargetingResolutionExecutionPerDimensionAge',
+    'DemographicTargetingResolutionExecutionPerDimensionGender',
     'Deployment',
     'DeploymentAgent',
     'DeploymentPlatform',
     'Description',
     'Destination',
     'DestinationAgent',
+    'DestinationAgentDeliveryMethod',
+    'DestinationAgentDeliveryMethodPattern',
     'DestinationItem',
     'DestinationItemDestinationType',
     'DestinationItemLocation',
@@ -2532,16 +2793,19 @@ __all__ = [
     'EducationItemDegreeType',
     'EducationItemLevel',
     'EducationItemModality',
-    'EnumeratedIntervals',
+    'EndHourStartHour',
+    'EndTimeStartTime',
     'Error',
     'ErrorBuyerReason',
     'ErrorIssuesItem',
     'ErrorIssuesItemDiscriminatorItem',
     'ErrorSource',
     'Estimate',
-    'EvaluatorId',
     'EvaluatorSpec',
     'EvaluatorSpecEvalBudget',
+    'EvaluatorSpecExemplars',
+    'EvaluatorSpecExemplarsExemplars',
+    'EvaluatorSpecFeatureAgent',
     'EvaluatorSpecRankByItem',
     'EvaluatorSpecRankByItemDirection',
     'Event',
@@ -2553,7 +2817,14 @@ __all__ = [
     'EventSurface',
     'EventSurfaceCategory',
     'EventTargetCostPer',
-    'Exemplars',
+    'ExecutionContinuousBounds',
+    'ExecutionEnumeratedIntervals',
+    'ExecutionGenderValues',
+    'ExecutionRequirementReadiness',
+    'ExecutionRequirementReadinessCandidatesItem',
+    'ExecutionRequirementReadinessResolved',
+    'ExecutionRequirementReadinessUnknownReason',
+    'ExecutionSignals',
     'ExperimentalFeatureID',
     'ExtensionObject',
     'FRCodePostal',
@@ -2586,6 +2857,8 @@ __all__ = [
     'FrequencyCapImpressionConstraints',
     'FrequencyCapIntervalConstraints',
     'FrequencyCapRequirements',
+    'GenderGenderValues',
+    'GenderSignals',
     'GenerationCredential',
     'Geo',
     'GeoCountries',
@@ -2600,6 +2873,7 @@ __all__ = [
     'GeoPostalAreasExclude',
     'GeoRegions',
     'GeoRegionsExclude',
+    'GeoValueLabels',
     'GeographicBreakdownSupport',
     'GeographicPlaceArea',
     'GeographicPlaceCatalogCapability',
@@ -2619,7 +2893,7 @@ __all__ = [
     'GetCreativeFeaturesAsyncSubmitted',
     'GetCreativeFeaturesResponseCompleted',
     'GetCreativeFeaturesResponseError',
-    'GetCreativeFeaturesResponseStatusTaskId',
+    'GetCreativeFeaturesResponseSubmitted',
     'GetGeographicPlaceResolutionRequest',
     'GetGeographicPlaceResolutionResponse',
     'GetProductsAsyncInputRequired',
@@ -2649,6 +2923,7 @@ __all__ = [
     'GroupVastAsset',
     'GroupVastTrackerAsset',
     'GroupVideoAsset',
+    'GroupVideoBriefAsset',
     'GroupWebhookAsset',
     'GroupZipAsset',
     'Gtins',
@@ -2657,6 +2932,8 @@ __all__ = [
     'HTMLAssetAccessibility',
     'HTMLAssetRequirements',
     'HTMLAssetRequirementsSandbox',
+    'HTMLAssetSizesItem',
+    'HoldPolicy',
     'HostedAudioFormatDeclaration',
     'HostedVideoFormatDeclaration',
     'HotelItem',
@@ -2666,6 +2943,8 @@ __all__ = [
     'INPin',
     'IdempotencyKey',
     'Identifier',
+    'IdentityRelyingParty',
+    'IdentityRelyingPartyScope',
     'Ids',
     'ImageAsset',
     'ImageAssetRequirements',
@@ -2678,6 +2957,7 @@ __all__ = [
     'Impairment',
     'ImpairmentResourceType',
     'ImpairmentTransition',
+    'ImpressionBasisBreakdownEntry',
     'InFlight',
     'Indicator',
     'IndicatorBearingResourceState',
@@ -2705,6 +2985,7 @@ __all__ = [
     'IndividualVastAsset',
     'IndividualVastTrackerAsset',
     'IndividualVideoAsset',
+    'IndividualVideoBriefAsset',
     'IndividualWebhookAsset',
     'IndividualZipAsset',
     'IndustryIdentifier',
@@ -2712,18 +2993,25 @@ __all__ = [
     'InlineMarkupMacroDeclarationsItem',
     'InlineMarkupMacroDeclarationsItemLocation',
     'InlineMarkupMarkupType',
+    'InputRequired',
     'InsertionOrder',
     'InsertionOrderTerms',
     'InsertionOrderTermsPaymentTerms',
     'InsertionOrderTermsTotalBudget',
     'Installment',
+    'InstallmentChange',
+    'InstallmentChangeAction',
+    'InstallmentChangeSet',
     'InstallmentDeadlines',
     'InstallmentDeliveryMetrics',
     'InstallmentDerivativeOf',
     'InstallmentPropertyDeliveryMetrics',
+    'InstallmentPublication',
     'InstallmentReference',
     'IntegerReportingControlTotal',
     'InventoryListApplication',
+    'InvoiceLine',
+    'Item',
     'ItemAgent',
     'ItemAssetPool',
     'ItemAudio',
@@ -2769,6 +3057,7 @@ __all__ = [
     'KeywordSupport',
     'KeywordSupportSupportedMatchTypes',
     'LanguageTag',
+    'LaterProposalsState',
     'LegacyFormat',
     'LegacyFormatAccessibility',
     'LegacyFormatAssetsItem',
@@ -2781,6 +3070,9 @@ __all__ = [
     'LegacyFormatRendersItemDimensions',
     'LegacyFormatRendersItemDimensionsResponsive',
     'LimitedSeries',
+    'LiveUpdatePolicy',
+    'LiveUpdatePolicyInPlaceItem',
+    'LiveUpdatePolicyInPlaceItemOnRejection',
     'LocalizedCreativeAsset',
     'LookbackWindow',
     'MCPWebhookPayload',
@@ -2799,9 +3091,10 @@ __all__ = [
     'MacroTranslationTarget',
     'MarkdownAsset',
     'MarkdownAssetRequirements',
+    'MatchKey',
     'MaterialDeadline',
+    'MaxReferences',
     'MaxValuesPerPackage',
-    'MaximizeValue',
     'MaximumIntervalMinimumInterval',
     'MaximumMinimum',
     'MeasurementReadiness',
@@ -2823,12 +3116,15 @@ __all__ = [
     'MediaBuyFrequencyCapCapability',
     'MediaBuyFrequencyCapRequirement',
     'MediaBuyFrequencyCapSupport',
+    'MediaBuyIssue',
+    'MediaBuyIssueCategory',
+    'MediaBuyIssueSeverity',
+    'MediaBuyIssueStatus',
     'MediaBuyTermsReference',
     'MediaImage',
     'MediaVideo',
     'Metric',
     'MetricTargetCostPer',
-    'MetricTargetThresholdRate',
     'MetroRequirement',
     'MetroRequirementSystems',
     'MetroSupport',
@@ -2845,6 +3141,8 @@ __all__ = [
     'NotificationConfigEventTypesItem',
     'NotificationConfigProductPayloadView',
     'ObjAllValues',
+    'ObjKind',
+    'ObjKindValue',
     'ObjValues',
     'Offering',
     'OfferingAssetConstraint',
@@ -2857,6 +3155,7 @@ __all__ = [
     'OpportunityContext',
     'OpportunityContextCloseReason',
     'OpportunityContextIntent',
+    'OpportunityContextLaterProposals',
     'OpportunityContextPhase',
     'OpportunityContextStatus',
     'OptimizationGoal',
@@ -2898,7 +3197,9 @@ __all__ = [
     'PairedRedirectMacroDeclarationsItemLocation',
     'PairedRedirectMacroDeclarationsItemLocationField',
     'ParametersFromFormatId',
+    'PendingAction',
     'PerAdSpend',
+    'PerDimension',
     'PerUnit',
     'PerUnitPricing',
     'PercentOfMedia',
@@ -2919,6 +3220,8 @@ __all__ = [
     'Placement',
     'PlacementDefinition',
     'PlacementDefinitionIdentifiersItem',
+    'PlacementDefinitionPublisherDoohAddress',
+    'PlacementDefinitionPublisherDoohLocation',
     'PlacementDefinitionPublisherDoohPlacementAttributes',
     'PlacementDefinitionPublisherDoohScreenResolution',
     'PlacementDeliveryMetrics',
@@ -2939,6 +3242,8 @@ __all__ = [
     'PlacementPresentationDocumentRectangle',
     'PlacementPresentationDocumentTextDecoration',
     'PlacementPresentationReference',
+    'PlacementProductDoohAddress',
+    'PlacementProductDoohLocation',
     'PlacementProductDoohPlacementAttributes',
     'PlacementProductDoohScreenResolution',
     'PlacementPropertyDeliveryMetrics',
@@ -2949,6 +3254,7 @@ __all__ = [
     'PlatformExtensionReference',
     'PlatformSegment',
     'Plz',
+    'PositiveDuration',
     'PositivePostalAreaSupport',
     'PostalArea',
     'PostalAreaAUPostcode',
@@ -2971,6 +3277,7 @@ __all__ = [
     'PostalCountrySystemGBSystem',
     'PostalCountrySystemPlzCountry',
     'PostalCountrySystemUSSystem',
+    'PreviewCreativeResponseSubmitted',
     'PreviewRendererMetadata',
     'Price',
     'PricePeriod',
@@ -2982,8 +3289,11 @@ __all__ = [
     'PrincipalDeclarationsState',
     'PrincipalDeclarationsStateExclusionsItem',
     'PrincipalDeclarationsStateExclusionsItemAxis',
+    'PrincipalRelationship',
+    'PrincipalRelationshipSetup',
     'PrincipalState',
     'PrincipalStateRetiredDestinationsItem',
+    'ProducerIdentityProvider',
     'Product',
     'ProductAllocation',
     'ProductAllowedAction',
@@ -3003,6 +3313,7 @@ __all__ = [
     'ProductDefaultCollections',
     'ProductDefaultPlacements',
     'ProductDeliveryMeasurement',
+    'ProductExecutionReadiness',
     'ProductExecutionRequirement',
     'ProductFilters',
     'ProductFiltersAudienceActivationMethodsItem',
@@ -3021,6 +3332,7 @@ __all__ = [
     'ProductFormatDeclaration',
     'ProductFormatDeclarationSellerPreference',
     'ProductIdentity',
+    'ProductIdentityMatchKeysItem',
     'ProductLocalFormatOptionReference',
     'ProductMaterialSubmission',
     'ProductMediaBuySupport',
@@ -3043,6 +3355,7 @@ __all__ = [
     'ProductTrustedMatch',
     'ProductTrustedMatchProvidersItem',
     'ProductUpdatedProduct',
+    'ProductsResults',
     'Property',
     'PropertyCreatedProperty',
     'PropertyDeliveryMetrics',
@@ -3058,6 +3371,8 @@ __all__ = [
     'PropertyTag',
     'PropertyUpdatedProperty',
     'Proposal',
+    'ProposalCreatedWebhook',
+    'ProposalOfferedWebhook',
     'ProposalTotalBudgetGuidance',
     'ProtocolEnvelope',
     'ProtocolResponse',
@@ -3090,8 +3405,12 @@ __all__ = [
     'PublisherAdagentsDiscoveredPublisher',
     'PublisherCatalogFormatOptionReference',
     'PublisherCatalogPlacementIdentity',
+    'PublisherCollection',
     'PublisherDesignatedPreviewProvider',
     'PublisherDesignatedPreviewProviderRoutesItem',
+    'PublisherFormatOption',
+    'PublisherPlacement',
+    'PublisherPlacementReference',
     'PublisherPropertySelector',
     'PublisherPropertySelectorAll',
     'PublisherPropertySelectorById',
@@ -3111,7 +3430,6 @@ __all__ = [
     'RefineProposals',
     'RefineProposalsAsyncSubmitted',
     'RefineProposalsResponseCompactTaskSubmitted',
-    'RefineProposalsResponseCompleted',
     'RegistryEvent',
     'RegistryEventAgentDiscoveredAgentPayload',
     'RegistryEventAgentProfilePayload',
@@ -3157,6 +3475,7 @@ __all__ = [
     'RepeatableGroupAssetAssetsItem',
     'RepeatableGroupAssetSelectionMode',
     'ReplaceTargetingValue',
+    'ReportMediaBuyIssueSellerManaged',
     'ReportingAdjustment',
     'ReportingAdjustmentReasonCode',
     'ReportingAdjustmentReceipt',
@@ -3184,7 +3503,9 @@ __all__ = [
     'ReportingDatasetShareDestination',
     'ReportingDatasetShareDestinationExisting',
     'ReportingDeliveryCapabilities',
+    'ReportingDeliveryCapabilitiesConfigurationTasksItem',
     'ReportingDeliveryCapabilitiesOperationsContact',
+    'ReportingDeliveryCapabilitiesSubscriptions',
     'ReportingDeliveryConfiguration',
     'ReportingDeliveryConfigurationAuthoritativeParty',
     'ReportingDeliveryConfigurationCoverageRequirement',
@@ -3206,6 +3527,7 @@ __all__ = [
     'ReportingDeliveryOfferingReportingProfile',
     'ReportingDeliveryReadyWebhook',
     'ReportingDeliveryReadyWebhookReadiness',
+    'ReportingDimensionSystems',
     'ReportingFileCompression',
     'ReportingFileEntry',
     'ReportingFileManifest',
@@ -3233,6 +3555,7 @@ __all__ = [
     'ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod',
     'ReportingReportDefinition',
     'ReportingReportDefinitionCalendar',
+    'ReportingReportDefinitionContractVersion',
     'ReportingReportDefinitionFinalityPoliciesItem',
     'ReportingReportDefinitionMetricsItem',
     'ReportingReportDefinitionMetricsItemAggregation',
@@ -3256,6 +3579,27 @@ __all__ = [
     'ReportingStatusIssueIssueState',
     'ReportingStatusIssueRecommendedAction',
     'ReportingStatusIssueResponsibleParty',
+    'ReportingSubscription',
+    'ReportingSubscriptionCoverage',
+    'ReportingSubscriptionCoverageExcludedItem',
+    'ReportingSubscriptionCoverageExcludedItemOverriddenBy',
+    'ReportingSubscriptionCoverageGapsItem',
+    'ReportingSubscriptionCoverageGapsItemReason',
+    'ReportingSubscriptionCoverageReportingSubscriptionExclusionReason',
+    'ReportingSubscriptionCoverageStatus',
+    'ReportingSubscriptionCoverageTimezoneCutoversItem',
+    'ReportingSubscriptionDestination',
+    'ReportingSubscriptionDestinationOverridesItem',
+    'ReportingSubscriptionScope',
+    'ReportingSubscriptionSelector',
+    'ReportingSubscriptionSelectorMatch',
+    'ReportingSubscriptionState',
+    'ReportingSubscriptionStateDestinationOverrideRefsItem',
+    'ReportingSubscriptionStateInactiveIntervalsItem',
+    'ReportingSubscriptionStateReportingSubscriptionAccountExceptions',
+    'ReportingSubscriptionStateReportingSubscriptionPriorVersion',
+    'ReportingSubscriptionStateReportingSubscriptionUnauthorizedAccount',
+    'ReportingSubscriptionStateState',
     'ReportingVerification',
     'ReportingVerificationNativeCommitEvidence',
     'ReportingVerificationNativeCommitEvidenceObservedThrough',
@@ -3271,17 +3615,20 @@ __all__ = [
     'RepresentationRejection',
     'RepresentationRejectionCode',
     'RepresentationSelection',
+    'RepresentationSelectionResolvedBy',
     'RequestProposalsAsyncSubmitted',
     'RequestProposalsResponseCompactTaskSubmitted',
     'RequestProposalsResponseProductsAvailableCompleted',
     'RequestProposalsResponseProposedCompleted',
     'RequestProposalsResponseRejectedCompleted',
     'ResolvedAssets',
+    'ResponseCollection',
     'ResponsePayloadJWSEnvelope',
     'ResponsePayloadJWSEnvelopeResponsePayload',
     'ResponsePayloadJWSEnvelopeResponsePayloadTask',
     'ResponsiveCreative',
     'ResponsiveCreativeFormatDeclaration',
+    'Results',
     'RevenueShare',
     'RightsAttestationEvaluation',
     'RightsAttestationEvaluationEvaluation',
@@ -3343,6 +3690,12 @@ __all__ = [
     'SignalDefinitionTaxonomyParentMatchBehavior',
     'SignalDefinitionTaxonomyValueMappingsItem',
     'SignalDefinitionTaxonomyValuesItem',
+    'SignalDeliveryMethod',
+    'SignalDeliveryMethodCleanRoom',
+    'SignalDeliveryMethodDatasetQuery',
+    'SignalDeliveryMethodFileTransfer',
+    'SignalDeliveryMethodPlatformDistribution',
+    'SignalDeliveryMethodSyncAudiences',
     'SignalFilters',
     'SignalForecastDimension',
     'SignalForecastDimensionPresence',
@@ -3355,6 +3708,8 @@ __all__ = [
     'SignalModelingDisclosureJurisdictionsItemAudience',
     'SignalNumeric',
     'SignalPricedSignal',
+    'SignalPricingGroupRule',
+    'SignalPricingGroupRulePricingCombination',
     'SignalPricingOption',
     'SignalRef',
     'SignalRefProduct',
@@ -3374,8 +3729,8 @@ __all__ = [
     'SignalTargetingRules',
     'SignalTargetingRulesResolutionModel',
     'SignalUpdatedSignal',
-    'Signals',
     'Single',
+    'SizesItem',
     'SourceFinal',
     'SourceLocalizationReadback',
     'Special',
@@ -3389,7 +3744,6 @@ __all__ = [
     'StoreItem',
     'StringArray',
     'SubmittedResponse',
-    'SubmittedSubmitted',
     'Supported',
     'SyncAudiences',
     'SyncCatalogsAsyncInputRequired',
@@ -3397,18 +3751,17 @@ __all__ = [
     'SyncCatalogsAsyncWorking',
     'SyncCatalogsResponseCompleted',
     'SyncCatalogsResponseError',
-    'SyncCatalogsResponseStatusTaskId',
+    'SyncCatalogsResponseSubmitted',
     'SyncCreatives',
     'SyncCreativesAsyncInputRequired',
     'SyncCreativesAsyncSubmitted',
     'SyncCreativesAsyncWorking',
     'SyncCreativesResponseError',
-    'SyncCreativesResponseStatusTaskId',
+    'SyncCreativesResponseSubmitted',
     'SyncCreativesResponseSuccess',
     'TMPIdentityMatch',
     'TMPIdentityMatchBuyerAgent',
     'TagURL',
-    'TagURLMacroDeclarationsItem',
     'Tags',
     'Talent',
     'TargetLocalizationReadback',
@@ -3427,25 +3780,33 @@ __all__ = [
     'TargetingOverlayGeoProximityItemTravelTime',
     'TargetingOverlayInput',
     'TargetingOverlayRequirements',
-    'TargetingOverlayRequirementsDemographicsAge',
+    'TargetingOverlayRequirementsDemographics',
     'TargetingOverlayRequirementsGeoProximity',
     'TargetingOverlayRequirementsRequired',
     'TargetingOverlayStoreCatchmentsItem',
     'TargetingOverlaySupport',
-    'TargetingOverlaySupportDemographicsAge',
+    'TargetingOverlaySupportDemographics',
     'TargetingOverlaySupportGeoProximity',
     'TargetingOverlaySupportPlaceCatalogSupport',
     'TargetingOverlaySupportPlaceSupport',
     'TargetingOverlaySupportPlacementSelection',
     'TargetingUnknownAgeEligibilityConstraint',
     'TargetingVerifiedAgeBasisConstraint',
+    'TaskID',
+    'TaskInputRequired',
+    'TaskMessage',
+    'TaskSubmitted',
+    'TaskWorking',
     'TasksGetRequest',
     'TasksGetResponse',
     'TasksListRequest',
     'TasksListResponse',
     'TextAsset',
     'TextAssetRequirements',
+    'ThresholdRate',
     'TimeForecastDimension',
+    'TimeGranularityTimezoneModes',
+    'TimezoneModes',
     'TmpIdentityMatch',
     'TrackerExecutionContract',
     'TrackerExecutionSelector',
@@ -3477,7 +3838,7 @@ __all__ = [
     'UpdateMediaBuyAsyncSubmitted',
     'UpdateMediaBuyAsyncWorking',
     'UpdateMediaBuyResponseError',
-    'UpdateMediaBuyResponseStatusTaskId',
+    'UpdateMediaBuyResponseSubmitted',
     'UpdateMediaBuyResponseSuccess',
     'UserMatch',
     'V1CreativeNamedFormatReference',
@@ -3512,10 +3873,10 @@ __all__ = [
     'VendorMetricOptimization',
     'VendorMetricOptimizationSupportedMetric',
     'VendorMetricOptimizationSupportedMetricSupportedTargetsItem',
-    'VendorMetricTarget',
+    'VendorMetricProvenance',
     'VendorMetricTargetCostPer',
-    'VendorMetricTargetThresholdRate',
     'VendorMetricValue',
+    'VendorMetricValueQualifier',
     'VendorPricing',
     'VendorPricingOption',
     'VendorPricingOptionCpm',
@@ -3527,8 +3888,10 @@ __all__ = [
     'VideoAssetHdrFormat',
     'VideoAssetRequirements',
     'VideoAssetRequirementsAudioCodecsItem',
+    'VideoAssetRequirementsCodecsItem',
     'VideoAssetRequirementsContainersItem',
     'VideoAssetVideoBitDepth',
+    'VideoBriefAsset',
     'VideoHosted',
     'VideoVast',
     'WarehouseMaterialization',
@@ -3546,7 +3909,12 @@ __all__ = [
     'WholesaleFeedBulkChangeFeed',
     'WholesaleFeedEvent',
     'WholesaleFeedEventAppliesTo',
+    'WholesaleFeedEventCollectionCardRemovedCollectionPayload',
+    'WholesaleFeedEventCollectionCardUpdatedCollectionPayload',
+    'WholesaleFeedEventCollectionCatalogBulkChangeFeedPayload',
+    'WholesaleFeedEventCollectionCatalogBulkChangeFeedPayloadRecommendation',
     'WholesaleFeedEventEntityType',
+    'WholesaleFeedEventEventType',
     'WholesaleFeedEventProductCreatedProductPayload',
     'WholesaleFeedEventProductPricedProductPayload',
     'WholesaleFeedEventProductRemovedProductPayload',
@@ -3561,6 +3929,8 @@ __all__ = [
     'WholesaleFeedEventWholesaleFeedBulkChangeFeedPayloadAffectedEntityType',
     'WholesaleFeedEventWholesaleFeedBulkChangeFeedPayloadRecommendation',
     'WholesaleFeedWebhook',
+    'WholesaleFeedWebhookNotificationType',
+    'Working',
     'XEntityTypes',
     'ZAPostalCode',
     'ZipAsset',

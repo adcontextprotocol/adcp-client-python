@@ -132,7 +132,7 @@ class RequestSigningErrorCode(StrEnum):
 
     request_signature_digest_mismatch = MemberAlias('REQUEST_SIGNATURE_DIGEST_MISMATCH')
     REQUEST_BODY_MALFORMED = 'request_body_malformed'
-    """The body contained duplicate object keys, failed the strict body-integrity parse, or (for an A2A invocation-carrying request) did not resolve to exactly one AdCP operation. Recovery: correctable (emit an unambiguous JSON body with exactly one invocation DataPart, then sign it again if the request is signed)."""
+    """The body contained duplicate object keys, failed the strict body-integrity parse, was a JSON array (batch), or (for an A2A invocation-carrying request) did not resolve to exactly one AdCP operation. Recovery: correctable (emit an unambiguous JSON body with exactly one invocation DataPart, then sign it again if the request is signed)."""
 
 
     request_body_malformed = MemberAlias('REQUEST_BODY_MALFORMED')

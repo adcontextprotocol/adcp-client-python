@@ -16,6 +16,7 @@
             "properties": {
               "message": {
                 "description": "Text message content",
+                "maxLength": 2000,
                 "type": "string"
               }
             },
@@ -41,6 +42,7 @@
             "properties": {
               "label": {
                 "description": "Link text",
+                "maxLength": 255,
                 "type": "string"
               },
               "preview": {
@@ -76,10 +78,12 @@
             "properties": {
               "alt": {
                 "description": "Alt text",
+                "maxLength": 2000,
                 "type": "string"
               },
               "caption": {
                 "description": "Image caption",
+                "maxLength": 2000,
                 "type": "string"
               },
               "url": {
@@ -111,14 +115,17 @@
             "properties": {
               "badge": {
                 "description": "Badge text (e.g., 'Free Upgrade')",
+                "maxLength": 255,
                 "type": "string"
               },
               "cta": {
                 "properties": {
                   "action": {
+                    "maxLength": 255,
                     "type": "string"
                   },
                   "label": {
+                    "maxLength": 255,
                     "type": "string"
                   }
                 },
@@ -126,6 +133,7 @@
               },
               "description": {
                 "description": "Product description",
+                "maxLength": 2000,
                 "type": "string"
               },
               "image_url": {
@@ -135,14 +143,17 @@
               },
               "price": {
                 "description": "Price display string",
+                "maxLength": 64,
                 "type": "string"
               },
               "subtitle": {
                 "description": "Product subtitle",
+                "maxLength": 255,
                 "type": "string"
               },
               "title": {
                 "description": "Product title",
+                "maxLength": 2000,
                 "type": "string"
               }
             },
@@ -172,10 +183,12 @@
                 "items": {
                   "type": "object"
                 },
+                "maxItems": 100,
                 "type": "array"
               },
               "title": {
                 "description": "Carousel title",
+                "maxLength": 2000,
                 "type": "string"
               }
             },
@@ -201,10 +214,12 @@
             "properties": {
               "action": {
                 "description": "Action identifier (e.g., 'acp_checkout')",
+                "maxLength": 255,
                 "type": "string"
               },
               "label": {
                 "description": "Button label",
+                "maxLength": 255,
                 "type": "string"
               },
               "payload": {
@@ -235,9 +250,11 @@
             "additionalProperties": {
               "properties": {
                 "app_id": {
+                  "maxLength": 255,
                   "type": "string"
                 },
                 "deep_link": {
+                  "maxLength": 2048,
                   "type": "string"
                 },
                 "url": {
@@ -275,6 +292,7 @@
                     },
                     "label": {
                       "description": "User-facing button label",
+                      "maxLength": 255,
                       "type": "string"
                     },
                     "type": {
@@ -297,6 +315,7 @@
                   ],
                   "type": "object"
                 },
+                "maxItems": 100,
                 "type": "array"
               }
             },

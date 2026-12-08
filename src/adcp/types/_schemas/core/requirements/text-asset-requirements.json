@@ -37,7 +37,7 @@
       "type": "integer"
     },
     "prohibited_terms": {
-      "description": "List of prohibited words or phrases",
+      "description": "List of prohibited words or phrases for this slot. Combined by union with the brand-wide `prohibited_terms` in brand.json; neither list weakens the other.",
       "items": {
         "type": "string"
       },

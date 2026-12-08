@@ -18,7 +18,7 @@ class GetGeographicPlaceResolutionResponse(AdCPBaseModel):
     Paginated read-only resolver response containing seller-accepted place identifiers from one exact system version and echoing the request used to produce them.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/get-geo-place-resolution-response.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

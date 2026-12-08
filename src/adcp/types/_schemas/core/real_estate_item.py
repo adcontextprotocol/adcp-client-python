@@ -59,7 +59,7 @@ class Area(AdCPBaseModel):
     Property size.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/real-estate-item.json', pointer='#/properties/area')
     value: Annotated[NonNegativeFloat, Field(description='Area value.')]

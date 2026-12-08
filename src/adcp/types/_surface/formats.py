@@ -86,6 +86,9 @@ from .._schemas.formats.canonical.image import MotionLevel as CanonicalFormatIma
 from .._schemas.formats.canonical.image import SizesItem as CanonicalFormatImageSizesItem
 from .._schemas.formats.canonical.image_carousel import AllowedCardAssetTypesItem as AllowedCardAssetTypesItem
 from .._schemas.formats.canonical.image_carousel import CanonicalFormatImageCarousel as CanonicalFormatImageCarousel
+from .._schemas.formats.canonical.image_carousel import (
+    CardImageSizesItem as CanonicalFormatImageCarouselCardImageSizesItem,
+)
 from .._schemas.formats.canonical.native_in_feed import AssetSource as CanonicalFormatNativeInFeedAssetSource
 from .._schemas.formats.canonical.native_in_feed import (
     BuyerAssetAcceptance as CanonicalFormatNativeInFeedBuyerAssetAcceptance,
@@ -182,7 +185,11 @@ from .._schemas.formats.canonical.video_hosted import (
 )
 from .._schemas.formats.canonical.video_hosted import CanonicalFormatHostedVideo as CanonicalFormatHostedVideo
 from .._schemas.formats.canonical.video_hosted import Captions as CanonicalFormatHostedVideoCaptions
+from .._schemas.formats.canonical.video_hosted import ContainersItem as CanonicalFormatHostedVideoContainersItem
+from .._schemas.formats.canonical.video_hosted import Loudness as CanonicalFormatHostedVideoLoudness
 from .._schemas.formats.canonical.video_hosted import Orientation as CanonicalFormatHostedVideoOrientation
+from .._schemas.formats.canonical.video_hosted import Standard as CanonicalFormatHostedVideoLoudnessStandard
+from .._schemas.formats.canonical.video_hosted import VideoCodecsItem as CanonicalFormatHostedVideoVideoCodecsItem
 from .._schemas.formats.canonical.video_vast import CanonicalFormatVASTVideo as CanonicalFormatVASTVideo
 from .._schemas.formats.canonical.video_vast import CreativeType as CanonicalFormatVASTVideoCreativeType
 from .._schemas.formats.canonical.video_vast import VpaidVersion as CanonicalFormatVASTVideoVpaidVersion
@@ -219,10 +226,15 @@ __all__ = [
     'CanonicalFormatHostedVideoAudioCodecsItem',
     'CanonicalFormatHostedVideoBuyerAssetAcceptance',
     'CanonicalFormatHostedVideoCaptions',
+    'CanonicalFormatHostedVideoContainersItem',
+    'CanonicalFormatHostedVideoLoudness',
+    'CanonicalFormatHostedVideoLoudnessStandard',
     'CanonicalFormatHostedVideoOrientation',
+    'CanonicalFormatHostedVideoVideoCodecsItem',
     'CanonicalFormatImage',
     'CanonicalFormatImageBuyerAssetAcceptance',
     'CanonicalFormatImageCarousel',
+    'CanonicalFormatImageCarouselCardImageSizesItem',
     'CanonicalFormatImageImageFormatsItem',
     'CanonicalFormatImageMotionLevel',
     'CanonicalFormatImageSizesItem',

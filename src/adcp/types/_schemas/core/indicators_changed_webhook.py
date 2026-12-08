@@ -11,7 +11,7 @@ from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
 )
 
 from ..enums.indicator_type import IndicatorType
@@ -54,7 +54,7 @@ class IndicatorsChangedWebhook(AdCPBaseModel):
     Account-anchored invalidation fired when the semantic indicator snapshot or its evaluation coverage changes on a media buy, package, or package–creative assignment. Registered prospectively through sync_accounts notification_configs with event_types: ["indicators.changed"]; activation does not replay current indicators, so buyers establish a complete get_media_buys baseline by enumerating known IDs or requesting every media-buy status and exhausting pagination, without an indicator filter. The payload is not authoritative indicator state: receivers verify signing, dedupe by idempotency_key, then use get_media_buys without an indicator filter. Re-evaluation that changes only indicators_as_of MUST NOT fire; a material in-place creative update invalidates prior assignment evaluations and MUST fire.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/indicators-changed-webhook.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -63,7 +63,7 @@ class IndicatorsChangedWebhook(AdCPBaseModel):
         ConditionalRequired((Match('relationship_kind', True, ('creative_assignment',)),), require=('package_id', 'creative_id'), forbid=()),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Random fire identifier reused across retries. Receivers dedupe within the authenticated sender scope.')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable identity for this logical snapshot change across re-emissions. A later semantic change receives a new value.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable identity for this logical snapshot change across re-emissions. A later semantic change receives a new value.')]
     notification_type: Annotated[Literal['indicators.changed'], PinnedDefault]
     fired_at: WireDatetime
     subscriber_id: AccountChangeRecordedWebhookSubscriberId

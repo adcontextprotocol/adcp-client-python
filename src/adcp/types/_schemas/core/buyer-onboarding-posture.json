@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "Shared1": {
+      "maxLength": 128,
+      "type": "string"
+    }
+  },
+  "description": "How a buying agent considers sellers: a mode, the requirements a seller must meet, and where a seller's human starts. Published only in the buyer's trust.json: in the agent entry (agents[].profiles.adcp.onboarding), or as a record-level default (profiles.adcp.onboarding). Public and identical for every reader. mode uses the same enum as the seller's posture; here it says how the buyer considers sellers. See specs/agent-identity-3-3.md R7 (#8114).",
+  "properties": {
+    "ext": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "message": {
+      "description": "Human-readable summary; the fallback whenever a reader does not understand a requirement.",
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "mode": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "How a party takes on counterparties it has not worked with. The direction comes from where the value appears: in a seller's account.agent_onboarding, how the seller onboards buyer agents for one billing party or for sandbox access; in a buyer's trust.json posture (core/buyer-onboarding-posture.json), how the buyer considers sellers.",
+      "enum": [
+        "open",
+        "application",
+        "invite_only"
+      ],
+      "enumDescriptions": {
+        "application": "The counterparty completes an out-of-band step at url before it is recognized for this mode: the buyer agent, in a seller's posture; the seller, in a buyer's posture.",
+        "invite_only": "The publishing party does not take unsolicited counterparties for this mode.",
+        "open": "Seller posture: a buyer agent that meets every listed requirement, and whose identity the seller can establish from the agent's published keys (the Web Bot Auth profile, docs/building/by-layer/L1/security.mdx \u00a7Web Bot Auth identities), may proceed without prior contact. A seller that only maps opaque, seller-issued credentials MUST NOT declare open. What open allows is in docs/protocol/get_adcp_capabilities.mdx#accountagent_onboarding. Buyer posture: a seller that meets every listed requirement is in the buyer's consideration set without prior contact; the buyer discovers and calls it, and nothing is sent to the buyer."
+      },
+      "title": "Agent Onboarding Mode",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "requirements": {
+      "description": "What a seller must satisfy. Uses the kinds that apply when a buyer gates a seller (aao_verified, storyboard, sandbox, experimental_feature).",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "aao_verified"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "role"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "storyboard",
+                    "experimental_feature"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "id"
+              ]
+            }
+          }
+        ],
+        "description": "One requirement an onboarding mode imposes, discriminated by kind. Only aao_verified, storyboard, and experimental_feature carry fields; other kinds are the kind alone. The aao_verified fields (role, verification_modes, verified_specialisms, adcp_version) use the AgenticAdvertising.org Verified badge token's own claim names (docs/building/verification/aao-verified.mdx). The requirement describes the gate the publishing party applies on its own side; it creates no conformance obligation on the counterparty.",
+        "properties": {
+          "adcp_version": {
+            "description": "aao_verified: the AdCP release the badge must cover.",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "ext": {
+            "$ref": "#/definitions/Shared0"
+          },
+          "id": {
+            "description": "storyboard: the storyboard id. experimental_feature: the feature id.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "kind": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "What a counterparty must satisfy before an onboarding mode applies. Each kind states the direction it applies to (docs/protocol/get_adcp_capabilities.mdx#accountagent_onboarding). Readers MUST treat an unknown kind as unsatisfiable by machine and fall back to the posture's message and url.",
+            "enum": [
+              "grant",
+              "billing_entity",
+              "contract",
+              "credit_application",
+              "aao_verified",
+              "storyboard",
+              "sandbox",
+              "experimental_feature"
+            ],
+            "enumDescriptions": {
+              "aao_verified": "Buyer gating a seller. The seller holds an AgenticAdvertising.org Verified badge; role is required, and verification_modes, verified_specialisms, and adcp_version narrow it. The field names are the badge token's own claim names (docs/building/verification/aao-verified.mdx).",
+              "billing_entity": "Seller gating a buyer. The buyer supplies a billing entity (core/business-entity.json) on sync_accounts.",
+              "contract": "Seller gating a buyer. A signed agreement exists; details at url.",
+              "credit_application": "Seller gating a buyer. A credit application is completed at url, or later through sync_accounts setup.url.",
+              "experimental_feature": "Buyer gating a seller. The seller lists the named feature id (id) in experimental_features.",
+              "grant": "Seller gating a buyer. A demand-side delegation chain authorizes the buyer agent to act for the account's brand, evaluated as docs/building/by-layer/L2/accounts-and-agents.mdx \u00a7Grants in trust records describes (DR-0025).",
+              "sandbox": "Buyer gating a seller. The seller declares account.sandbox: true.",
+              "storyboard": "Buyer gating a seller. The seller passes the named storyboard (id)."
+            },
+            "title": "Agent Onboarding Requirement Kind",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-extensible": true,
+            "x-status": "experimental"
+          },
+          "role": {
+            "description": "aao_verified: the badge role required, such as media-buy.",
+            "maxLength": 128,
+            "type": "string"
+          },
+          "verification_modes": {
+            "description": "aao_verified: accepted verification modes, as the badge token names them.",
+            "items": {
+              "$ref": "#/definitions/Shared1"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": "array"
+          },
+          "verified_specialisms": {
+            "description": "aao_verified: specialisms the badge's verified_specialisms claim must include.",
+            "items": {
+              "$ref": "#/definitions/Shared1"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Agent Onboarding Requirement",
+        "type": "object",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "maxItems": 100,
+      "type": "array"
+    },
+    "url": {
+      "description": "Where a seller's human starts. Untrusted: surface it, never fetch or execute it.",
+      "format": "uri",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "title": "Buyer Onboarding Posture",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

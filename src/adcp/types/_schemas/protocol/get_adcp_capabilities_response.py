@@ -8,7 +8,16 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import AfterValidator, ConfigDict, Field, NonNegativeInt, StrictBool, StrictFloat, TypeAdapter
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import AtLeastOne, ConditionalRequired, ForbiddenGroups, Match, NotValue, Rule, UniqueItems
+from adcp.types._runtime import (
+    AtLeastOne,
+    ConditionalRequired,
+    Dependencies,
+    ForbiddenGroups,
+    Match,
+    NotValue,
+    Rule,
+    UniqueItems,
+)
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountAuthorizationAllowedTasksItem,
@@ -17,6 +26,8 @@ from adcp.types.constraints import (
     AdcpCapabilityChangesCacheTtlSeconds,
     AdcpIdempotencyIdempotencySupportedInFlightMaxSeconds,
     AdcpIdempotencyIdempotencySupportedReplayTtlSeconds,
+    AdcpImplementationSdksItemName,
+    AdcpImplementationSdksItemVersion,
     AdcpPrincipalMaxReportingDestinations,
     AdcpPrincipalSuspensionIntervalSeconds,
     AdCPVersionEnvelopeAdcpVersion,
@@ -30,11 +41,17 @@ from adcp.types.constraints import (
     IntMin1,
     IntMin2Max10,
     ListAccountChangesRequestResourceTypesItem,
+    MeasurementMetricsItemName,
     MediaBuyExecutionCreativeSpecsMraidVersionsItem,
     MediaBuyPortfolioAdvertisingPolicies,
+    SecurityProfilesItem,
+    StrMaxLen32,
+    StrMaxLen128,
+    StrMaxLen1024,
     StrMaxLen5000,
     StrMinLen1,
     StrMinLen1MaxLen255,
+    UnpublishedDefault,
     VersionUnsupportedDetailsBuildVersion,
     WebhookSigningDeliveryRetryHorizonSeconds,
     ZipAssetDigest,
@@ -48,8 +65,10 @@ from ..common._vocabularies import (
     _VALUES_VOICE_THEME_BEST_OF_N_TRANSFORMER_CONFIG_CUSTOM,
 )
 from ..core.account_timezone_capability import AccountTimezoneCapability
+from ..core.agent_onboarding import AgentOnboardingPosture
 from ..core.attestation_capabilities import AttestationCapabilities
 from ..core.audience_activation_method import AudienceActivationMethod
+from ..core.business_calendar import BusinessCalendar
 from ..core.context import ContextObject
 from ..core.country_code import CountryCode
 from ..core.creative_operation_format_declaration import CreativeOperationFormatDeclaration
@@ -62,8 +81,10 @@ from ..core.geo_place_support import GeographicPlaceSystemSupport
 from ..core.geo_place_system import GeographicPlaceIdentifierSystem
 from ..core.geo_region_support import GeographicRegionSupport
 from ..core.https_url import HTTPSURL
+from ..core.live_update_policy import LiveUpdatePolicy
 from ..core.locale_tag import LanguageTag
 from ..core.macro_resolution_capability import MacroProcessingCapability
+from ..core.match_key import MatchKey
 from ..core.media_buy_features import MediaBuyFeatures
 from ..core.media_buy_frequency_cap_capability import MediaBuyFrequencyCapCapability
 from ..core.optimization_goal import OptimizationMetric
@@ -76,9 +97,9 @@ from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.reporting_delivery_capabilities import ReportingDeliveryCapabilities
 from ..core.reporting_delivery_method import FileFormat
 from ..core.reporting_verification_profile_set import ReportingVerificationProfileSet
+from ..core.signal_delivery_method import SignalDeliveryMethod
 from ..core.vendor_metric_id import VendorMetricID
-from ..core.version_envelope import AdCPVersionEnvelope
-from ..core.wholesale_feed_event import WholesaleFeedEventType
+from ..core.vendor_metric_optimization_supported_metric import VendorMetricOptimizationSupportedMetric
 from ..enums.account_currency_mode import AccountCurrencyMode
 from ..enums.action_source import ActionSource
 from ..enums.age_verification_method import AgeVerificationMethod
@@ -86,10 +107,12 @@ from ..enums.billing_party import BillingParty
 from ..enums.channels import MediaChannel
 from ..enums.cloud_storage_protocol import CloudStorageProtocol
 from ..enums.creative_selection_strategy import CreativeSelectionStrategy
+from ..enums.delivery_type import DeliveryType
 from ..enums.event_type import EventType
 from ..enums.indicator_type import IndicatorType
 from ..enums.match_type import MatchType
 from ..enums.notification_type import NotificationType
+from ..enums.pending_action_kind import PendingActionKind
 from ..enums.pricing_model import PricingModel
 from ..enums.property_type import PropertyType
 from ..enums.reach_unit import ReachUnit
@@ -100,9 +123,58 @@ from ..enums.specialism import AdCPSpecialism
 from ..enums.transport_mode import TransportMode
 from ..enums.uid_type import UIDType
 from ..enums.vast_version import VASTVersion
+from ..enums.webhook_signing_profile import WebhookSigningProfile
 from ..governance.accepted_governance_agents import AcceptedGovernanceAgents
 from ..media_buy.get_products_request import BuyingMode
 from ..sponsored_intelligence.si_capabilities import SICapabilities
+
+
+class ComponentsItem(StrEnum):
+    TYPES = 'types'
+    types = MemberAlias('TYPES')
+    SCHEMA_VALIDATION = 'schema_validation'
+    schema_validation = MemberAlias('SCHEMA_VALIDATION')
+    TRANSPORT = 'transport'
+    transport = MemberAlias('TRANSPORT')
+    AUTHENTICATION = 'authentication'
+    authentication = MemberAlias('AUTHENTICATION')
+    SIGNING = 'signing'
+    signing = MemberAlias('SIGNING')
+    LIFECYCLE = 'lifecycle'
+    lifecycle = MemberAlias('LIFECYCLE')
+    IDEMPOTENCY = 'idempotency'
+    idempotency = MemberAlias('IDEMPOTENCY')
+    WEBHOOKS = 'webhooks'
+    webhooks = MemberAlias('WEBHOOKS')
+
+
+class SdksItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/implementation/properties/sdks/items')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('approved',),)),
+        UniqueItems('components'),
+    )
+    name: Annotated[AdcpImplementationSdksItemName, Field(description="SDK package identifier in its package ecosystem, including publisher or module scope where applicable. Approval is determined by the buyer's trusted catalog, not by the seller.")]
+    version: Annotated[AdcpImplementationSdksItemVersion, Field(description="Exact resolved SDK package version, including any prerelease or build identifier. Use the package ecosystem's version syntax, not a version range or moving registry tag. Independent of the AdCP wire version and the seller's build_version.")]
+    components: Annotated[list[ComponentsItem], Field(description="Server-side components supplied by this SDK across the advertised task paths where each component applies. types covers build-time AdCP type imports; schema_validation covers enforced runtime validation of requests and final serialized responses against the SDK's unmodified AdCP schema constraints; request-only, warning-only, or logging-only validation does not qualify; transport covers inbound protocol framing, dispatch, and response serialization; authentication covers caller authentication; signing covers message signing and signature verification; lifecycle covers domain state-transition enforcement and asynchronous task lifecycle handling; idempotency covers mutating-request replay protection; webhooks covers notification envelopes, delivery, and retries. List only components actually integrated, not everything the SDK package offers. Omitted components have no claimed SDK coverage; omission does not mean the feature is unsupported or necessarily custom. Each listed component requires all of its applicable responsibilities across those task paths; inapplicable responsibilities do not require implementation. If SDK coverage varies across task paths, omit the component from this agent-wide declaration. An empty components array reports SDK use without claiming agent-wide coverage, for example when SDK signing is used on only some routes. Wrappers and model subclasses may claim schema_validation only when the SDK's unmodified protocol checks remain enforced on requests and final serialized responses after any transformations.", json_schema_extra={'uniqueItems': True})]
+
+
+class Implementation(AdCPBaseModel):
+    """
+    Optional, self-reported AdCP SDK identity and integration metadata, introduced in 3.3. Omission means SDK use is unknown. An empty sdks array explicitly reports no AdCP SDK use. This metadata is advisory: it does not establish SDK approval, prove deployed code execution, change capability obligations, or justify skipping conformance checks without independently trusted evidence covering this endpoint and integration. Buyers MUST NOT use it for version negotiation. Rejects `approved`, here and on each sdks entry: an agent can't assert its own approval.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/implementation')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('approved',),)),
+        UniqueItems('sdks'),
+    )
+    sdks: Annotated[list[SdksItem], Field(description='AdCP SDKs actually used by this deployment, including build-time type imports. Merely installing an SDK or using its outbound client does not establish server-side component coverage. Multiple entries support mixed SDK integrations. Forks and modified builds should identify their own package or build version rather than claiming an unmodified upstream release.', json_schema_extra={'uniqueItems': True}, max_length=16)]
 
 
 class Idempotency(BranchDispatchMixin, AdCPBaseModel):
@@ -151,6 +223,8 @@ class SupportedSectionsItem(StrEnum):
     reporting_destinations = MemberAlias('REPORTING_DESTINATIONS')
     DECLARATIONS = 'declarations'
     declarations = MemberAlias('DECLARATIONS')
+    REPORTING_SUBSCRIPTIONS = 'reporting_subscriptions'
+    reporting_subscriptions = MemberAlias('REPORTING_SUBSCRIPTIONS')
 
 
 class ItemPattern(StrEnum):
@@ -164,7 +238,7 @@ class ItemPattern(StrEnum):
 
 class ReportingDestinationOfferingsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/principal/properties/reporting_destination_offerings/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -173,9 +247,9 @@ class ReportingDestinationOfferingsItem(AdCPBaseModel):
         UniqueItems('access_modes'),
     )
     pattern: ItemPattern
-    transports: Annotated[list[AgentReportingDestinationFileTransferDestinationTransport], Field(description='Provider transports the seller can deliver through for this pattern.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    transports: Annotated[list[AgentReportingDestinationFileTransferDestinationTransport], Field(description='Provider transports the seller can deliver through for this pattern.', json_schema_extra={'uniqueItems': True}, max_length=8, min_length=1)]
     formats: Annotated[list[FileFormat] | None, Field(description='Physical file formats the seller can produce. Only meaningful for file_transfer.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    access_modes: Annotated[list[AgentReportingDestinationFileTransferDestinationTransport] | None, Field(description='Dataset-share access families the seller can provision. Only meaningful for dataset_share.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    access_modes: Annotated[list[AgentReportingDestinationFileTransferDestinationTransport] | None, Field(description='Dataset-share access families the seller can provision. Only meaningful for dataset_share.', json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
     verification_profiles: Annotated[ReportingVerificationProfileSet, Field(description='Verification profiles the seller can produce for this pattern. A destination whose accepted_verification_profiles does not intersect this set is out of offering.')]
 
 
@@ -184,7 +258,7 @@ class Principal(AdCPBaseModel):
     Caller-scoped durable connection configuration accepted by this agent. This is the buyer-to-seller configuration half of negotiation, not a second seller capability document: the seller advertises its objective offering here, while each authenticated caller submits its desired webhooks and reusable destinations through sync_principal and reads them back through get_principal. Per-account authority and feed selection remain in account/reporting configuration. Sellers exposing this block MUST list protocol.principal in experimental_features.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/principal')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -197,11 +271,11 @@ class Principal(AdCPBaseModel):
     supported: Annotated[Literal[True], PinnedDefault]
     sync_task: Annotated[Literal['sync_principal'], PinnedDefault]
     read_task: Annotated[Literal['get_principal'], Field(description="Side-effect-free task returning the caller's current connection configuration and version."), PinnedDefault]
-    supported_sections: Annotated[list[SupportedSectionsItem], Field(description='Connection configuration sections this seller accepts. Unsupported sections are rejected rather than silently ignored.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    supported_sections: Annotated[list[SupportedSectionsItem], Field(description='Connection configuration sections this seller accepts. Unsupported sections are rejected rather than silently ignored. reporting_subscriptions (3.3, experimental) requires media_buy.reporting_delivery.subscriptions and the media_buy.reporting_subscriptions feature id.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     max_reporting_destinations: Annotated[AdcpPrincipalMaxReportingDestinations | None, Field(description='Maximum caller-scoped destination bindings when reporting_destinations is supported. The task schema has a portable maximum of 64; sellers may advertise a lower operational limit.')] = None
     reporting_destination_offerings: Annotated[list[ReportingDestinationOfferingsItem] | None, Field(description='Objective per-pattern delivery offering, so buyers can select a compatible destination without submit-and-reject probing. A destination whose pattern, transport, access mode, format set, or verification-profile set falls outside this offering fails the sync request atomically with UNSUPPORTED_FEATURE; provider-side setup outcomes for in-offering destinations are expressed only through destination states.', max_length=3, min_length=1)] = None
     suspension_interval_seconds: Annotated[AdcpPrincipalSuspensionIntervalSeconds | None, Field(description='Advertised upper bound, in seconds, between a committed destination suspension or revocation — or a subscriber deactivation — and the halt of new deliveries and fires.')] = None
-    caller_event_types: Annotated[list[Annotated[NotificationType, AfterValidator(NotValue(('scheduled', 'final', 'delayed', 'adjusted', 'window_update', 'impairment')))]] | None, Field(description='Notification types this seller can emit against caller-level subscribers, so buyers select from the offering instead of probing by rejection. Account-anchored entries fire with fire-time authorization scoping. When absent, only capabilities.changed is assumed. A caller-level subscriber requesting a type outside this set fails the sync request with UNSUPPORTED_FEATURE.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    caller_event_types: Annotated[list[Annotated[NotificationType, AfterValidator(NotValue(('scheduled', 'final', 'delayed', 'adjusted', 'window_update', 'impairment')))]] | None, Field(description='Notification types this seller can emit against caller-level subscribers, so buyers select from the offering instead of probing by rejection. Account-anchored entries fire with fire-time authorization scoping. When absent, only capabilities.changed is assumed. A caller-level subscriber requesting a type outside this set fails the sync request with UNSUPPORTED_FEATURE.', json_schema_extra={'uniqueItems': True}, max_length=64, min_length=1)] = None
     optimistic_concurrency: Annotated[StrictBool, Field(description='Whether expected_configuration_version is enforced. Sellers SHOULD support it when several services may authenticate as the same stable principal. When false, a request carrying expected_configuration_version is rejected with UNSUPPORTED_FEATURE rather than silently ignored.')]
 
 
@@ -298,7 +372,7 @@ class CreateMediaBuyModesItem(StrEnum):
 
 class CreateMediaBuy(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -313,7 +387,7 @@ UpdateMediaBuyModesItem = CreateMediaBuyModesItem
 
 class UpdateMediaBuy(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -328,7 +402,7 @@ BuyProductsModesItem = CreateMediaBuyModesItem
 
 class BuyProducts(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -343,7 +417,7 @@ AcceptProposalModesItem = CreateMediaBuyModesItem
 
 class AcceptProposal(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/3')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -358,7 +432,7 @@ ControlMediaBuyModesItem = CreateMediaBuyModesItem
 
 class ControlMediaBuy(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/4')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -370,7 +444,7 @@ class ControlMediaBuy(TasksItem):
 
 class BuildCreative(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/5')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -382,7 +456,7 @@ class BuildCreative(TasksItem):
 
 class ActivateSignal(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/6')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -394,7 +468,7 @@ class ActivateSignal(TasksItem):
 
 class AcquireRights(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/7')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -406,7 +480,7 @@ class AcquireRights(TasksItem):
 
 class UpdateRights(TasksItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement/properties/tasks/items/oneOf/8')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -425,13 +499,13 @@ class GovernanceEnforcement(AdCPBaseModel):
     Cross-role declaration that this agent enforces buyer-provided governance authorization when performing consequential tasks. This is distinct from the top-level `governance` capability block, which describes an agent that provides governance services. An agent can enforce governance without implementing the governance protocol itself. Absence means the agent makes no governance-enforcement conformance claim.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/adcp/properties/governance_enforcement')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('tasks'),
     )
-    tasks: Annotated[list[TasksItem], Field(description='Task-scoped enforcement claims. The task field is a semantic uniqueness key: an agent MUST emit at most one entry per task and combine all supported modes in that entry. JSON Schema uniqueItems only rejects structurally identical objects, so producers and capability validators MUST enforce task-key uniqueness separately. Values correspond to request schemas annotated with x-governed-commitment. Online execution checks are currently defined only for media-buy tasks, whose prepared result has the PlannedDelivery contract; other roles can enforce signed intent authorization without inventing media-buy fields.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    tasks: Annotated[list[TasksItem], Field(description='Task-scoped enforcement claims. The task field is a semantic uniqueness key: an agent MUST emit at most one entry per task and combine all supported modes in that entry. JSON Schema uniqueItems only rejects structurally identical objects, so producers and capability validators MUST enforce task-key uniqueness separately. Values correspond to request schemas annotated with x-governed-commitment. Online execution checks are currently defined only for media-buy tasks, whose prepared result has the PlannedDelivery contract; other roles can enforce signed intent authorization without inventing media-buy fields.', json_schema_extra={'uniqueItems': True}, max_length=64, min_length=1)]
     accepted_governance_agents: Annotated[AcceptedGovernanceAgents | None, Field(description='Seller-wide advisory default for governance agents this enforcing service accepts as binding counterparties. A candidate satisfying any matcher is accepted by this declaration. The per-account sync_governance response is authoritative and may apply stricter account-specific criteria. Omission means accept any, preserving legacy behavior.')] = None
 
 
@@ -447,6 +521,7 @@ class Adcp(AdCPBaseModel):
     major_versions: Annotated[list[IntMin1], Field(deprecated=True, description='DEPRECATED in favor of `supported_versions` (release-precision strings). Servers MUST continue to emit this field through 3.x for backwards compatibility. Removed in 4.0. Original semantics: AdCP major versions supported by this seller. Major versions indicate breaking changes.', min_length=1)]
     supported_versions: Annotated[list[AdCPVersionEnvelopeAdcpVersion] | None, Field(description='Release-precision (VERSION.RELEASE) AdCP versions this seller speaks. Authoritative for buyer-side release pinning — buyers SHOULD declare `adcp_version` (release-precision string) on each request. Sellers downshift to the highest supported release ≤ the buyer\'s pin within the same major; cross-major mismatch returns VERSION_UNSUPPORTED. Pre-release tags (e.g. `"3.1-beta"`) hang off release.', min_length=1)] = None
     build_version: Annotated[VersionUnsupportedDetailsBuildVersion | None, Field(description="Optional advisory metadata: full semver build identifier of the seller's deployment — MAJOR.MINOR.PATCH plus optional pre-release and build-metadata segments per semver §9–§10. Patches are not part of the wire contract — semver patch by definition introduces no contract change — but surfacing the build helps buyers triage incidents and bug reports against a specific seller deployment lineage. Buyers MUST NOT use this field for negotiation; use `supported_versions` (release-precision) instead.")] = None
+    implementation: Annotated[Implementation | None, Field(description="Optional, self-reported AdCP SDK identity and integration metadata, introduced in 3.3. Omission means SDK use is unknown. An empty sdks array explicitly reports no AdCP SDK use. This metadata is advisory: it does not establish SDK approval, prove deployed code execution, change capability obligations, or justify skipping conformance checks without independently trusted evidence covering this endpoint and integration. Buyers MUST NOT use it for version negotiation. Rejects `approved`, here and on each sdks entry: an agent can't assert its own approval.")] = None
     idempotency: Annotated[Idempotency, Field(description='Idempotency semantics for mutating requests. Sellers MUST declare whether they honor idempotency_key replay protection so buyers can reason about safe retry behavior. Modeled as a discriminated union on the supported boolean so that code generators produce two named types (IdempotencySupported, IdempotencyUnsupported) with the replay_ttl_seconds invariant enforced at the type level — draft-07 if/then would be dropped by most generators (openapi-typescript, zod-to-json-schema, datamodel-code-generator pre-0.25, quicktype). Clients MUST NOT assume a default — a seller without this declaration is non-compliant and should be treated as unsafe for retry-sensitive operations.')]
     principal: Annotated[Principal | None, Field(description='Caller-scoped durable connection configuration accepted by this agent. This is the buyer-to-seller configuration half of negotiation, not a second seller capability document: the seller advertises its objective offering here, while each authenticated caller submits its desired webhooks and reusable destinations through sync_principal and reads them back through get_principal. Per-account authority and feed selection remain in account/reporting configuration. Sellers exposing this block MUST list protocol.principal in experimental_features.')] = None
     capability_changes: Annotated[CapabilityChanges | None, Field(description='Freshness metadata and optional invalidation webhooks for this `get_adcp_capabilities` document. Buyers and registries MAY cache capabilities for up to `cache_ttl_seconds` when present, SHOULD compare `capabilities_version` across refreshes when present, and SHOULD re-run `get_adcp_capabilities` after receiving a `capabilities.changed` webhook. This block describes the agent-wide capability document, not per-caller authorization or account-scoped settings. A material capability change is any externally advertised contract change that can affect routing, validation, conformance coverage, task availability, auth/account handling, sandbox support, billing support, reporting delivery methods, creative-library support, targeting support, protocol versions, or other buyer-visible feature gates. Non-contract operational changes that do not alter the response body do not require a revision or webhook fire.')] = None
@@ -469,6 +544,68 @@ class SupportedProtocolsItem(StrEnum):
     brand = MemberAlias('BRAND')
     MEASUREMENT = 'measurement'
     measurement = MemberAlias('MEASUREMENT')
+
+
+class Requests(BranchDispatchMixin, AdCPBaseModel):
+    """
+    Whether the seller supports account requests: request_account to open an account (the seller finds or creates it) or change one by account_id, possibly after human review on either side; list_accounts with include_requests to read requests back; and the caller-anchored account_request.changed webhook. Experimental in 3.3 (#8280, #8543): sellers advertising supported: true MUST list account.requests in experimental_features. Buyers SHOULD use request_account with this seller; sync_accounts stays stable and available.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/requests')
+    _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
+    _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
+    _BRANCH_DISCRIMINATOR: ClassVar[str] = "supported"
+    @classmethod
+    def _branch_combinator(cls) -> str:
+        return "oneOf"
+
+
+class ChangeableAttributesItem(StrEnum):
+    COUNTRIES = 'countries'
+    countries = MemberAlias('COUNTRIES')
+    OPERATOR_UNIT = 'operator_unit'
+    operator_unit = MemberAlias('OPERATOR_UNIT')
+    BILLING = 'billing'
+    billing = MemberAlias('BILLING')
+    BILLING_ENTITY = 'billing_entity'
+    billing_entity = MemberAlias('BILLING_ENTITY')
+    PAYMENT_TERMS = 'payment_terms'
+    payment_terms = MemberAlias('PAYMENT_TERMS')
+    CURRENCY = 'currency'
+    currency = MemberAlias('CURRENCY')
+    TIMEZONE = 'timezone'
+    timezone = MemberAlias('TIMEZONE')
+
+
+class AccountRequestsSupported(Requests):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/requests/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('changeable_attributes'),
+        UniqueItems('pending_action_kinds'),
+    )
+    supported: Annotated[Literal[True], PinnedDefault]
+    request_task: Annotated[Literal['request_account'], PinnedDefault]
+    read_task: Annotated[Literal['list_accounts'], PinnedDefault]
+    changeable_attributes: Annotated[list[ChangeableAttributesItem] | None, Field(description="Account attributes this seller accepts in request_account change requests (account_id plus fields). Absent or empty means the seller supports opening accounts only. Advisory: sellers still validate each change. currency and timezone are changeable only when listed; a seller that changes an account's timezone through request_account MUST list timezone, and refuses a change to an unlisted currency or timezone with UNSUPPORTED_FEATURE.", json_schema_extra={'uniqueItems': True})] = None
+    event_type: Annotated[Literal['account_request.changed'] | None, Field(description='Present when the seller fires account_request.changed. Buyers subscribe through the caller-scoped notification_configs, so a seller declaring it also declares adcp.capability_changes.notifications.supported: true. When absent, buyers poll list_accounts (include_requests).'), UnpublishedDefault] = None
+    pending_action_kinds: Annotated[list[PendingActionKind] | None, Field(description='Pending-action kinds this seller may issue, so buyers can prepare the humans who will act. Advisory: sellers MAY issue other kinds, and buyers MUST handle unknown kinds through pending_action.message and url.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+
+
+class AccountRequestsUnsupported(Requests):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/requests/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('request_task',), ('read_task',), ('event_type',), ('pending_action_kinds',), ('changeable_attributes',))),
+    )
+    supported: Annotated[Literal[False], PinnedDefault]
+
+
+Requests._branch_models = (AccountRequestsSupported, AccountRequestsUnsupported,)
+Requests.model_rebuild(force=True)
 
 
 class AccountNotifications(BranchDispatchMixin, AdCPBaseModel):
@@ -545,7 +682,7 @@ class AccountChangeFeedSupported(ChangeFeed):
     registration_task: Annotated[Literal['sync_accounts'], PinnedDefault]
     event_type: Annotated[Literal['account.change_recorded'], PinnedDefault]
     retention_days: Annotated[AccountChangeFeedSupportedRetentionDays, Field(description='Minimum number of days committed change records remain readable.')]
-    resource_types: Annotated[list[ListAccountChangesRequestResourceTypesItem], Field(description='Resource families for which this seller can produce change records. Account-specific connected-source status and freshness are returned by list_account_changes.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    resource_types: Annotated[list[ListAccountChangesRequestResourceTypesItem], Field(description='Resource families for which this seller can produce change records. Account-specific connected-source status and freshness are returned by list_account_changes.', json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)]
 
 
 class AccountChangeFeedUnsupported(ChangeFeed):
@@ -565,8 +702,11 @@ ChangeFeed.model_rebuild(force=True)
 
 class IdentityUpdates(BranchDispatchMixin, AdCPBaseModel):
     """
-    Whether the seller accepts buyer-desired operator identity reconciliation through sync_accounts settings-update entries. Sellers declaring support expose the exact identity transitions they implement, MUST return account revisions from sync_accounts and list_accounts, and MUST return identity_change_preview for dry-run identity updates.
+    Deprecated in 3.3 and planned for removal in 4.0: an account's identity is its account_id, so changing operator_unit, brand.countries, or another account attribute is a settings update that needs no capability gate, rekey, or tombstone. Whether the seller accepts buyer-desired operator identity reconciliation through sync_accounts settings-update entries. Sellers declaring support expose the exact identity transitions they implement, MUST return account revisions from sync_accounts and list_accounts, and MUST return identity_change_preview for dry-run identity updates.
     """
+    model_config = ConfigDict(
+        json_schema_extra={'deprecated': True},
+    )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/identity_updates')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -587,7 +727,7 @@ class SupportedChangesItem(StrEnum):
 
 class AccountIdentityUpdatesSupported(IdentityUpdates):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/identity_updates/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -599,7 +739,7 @@ class AccountIdentityUpdatesSupported(IdentityUpdates):
 
 class AccountIdentityUpdatesUnsupported(IdentityUpdates):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/identity_updates/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -625,17 +765,20 @@ class GetAdCPCapabilitiesResponseAccount(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/authorization_endpoint', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/authorization_endpoint', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    require_operator_auth: Annotated[StrictBool | None, Field(description="Whether the seller requires operator-level credentials. This declares who must authenticate; it does not by itself declare whether OAuth is used, whether list_accounts is exposed, or which sync_accounts modes are supported. When true, operators authenticate independently with the seller and account-scoped calls use seller/storefront-assigned account_id values because the seller or upstream platform owns the canonical account namespace. If a credential may access more than one account, the seller MUST expose list_accounts and buyers MUST resolve an explicit account_id before the first account-scoped request. If a credential is bound to exactly one account, the seller SHOULD expose list_accounts returning that singleton; a seller MAY omit list_accounts only when it provides the same explicit account_id through another declared path or out-of-band onboarding. When false (default, buyer-declared accounts), the seller trusts the agent's identity claims and account-scoped calls use the advertiser natural key: brand + operator + optional operator_unit, fixed currency, optional buyer-selected account timezone, and sandbox. operator_unit.id is owned by the operator and is distinct from the seller's account_id. The seller normally provisions through sync_accounts, but MAY lazily provision on the first account-scoped request when billing and other required settings are unambiguous from capabilities or onboarding defaults. A lazy-provisioning seller MUST keep accepting the natural key and MUST expose list_accounts for recovery; if buyer input is needed before use, the seller MUST expose sync_accounts.")] = False
+    require_operator_auth: Annotated[StrictBool | None, Field(description="Whether the seller requires operator-level credentials. This declares who must authenticate; it does not by itself declare whether OAuth is used, whether list_accounts is exposed, or which sync_accounts modes are supported. When true, operators authenticate independently with the seller and account-scoped calls use seller/storefront-assigned account_id values because the seller or upstream platform owns the canonical account namespace. If a credential may access more than one account, the seller MUST expose list_accounts and buyers MUST resolve an explicit account_id before the first account-scoped request. If a credential is bound to exactly one account, the seller SHOULD expose list_accounts returning that singleton; a seller MAY omit list_accounts only when it provides the same explicit account_id through another declared path or out-of-band onboarding. When false (default, buyer-declared accounts), the seller trusts the agent's identity claims; the buyer opens accounts with brand + operator and the account attributes, and account-scoped calls use the returned account_id. operator_unit.id is owned by the operator and is distinct from the seller's account_id. The seller normally provisions through sync_accounts, but MAY lazily provision on the first provisioning task (one that commits spend or creates account-owned resources, such as create_media_buy) when billing and other required settings are unambiguous from capabilities or onboarding defaults. Discovery and negotiation tasks MUST NOT provision; on them, a natural key that is not yet provisioned returns ACCOUNT_NOT_FOUND unless a lazy-provisioning seller answers for the account it would create. See /docs/accounts/overview#account-references-before-provisioning. A lazy-provisioning seller MUST keep accepting the natural key and MUST expose list_accounts for recovery; if buyer input is needed before use, the seller MUST expose sync_accounts.")] = False
     authorization_endpoint: Annotated[HostedWireUrl | None, Field(description='OAuth authorization endpoint for obtaining operator-level credentials. Present when the seller supports OAuth for operator authentication. The agent directs the operator to this URL to authenticate and obtain a bearer token. If absent and require_operator_auth is true, operators obtain credentials out-of-band (e.g., seller portal, API key).')] = None
+    stable_account_id: Annotated[StrictBool | None, Field(deprecated=True, description='Deprecated in 3.3 and planned for removal in 4.0. Every seller MUST return account_id from sync_accounts once the account is resolved, accept it on every account-scoped task, and never change it, so the guarantee this flag declared always holds. Sellers SHOULD send true while the field exists. Buyers MUST NOT require it before sending account_id.')] = None
+    requests: Annotated[Requests | None, Field(description='Whether the seller supports account requests: request_account to open an account (the seller finds or creates it) or change one by account_id, possibly after human review on either side; list_accounts with include_requests to read requests back; and the caller-anchored account_request.changed webhook. Experimental in 3.3 (#8280, #8543): sellers advertising supported: true MUST list account.requests in experimental_features. Buyers SHOULD use request_account with this seller; sync_accounts stays stable and available.')] = None
     supported_billing: Annotated[list[BillingParty], Field(description="Billing models this seller supports. operator: seller invoices the operator (agency or brand buying direct). agent: agent consolidates billing. advertiser: seller invoices the advertiser directly, even when a different operator places orders on their behalf. When the buyer calls sync_accounts, it must pass one of these values. A lazy-provisioning seller may omit sync_accounts only when billing can be resolved unambiguously from this capability or the authenticated agent's onboarding defaults.", min_length=1)]
-    supported_account_currency_modes: Annotated[list[AccountCurrencyMode] | None, Field(description='Required for sellers implementing AdCP 3.2 advertiser-account provisioning, but optional in this shared 3.x response schema so existing 3.0 and 3.1 capability responses remain valid. Declares whether advertiser accounts are bound to one immutable currency (`fixed`), select currency independently per proposal or media buy (`per_media_buy`), or support both models. When only `fixed` is advertised, buyer-declared provisioning entries MUST include `currency`. When only `per_media_buy` is advertised, they MUST omit it. When both are advertised, presence of `currency` selects a fixed-currency account and omission selects per-media-buy currency. Buyers MUST treat absence as an older seller whose currency mode is not discoverable, not as support for either mode.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    supported_account_currency_modes: Annotated[list[AccountCurrencyMode] | None, Field(description='Required for sellers implementing AdCP 3.2 advertiser-account provisioning, but optional in this shared 3.x response schema so existing 3.0 and 3.1 capability responses remain valid. Declares whether advertiser accounts are bound to one currency (`fixed`), select currency independently per proposal or media buy (`per_media_buy`), or support both models. When only `fixed` is advertised, buyer-declared provisioning entries MUST include `currency`. When only `per_media_buy` is advertised, they MUST omit it. When both are advertised, presence of `currency` selects a fixed-currency account and omission selects per-media-buy currency. Buyers MUST treat absence as an older seller whose currency mode is not discoverable, not as support for either mode.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     timezone: Annotated[AccountTimezoneCapability | None, Field(description='Required for sellers implementing AdCP 3.2 advertiser-account provisioning, but optional in the shared 3.x response schema for compatibility. Declares whether the account timezone is seller-wide or fixed per account and whether a buyer must select it during sync_accounts provisioning. Account timezone is the default for account-scoped calendar semantics; feature-specific capability fields explicitly declare exceptions.')] = None
     required_for_products: Annotated[StrictBool | None, Field(description='Whether an account reference is required for get_products. When true, the buyer must establish an account before browsing products. When false (default), the buyer can browse products without an account — useful for price comparison and discovery before committing to a seller. Before an account is provisioned, the buyer omits account rather than sending a natural key that does not resolve yet. See /docs/accounts/overview#account-references-before-provisioning.')] = False
     account_financials: Annotated[StrictBool | None, Field(description='Whether this seller exposes the `get_account_financials` task for querying account-level financial status (spend, credit, invoices). Acts as a **pre-call discriminator** — buyers MUST consult this field before issuing `get_account_financials`; when `false` (or absent), sellers MAY reject the call with an `UNSUPPORTED_FEATURE` / `OPERATION_NOT_SUPPORTED` error. Companion pattern to `creative.bills_through_adcp` (issue #2881) — both fields let buyers gate optional capability calls on a single declared boolean rather than probing for support. Only applicable to operator-billed accounts; sellers using buyer-billed flows omit or set to `false`.')] = False
     notifications: Annotated[AccountNotifications | None, Field(description='Whether the seller supports durable account-lifecycle webhooks through account-level `notification_configs[]`. This capability is specifically for account status changes such as approval, rejection, payment-required, suspension, recovery, and closure. When supported, buyers register subscribers with `sync_accounts.accounts[].notification_configs[]`; each `account.status_changed` fire is an invalidation payload, and buyers repair by re-reading `list_accounts` for the account_id.')] = None
     change_feed: Annotated[ChangeFeed | None, Field(description='Whether the seller exposes a durable, ordered feed of material changes to authoritative account-scoped state. This is distinct from webhook_activity transport diagnostics and from current-state reads. Sellers claiming support MUST retain changes for at least 90 days after recording and MUST produce records regardless of whether a mutation originated through AdCP, a seller surface, another authorized principal, seller automation, or a connected platform within declared coverage. Experimental in 3.2 (RFC #6810): sellers advertising supported: true MUST list account.change_feed in experimental_features.')] = None
-    identity_updates: Annotated[IdentityUpdates | None, Field(description='Whether the seller accepts buyer-desired operator identity reconciliation through sync_accounts settings-update entries. Sellers declaring support expose the exact identity transitions they implement, MUST return account revisions from sync_accounts and list_accounts, and MUST return identity_change_preview for dry-run identity updates.')] = None
+    identity_updates: Annotated[IdentityUpdates | None, Field(deprecated=True, description="Deprecated in 3.3 and planned for removal in 4.0: an account's identity is its account_id, so changing operator_unit, brand.countries, or another account attribute is a settings update that needs no capability gate, rekey, or tombstone. Whether the seller accepts buyer-desired operator identity reconciliation through sync_accounts settings-update entries. Sellers declaring support expose the exact identity transitions they implement, MUST return account revisions from sync_accounts and list_accounts, and MUST return identity_change_preview for dry-run identity updates.")] = None
     sandbox: Annotated[StrictBool | None, Field(description='Whether this seller supports sandbox accounts for testing. Buyer-declared accounts use sandbox: true in sync_accounts or, for an unambiguous lazy-provisioning seller, in the natural-key account reference. Sellers with account_id namespaces expose sandbox accounts as pre-existing test accounts through list_accounts or supply them out-of-band. Requests using a sandbox account perform no real platform calls or spend.')] = False
+    agent_onboarding: Annotated[AgentOnboardingPosture | None, Field(description='How this seller onboards buyer agents: a mode per billing party and for sandbox, requirements, and where a human starts. Seller-wide and identical for every caller. Experimental: sellers that declare it MUST list account.agent_onboarding in experimental_features. See docs/protocol/get_adcp_capabilities.mdx#accountagent_onboarding.')] = None
 
 
 class AcceptancePolicyDiscovery(AdCPBaseModel):
@@ -643,7 +786,7 @@ class AcceptancePolicyDiscovery(AdCPBaseModel):
     Registry-backed seller acceptance-policy discovery. Presence means the seller publishes a versioned catalog; it does not claim that the seller evaluates acceptance_context during discovery. Discovery is advisory, exact task responses remain authoritative, and absent capability means support is unknown rather than unrestricted acceptance.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/acceptance_policy_discovery')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -669,6 +812,8 @@ class LifecycleToolsItem(StrEnum):
     accept_proposal = MemberAlias('ACCEPT_PROPOSAL')
     CONTROL_MEDIA_BUY = 'control_media_buy'
     control_media_buy = MemberAlias('CONTROL_MEDIA_BUY')
+    LIST_PROPOSALS = 'list_proposals'
+    list_proposals = MemberAlias('LIST_PROPOSALS')
 
 
 class SupportedDimensionsItem(StrEnum):
@@ -682,10 +827,22 @@ class SupportedDimensionsItem(StrEnum):
     flight = MemberAlias('FLIGHT')
     PRODUCT_CHANGES = 'product_changes'
     product_changes = MemberAlias('PRODUCT_CHANGES')
+    INSTALLMENT_CHANGES = 'installment_changes'
+    installment_changes = MemberAlias('INSTALLMENT_CHANGES')
     ALTERNATIVES = 'alternatives'
     alternatives = MemberAlias('ALTERNATIVES')
     CRITERIA = 'criteria'
     criteria = MemberAlias('CRITERIA')
+
+
+class HoldSemantics(StrEnum):
+    """
+    Experimental (media_buy.delegated_composition). What a successful finalize commits by default, for products and drafts that do not declare hold_policy (experimental, media_buy.hold_policy); it is not one setting for the whole agent. A product or draft hold_policy overrides it: a terms_only agent can hold specific products, and an inventory_hold agent can declare non-holdable ones. The rules apply per finalize entry, according to that entry's effective policy. inventory_hold (the default when absent): the seller reserves inventory for the committed proposal and reports its hold expiry; hold_unavailable and hold-driven batch_aborted are possible outcomes. terms_only: the seller commits commercial terms without placing an inventory hold — reservation is owned by the requesting side (delegated composition, where the requester owns the sellable catalog). For an entry whose effective policy is terms-only, the seller MUST NOT return hold_unavailable, and returns batch_aborted only when a sibling failed for a non-hold reason or, in a batch that also contains holdable entries, a holdable sibling returned hold_unavailable. Buyers integrating a terms_only seller perform their own availability control at acceptance. Because committed meant inventory reserved before this field existed, a seller MUST NOT return a committed proposal whose effective policy is terms-only to a caller whose adcp_version is below 3.3; it fails the request at task level with UNSUPPORTED_FEATURE.
+    """
+    INVENTORY_HOLD = 'inventory_hold'
+    inventory_hold = MemberAlias('INVENTORY_HOLD')
+    TERMS_ONLY = 'terms_only'
+    terms_only = MemberAlias('TERMS_ONLY')
 
 
 class MediaBuyProposalRefinement(AdCPBaseModel):
@@ -702,8 +859,41 @@ class MediaBuyProposalRefinement(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/proposal_refinement/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['max_alternatives']}, reason='no-rule-carries-the-conditional'),
     )
-    supported_dimensions: Annotated[list[SupportedDimensionsItem], Field(description='Typed revision dimensions the seller can parse and validate. An empty list authoritatively means ask-only refinement with no typed dimensions. total_budget, cpm, impressions, and flight cover the same-named constraints keys; product_changes covers product_changes; alternatives covers alternatives.count; criteria covers structured discovery criteria. Free-text ask interpretation is competence, not a capability declared here.', json_schema_extra={'uniqueItems': True})]
+    supported_dimensions: Annotated[list[SupportedDimensionsItem], Field(description='Typed revision dimensions the seller can parse and validate. An empty list authoritatively means ask-only refinement with no typed dimensions. total_budget, cpm, impressions, and flight cover the same-named constraints keys; product_changes covers product_changes; installment_changes (experimental, media_buy.installment_refinement) covers installment_changes; alternatives covers alternatives.count; criteria covers structured discovery criteria. Free-text ask interpretation is competence, not a capability declared here.', json_schema_extra={'uniqueItems': True})]
+    hold_semantics: Annotated[HoldSemantics | None, Field(description="Experimental (media_buy.delegated_composition). What a successful finalize commits by default, for products and drafts that do not declare hold_policy (experimental, media_buy.hold_policy); it is not one setting for the whole agent. A product or draft hold_policy overrides it: a terms_only agent can hold specific products, and an inventory_hold agent can declare non-holdable ones. The rules apply per finalize entry, according to that entry's effective policy. inventory_hold (the default when absent): the seller reserves inventory for the committed proposal and reports its hold expiry; hold_unavailable and hold-driven batch_aborted are possible outcomes. terms_only: the seller commits commercial terms without placing an inventory hold — reservation is owned by the requesting side (delegated composition, where the requester owns the sellable catalog). For an entry whose effective policy is terms-only, the seller MUST NOT return hold_unavailable, and returns batch_aborted only when a sibling failed for a non-hold reason or, in a batch that also contains holdable entries, a holdable sibling returned hold_unavailable. Buyers integrating a terms_only seller perform their own availability control at acceptance. Because committed meant inventory reserved before this field existed, a seller MUST NOT return a committed proposal whose effective policy is terms-only to a caller whose adcp_version is below 3.3; it fails the request at task level with UNSUPPORTED_FEATURE.")] = None
     max_alternatives: Annotated[IntMin2Max10 | None, Field(description='Optional maximum alternatives.count the seller accepts, up to the protocol maximum of 10. Valid only when supported_dimensions includes alternatives. Requests above this ceiling fail at task level with VALIDATION_ERROR identifying refinements[i].alternatives.count; sellers MUST NOT silently clamp the request or return alternatives_unavailable for the declared ceiling violation.')] = None
+    hold_extension: Annotated[StrictBool | None, Field(description="Whether the seller accepts action extend_hold on refine_proposals (feature id media_buy.hold_extension). This is the agent-level gate for the action: buyers MUST NOT send extend_hold unless this is true, and a seller that does not declare it fails the unknown action with VALIDATION_ERROR. extend_hold applies only to committed proposals that hold inventory; against a committed proposal with no hold (an entry whose effective policy is terms-only: hold_policy.available false, or no hold_policy at a seller declaring hold_semantics terms_only) the seller fails the request at task level with INVALID_STATE. When the committed proposal carries hold_policy, extendable false or absent (it defaults to false) means the seller declines with hold_unavailable and buyers SHOULD NOT send extend_hold; the successor's expires_at MUST NOT exceed the original hold_placed_at plus max_total_duration, which successors carry forward unchanged across the whole extension chain; a request the seller cannot extend at all returns hold_unavailable. Absent hold_policy (a seller that does not list media_buy.hold_policy), limits remain seller policy expressed through hold_unavailable.")] = False
+
+
+class LaterProposals(AdCPBaseModel):
+    """
+    Whether the seller creates proposals after the creating task completes, for opportunities whose buyer gave later_proposals consent.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/open_opportunities/properties/later_proposals')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ConditionalRequired((Match('supported', True, (True,)),), require=('max_open_duration',), forbid=()),
+    )
+    supported: StrictBool
+    max_open_duration: Annotated[Duration | None, Field(description='Longest window the seller keeps an opportunity open for later proposals, measured from the call that last set consent. It always caps the window, which ends at the earliest of this, later_proposals.until, planning_horizon.end, and closure. The campaign unit is invalid here.')] = None
+
+
+class OpenOpportunities(AdCPBaseModel):
+    """
+    Open-opportunity support: reading proposals (including seller offers against accepted media buys, when the seller also declares media_buy.seller_offers), keeping an opportunity open past a purchase, and creating later proposals under buyer consent. Each part is advertised separately so sellers can adopt them independently. Experimental (media_buy.open_opportunities): sellers declaring this object MUST list the feature id in experimental_features. Buyers MUST NOT send later_proposals consent, opportunity.status open on accept_proposal or buy_products, or an empty decline_proposals declines array to a seller that does not advertise the matching part.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/open_opportunities')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/open_opportunities', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'later_proposals': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['later_proposals']}, reason='no-rule-carries-the-conditional'),
+    )
+    list_proposals: Annotated[StrictBool | None, Field(description='Whether the seller implements list_proposals. Required true when later_proposals.supported is true, because list_proposals is the repair read for proposal.created. Sellers declaring media_buy.seller_offers also require it, as the repair read for proposal.offered, the buy-scoped sibling notification for seller offers against accepted media buys. Seller offers are distinct from later proposals: later_proposals covers new_media_buy drafts under buyer consent, and media_buy_update proposals are out of scope for it.')] = False
+    keep_open_after_purchase: Annotated[StrictBool | None, Field(description='Whether accept_proposal and buy_products accept an explicit opportunity.status open.')] = False
+    later_proposals: Annotated[LaterProposals | None, Field(description='Whether the seller creates proposals after the creating task completes, for opportunities whose buyer gave later_proposals consent.')] = None
 
 
 class CapabilityReportingDeliveryMethod(StrEnum):
@@ -755,7 +945,7 @@ class RelationshipNotifications(AdCPBaseModel):
     Optional durable account-level invalidations for indicator, creative-assignment, and assignment-approval changes. A seller may expose indicators only through polling and omit this block. A seller without an indicator catalog may declare creative.assignment_changed alone. get_media_buys is the complete authoritative repair read. creative.assignment_changed is independent of the optional bounded list_creatives reverse projection, so inline-only sellers can advertise approval and assignment invalidations. Presence means the seller accepts the declared subscriptions through sync_accounts notification_configs. Timestamp-only reevaluation does not fire. Poll-based upstream integrations fire when they detect a change; this declaration does not promise upstream detection latency.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/relationship_notifications')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -780,16 +970,18 @@ class GetAdCPCapabilitiesResponseMediaBuyFeatures(MediaBuyFeatures):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ConditionalRequired((Match('catalog_ingestion', True, None),), require=('catalog_management',), forbid=()),
         ConditionalRequired((Match('catalog_item_availability_updates', True, (True,)),), require=('catalog_management',), forbid=()),
         ConditionalRequired((Match('seller_optimized_package_budgets', True, (True,)),), require=('seller_optimized_budget',), forbid=()),
         ConditionalRequired((Match('seller_optimized_min_spend_targets', True, (True,)),), require=('seller_optimized_budget',), forbid=()),
         ConditionalRequired((Match('seller_optimized_package_pacing', True, (True,)),), require=('seller_optimized_budget',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_item_availability_updates'], 'properties': {'catalog_item_availability_updates': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_budgets'], 'properties': {'seller_optimized_package_budgets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_min_spend_targets'], 'properties': {'seller_optimized_min_spend_targets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_pacing'], 'properties': {'seller_optimized_package_pacing': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_ingestion']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_item_availability_updates'], 'properties': {'catalog_item_availability_updates': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_budgets'], 'properties': {'seller_optimized_package_budgets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_min_spend_targets'], 'properties': {'seller_optimized_min_spend_targets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_pacing'], 'properties': {'seller_optimized_package_pacing': {'const': True}}}, reason='no-rule-carries-the-conditional'),
     )
 
 
@@ -798,7 +990,7 @@ class TrustedMatch(AdCPBaseModel):
     Trusted Match Protocol (TMP) support. Presence of this object indicates the seller has TMP infrastructure deployed. Check individual products via get_products for per-product TMP capabilities.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/trusted_match')
-    surfaces: Annotated[list[PropertyType] | None, Field(description='Surface types this seller supports via TMP.')] = None
+    surfaces: Annotated[list[PropertyType] | None, Field(description='Surface types this seller supports via TMP.', max_length=32)] = None
 
 
 class VastValidation(StrEnum):
@@ -834,7 +1026,7 @@ class GeoMetros(AdCPBaseModel):
     Metro area targeting. Properties indicate which classification systems are supported.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/targeting/properties/geo_metros')
     nielsen_dma: StrictBool | None = None
@@ -852,15 +1044,27 @@ class AgeRestriction(AdCPBaseModel):
     verification_methods: Annotated[list[AgeVerificationMethod] | None, Field(description='Age verification methods this seller supports')] = None
 
 
+class Gender(AdCPBaseModel):
+    """
+    Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/targeting/properties/demographics/properties/gender')
+    supported: Annotated[StrictBool, Field(description='Whether at least one product supports core gender targeting. Omission makes no core gender support commitment; inspect Product.demographic_targeting.gender before purchase.')]
+
+
 class Demographics(AdCPBaseModel):
     """
-    Seller-wide discovery rollup for canonical demographic targeting. supported=true means at least one product implements the demographic targeting contract; it does not authorize demographic targeting on every product. Buyers MUST inspect Product.demographic_targeting for exact execution modes, bounds, intervals, and unknown-age behavior.
+    Seller-wide discovery rollup for canonical demographic targeting. supported=true means at least one product implements the demographic targeting contract; it does not authorize demographic targeting on every product. Buyers MUST inspect Product.demographic_targeting for exact execution modes, supported dimensions, bounds, intervals, gender values, and per-dimension unknown behavior.
     """
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/targeting/properties/demographics')
     supported: Annotated[StrictBool, Field(description='Whether at least one seller product supports canonical demographic targeting.')]
+    gender: Annotated[Gender | None, Field(description='Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.')] = None
 
 
 class Language(AdCPBaseModel):
@@ -908,7 +1112,7 @@ class Targeting(AdCPBaseModel):
     geo_postal_areas: Annotated[PostalAreaSupport | None, Field(description='Postal area targeting. Prefer the native country-keyed map where each ISO 3166-1 alpha-2 country lists supported country-local postal systems. Deprecated legacy country-fused postal-system boolean aliases may be emitted alongside native country keys during migration.')] = None
     geo_places: Annotated[dict[GeographicPlaceIdentifierSystem, GeographicPlaceSystemSupport] | None, Field(description='Place targeting support keyed by collision-safe identifier system. Each system declares exact country-to-place-type combinations, accepted catalog versions, and a machine-readable resolver. Sellers MUST reject unsupported systems, country/type pairs, versions, and identifiers rather than silently dropping them.', min_length=1)] = None
     age_restriction: Annotated[AgeRestriction | None, Field(description='Age restriction capabilities for compliance (alcohol, gambling)')] = None
-    demographics: Annotated[Demographics | None, Field(description='Seller-wide discovery rollup for canonical demographic targeting. supported=true means at least one product implements the demographic targeting contract; it does not authorize demographic targeting on every product. Buyers MUST inspect Product.demographic_targeting for exact execution modes, bounds, intervals, and unknown-age behavior.')] = None
+    demographics: Annotated[Demographics | None, Field(description='Seller-wide discovery rollup for canonical demographic targeting. supported=true means at least one product implements the demographic targeting contract; it does not authorize demographic targeting on every product. Buyers MUST inspect Product.demographic_targeting for exact execution modes, supported dimensions, bounds, intervals, gender values, and per-dimension unknown behavior.')] = None
     language: Annotated[StrictBool | Language | None, Field(description="Language-preference targeting support. A legacy boolean is a coarse declaration. The structured form can enumerate the exact canonical BCP 47 targeting ranges the seller accepts. Buyers MUST treat supported_languages as exact selectable values: a declared 'fr' does not by itself authorize a request for 'fr-CA'. Sellers MUST reject unsupported requested values rather than silently widening or dropping them.")] = None
     keyword_targets: Annotated[KeywordTargets | None, Field(description='Keyword targeting capabilities. Presence indicates support for targeting_overlay.keyword_targets and keyword_targets_add/remove in update_media_buy.')] = None
     negative_keywords: Annotated[NegativeKeywords | None, Field(description='Negative keyword capabilities. Presence indicates support for targeting_overlay.negative_keywords and negative_keywords_add/remove in update_media_buy.')] = None
@@ -974,7 +1178,7 @@ class RightsAttestations(AdCPBaseModel):
     Seller evaluation policy for portable rights-grant attestations carried on creative rights constraints. Presence requires adcp.attestations and the rights-grant claim URI in accepted_claim_types. The seller remains verifier-of-record and never treats verification_url or a buyer-authored evaluation as authorization.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/rights_attestations')
     requirement: Annotated[RightsAttestationsRequirement, Field(description='required means every applicable rights constraint needs at least one current verified attestation evaluation before the creative is eligible to serve. optional permits independent legacy contractual policy, but unattested constraints remain machine-unverified and verification_url is never a downgrade path.')]
@@ -992,7 +1196,7 @@ class MatchingLatencyHours(AdCPBaseModel):
     Expected matching latency range in hours after upload. Use to calibrate polling cadence and set appropriate expectations before configuring push_notification_config.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/audience_targeting/properties/matching_latency_hours')
     min: NonNegativeInt | None = None
@@ -1001,17 +1205,20 @@ class MatchingLatencyHours(AdCPBaseModel):
 
 class AudienceTargeting(AdCPBaseModel):
     """
-    Audience targeting capabilities. Presence of this object indicates the seller supports audience targeting, including sync_audiences and audience_include/audience_exclude in targeting overlays.
+    Audience targeting capabilities. Presence of this object indicates the seller supports audience_include and audience_exclude in targeting overlays, and discovery-only sync_audiences (called without audiences), which lists the audiences on the account and the audience_id values those overlays reference. A seller that declares this object MUST answer discovery-only sync_audiences. Presence alone does not promise inline member push: the sync_audiences pattern in supported_activation_methods declares it, and when supported_activation_methods is absent inline member push is supported, as in 3.2. A seller whose supported_activation_methods omits the sync_audiences pattern MUST reject, with UNSUPPORTED_FEATURE, an audiences entry that carries add or remove member deltas or that would create a new audience without a source reference. supported_identifier_types and minimum_audience_size are required only when the seller accepts inline member push.
     """
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/audience_targeting')
-    supported_identifier_types: Annotated[list[SupportedIdentifierTypesItem], Field(description='PII-derived identifier types accepted for audience matching. Buyers should only send identifiers the seller supports.', min_length=1)]
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/audience_targeting', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'description': 'The seller accepts inline member push: supported_activation_methods is absent, as in 3.2, or includes the sync_audiences pattern.', 'anyOf': [{'not': {'required': ['supported_activation_methods']}}, {'properties': {'supported_activation_methods': {'contains': {'type': 'object', 'properties': {'pattern': {'const': 'sync_audiences'}}, 'required': ['pattern']}}}, 'required': ['supported_activation_methods']}]}, reason='no-rule-carries-the-conditional'),
+    )
+    supported_identifier_types: Annotated[list[SupportedIdentifierTypesItem] | None, Field(description='PII-derived identifier types accepted for audience matching. Buyers should only send identifiers the seller supports. Required when the seller accepts inline member push, that is when supported_activation_methods is absent or includes the sync_audiences pattern.', min_length=1)] = None
     supports_platform_customer_id: Annotated[StrictBool | None, Field(description="Whether the seller accepts the buyer's CRM/loyalty ID as a matchable identifier. Only applicable when the seller operates a closed ecosystem with a shared ID namespace (e.g., a retailer matching against their loyalty program). When true, buyers can include platform_customer_id values in AudienceMember.identifiers for matching against the seller's identity graph. Reporting on matched platform_customer_ids typically requires a clean room or the seller's own reporting surface.")] = None
     supported_uid_types: Annotated[list[UIDType] | None, Field(description='Universal ID types accepted for audience matching (MAIDs, RampID, UID2, etc.). MAID support varies significantly by platform — check this field before sending uids with type: maid.', min_length=1)] = None
-    minimum_audience_size: Annotated[IntMin1, Field(description='Minimum matched audience size required for targeting. Audiences below this threshold will have status: too_small. Varies by platform (100–1000 is typical).')]
-    supported_activation_methods: Annotated[list[AudienceActivationMethod] | None, Field(description="Union of audience_activation.methods across the seller's products. Fast-fail discovery: a buyer reads this once and skips the catalog walk when nothing overlaps its pipeline. Per-product declarations are the source of truth; sellers MUST keep this consistent with the catalog. Operational coordinates are account-scoped: the union MAY omit consumer_identities and destination_ref until bilateral account setup establishes them, and MUST NOT expose another account's coordinates. Absence of this field with media_buy.audience_activation listed in experimental_features means walk the catalog; only a present, non-overlapping union is a fast-fail signal. Experimental (x-status: experimental): sellers implementing audience activation declarations MUST list media_buy.audience_activation in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice.", min_length=1)] = None
+    minimum_audience_size: Annotated[IntMin1 | None, Field(description='Minimum matched audience size required for targeting. Audiences below this threshold will have status: too_small. Varies by platform (100–1000 is typical). Required when the seller accepts inline member push, that is when supported_activation_methods is absent or includes the sync_audiences pattern. A seller without inline member push MAY still declare it.')] = None
+    supported_activation_methods: Annotated[list[AudienceActivationMethod] | None, Field(description="Union of audience_activation.methods across the seller's products. Fast-fail discovery: a buyer reads this once and skips the catalog walk when nothing overlaps its pipeline. Per-product declarations are the source of truth; sellers MUST keep this consistent with the catalog. Operational coordinates are account-scoped: the union MAY omit consumer_identities and destination_ref until bilateral account setup establishes them, and MUST NOT expose another account's coordinates. Absence of this field with media_buy.audience_activation listed in experimental_features means walk the catalog; only a present, non-overlapping union is a fast-fail signal. When present, the field also declares inline member push: the seller accepts add and remove member deltas on sync_audiences only when the union includes the sync_audiences pattern. Experimental (x-status: experimental): sellers implementing audience activation declarations MUST list media_buy.audience_activation in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice.", max_length=16, min_length=1)] = None
     matching_latency_hours: Annotated[MatchingLatencyHours | None, Field(description='Expected matching latency range in hours after upload. Use to calibrate polling cadence and set appropriate expectations before configuring push_notification_config.')] = None
 
 
@@ -1031,8 +1238,10 @@ class MediaBuyVendorMetricOptimization(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/vendor_metric_optimization')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('supported_metrics'),
         UniqueItems('supported_targets'),
     )
+    supported_metrics: Annotated[list[VendorMetricOptimizationSupportedMetric] | None, Field(description='(vendor, metric_id) pairs this seller can optimize toward on at least one of its products. Seller-level rollup of product-level vendor_metric_optimization.supported_metrics[] declarations (core/product.json); each entry has the product-level shape, and its supported_targets, when present, are the target kinds at least one product supports for the pair. Pairs are matched on vendor.domain and vendor.brand_id, as at the product level, and sellers MUST list each pair once, with supported_targets unioned across products; the object-level supported_targets covers the union of the per-pair values. Buyers SHOULD check this list before sending a vendor_metric goal, including an outcome_target vendor_metric goal, rather than learning an unsupported pair from an INVALID_REQUEST rejection. Product-level declarations remain authoritative for a specific package. Sellers MUST keep this in sync with their product catalog — if no product supports a pair, it must not appear here. Omitting this field means the seller declares no specific guarantees about which pairs it supports; buyers should fall back to per-product inspection of vendor_metric_optimization.supported_metrics.', json_schema_extra={'uniqueItems': True}, max_length=128, min_length=1)] = None
     supported_targets: Annotated[list[SupportedTargetsItem] | None, Field(description='Target kinds this seller can support for vendor_metric optimization goals on at least one product. Values match optimization_goals[].target.kind for kind: vendor_metric. A target-less vendor_metric goal maximizes the metric within budget and does not require a target-kind declaration.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
@@ -1063,7 +1272,7 @@ class ConversionTracking(AdCPBaseModel):
     multi_source_event_dedup: Annotated[StrictBool | None, Field(description='Whether this seller can deduplicate conversion events across multiple event sources within a single goal. When true, the seller honors the deduplication semantics in optimization_goals event_sources arrays — the same event_id from multiple sources counts once. When false or absent, buyers should use a single event source per goal; multi-source arrays will be treated as first-source-wins. Most social platforms cannot deduplicate across independently-managed pixel and CAPI sources.')] = None
     per_creative_attribution: Annotated[StrictBool | None, Field(description='Whether the seller can attribute conversions to specific creatives within a package and surface that breakdown via media_buy_deliveries[].by_package[].by_creative[].conversions in get_media_buy_delivery. Defaults to false when omitted. Sellers that report conversions only at the line / package / placement / campaign granularity (retail-media, MMP-mediated mobile, CTV performance) declare false (or omit) and the per-creative scenario grades not_applicable for them. Sellers that surface ad-level conversion attribution (most social platforms) declare true and the scenario asserts the breakdown is populated end-to-end. Defaults to false to preserve backward compatibility.')] = None
     supported_event_types: Annotated[list[EventType] | None, Field(description='Event types this seller can track and attribute. If omitted, all standard event types are supported.', min_length=1)] = None
-    supported_targets: Annotated[list[ConversionTrackingSupportedTargetsItem] | None, Field(description='Event-goal target kinds this seller can compute against. Buyers should only submit event-kind optimization goals whose target.kind is listed here — sellers MUST reject goals with unlisted target kinds. When omitted, only target-less event goals (maximize conversion count within budget) are guaranteed; sellers MAY accept specific target kinds but buyers should not rely on it. Named to parallel `metric_optimization.supported_targets` at the product level — same concept (which target kinds are supported), one at seller-capability granularity and one at product granularity.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    supported_targets: Annotated[list[ConversionTrackingSupportedTargetsItem] | None, Field(description='Event-goal target kinds this seller can compute against. Buyers should only submit event-kind optimization goals whose target.kind is listed here — sellers MUST reject goals with unlisted target kinds. cost_per also declares that the seller binds criteria.outcome_target.cost_per to an event goal; buyers do not rely on event-goal cost targets without it. When omitted, only target-less event goals (maximize conversion count within budget) are guaranteed; sellers MAY accept specific target kinds but buyers should not rely on it. Named to parallel `metric_optimization.supported_targets` at the product level — same concept (which target kinds are supported), one at seller-capability granularity and one at product granularity.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     supported_uid_types: Annotated[list[UIDType] | None, Field(description='Universal ID types accepted for user matching', min_length=1)] = None
     supported_hashed_identifiers: Annotated[list[SupportedHashedIdentifiersItem] | None, Field(description='Hashed PII types accepted for user matching. Buyers must hash before sending (SHA-256, normalized).', min_length=1)] = None
     supported_action_sources: Annotated[list[ActionSource] | None, Field(description='Action sources this seller accepts events from', min_length=1)] = None
@@ -1141,7 +1350,8 @@ class Portfolio(AdCPBaseModel):
     Information about the seller's media inventory portfolio. Media-buy sellers SHOULD publish primary_channels and primary_countries as their complete brief-routing scope. Buyers use publisher_domains to verify authorization via adagents.json. Omitted routing arrays mean unknown scope and MUST NOT be interpreted as global coverage.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/portfolio')
-    publisher_domains: Annotated[list[DomainName], Field(description="Publisher domains this seller is authorized to represent. Buyers should fetch each publisher's adagents.json for property definitions.", min_length=1)]
+    publisher_domains: Annotated[list[DomainName], Field(description='Publisher domains this seller is authorized to represent. Buyers should fetch each publisher\'s adagents.json for property definitions.\n\n**Non-exhaustive routing hint.** Unlike the sibling `primary_channels` and `primary_countries` allowlists, this list is NOT exhaustive and a buyer MUST NOT treat a publisher\'s absence from it as evidence that the seller is unauthorized for that publisher, whether or not it is marked complete. Each publisher\'s own adagents.json remains the authority; resolve it for the publisher named on a product rather than denying anything this list omits. When the list is truncated, the seller MUST set `publisher_domains_complete: false`.\n\n**Counterparty-asserted, therefore bounded.** Authorization flows from each publisher\'s `/.well-known/adagents.json`, which any domain owner publishes unilaterally and without the named agent\'s consent. A seller that mirrors "every publisher whose adagents.json names me" is reflecting third-party-controlled content into a document whose size gates signing-key discovery under the deprecated RFC 9421 profile. Sellers MUST NOT mirror this list unbounded: select the publishers you actually represent, keep the served array within the per-field byte budget in security.mdx §Response Size Bounds, truncate rather than exceed it, and never serve a truncated list as complete. The structural bounds (at most 100 unique entries, each at most 253 characters) are graded by the conformance storyboard in 3.x and become schema constraints in 4.0, so a 3.2 document already above them stays schema-valid and is reported rather than rejected. They are a coarse ceiling, deliberately looser than the byte budget: the count binds a legitimate list, the byte budget binds an adversarial one, and 100 maximum-length entries exceed the budget.', min_length=1)]
+    publisher_domains_complete: Annotated[StrictBool | None, Field(description="Whether `publisher_domains` enumerates every publisher this seller represents. Absent or `true` means the list is complete as served. `false` means the seller represents more publishers than it published — because the real set exceeds the advisory item bound or the per-field byte budget — and the list is a sample. This flag is advisory and affects prefetch planning only, never an authorization decision: buyers MUST NOT treat `publisher_domains` as an allowlist whether it is marked complete or not, and MUST resolve each product's publisher through that publisher's own adagents.json. Added in 3.3 so that bounding this counterparty-asserted array cannot silently turn a large but legitimate network into a seller that looks unauthorized for most of its inventory.")] = True
     primary_channels: Annotated[list[MediaChannel] | None, Field(description="Complete list of AdCP media channels for which this sales agent accepts and can meaningfully answer product-discovery briefs. When present, this is an exhaustive brief-routing allowlist: buyers MAY skip the agent when a brief's requested channels do not intersect it. Omission means channel scope is unknown and MUST NOT be interpreted as support for every channel. This is a routing pre-filter, not a promise of current product availability.")] = None
     primary_countries: Annotated[list[CountryCode] | None, Field(description="Complete list of ISO 3166-1 alpha-2 countries for which this sales agent accepts and can meaningfully answer product-discovery briefs. When present, this is an exhaustive brief-routing allowlist: buyers MAY skip the agent when a brief's requested countries do not intersect it. Omission means country scope is unknown and MUST NOT be interpreted as global coverage. This is a routing pre-filter, not a promise of current product availability and not an executable geo-targeting declaration; media_buy.execution.targeting geo capabilities and each product's overlay_support remain authoritative for targeting execution.")] = None
     description: Annotated[StrMaxLen5000 | None, Field(description='Markdown-formatted description of the inventory portfolio')] = None
@@ -1155,6 +1365,7 @@ class GetAdCPCapabilitiesResponseMediaBuy(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('supported_pricing_models'),
+        UniqueItems('supported_delivery_types'),
         UniqueItems('buying_modes'),
         UniqueItems('lifecycle_tools'),
         UniqueItems('reporting_delivery_methods'),
@@ -1166,30 +1377,37 @@ class GetAdCPCapabilitiesResponseMediaBuy(AdCPBaseModel):
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/proposal_refinement/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['max_alternatives']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_item_availability_updates'], 'properties': {'catalog_item_availability_updates': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_budgets'], 'properties': {'seller_optimized_package_budgets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_min_spend_targets'], 'properties': {'seller_optimized_min_spend_targets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_pacing'], 'properties': {'seller_optimized_package_pacing': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/open_opportunities', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'later_proposals': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['later_proposals']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_ingestion']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_item_availability_updates'], 'properties': {'catalog_item_availability_updates': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_budgets'], 'properties': {'seller_optimized_package_budgets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_min_spend_targets'], 'properties': {'seller_optimized_min_spend_targets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_pacing'], 'properties': {'seller_optimized_package_pacing': {'const': True}}}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/audience_targeting', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'description': 'The seller accepts inline member push: supported_activation_methods is absent, as in 3.2, or includes the sync_audiences pattern.', 'anyOf': [{'not': {'required': ['supported_activation_methods']}}, {'properties': {'supported_activation_methods': {'contains': {'type': 'object', 'properties': {'pattern': {'const': 'sync_audiences'}}, 'required': ['pattern']}}}, 'required': ['supported_activation_methods']}]}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['proposal_refinement']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship_notifications': {'properties': {'event_types': {'contains': {'const': 'indicators.changed'}}}, 'required': ['event_types']}}, 'required': ['relationship_notifications']}, reason='no-rule-carries-the-conditional'),
     )
+    issue_reporting: Annotated[StrictBool | None, Field(description='Supports report_media_buy_issue and get_media_buy_issue, including durable human acknowledgement and resolution polling. Products advertise the report_media_buy_issue action and any critical-report SLA through allowed_actions; each buy resolves current support and commitment in available_actions. Absence or false means unsupported. Reporting is separate from controls and does not pause delivery.')] = False
     anonymous_discovery: Annotated[StrictBool | None, Field(description='Whether this seller accepts product discovery without caller credentials. This applies to list_products and to get_products in brief or wholesale mode; it does not apply to proposal refinement or finalization, purchasing, account-scoped reads, or mutations. true means an anonymous discovery request can produce a successful response, but the response may be a public subset and may differ from results for an authenticated principal or selected account. false means these discovery calls require an authenticated principal. Absence means unspecified legacy behavior, so callers probe and handle AUTH_MISSING. A valid authenticated request is never rejected merely because credentials were supplied. true is inconsistent with account.required_for_products=true because an anonymous caller cannot select protected account context.')] = None
     acceptance_policy_discovery: Annotated[AcceptancePolicyDiscovery | None, Field(description='Registry-backed seller acceptance-policy discovery. Presence means the seller publishes a versioned catalog; it does not claim that the seller evaluates acceptance_context during discovery. Discovery is advisory, exact task responses remain authoritative, and absent capability means support is unknown rather than unrestricted acceptance.')] = None
     supported_pricing_models: Annotated[list[PricingModel] | None, Field(description='Pricing models this seller supports across its product portfolio. Buyers can use this for pre-flight filtering before querying individual products. Individual products may support a subset of these models.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    supported_delivery_types: Annotated[list[DeliveryType] | None, Field(description='Delivery types this seller sells across its product portfolio: guaranteed (reserved inventory) and/or non_guaranteed. Buyers can use this for pre-flight filtering before querying individual products. Like every capability declaration, it is a commitment: the products this seller returns carry a delivery_type listed here. When absent, the seller has not declared its delivery types, and buyers treat them as unknown rather than as an empty set. Values come from the product delivery_type enum (guaranteed, non_guaranteed); this is unrelated to the display_tag format parameter of the same name, which lists creative serving modes such as inline_markup.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     buying_modes: Annotated[list[BuyingMode] | None, Field(description="Buying modes this seller supports on get_products. 'brief' (semantic discovery driven by the brief) is universally supported and implicit. 'wholesale' (raw wholesale product feed enumeration — caller omits brief and the seller returns the full priced product feed, paginated) is opt-in and SHOULD be declared explicitly so buyers can probe before issuing wholesale calls. 'refine' lets buyers iterate on prior products/proposals and is also the vehicle for finalizing draft proposals when the seller returns them. Sellers MAY declare ['brief', 'wholesale'] to signal wholesale support; absent declaration is treated as ['brief'] for wholesale-feed probing purposes and sellers MAY return INVALID_REQUEST for wholesale calls they do not support. Symmetric with signals.discovery_modes.", json_schema_extra={'uniqueItems': True}, min_length=1)] = ['brief']
     measurement_terms_acceptance: Annotated[StrictBool | None, Field(description="Whether this seller can accept the default measurement_terms it advertises on a product. A value of true means the seller can return a product carrying measurement_terms for a measurement-specific brief and accept those terms unchanged on a package for that product. This opts the seller into conformance scenarios that discover and replay the product's own terms. False or absent means acceptance is outside the seller's advertised scope, but the seller must still reject unsupported terms with TERMS_REJECTED rather than being graded on an acceptance path it did not claim.")] = False
     availability_horizon: Annotated[StrictBool | None, Field(description='Whether this seller supports flexible-window availability discovery: parsing offer_filters.availability_horizon and answering with time-dimensioned forecast points that carry availability_status. Sellers declaring true MUST apply the full window contract — half-open non-overlapping windows that partition the requested horizon (or signal gaps via incomplete[]), with availability_status computed from all booking eligibility constraints, not only competing holds. false or absent means flexible-window support is unknown: buyers SHOULD use exact start_date/end_date filtering, and sellers MAY ignore the field or reject it. Conformance storyboards gate flexible-window checks on this declaration.')] = False
     lifecycle_tools: Annotated[list[LifecycleToolsItem] | None, Field(description='Compact product and MediaBuy lifecycle operation names this seller supports. Added in AdCP 3.2 as task-specific contracts that form the 4.0 lifecycle foundation. Sellers may advertise any supported subset while retaining the deprecated get_products/create_media_buy/update_media_buy facades throughout 3.x. Each stateful split task has its own idempotency identity; callers MUST retry with the same tool name.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     proposal_refinement: Annotated[MediaBuyProposalRefinement | None, Field(description='Pre-flight support for typed refine_proposals revision dimensions. These declarations mean the seller can parse and mechanically validate a dimension; they never promise that the seller will commercially concede it. Absence means typed-dimension support is unknown and buyers must handle per-result partial or unable outcomes. A dimension omitted from an explicit supported_dimensions list MUST be rejected at task level with UNSUPPORTED_FEATURE before any proposal is created.')] = None
+    open_opportunities: Annotated[OpenOpportunities | None, Field(description='Open-opportunity support: reading proposals (including seller offers against accepted media buys, when the seller also declares media_buy.seller_offers), keeping an opportunity open past a purchase, and creating later proposals under buyer consent. Each part is advertised separately so sellers can adopt them independently. Experimental (media_buy.open_opportunities): sellers declaring this object MUST list the feature id in experimental_features. Buyers MUST NOT send later_proposals consent, opportunity.status open on accept_proposal or buy_products, or an empty decline_proposals declines array to a seller that does not advertise the matching part.')] = None
     reporting_delivery_methods: Annotated[list[CapabilityReportingDeliveryMethod] | None, Field(description="How this seller delivers reporting data to buyers. Polling via get_media_buy_delivery is always available as a baseline regardless of this field. This array declares additional push-based delivery methods the seller supports. 'webhook': seller pushes to buyer-provided URL (configured per buy via reporting_webhook). 'offline': seller pushes batch files to a cloud storage bucket (seller-provisioned per account via reporting_bucket on the account object). When absent, only polling is available.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     performance_feedback: Annotated[MediaBuyPerformanceFeedback | None, Field(description='Structured seller performance-feedback support beyond the legacy scalar contract. Presence means the seller accepts compact baseline/metric/provenance fields from a buyer orchestrator and returns a feedback_id.')] = None
     offline_delivery_protocols: Annotated[list[CloudStorageProtocol] | None, Field(description="Cloud storage protocols this seller supports for offline file delivery. Only meaningful when reporting_delivery_methods includes 'offline'. Buyers express a protocol preference in sync_accounts; the seller provisions the account's reporting_bucket using a supported protocol.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     reporting_delivery: Annotated[ReportingDeliveryCapabilities | None, Field(description='AdCP 3.2 Reliable Reporting capability. The affirmative machine answer to ‘Do you support Reliable Reporting?’ requires this block with supported: true and reliable_reporting_version: 1.0 plus media_buy.reporting_delivery in experimental_features. Core exposes seller get_reporting_status; during the published migration window, consumer_status_task separately advertises opt-in buyer-to-seller sync_reporting_status and becomes required Core only in the next eligible minor. managed_delivery and reconciled_billing identify optional tiers. This generalizes, but does not remove, the legacy reporting_delivery_methods/offline_delivery_protocols surface; those legacy fields and declarations from other protocols do not imply Reliable Reporting support.')] = None
     supports_proposals: Annotated[StrictBool | None, Field(description='Conformance declaration that this seller supports proposals through either the compact request/refine/finalize lifecycle or the legacy get_products facade. accept_proposal, or the create_media_buy compatibility facade, consumes a finalized committed proposal_id before expires_at.')] = False
-    outcome_target: Annotated[StrictBool | None, Field(description="Whether this seller supports reverse-forecast planning: parsing criteria.outcome_target (a compact goal — a forecastable-metric delivery metric or an event-type conversion event — plus a desired volume, a cost_per target, or both) and planning against it, answering with total_budget_guidance and forecasts whose points carry the goal's key in metrics; see outcome-target.json for cost_per answers and rejections. This flag does not distinguish sellers that plan cost_per; buyers rely on the negotiated adcp_version together with features.bidding_policy. false or absent means support is unknown: buyers SHOULD express outcome goals in brief prose instead, and sellers reject a structured outcome_target on proposal requests with UNSUPPORTED_FEATURE rather than silently ignoring it (list_products ignores it for every seller).")] = False
+    supports_exclusive_product_ids: Annotated[StrictBool | None, Field(description='Experimental (media_buy.delegated_composition). Declares that this seller honors criteria.product_ids_exclusive: when a request sets it, the listed product_ids are the complete composable universe, and every proposal purchase, echoed product, and seller-selected signal resolves within them — a brief unsatisfiable within the universe returns rejected (request_proposals) or constraint_unsatisfiable (refine_proposals), never off-universe results. Refinements inherit the universe and may only narrow it. Buyers MUST NOT send the flag unless this is true. Sellers that do not declare this capability MUST NOT silently ignore the flag on request_proposals or refine_proposals; they reject the request at task level with UNSUPPORTED_FEATURE. Primary use is delegated composition, where the requesting platform owns the sellable catalog and the responding agent supplies only the composition judgment.')] = False
+    outcome_target: Annotated[StrictBool | None, Field(description="Whether this seller supports reverse-forecast planning: parsing criteria.outcome_target (a compact goal — a forecastable-metric delivery metric, an event-type conversion event, or a vendor_metric — plus a desired volume, a cost_per target, or both) and planning against it, answering with total_budget_guidance and forecasts whose points carry the goal's key in metrics, or its (vendor, metric_id) in vendor_metric_values[] for a vendor_metric goal; see outcome-target.json for cost_per answers and rejections. This flag does not distinguish sellers that plan cost_per or vendor_metric goals; buyers rely on the negotiated adcp_version together with features.bidding_policy, conversion_tracking.supported_targets, and vendor_metric_optimization. false or absent means support is unknown: buyers SHOULD express outcome goals in brief prose instead, and sellers reject a structured outcome_target on proposal requests with UNSUPPORTED_FEATURE rather than silently ignoring it (list_products ignores it for every seller).")] = False
     governance_aware: Annotated[StrictBool | None, Field(description='Compatibility claim used by existing media-buy conformance runners. A value of true corresponds only to online governance consultation for create_media_buy, the historically graded surface. Agents use adcp.governance_enforcement for explicit task-scoped claims, including update_media_buy and cross-role signed-context enforcement.')] = False
     propagation_surfaces: Annotated[list[PropagationSurfacesItem] | None, Field(description='Where this seller surfaces dependency-resource impairments (creative suspended/rejected post-approval, audience suspended, catalog item withdrawn, event source insufficient, property depublished) to buyers. Non-exclusive: a seller mirroring impairments on both the buy snapshot AND firing webhooks declares `["snapshot", "webhook"]` (the common case for premium guaranteed sellers). Each value names one surface where buyers can observe an impairment:\n\n- **`snapshot`** — seller propagates resource transitions into `media_buy.health` and `media_buy.impairments[]` on the next `get_media_buys` read. The `impairment.coherence` compliance assertion grades this surface; storyboards that exercise it (`media_buy_seller/dependency_impairment`, `media_buy_seller/dependency_impairment_cardinality`) require `"snapshot"` to be declared, else they grade `not_applicable`.\n- **`webhook`** — seller fires `notification-type: impairment` webhooks (configured via `push_notification_config`). Sellers declaring `"webhook"` MUST satisfy the persistent-channel webhook contract for the impairment event type. A seller declaring `["webhook"]` without `"snapshot"` is webhook-only — buyers reconcile state from the push channel alone, and snapshot-coherence storyboards grade `not_applicable`.\n- **`out_of_band`** — seller propagates via channels outside the AdCP protocol surface entirely (email to trafficker, separate dashboard, partner-specific notification feed). Long-tail and enterprise-bundled platforms commonly use this when impairment workflows are managed in human channels. Sellers declaring only `["out_of_band"]` are not graded by snapshot or webhook compliance — their bar is the offline agreement, not a protocol assertion. If a seller has impairment data in their API under a non-AdCP field name (a mapping gap, not truly out-of-band), they SHOULD document the mapping rather than declare `out_of_band` — the spec\'s gap, not the seller\'s posture, is what `out_of_band` legitimately covers.\n\nDefault: `["snapshot"]` when absent (preserves the existing snapshot-coherence contract for sellers that don\'t declare). Empty array `[]` is invalid (`minItems: 1`) — omit the field to inherit the default rather than declaring no surfaces. Pick the surfaces that honestly describe where buyers will see impairments on this agent. Mixing is normative — `["snapshot", "webhook"]` is the documented common case; `["snapshot", "webhook", "out_of_band"]` is valid for sellers that ship all three surfaces (rare but legal). See lifecycle.mdx § Compliance for the per-surface contract.', json_schema_extra={'uniqueItems': True, 'default': ['snapshot']}, min_length=1)] = Field(default_factory=lambda: TypeAdapter(list[PropagationSurfacesItem]).validate_python(['snapshot']))
     creative_approval_mode: Annotated[CreativeApprovalMode | None, Field(description="Tenant-wide applicability signal for media-buy creative approval behavior. This is not a notification or new approval workflow. `auto_approve` means human review does not block serving eligibility after creatives are assigned and automated validation passes. `require_human` means one or more products/accounts may require manual review before creatives become eligible to serve; buyers and compliance runners MUST treat this as a worst-case ceiling across this seller's portfolio unless a future product-level override says otherwise. Compliance runners use this mainly to decide whether auto-approval-dependent storyboards apply. When absent, approval behavior is legacy-unspecified; runners SHOULD NOT treat omission as an affirmative auto-approval claim. `ai_assisted` is intentionally not part of the enum until a behavioral contract is defined.")] = None
@@ -1199,9 +1417,11 @@ class GetAdCPCapabilitiesResponseMediaBuy(AdCPBaseModel):
     execution: Annotated[Execution | None, Field(description='Technical execution capabilities for media buying')] = None
     audience_evidence: Annotated[MediaBuyAudienceEvidence | None, Field(description='Support for structured product audience evidence and buyer-authored evidence policy. Presence means the seller can publish Product.audience_evidence, preserve immutable snapshots through package readback, and evaluate the declared policy modes. It does not declare audience-targeting capability.')] = None
     rights_attestations: Annotated[RightsAttestations | None, Field(description='Seller evaluation policy for portable rights-grant attestations carried on creative rights constraints. Presence requires adcp.attestations and the rights-grant claim URI in accepted_claim_types. The seller remains verifier-of-record and never treats verification_url or a buyer-authored evaluation as authorization.')] = None
-    audience_targeting: Annotated[AudienceTargeting | None, Field(description='Audience targeting capabilities. Presence of this object indicates the seller supports audience targeting, including sync_audiences and audience_include/audience_exclude in targeting overlays.')] = None
+    audience_targeting: Annotated[AudienceTargeting | None, Field(description='Audience targeting capabilities. Presence of this object indicates the seller supports audience_include and audience_exclude in targeting overlays, and discovery-only sync_audiences (called without audiences), which lists the audiences on the account and the audience_id values those overlays reference. A seller that declares this object MUST answer discovery-only sync_audiences. Presence alone does not promise inline member push: the sync_audiences pattern in supported_activation_methods declares it, and when supported_activation_methods is absent inline member push is supported, as in 3.2. A seller whose supported_activation_methods omits the sync_audiences pattern MUST reject, with UNSUPPORTED_FEATURE, an audiences entry that carries add or remove member deltas or that would create a new audience without a source reference. supported_identifier_types and minimum_audience_size are required only when the seller accepts inline member push.')] = None
     supported_optimization_metrics: Annotated[list[OptimizationMetric] | None, Field(description='Optimization metrics this seller can support on at least one of their products. Seller-level rollup of product-level metric_optimization.supported_metrics declarations (core/product.json). Buyers SHOULD filter their requested optimization goals against this list before submitting briefs. Sellers MUST keep this in sync with their product catalog — if no products support a metric, it must not appear here. Omitting this field means the seller declares no specific guarantees about which metrics they support; buyers should fall back to per-product inspection of metric_optimization.supported_metrics.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     vendor_metric_optimization: Annotated[MediaBuyVendorMetricOptimization | None, Field(description='Seller-level rollup of vendor-metric optimization capabilities supported by at least one product. Product-level vendor_metric_optimization.supported_metrics[] remains authoritative for the specific (vendor, metric_id) pairs and target kinds a buyer may bind on a package; this seller-level object exists so buyers and compliance runners can discover whether vendor_metric goals are in scope before walking the catalog. Sellers MUST keep this in sync with product-level vendor_metric_optimization declarations.')] = None
+    supported_match_keys: Annotated[list[MatchKey] | None, Field(description='Seller-wide identifiers the seller resolves, with the scopes and uses each supports. Product.identity.match_keys overrides this for its product and MUST be covered here. A uid_type listed for audience_include or audience_exclude also appears in audience_targeting.supported_uid_types, one listed for conversion_attribution in conversion_tracking.supported_uid_types, and every scope of a frequency_cap key in frequency_capping.supported_per_units, when those lists are present. A change is a material capability change: it advances adcp.capability_changes.capabilities_version and fires capabilities.changed with /media_buy/supported_match_keys in changed_paths. Requires media_buy.match_keys in experimental_features.', max_length=64, min_length=1)] = None
+    event_source_archive: Annotated[StrictBool | None, Field(description='Whether this seller supports the per-source `archived` field on `sync_event_sources` request items. When true, `archived: true` archives an event source and `archived: false` undoes it. When false or absent, the seller MUST reject a request that sends `archived` with `UNSUPPORTED_FEATURE`, so a buyer never mistakes an ignored field for an archive.')] = None
     conversion_tracking: Annotated[ConversionTracking | None, Field(description='Seller-level conversion tracking capabilities. Presence of this object indicates the seller supports sync_event_sources and log_event for conversion event tracking.')] = None
     frequency_capping: Annotated[FrequencyCapping | None, Field(description='Seller-wide package frequency-capping infrastructure. Presence means the seller honors targeting_overlay.frequency_cap on packages, with an independent counter per package, and MUST reject caps it cannot enforce rather than silently dropping them. Product.overlay_support is the binding per-product declaration. A cap whose single counter spans every package in a MediaBuy is advertised separately through aggregate_frequency_capping.')] = None
     aggregate_frequency_capping: Annotated[MediaBuyFrequencyCapCapability | None, Field(description='Seller-wide support for a maximum-impression cap whose single counter is shared across every package in a MediaBuy. Presence is required before a buyer sends a root frequency_cap. Products additionally declare media_buy_support.frequency_cap and any narrower constraints.')] = None
@@ -1229,6 +1449,7 @@ class SignalsFeatures(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/signals/properties/features', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, reason='lax-mode-admits-another-type'),
     )
+    signal_lifecycle: Annotated[StrictBool | None, Field(description="true means this signals agent builds segments on demand and may emit signal_status ('processing' or 'failed') and source_audience_id on get_signals results. Absent or false means every returned signal is ready. Experimental (x-status: experimental): agents declaring this MUST list signals.signal_lifecycle in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice.")] = None
     catalog_signals: Annotated[StrictBool | None, Field(deprecated=True, description='DEPRECATED. Legacy wire flag for structured signal_ref references to provider-published signal definitions. New agents SHOULD omit this flag; callers MUST NOT require it before using signal_ref with the Signals protocol.')] = None
 
 
@@ -1238,13 +1459,16 @@ class Signals(AdCPBaseModel):
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/signals')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('data_provider_domains_complete', ('data_provider_domains',)),
         UniqueItems('discovery_modes'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/signals/properties/features', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, reason='lax-mode-admits-another-type'),
     )
     anonymous_discovery: Annotated[StrictBool | None, Field(description='Whether this agent accepts get_signals discovery without caller credentials in brief or wholesale mode. true means an anonymous discovery request can produce a successful response, but the response may be a public subset and may differ from results for an authenticated principal or selected account. false means get_signals requires an authenticated principal. Absence means unspecified legacy behavior, so callers probe and handle AUTH_MISSING. A valid authenticated request is never rejected merely because credentials were supplied.')] = None
-    data_provider_domains: Annotated[list[DomainName] | None, Field(description="Data provider domains this signals agent is authorized to resell. Buyers should fetch each data provider's adagents.json for published signal definitions and to verify authorization.", min_length=1)] = None
+    data_provider_domains: Annotated[list[DomainName] | None, Field(description="Data provider domains this signals agent is authorized to resell. Buyers should fetch each data provider's adagents.json for published signal definitions and to verify authorization.\n\n**Non-exhaustive routing hint.** This list is NOT exhaustive and a buyer MUST NOT treat a provider's absence from it as evidence that the agent may not resell that provider, whether or not it is marked complete. Each provider's own adagents.json remains the authority. When the list is truncated, the agent MUST set `data_provider_domains_complete: false`.\n\n**Counterparty-asserted, therefore bounded.** Authorization flows from each data provider's `/.well-known/adagents.json`, which any domain owner publishes unilaterally and without the named agent's consent — the same trust direction as `media_buy.portfolio.publisher_domains`, and the same inflation vector into a document whose size gates signing-key discovery under the deprecated RFC 9421 profile. Agents MUST NOT mirror this list unbounded: keep the served array within the per-field byte budget in security.mdx §Response Size Bounds, truncate rather than exceed it, and never serve a truncated list as complete. The structural bounds (at most 100 unique entries, each at most 253 characters) are graded by the conformance storyboard in 3.x and become schema constraints in 4.0, so a 3.2 document already above them stays schema-valid and is reported rather than rejected. They are a coarse ceiling, deliberately looser than the byte budget: the count binds a legitimate list, the byte budget binds an adversarial one, and 100 maximum-length entries exceed the budget.", min_length=1)] = None
+    data_provider_domains_complete: Annotated[StrictBool | None, Field(description="Whether `data_provider_domains` enumerates every data provider this agent resells. Absent or `true` means the list is complete as served. `false` means the agent resells more providers than it published — because the real set exceeds the advisory item bound or the per-field byte budget — and the list is a sample. This flag is advisory and affects prefetch planning only, never an authorization decision: buyers MUST NOT treat `data_provider_domains` as an allowlist whether it is marked complete or not, and MUST resolve each signal's provider through that provider's own adagents.json. Meaningless without `data_provider_domains`, which the sibling `dependencies` rule requires.")] = True
+    delivery_methods: Annotated[list[SignalDeliveryMethod] | None, Field(description="Rails this signals agent can use to deliver licensed membership to type 'agent' destinations on activate_signal. Activation intersects it with the destination's audience_activation.methods on pattern and vendor; no intersection fails that destination with UNSUPPORTED_FEATURE. Optional; not required for platform destinations. Experimental: agents declaring it MUST list signals.delivery_methods in experimental_features.", max_length=20, min_length=1)] = None
     discovery_modes: Annotated[list[DiscoveryMode] | None, Field(description="Discovery modes this signals agent supports on get_signals. 'brief' (default — every signals agent supports this): semantic discovery driven by signal_spec or signal_refs, with deprecated signal_ids accepted for older clients. 'wholesale': raw wholesale signals feed enumeration — caller omits signal_spec, signal_refs, and signal_ids and the agent returns its full priced signals feed, paginated, scoped by filters/account/destinations/countries. Agents that do not declare 'wholesale' MAY return INVALID_REQUEST for wholesale calls. Absent declaration is treated as ['brief'].", json_schema_extra={'uniqueItems': True, 'default': ['brief']}, min_length=1)] = Field(default_factory=lambda: TypeAdapter(list[DiscoveryMode]).validate_python(['brief']))
     features: Annotated[SignalsFeatures | None, Field(description='Optional signals features supported')] = None
 
@@ -1261,7 +1485,7 @@ class SignalActivationRequirement(StrEnum):
 
 class SignalActivation(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/governance/properties/runtime_attestations/properties/signal_activation')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -1281,7 +1505,7 @@ class RuntimeAttestations(AdCPBaseModel):
     Signal-activation policy for the portable attestation support declared in adcp.attestations. Presence means check_governance accepts runtime_attestations[] for purchase_type signal_activation. The claim_types list MUST be a subset of adcp.attestations.accepted_claim_types; issuer, resolver, verifier, proof-format, and delivery allowlists remain authoritative in the shared adcp.attestations block rather than being duplicated here.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/governance/properties/runtime_attestations')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -1366,7 +1590,8 @@ class Governance(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/governance/properties/creative_features/items/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     runtime_attestations: Annotated[RuntimeAttestations | None, Field(description='Signal-activation policy for the portable attestation support declared in adcp.attestations. Presence means check_governance accepts runtime_attestations[] for purchase_type signal_activation. The claim_types list MUST be a subset of adcp.attestations.accepted_claim_types; issuer, resolver, verifier, proof-format, and delivery allowlists remain authoritative in the shared adcp.attestations block rather than being duplicated here.')] = None
-    aggregation_window_days: Annotated[GovernanceAggregationWindowDays | None, Field(description='Trailing window (in days) over which this governance agent aggregates committed spend when evaluating dollar-valued thresholds (reallocation_threshold, human_review triggers, registry-policy floors). Required for fragmentation defense: without aggregation, a buyer can split a single large spend into many sub-threshold commits across plans / task surfaces / time and bypass every dollar-gated escalation. Aggregation is keyed on (buyer_agent, seller_agent, account_id) and spans all spend-commit task types. Upper bound 365 represents a one-year trailing window (fiscal-year alignment with grace); governance agents needing longer scopes negotiate via operator sign-off, not this capability. No schema default: absence of this field indicates the governance agent has not committed to any aggregation window and buyers MUST assume per-commit evaluation only (the fragmentation attack surface is open). A declared value of 30 is a common starting point but is not implied by omission. Buyers depending on a specific window for compliance MUST check this capability before relying on aggregation semantics — an agent declaring 7 days does not defend against fragmentation spread across a 30-day quarter-end push.')] = None
+    aggregation_window_days: Annotated[GovernanceAggregationWindowDays | None, Field(description='Trailing window (in days) over which this governance agent aggregates committed spend when evaluating dollar-valued thresholds (reallocation_threshold, human_review triggers, registry-policy floors). Required for fragmentation defense: without aggregation, a buyer can split a single large spend into many sub-threshold commits across plans / task surfaces / time and bypass every dollar-gated escalation. Aggregation is keyed on (owner_principal, seller_agent), where owner_principal is the authenticated buyer principal that synchronized the plan, and spans all spend-commit task types. Upper bound 365 represents a one-year trailing window (fiscal-year alignment with grace); governance agents needing longer scopes negotiate via operator sign-off, not this capability. No schema default: absence of this field indicates the governance agent has not committed to any aggregation window and buyers MUST assume per-commit evaluation only (the fragmentation attack surface is open). A declared value of 30 is a common starting point but is not implied by omission. Buyers depending on a specific window for compliance MUST check this capability before relying on aggregation semantics — an agent declaring 7 days does not defend against fragmentation spread across a 30-day quarter-end push.')] = None
+    supports_budget_periods: Annotated[StrictBool | None, Field(description='Whether this governance agent accepts `plans[].budget.periods[]` on sync_plans and enforces it on check_governance: deriving the containing period for dated actions, denying straddling or over-period commitments, and returning `budget_period_id`. When false or absent, buyers MUST NOT rely on period limits being enforced and SHOULD NOT send `budget.periods`; an agent that does not implement the field cannot honor a time-partitioned budget.')] = None
     property_features: Annotated[list[PropertyFeaturesItem] | None, Field(description='Property features this governance agent can evaluate. Each feature describes a score, rating, or certification the agent can provide for properties.')] = None
     creative_features: Annotated[list[CreativeFeaturesItem] | None, Field(description='Creative features this governance agent can evaluate. Each feature describes a score, rating, or assessment the agent can provide for creatives (e.g., security scanning, creative quality, content categorization).')] = None
 
@@ -1405,7 +1630,7 @@ class Endpoint(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/sponsored_intelligence/properties/endpoint/properties/transports/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/sponsored_intelligence/properties/endpoint/properties/transports/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    transports: Annotated[list[TransportsItem], Field(description='Available protocol transports. Hosts select based on their capabilities.', min_length=1)]
+    transports: Annotated[list[TransportsItem], Field(description='Available protocol transports. Hosts select based on their capabilities.', max_length=8, min_length=1)]
     preferred: Annotated[ProtocolTransportType | None, Field(description='Preferred transport when host supports multiple')] = None
 
 
@@ -1436,10 +1661,28 @@ class Brand(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/brand')
     rights: Annotated[StrictBool | None, Field(description='Supports get_rights and acquire_rights for rights discovery and clearance')] = False
-    right_types: Annotated[list[RightType] | None, Field(description='Types of rights available through this agent')] = None
-    available_uses: Annotated[list[RightUse] | None, Field(description="Rights uses available across this agent's roster")] = None
-    generation_providers: Annotated[list[str] | None, Field(description='LLM/generation providers this agent can issue credentials for')] = None
+    right_types: Annotated[list[RightType] | None, Field(description='Types of rights available through this agent', max_length=16)] = None
+    available_uses: Annotated[list[RightUse] | None, Field(description="Rights uses available across this agent's roster", max_length=32)] = None
+    generation_providers: Annotated[list[StrMaxLen128] | None, Field(description='LLM/generation providers this agent can issue credentials for', max_length=32)] = None
     description: Annotated[StrMaxLen5000 | None, Field(description="Description of the agent's brand protocol capabilities")] = None
+
+
+class AssignmentOperationsItem(StrEnum):
+    ASSIGN = 'assign'
+    assign = MemberAlias('ASSIGN')
+    UNASSIGN = 'unassign'
+    unassign = MemberAlias('UNASSIGN')
+    REPLACE = 'replace'
+    MERGE = 'merge'
+    merge = MemberAlias('MERGE')
+
+
+class LiveUpdates(LiveUpdatePolicy):
+    """
+    Which kinds of change this agent applies in place to a live creative through sync_creatives under the same creative_id, and how the creative serves while each is decided. A creative is live when its status is approved and it has at least one assignment on a package that is not canceled, whose flight has not ended, and whose media buy is not in a terminal state; a paused package still counts. This declaration is a floor: every listed kind is accepted on every live creative in the listed serving mode or a less disruptive one (uninterrupted < staged < paused_for_review). An unlisted kind may still be accepted for some creatives; a sync_creatives dry_run returns the exact outcome of one change. A declaring agent MUST refuse a change it does not apply in place with CREATIVE_LIVE_UPDATE_UNSUPPORTED (not INVALID_STATE), and MUST always accept changes to name and tags. Requires has_creative_library: true and an assignment_operations list that includes replace. Omitted: the agent makes no claim about live creatives.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/properties/live_updates')
+    max_propagation_seconds: Annotated[NonNegativeInt | None, Field(description='Upper bound, in seconds, between the moment an in-place change is applied or a staged update is promoted and the moment no assignment serves the prior version anywhere (ad-server, CDN, SSAI, and exchange caches). Omitted: the agent makes no bound claim, and buyers SHOULD assume the prior version may serve briefly.')] = None
 
 
 class RepresentationResolution(AdCPBaseModel):
@@ -1516,7 +1759,7 @@ class SupportedFormatsItem(AdCPBaseModel):
 
 class RoutesItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/properties/preview/properties/routes/items')
     capability_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description='Agent-local creative.supported_formats[].capability_id accepted by preview_creative.')]
@@ -1528,7 +1771,7 @@ class Preview(AdCPBaseModel):
     Per-route preview_creative capability metadata. New 3.2 producers whose supported_formats[] explicitly advertises a routable preview operation MUST emit this block. rendering_origin describes how each route is implemented but is informational and never grants presentation authority: only a matching publisher-origin placement preview_provider delegation can do that. routes[].capability_id MUST equal the set of capability IDs on supported_formats[] entries whose operations contains preview.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/properties/preview')
     routes: Annotated[list[RoutesItem], Field(description='Agent-local preview routes and their implementation origin. Authority is resolved from publisher placement delegation, never from this self-description.', min_length=1)]
@@ -1558,25 +1801,49 @@ class Creative(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('assignment_operations'),
         ConditionalRequired((Match('localization', True, None),), require=('has_creative_library',), forbid=()),
+        ConditionalRequired((Match('stable_creative_ids', True, (True,)),), require=('has_creative_library',), forbid=()),
         ConditionalRequired((Match('supports_revisions', True, (True,)),), require=('has_creative_library',), forbid=()),
+        ConditionalRequired((Match('supports_assignment_landing_page', True, (True,)),), require=('has_creative_library',), forbid=()),
+        ConditionalRequired((Match('supports_assignment_trackers', True, (True,)),), require=('has_creative_library',), forbid=()),
+        ConditionalRequired((Match('live_updates', True, None),), require=('has_creative_library',), forbid=()),
+        ConditionalRequired((Match('live_updates', True, None),), require=('assignment_operations',), forbid=()),
+        ConditionalRequired((Match('supports_assignment_merge', True, (True,)),), require=('assignment_operations',), forbid=()),
+        ConditionalRequired((Match('supports_assignment_merge', True, (True,)),), require=('has_creative_library', 'stable_creative_ids'), forbid=()),
         ConditionalRequired((Match('preview', True, None),), require=('supported_formats',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['localization']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_revisions': {'const': True}}, 'required': ['supports_revisions']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_formats': {'contains': {'type': 'object', 'properties': {'capability_id': {'type': 'string'}, 'operations': {'contains': {'const': 'preview'}}}, 'required': ['capability_id', 'operations']}}}, 'required': ['supported_formats']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'stable_creative_ids': {'const': True}}, 'required': ['stable_creative_ids']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_revisions': {'const': True}}, 'required': ['supports_revisions']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_landing_page': {'const': True}}, 'required': ['supports_assignment_landing_page']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_trackers': {'const': True}}, 'required': ['supports_assignment_trackers']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['live_updates']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['live_updates']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'assignment_operations': {'contains': {'const': 'merge'}}}, 'required': ['assignment_operations']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_merge': {'const': True}}, 'required': ['supports_assignment_merge']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_merge': {'const': True}}, 'required': ['supports_assignment_merge']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_formats': {'contains': {'type': 'object', 'properties': {'capability_id': {'type': 'string'}, 'operations': {'contains': {'const': 'preview'}}}, 'required': ['capability_id', 'operations']}}}, 'required': ['supported_formats']}, reason='no-rule-carries-the-conditional'),
     )
     supports_compliance: Annotated[StrictBool | None, Field(description='When true, this creative agent can process briefs with compliance requirements (required_disclosures, prohibited_claims) and will validate that disclosures can be satisfied by the target format.')] = None
     has_creative_library: Annotated[StrictBool | None, Field(description='When true, this agent hosts a creative library and supports list_creatives and creative_id references in build_creative. Creative agents with a library should also implement the accounts protocol (sync_accounts / list_accounts) so buyers can establish access.')] = False
+    supports_provenance: Annotated[StrictBool | None, Field(description='When true, this seller supports provenance policy enforcement on sync_creatives: it publishes applicable creative_policy requirements and accepted_verifiers on products, enforces those requirements per creative, and verifies claims against its own trusted verifier allowlist when a policy calls for verification. Merely hosting a creative library or retaining provenance metadata does not imply this capability. False or absent makes provenance-enforcement conformance storyboards not applicable; it does not exempt a seller from enforcing any provenance policy it publishes.')] = False
+    supports_registry_policy_enforcement: Annotated[StrictBool | None, Field(description='When true, this seller supports registry-backed creative policy enforcement on sync_creatives: it publishes the registry policy IDs it enforces on products through enforced_policies and rejects a violating creative with one CREATIVE_REJECTED error entry per violated policy whose details.policy_id cites the registry policy. Merely hosting a creative library does not imply this capability. False or absent makes policy-backed rejection conformance storyboards not applicable; it does not exempt a seller from enforcing any policy it publishes in enforced_policies.')] = False
+    stable_creative_ids: Annotated[StrictBool | None, Field(description="When true, this agent gives every creative that entered its library outside sync_creatives (seller UI or API, automation, or another system) a creative_id that is stable for the creative's lifetime and unique within the account, so a buyer connecting to an existing advertiser can reference those creatives in later requests. The agent MUST keep such IDs stable, MUST NOT reuse a creative_id a buyer has used on the account, and under sync_creatives delete_missing MUST NOT archive those creatives. Requires has_creative_library: true. When false or absent, sellers SHOULD follow the same rules but buyers MUST NOT rely on them.")] = False
     supports_revisions: Annotated[StrictBool | None, Field(description='When true, this agent accepts buyer-assigned revision_id on sync_creatives, enforces immutable revision content, echoes accepted revision identity, returns it from list_creatives, and attributes delivered executions to it. Revision support does not imply revision history, rollback, or staged activation.')] = False
+    assignment_operations: Annotated[list[AssignmentOperationsItem] | None, Field(description='The sync_creatives assignment_operations this agent accepts. The list is exact: the agent accepts every listed operation and rejects any other with UNSUPPORTED_FEATURE, applying nothing, since the request is atomic. Buyers MUST NOT send an operation that is not listed. Absent from a response served at 3.3 or later: the agent accepts none, and buyers MUST NOT send assignment_operations. A response served at an earlier release cannot carry this field, so there its absence declares nothing. An agent that declares live_updates MUST list replace, the swap its CREATIVE_LIVE_UPDATE_UNSUPPORTED recovery relies on. A seller that exposes buy_products or accept_proposal (lists either in media_buy.lifecycle_tools) and declares has_creative_library: true MUST list assign in a response served at 3.3 or later, because the compact lifecycle assigns creatives only through assignment_operations. Listing merge requires has_creative_library: true and stable_creative_ids: true. supports_assignment_merge: true requires merge in this list; a seller that lists merge SHOULD also set that flag, and where they disagree, this list governs.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    supports_assignment_merge: Annotated[StrictBool | None, Field(description="When true, this agent accepts the merge operation in sync_creatives assignment_operations: a buyer declares that a seller-assigned creative assigned to a package is the same creative as its own, and the seller moves that assignment's serving object, approval, and delivery continuity to the buyer's creative_id. Requires has_creative_library: true and stable_creative_ids: true. Kept for compatibility: assignment_operations is the authoritative declaration. When this flag is true, assignment_operations MUST list merge, and an agent that lists merge SHOULD set this flag. Buyers MUST NOT send merge unless assignment_operations lists it; an agent that does not list it rejects merge with UNSUPPORTED_FEATURE.")] = False
+    live_updates: Annotated[LiveUpdates | None, Field(description='Which kinds of change this agent applies in place to a live creative through sync_creatives under the same creative_id, and how the creative serves while each is decided. A creative is live when its status is approved and it has at least one assignment on a package that is not canceled, whose flight has not ended, and whose media buy is not in a terminal state; a paused package still counts. This declaration is a floor: every listed kind is accepted on every live creative in the listed serving mode or a less disruptive one (uninterrupted < staged < paused_for_review). An unlisted kind may still be accepted for some creatives; a sync_creatives dry_run returns the exact outcome of one change. A declaring agent MUST refuse a change it does not apply in place with CREATIVE_LIVE_UPDATE_UNSUPPORTED (not INVALID_STATE), and MUST always accept changes to name and tags. Requires has_creative_library: true and an assignment_operations list that includes replace. Omitted: the agent makes no claim about live creatives.')] = None
+    supports_assignment_trackers: Annotated[StrictBool | None, Field(description="When true, this agent accepts trackers on creative assignments in sync_creatives, fires them in addition to the creative's own trackers or rejects the assignment, enforces shared format tracker-slot limits where the format declares tracker slots, and returns the assignment-scoped tracker list in list_creatives and get_media_buys readback. Requires has_creative_library: true. When false or absent, the agent MUST reject the field with UNSUPPORTED_FEATURE and buyers MUST NOT send it.")] = False
+    supports_assignment_landing_page: Annotated[StrictBool | None, Field(description='When true, this agent accepts landing_page_url on creative assignments in sync_creatives, serves that destination on the specified package or rejects the assignment, and returns the effective serving destination when unique in list_creatives and get_media_buys assignment readback. Requires has_creative_library: true. When false or absent, the agent MUST reject the field with UNSUPPORTED_FEATURE and buyers MUST NOT send it.')] = False
     supports_generation: Annotated[StrictBool | None, Field(description='When true, this agent can generate creatives from natural language briefs via build_creative. The buyer provides a message with creative direction, and the agent produces a manifest with generated assets. When false, build_creative only supports transformation or library retrieval.')] = False
     supports_transformation: Annotated[StrictBool | None, Field(description='When true, this agent can transform or resize existing canonical manifests via build_creative. The buyer supplies a creative_manifest and an advertised target_capability_id.')] = False
     representation_resolution: Annotated[RepresentationResolution | None, Field(description='Explicit opt-in for deterministic seller-bound selection from `build_creative.creative_representation_set`. Only the destination sales agent may advertise and exercise this capability because resolution requires its current product, placement/publisher narrowings, and seller-wide execution ceilings. A standalone creative agent may help a buyer select locally but MUST NOT advertise this capability or claim seller deliverability. Absence means the caller selects a representation before sending a seller-bound manifest; the agent MUST NOT guess silently.')] = None
     supports_transformers: Annotated[StrictBool | None, Field(description='When true, this agent exposes account-scoped creative transformers via list_transformers (the creative analog of media-buy products) and accepts transformer_id + config on build_creative. Buyers SHOULD call list_transformers to discover available transformers, their typed config params (and account-scoped enumerable option values via expand_params), and pricing. When false or absent, the agent does not offer the transformer surface.')] = False
     supports_refinement: Annotated[StrictBool | None, Field(description="When true, this agent retains produced build_variant leaves for an agent-defined retention window and can re-build from one via build_creative's refine_from_build_variant_id — applying a natural-language instruction in message plus an optional config delta, returning new lineage-linked variants. A build-time agent capability independent of generation/transformation. When false or absent, refine_from_build_variant_id is rejected with UNSUPPORTED_FEATURE; buyers refine instead via the transform path (creative_manifest + message).")] = False
     supports_spend_controls: Annotated[StrictBool | None, Field(description='When true, build_creative honors a per-call `max_spend` ceiling (producing partial paid results and returning budget_status:"capped" + a BUDGET_CAP_REACHED advisory rather than overspending) AND supports mode:"estimate" dry-runs (a projected cost band, producing/billing nothing). When false or absent, max_spend / mode:estimate are rejected with UNSUPPORTED_FEATURE. Out-of-band billers (bills_through_adcp:false) have no AdCP cost truth to cap against, so this is meaningful only alongside bills_through_adcp:true.')] = False
-    supports_evaluator: Annotated[StrictBool | None, Field(description="Experimental (x-status: experimental) — agents setting this true MUST also list `creative.evaluator` in `experimental_features`; the surface MAY change between 3.x releases with notice (see docs/reference/experimental-status). When true, build_creative accepts an advisory `evaluator` input (exemplars / account-arranged evaluator_id / agent_url, plus an optional `feature_requirement[]` gate, a `rank_by` ordering, and an allowlisted `feature_agent` pointer). Feature discovery uses this response's governance.creative_features catalog: rank_by, feature_requirement, and eval.features[] all share the same creative-feature vocabulary as get_creative_features. evaluator_id is not discovered from this catalog; it is a pre-provisioned account preset whose emitted feature_ids still come from it. The evaluator populates a per-leaf `eval` block of creative-feature values (creative-feature-result[], the same shape get_creative_features returns) on BuildCreativeVariantSuccess leaves, which is what the recommended/rank it sets on the best_of_n axis are computed over. The agent runs a gate-then-rank pipeline over its best_of_n exploration: it evaluates each leaf, DROPS leaves failing `feature_requirement[]` from its recommended survivors, then orders survivors by `rank_by`. The gate is internal pruning of which leaves the agent recommends/returns from its own exploration — it never blocks an already-produced billable leaf: what is produced and billed is governed by max_variants/max_creatives/max_spend, not the evaluator. When the evaluator names an external agent, it MUST appear in `creative_policy.accepted_verifiers[]` (off-list → EVALUATOR_AGENT_NOT_ACCEPTED), and the producing agent authenticates the outbound evaluator call on the transport. Evaluator credentials and caller-supplied trust material MUST NOT be passed in the build_creative payload; credential- or trust-material payload keys should be rejected with CREDENTIAL_IN_ARGS. When false or absent, the `evaluator` input is ignored and no `eval` block is emitted.")] = False
+    supports_evaluator: Annotated[StrictBool | None, Field(description="Experimental (x-status: experimental) — agents setting this true MUST also list `creative.evaluator` in `experimental_features`; the surface MAY change between 3.x releases with notice (see docs/reference/experimental-status). When true, build_creative accepts an advisory `evaluator` input (exemplars / agent_url, plus an optional `feature_requirement[]` gate, a `rank_by` ordering, and an allowlisted `feature_agent` pointer). Feature discovery uses this response's governance.creative_features catalog: rank_by, feature_requirement, and eval.features[] all share the same creative-feature vocabulary as get_creative_features. A seller's house evaluator is an agent it lists in `creative_policy.accepted_verifiers[]`, named via `agent_url`; its emitted feature_ids still come from this catalog. The evaluator populates a per-leaf `eval` block of creative-feature values (creative-feature-result[], the same shape get_creative_features returns) on BuildCreativeVariantSuccess leaves, which is what the recommended/rank it sets on the best_of_n axis are computed over. The agent runs a gate-then-rank pipeline over its best_of_n exploration: it evaluates each leaf, DROPS leaves failing `feature_requirement[]` from its recommended survivors, then orders survivors by `rank_by`. The gate is internal pruning of which leaves the agent recommends/returns from its own exploration — it never blocks an already-produced billable leaf: what is produced and billed is governed by max_variants/max_creatives/max_spend, not the evaluator. When the evaluator names an external agent, it MUST appear in `creative_policy.accepted_verifiers[]` (off-list → EVALUATOR_AGENT_NOT_ACCEPTED), and the producing agent authenticates the outbound evaluator call on the transport. Evaluator credentials and caller-supplied trust material MUST NOT be passed in the build_creative payload; credential- or trust-material payload keys should be rejected with CREDENTIAL_IN_ARGS. When false or absent, the `evaluator` input is ignored and no `eval` block is emitted.")] = False
     refinable_retention_seconds: Annotated[NonNegativeInt | None, Field(description='When supports_refinement is true, the GUARANTEED-MINIMUM window (a floor, not a ceiling) during which a produced build_variant_id remains refinable via refine_from_build_variant_id: a ref within this window from production SHOULD resolve; the agent MAY retain longer. Omit when the retention window is agent-defined and not advertised — buyers then treat refinability as best-effort and handle REFERENCE_NOT_FOUND.')] = None
     multiplicity: Annotated[Multiplicity | None, Field(description="Pre-call discriminators for build_creative fan-out, so a buyer knows BEFORE sending max_creatives / max_variants whether this agent supports them and the ceilings. Over-limit requests are CLAMPED to these ceilings (the agent produces up to the limit and signals the shortfall via items_returned < items_total on BuildCreativeVariantSuccess), not rejected — consistent with item_limit's 'use the lesser' rule. Absent means no fan-out: build_creative produces a single creative and max_creatives/max_variants>1 are not supported.")] = None
     supported_formats: Annotated[list[SupportedFormatsItem] | None, Field(description='Canonical-format capability catalog for this creative agent. This is the 3.2 source of truth for discovering which format contracts the agent can build, validate, or preview; it replaces the deprecated `list_creative_formats` task. Each entry uses the authority-free `CreativeOperationFormatDeclaration` projection of a product format declaration: canonical shape and creative-route macro processing are preserved, while seller production commitments are excluded. New 3.2 producers MUST publish a stable agent-local `capability_id` and explicit `operations` for task routing. Every emitted `capability_id` MUST be unique within this catalog so a route selects exactly one entry. During the 3.x compatibility window, consumers MUST also accept legacy entries that omit either field; absent `operations` means `["build"]`, while an absent `capability_id` means the entry is discoverable by canonical contract but cannot be selected through a capability-ID route.\n\n**Publisher-specific support.** To claim exact support for a publisher declaration, `format` carries the declaration\'s `{publisher_domain, format_option_id}` pair plus its canonical `format_kind` and narrowed `params`. Generic creative agents MAY instead advertise a canonical parameter envelope without publisher identity. A generic capability matches a target declaration only when the capability can satisfy every target constraint; matching canonical names alone is insufficient. Registries MAY reverse-index these entries by `format.format_kind`, `format.publisher_domain`, and `format.format_option_id`.\n\nThis catalog describes creative operations, not sales-agent inventory deliverability. Sales agents publish the purchasable closed set on each `Product.format_options[]`; publisher acceptance lives in `adagents.json.formats[]`.')] = None
@@ -1609,11 +1876,29 @@ class CoversContentDigest(StrEnum):
     either = MemberAlias('EITHER')
 
 
+class OperationSourcesItem(StrEnum):
+    MCP_TOOLS_CALL = 'mcp_tools_call'
+    mcp_tools_call = MemberAlias('MCP_TOOLS_CALL')
+    A2A_INVOCATION_SKILL = 'a2a_invocation_skill'
+    a2a_invocation_skill = MemberAlias('A2A_INVOCATION_SKILL')
+
+
+class ProfilesItem(StrEnum):
+    ADCP_REQUEST_SIGNING_V1 = 'adcp/request-signing/v1'
+    adcp_request_signing_v1 = MemberAlias('ADCP_REQUEST_SIGNING_V1')
+    WEB_BOT_AUTH = 'web-bot-auth'
+    web_bot_auth = MemberAlias('WEB_BOT_AUTH')
+
+
 class RequestSigning(AdCPBaseModel):
     """
     RFC 9421 HTTP Signatures support for incoming requests. Signing remains optional through 3.2, but every accepted 3.2 signature on a request with a body MUST cover content-digest. Request signing becomes required for spend-committing operations in 4.0. The full profile is defined in docs/building/by-layer/L1/security.mdx (Signed Requests (Transport Layer)).
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/request_signing')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('operation_sources'),
+        UniqueItems('profiles'),
+    )
     supported: Annotated[StrictBool, Field(description='Whether this agent verifies RFC 9421 signatures on incoming requests. When true, signatures present on requests are validated per the AdCP request-signing profile. When false or absent, signatures are ignored (requests are bearer-authenticated only).')]
     covers_content_digest: Annotated[CoversContentDigest | None, Field(description="Policy for content-digest coverage in request signatures. In AdCP 3.2 and later, an agent with request_signing.supported=true MUST explicitly emit 'required': every accepted signature on a request with a body covers content-digest, and a body-unbound signature is rejected with request_signature_components_incomplete. Omission retains the legacy effective default of 'either' only for a 3.0/3.1 response; 3.2 responses require this field explicitly. 'either' and 'forbidden' are deprecated legacy 3.0/3.1 postures retained only for version negotiation with pre-3.2 peers; they MUST NOT be advertised as a 3.2 signing posture and are removed in 4.0. A shared endpoint MUST select the verifier policy from trusted endpoint configuration and negotiated capabilities before dispatch, never from an unbound request-body version field.")] = None
     required_for: Annotated[list[AccountAuthorizationAllowedTasksItem] | None, Field(description="AdCP protocol operation names (e.g., 'create_media_buy') for which this agent rejects an unsigned request with request_signature_required unless an independently valid configured fallback authenticator succeeds. A transport-specific rename of an operation is not a valid entry (MCP tools and the AdCP A2A profile use the operation name verbatim, so those names coincide with it) — verifiers MUST NOT accept operation names that are not defined by the AdCP protocol spec. Over MCP the verifier matches the tools/call params.name; over A2A it matches the skill of the sole DataPart of the message (SendMessage, SendStreamingMessage, message/send, message/stream, and the HTTP+JSON and gRPC equivalents). The A2A profile uses the AdCP operation name verbatim as skill, so that is the same name space. A request that does not resolve to exactly one operation is rejected with request_body_malformed; see docs/building/by-layer/L1/security.mdx#operation-resolution-over-a2a. JSON-RPC protocol method names like `tasks/cancel` belong in `protocol_methods_required_for`, not here. Empty in 3.0 by default; sellers populate selectively during per-counterparty pilots. In 4.0 this list MUST include all spend-committing operations the agent supports (create_media_buy, acquire_*, etc.). Every operation listed MUST also appear in `supported_for`; see `x-adcp-validation`.")] = []
@@ -1622,11 +1907,13 @@ class RequestSigning(AdCPBaseModel):
     protocol_methods_supported_for: Annotated[list[Annotated[GetAdCPCapabilitiesResponseRequestSigningProtocolMethodsRequiredForItem, AfterValidator(NotValue(('tools/call',)))]] | None, Field(description="JSON-RPC protocol method names for which this agent verifies signatures when present. Values MUST use exact, case-sensitive equality after JSON decoding: slash-path names such as 'tasks/cancel' and 'tasks/pushNotificationConfig/set' for A2A 0.3, or PascalCase names such as 'CancelTask' and 'CreateTaskPushNotificationConfig' for A2A 1.0. A dual-stack agent lists each supported wire name independently; implementations MUST NOT translate or normalize between protocol versions. The reserved MCP envelope method 'tools/call' is forbidden because its AdCP operation identity is params.name and belongs in supported_for. Under the 3.2 profile, a presented signature on a body-bearing request without content-digest coverage rejects. Disjoint from supported_for, which carries lower_snake_case AdCP operation names only.")] = []
     protocol_methods_warn_for: Annotated[list[Annotated[GetAdCPCapabilitiesResponseRequestSigningProtocolMethodsRequiredForItem, AfterValidator(NotValue(('tools/call',)))]] | None, Field(description='Exact JSON-RPC protocol method names for shadow-mode verification, mirroring warn_for in the AdCP-operation namespace. Wire-name grammar and exact, case-sensitive matching semantics are identical to protocol_methods_supported_for. Missing signatures and well-formed signatures that fail verification or body binding are recorded but MUST NOT establish verified-signer identity; processing continues only when an independent authenticator succeeds. A partial or malformed Signature / Signature-Input pair always hard-rejects. An item MUST NOT appear in both protocol_methods_warn_for and protocol_methods_required_for; see x-adcp-validation.')] = []
     protocol_methods_required_for: Annotated[list[Annotated[GetAdCPCapabilitiesResponseRequestSigningProtocolMethodsRequiredForItem, AfterValidator(NotValue(('tools/call',)))]] | None, Field(description='Exact JSON-RPC protocol method names for which this agent rejects an unsigned request with request_signature_required unless an independently valid configured fallback authenticator succeeds. Wire-name grammar and exact, case-sensitive matching semantics are identical to protocol_methods_supported_for. Separate namespace from required_for: this bucket binds against the JSON-RPC method field, not tools/call params.name. Every listed method MUST also appear in protocol_methods_supported_for; see x-adcp-validation.')] = []
+    operation_sources: Annotated[list[OperationSourcesItem] | None, Field(description="Transport bindings from which this verifier resolves the AdCP operation name it matches against supported_for, warn_for, and required_for. 'mcp_tools_call' resolves from the decoded params.name of a JSON-RPC tools/call request. 'a2a_invocation_skill' resolves from the decoded skill of the sole DataPart of an A2A message (SendMessage, SendStreamingMessage, message/send, message/stream, and the HTTP+JSON and gRPC equivalents), and commits the verifier to the fail-closed and skill-to-handler binding rules and the hardening clauses in docs/building/by-layer/L1/security.mdx#operation-resolution-over-a2a for every A2A version and binding the endpoint serves. A verifier MUST list a source only if it implements that source's rules and passes its conformance vectors, including the hardening tier, and a present array MUST list every source the verifier supports. Absent means a verifier that has not declared this: a counterparty MUST NOT infer that required_for is enforced over A2A. The field is self-attested and informational; buyers SHOULD sign any operation listed in required_for regardless of it. It never changes the protocol_methods_* namespace, which matches the JSON-RPC method only.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    profiles: Annotated[list[ProfilesItem] | None, Field(description='Request-signing profiles this agent verifies, named by the RFC 9421 `tag` value each profile puts in `Signature-Input`. `adcp/request-signing/v1` is the AdCP RFC 9421 profile defined in docs/building/by-layer/L1/security.mdx (Signed Requests (Transport Layer)). `web-bot-auth` is the Web Bot Auth profile, experimental in 3.3, in docs/building/by-layer/L1/wba-profile.mdx: the verifier resolves the signer\'s keys from the origin named in the covered `Signature-Agent` header, and a verified identity the seller has not approved gets no account access. Omission means `["adcp/request-signing/v1"]`, so every 3.0 to 3.2 capability document keeps its meaning. A buyer signs with a profile the seller lists. The operation lists (`required_for`, `warn_for`, `supported_for`, and the `protocol_methods_*` lists) apply to every listed profile.', json_schema_extra={'uniqueItems': True, 'default': ['adcp/request-signing/v1']}, min_length=1)] = Field(default_factory=lambda: TypeAdapter(list[ProfilesItem]).validate_python(['adcp/request-signing/v1']))
 
 
 class Profile(StrEnum):
     """
-    Identifier of the webhook-signing profile version the agent emits. Value MUST match the `tag=` parameter emitted in the RFC 9421 `Signature-Input` header (see docs/building/implementation/webhooks.mdx) so receivers can statically validate the declared profile against the on-wire tag. Closed enum; future profile revisions will extend this enum in a follow-up schema bump.
+    Identifier of the webhook-signing profile version the agent emits. Value MUST match the `tag=` parameter emitted in the RFC 9421 `Signature-Input` header (see docs/building/by-layer/L3/webhooks.mdx) so receivers can statically validate the declared profile against the on-wire tag. Closed enum; future profile revisions will extend this enum in a follow-up schema bump.
     """
     ADCP_WEBHOOK_SIGNING_V1 = 'adcp/webhook-signing/v1'
     adcp_webhook_signing_v1 = MemberAlias('ADCP_WEBHOOK_SIGNING_V1')
@@ -1639,12 +1926,14 @@ class WebhookSigning(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/webhook_signing')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('algorithms'),
+        UniqueItems('profiles'),
     )
     supported: Annotated[StrictBool, Field(description='Whether this agent signs outbound webhooks with the AdCP RFC 9421 webhook profile. When false or absent, webhooks are delivered with legacy Bearer or HMAC-SHA256 auth only and receivers MUST NOT expect a Signature header. When the seller advertises mutating-webhook emission (i.e., `media_buy.reporting_delivery_methods` includes `webhook`, `media_buy.content_standards.supports_webhook_delivery` is true, `media_buy.relationship_notifications.supported` is true, `wholesale_feed_webhooks.supported` is true, `adcp.capability_changes.notifications.supported` is true, or `account.notifications.supported` is true), this MUST be `true` — emitting state-changing webhooks unsigned is a downgrade vector that lets an on-path attacker forge delivery callbacks. See `x-adcp-validation`.')]
-    profile: Annotated[Profile | None, Field(description='Identifier of the webhook-signing profile version the agent emits. Value MUST match the `tag=` parameter emitted in the RFC 9421 `Signature-Input` header (see docs/building/implementation/webhooks.mdx) so receivers can statically validate the declared profile against the on-wire tag. Closed enum; future profile revisions will extend this enum in a follow-up schema bump.')] = None
+    profile: Annotated[Profile | None, Field(description='Identifier of the webhook-signing profile version the agent emits. Value MUST match the `tag=` parameter emitted in the RFC 9421 `Signature-Input` header (see docs/building/by-layer/L3/webhooks.mdx) so receivers can statically validate the declared profile against the on-wire tag. Closed enum; future profile revisions will extend this enum in a follow-up schema bump.')] = None
     algorithms: Annotated[list[WebhookSigningAlgorithm] | None, Field(description="Signature algorithms this agent uses on outbound webhooks. 3.0 profile permits 'ed25519' and 'ecdsa-p256-sha256' only; other values are reserved for future profile versions and MUST NOT be emitted under adcp/webhook-signing/v1.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    legacy_hmac_fallback: Annotated[StrictBool | None, Field(deprecated=True, description='Whether this agent will fall back to HMAC-SHA256 on the legacy push_notification_config.authentication, accounts[].notification_configs[].authentication, sync_principal.configuration.notification_configs[].authentication, or sync_agent_notification_configs.notification_configs[].authentication paths for receivers that have not adopted RFC 9421. Deprecated; removed in AdCP 4.0.')] = False
+    legacy_hmac_fallback: Annotated[StrictBool | None, Field(deprecated=True, description="Whether this agent will fall back to HMAC-SHA256 on the legacy push_notification_config.authentication, accounts[].notification_configs[].authentication, sync_principal.configuration.notification_configs[].authentication, sync_agent_notification_configs.notification_configs[].authentication, reporting_webhook.authentication, or create_media_buy.artifact_webhook.authentication paths for receivers that have not adopted RFC 9421. A discovery flag: a buyer checks it before asking for legacy signing, and the buyer's registration, not this flag, selects the mode. When false, the seller rejects a registration carrying `authentication` with `UNSUPPORTED_FEATURE`. Deprecated; removed in AdCP 4.0.")] = False
     delivery_retry_horizon_seconds: Annotated[WebhookSigningDeliveryRetryHorizonSeconds | None, Field(description='Maximum elapsed time from the first delivery attempt during which this agent may retry the same webhook delivery. The publisher retains the immutable delivery-key-to-RFC-8785-JCS-payload binding and sufficient delivery state for at least this interval, and MUST NOT retry that key afterward. Receivers retain the matching payload binding and terminal publication proof for at least max(86400, this value) seconds in AdCP 3.x. Retries do not extend the horizon. A webhook-emitting AdCP 3.2 agent MUST populate this additive field; it remains schema-optional so existing 3.x capability documents stay valid. Minimum 86400 (24h), maximum 604800 (7d).')] = None
+    profiles: Annotated[list[WebhookSigningProfile] | None, Field(description='Webhook-signing profiles this agent can sign outbound webhooks with, named by the RFC 9421 `tag` value. `adcp/webhook-signing/v1` is the AdCP webhook profile named in `profile`. `web-bot-auth` is the Web Bot Auth profile, experimental in 3.3, in docs/building/by-layer/L1/wba-profile.mdx (Webhooks), under which a webhook is an ordinary signed request from the seller\'s identity. The seller signs each delivery with the one profile the subscriber selected in the registration\'s `signing_profile` (on `push_notification_config`, `reporting_webhook`, `accounts[].notification_configs[]`, or an agent-level notification configuration), and rejects a registration that selects a profile not listed here. Omission means `["adcp/webhook-signing/v1"]`. The list includes the value of `profile`.', json_schema_extra={'uniqueItems': True, 'default': ['adcp/webhook-signing/v1']}, min_length=1)] = Field(default_factory=lambda: TypeAdapter(list[WebhookSigningProfile]).validate_python(['adcp/webhook-signing/v1']))
 
 
 class KeyOrigins(AdCPBaseModel):
@@ -1652,7 +1941,7 @@ class KeyOrigins(AdCPBaseModel):
     Map of signing-key surface/purpose → publishing origin, so counterparties can verify origin separation (e.g., governance keys served from a separate origin than transport/webhook keys) at onboarding. Absent means the operator has not declared a separation scheme; receivers SHOULD assume shared-origin. Every entry listed MUST have a corresponding signing posture declared elsewhere — `request_signing` requires non-empty `request_signing.supported_for`/`required_for`/`protocol_methods_supported_for`/`protocol_methods_required_for`; `webhook_signing` requires `webhook_signing.supported === true` and names the webhook delivery surface, not a required live `adcp_use: "webhook-signing"` key purpose — otherwise the consistency check at signature-verification time has nothing to anchor against. See `x-adcp-validation` and docs/building/by-layer/L1/security.mdx §Origin separation.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -1677,10 +1966,10 @@ class KeyOrigins(AdCPBaseModel):
 
 class CompromiseNotification(AdCPBaseModel):
     """
-    Whether this agent emits the `identity.compromise_notification` webhook event on key revocation due to known or suspected compromise (as opposed to scheduled rotation). Subscribers use this to bound the window between compromise detected and verifiers converging on revocation. See docs/building/implementation/webhooks.mdx §identity.compromise_notification.
+    Whether this agent emits the `identity.compromise_notification` webhook event on key revocation due to known or suspected compromise (as opposed to scheduled rotation). Subscribers use this to bound the window between compromise detected and verifiers converging on revocation. See docs/building/by-layer/L3/webhooks.mdx §identity.compromise_notification.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/compromise_notification')
     emits: Annotated[StrictBool | None, Field(description='Whether this agent emits `identity.compromise_notification` events.')] = False
@@ -1709,10 +1998,10 @@ class Identity(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/tmp_signing', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/tmp_signing', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    brand_json_url: Annotated[HTTPSURL | None, Field(description="HTTPS URL of the operator's brand.json (typically `https://{operator-domain}/.well-known/brand.json`). Trust-root pointer for this agent's signing keys. See [security.mdx §Discovering an agent's signing keys via `brand_json_url`](https://adcontextprotocol.org/docs/building/by-layer/L1/security#discovering-an-agents-signing-keys-via-brand_json_url) for the verifier algorithm and `x-adcp-validation` for structured constraints. Distinct from `sponsored_intelligence.brand_url`, which is a rendering pointer for SI agent visuals — verifiers MUST use this field for key discovery and MUST NOT fall back to `sponsored_intelligence.brand_url` as a trust-root pointer.")] = None
+    brand_json_url: Annotated[HTTPSURL | None, Field(description="HTTPS URL of the operator's brand.json (typically `https://{operator-domain}/.well-known/brand.json`). Trust-root pointer for this agent's signing keys. See [security.mdx §Discovering an agent's signing keys via `brand_json_url`](https://adcontextprotocol.org/docs/building/by-layer/L1/security#discovering-an-agents-signing-keys-via-brand_json_url) for the verifier algorithm and `x-adcp-validation` for structured constraints. Distinct from `sponsored_intelligence.brand_url`, which is a rendering pointer for SI agent visuals — verifiers MUST use this field for key discovery and MUST NOT fall back to `sponsored_intelligence.brand_url` as a trust-root pointer. This pointer belongs to the deprecated RFC 9421 discovery chain, which stays as written through 3.x and fetches capabilities under MAX_CAPABILITIES_BYTES. No new path reads key material or a key pointer from capabilities: the Web Bot Auth profile finds keys through the origin's key directory and never fetches capabilities for keys.")] = None
     per_principal_key_isolation: Annotated[StrictBool | None, Field(description="When true, this multi-principal operator scopes signing keys per-principal so a single principal's key compromise does not silently re-scope across principals served by the same operator. `kid` values remain opaque to verifiers per RFC 7517; any operator-side naming convention (e.g., `{operator}:{principal}:{key_version}`) is internal bookkeeping and MUST NOT be parsed by verifiers. See docs/building/understanding/security-model.mdx.")] = False
     key_origins: Annotated[KeyOrigins | None, Field(description='Map of signing-key surface/purpose → publishing origin, so counterparties can verify origin separation (e.g., governance keys served from a separate origin than transport/webhook keys) at onboarding. Absent means the operator has not declared a separation scheme; receivers SHOULD assume shared-origin. Every entry listed MUST have a corresponding signing posture declared elsewhere — `request_signing` requires non-empty `request_signing.supported_for`/`required_for`/`protocol_methods_supported_for`/`protocol_methods_required_for`; `webhook_signing` requires `webhook_signing.supported === true` and names the webhook delivery surface, not a required live `adcp_use: "webhook-signing"` key purpose — otherwise the consistency check at signature-verification time has nothing to anchor against. See `x-adcp-validation` and docs/building/by-layer/L1/security.mdx §Origin separation.')] = None
-    compromise_notification: Annotated[CompromiseNotification | None, Field(description='Whether this agent emits the `identity.compromise_notification` webhook event on key revocation due to known or suspected compromise (as opposed to scheduled rotation). Subscribers use this to bound the window between compromise detected and verifiers converging on revocation. See docs/building/implementation/webhooks.mdx §identity.compromise_notification.')] = None
+    compromise_notification: Annotated[CompromiseNotification | None, Field(description='Whether this agent emits the `identity.compromise_notification` webhook event on key revocation due to known or suspected compromise (as opposed to scheduled rotation). Subscribers use this to bound the window between compromise detected and verifiers converging on revocation. See docs/building/by-layer/L3/webhooks.mdx §identity.compromise_notification.')] = None
 
 
 class MeasurementGateway(AdCPBaseModel):
@@ -1729,7 +2018,7 @@ class MeasurementGateway(AdCPBaseModel):
 
 class AccreditationsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/accreditations/items')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -1737,15 +2026,15 @@ class AccreditationsItem(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/accreditations/items/properties/evidence_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/accreditations/items/properties/evidence_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    accrediting_body: Annotated[str, Field(description='Accrediting organization — open string (the global landscape includes MRC, ARF, ABC, BARB, JICWEBS, AGOF, JIC bodies in many markets). Use the canonical short name where one exists.')]
-    certification_id: Annotated[str | None, Field(description="Optional identifier for the certification in the accrediting body's records (when one exists; many bodies do not issue stable IDs).")] = None
+    accrediting_body: Annotated[StrMaxLen128, Field(description='Accrediting organization — open string (the global landscape includes MRC, ARF, ABC, BARB, JICWEBS, AGOF, JIC bodies in many markets). Use the canonical short name where one exists.')]
+    certification_id: Annotated[StrMaxLen128 | None, Field(description="Optional identifier for the certification in the accrediting body's records (when one exists; many bodies do not issue stable IDs).")] = None
     valid_until: Annotated[date | None, Field(description="Optional ISO 8601 date when the current accreditation expires. Buyers MAY treat post-expiry data as un-accredited. Absence means the vendor does not assert an expiry — buyers SHOULD verify currency at the accrediting body's directory.")] = None
     evidence_url: Annotated[HostedWireUrl | None, Field(description="Optional URL pointing at the accrediting body's public listing for this certification (the buyer's path to verify the claim independently).")] = None
 
 
 class MetricsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -1763,12 +2052,13 @@ class MetricsItem(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     metric_id: Annotated[VendorMetricID, Field(description="Identifier for the metric within the vendor's vocabulary. Combined with the agent's BrandRef, forms the canonical tuple `(vendor.domain, vendor.brand_id, metric_id)`. Each metric_id MUST be unique within a single agent's catalog.")]
+    name: Annotated[MeasurementMetricsItemName | None, Field(description="Human-readable display name of this metric as the vendor names it (e.g., `Attention Score`, `Invalid Traffic Rate (GIVT)`). For titles, table cells, and labels where `description` is too long. Buyer agents and UIs SHOULD show `name` in place of `metric_id` when present and fall back to `metric_id` when absent. Not an identifier: consumers MUST NOT use `name` to join, key, or deduplicate metrics (text search over it is fine); `metric_id` remains the canonical reference. Must contain a non-whitespace character. SHOULD be unique within a single agent's catalog so labels stay distinguishable. A single unlocalized string.")] = None
     standard_reference: Annotated[HostedWireUrl | None, Field(description='Optional URI pointing at the published standard this metric IMPLEMENTS (e.g., IAB Attention Measurement Guidelines, MRC Viewable Impression Measurement, GARM emissions framework). Distinct from `accreditations[]` — `standard_reference` is what the metric is built against; `accreditations[]` is third-party certification that the implementation actually conforms. Buyer agents normalizing across vendors SHOULD apply the AdCP URL canonicalization rules before comparing — vendors implementing the same standard MAY use different URL forms for the same canonical document.')] = None
-    accreditations: Annotated[list[AccreditationsItem] | None, Field(description="Third-party accreditations this metric holds (MRC, ARF, JIC, ABC, BARB, AGOF, etc.). Distinct from `standard_reference`: a metric can implement a standard without being independently accredited. Buyers asking 'is this MRC-accredited?' SHOULD check this array, not just `standard_reference`. Each entry names the accrediting body and optionally pins a certification ID, validity date, and evidence URL.", json_schema_extra={'uniqueItems': True})] = None
-    unit: Annotated[str | None, Field(description='Unit of the metric value when reported via `vendor_metric_values.value` (e.g., `score`, `seconds`, `persons`, `gCO2e`, `lift_percent`, `USD`). Buyers SHOULD render the unit alongside the value rather than computing units locally; sellers populating `vendor_metric_values.unit` MUST match this declaration when present.')] = None
-    description: Annotated[str | None, Field(description='Human-readable description of what this metric measures and any relevant methodology notes. Surfaced in buyer-agent UX when explaining the metric to humans.')] = None
+    accreditations: Annotated[list[AccreditationsItem] | None, Field(description="Third-party accreditations this metric holds (MRC, ARF, JIC, ABC, BARB, AGOF, etc.). Distinct from `standard_reference`: a metric can implement a standard without being independently accredited. Buyers asking 'is this MRC-accredited?' SHOULD check this array, not just `standard_reference`. Each entry names the accrediting body and optionally pins a certification ID, validity date, and evidence URL.", json_schema_extra={'uniqueItems': True}, max_length=8)] = None
+    unit: Annotated[StrMaxLen128 | None, Field(description='Unit of the metric value when reported via `vendor_metric_values.value` (e.g., `score`, `seconds`, `persons`, `gCO2e`, `lift_percent`, `USD`). Buyers SHOULD render the unit alongside the value rather than computing units locally; sellers populating `vendor_metric_values.unit` MUST match this declaration when present.')] = None
+    description: Annotated[StrMaxLen1024 | None, Field(description='Human-readable description of what this metric measures and any relevant methodology notes. Surfaced in buyer-agent UX when explaining the metric to humans.')] = None
     methodology_url: Annotated[HostedWireUrl | None, Field(description="URL to the vendor's full methodology documentation for this metric. Buyers SHOULD link or fetch this when human review of the methodology is in scope (compliance, RFP review, accreditation audit). Field name mirrors `governance.property_features[].methodology_url`.")] = None
-    methodology_version: Annotated[str | None, Field(description='Optional version identifier (semver, ISO date, or vendor-defined version string) for the methodology this metric currently implements. When present, buyer agents pin the contracted version via `committed_metrics[].methodology_version` (vendor scope) so silent vendor methodology changes are detectable; absence means the vendor does not version their methodology and buyers MUST treat any change as untracked.')] = None
+    methodology_version: Annotated[StrMaxLen32 | None, Field(description='Optional version identifier (semver, ISO date, or vendor-defined version string) for the methodology this metric currently implements. When present, buyer agents pin the contracted version via `committed_metrics[].methodology_version` (vendor scope) so silent vendor methodology changes are detectable; absence means the vendor does not version their methodology and buyers MUST treat any change as untracked.')] = None
     ext: ExtensionObject | None = None
 
 
@@ -1792,7 +2082,7 @@ class Measurement(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     produces_performance_feedback: Annotated[StrictBool | None, Field(description="Whether this measurement agent produces compact provide_performance_feedback assertions for a buyer-controlled orchestrator gateway. In the first experimental tier the provider reads delivery through the gateway's get_media_buy_delivery task and returns assertions through its provide_performance_feedback task. The gateway decides what to forward to each seller.")] = False
-    metrics: Annotated[list[MetricsItem], Field(description="Metrics this agent computes. Each entry is identified by `metric_id` within the vendor's vocabulary; the canonical reference everywhere a measurement value appears (`committed_metrics`, `vendor_metric_values`, `missing_metrics`) is the tuple `(vendor.domain, vendor.brand_id, metric_id)`.", json_schema_extra={'uniqueItems': True}, min_length=1)]
+    metrics: Annotated[list[MetricsItem], Field(description="Metrics this agent computes. Each entry is identified by `metric_id` within the vendor's vocabulary; the canonical reference everywhere a measurement value appears (`committed_metrics`, `vendor_metric_values`, `missing_metrics`) is the tuple `(vendor.domain, vendor.brand_id, metric_id)`.", json_schema_extra={'uniqueItems': True}, max_length=128, min_length=1)]
 
 
 class ComplianceTesting(AdCPBaseModel):
@@ -1819,9 +2109,36 @@ class WholesaleFeedVersioning(AdCPBaseModel):
     cache_scope_account: Annotated[StrictBool | None, Field(description="Whether the agent ever returns cache_scope: 'account' (i.e., publishes per-account overlays distinct from the public rate card). When true, buyers MUST be prepared to maintain account-overlay caches alongside the public layer. When false or absent, all responses are cache_scope: 'public' regardless of whether account was provided — the agent's rate card is universal. Confidentiality note: declaring true advertises that the agent runs custom-pricing deals (low-grade market-posture signal); agents preferring not to disclose this MAY omit the field and let consumers detect-on-call via cache_scope on response.")] = None
 
 
+class WholesaleFeedWebhooksEventTypesItem(StrEnum):
+    PRODUCT_CREATED = 'product.created'
+    product_created = MemberAlias('PRODUCT_CREATED')
+    PRODUCT_UPDATED = 'product.updated'
+    product_updated = MemberAlias('PRODUCT_UPDATED')
+    PRODUCT_PRICED = 'product.priced'
+    product_priced = MemberAlias('PRODUCT_PRICED')
+    PRODUCT_REMOVED = 'product.removed'
+    product_removed = MemberAlias('PRODUCT_REMOVED')
+    SIGNAL_CREATED = 'signal.created'
+    signal_created = MemberAlias('SIGNAL_CREATED')
+    SIGNAL_UPDATED = 'signal.updated'
+    signal_updated = MemberAlias('SIGNAL_UPDATED')
+    SIGNAL_PRICED = 'signal.priced'
+    signal_priced = MemberAlias('SIGNAL_PRICED')
+    SIGNAL_REMOVED = 'signal.removed'
+    signal_removed = MemberAlias('SIGNAL_REMOVED')
+    WHOLESALE_FEED_BULK_CHANGE = 'wholesale_feed.bulk_change'
+    wholesale_feed_bulk_change = MemberAlias('WHOLESALE_FEED_BULK_CHANGE')
+    COLLECTION_CARD_UPDATED = 'collection_card.updated'
+    collection_card_updated = MemberAlias('COLLECTION_CARD_UPDATED')
+    COLLECTION_CARD_REMOVED = 'collection_card.removed'
+    collection_card_removed = MemberAlias('COLLECTION_CARD_REMOVED')
+    COLLECTION_CATALOG_BULK_CHANGE = 'collection_catalog.bulk_change'
+    collection_catalog_bulk_change = MemberAlias('COLLECTION_CATALOG_BULK_CHANGE')
+
+
 class WholesaleFeedWebhooks(AdCPBaseModel):
     """
-    Per-agent wholesale product-feed and wholesale signals-feed webhook capabilities. Consumers register durable sync_accounts notification subscribers and receive actual product.*, signal.*, or wholesale_feed.bulk_change payloads without polling. Product mirrors bootstrap and repair through list_products(if_feed_version); signal mirrors use get_signals(if_wholesale_feed_version). Deprecated wholesale get_products remains the 3.x product compatibility path. Webhook emission MUST apply the same caller/account authorization and cache-scope predicate as the corresponding read.
+    Per-agent wholesale product-feed, wholesale signals-feed, and (experimental, media_buy.collection_catalog) collection card webhook capabilities. Consumers register durable sync_accounts notification subscribers and receive actual product.*, signal.*, collection_card.*, wholesale_feed.bulk_change, or collection_catalog.bulk_change payloads without polling. Product mirrors bootstrap and repair through list_products(if_feed_version); signal mirrors use get_signals(if_wholesale_feed_version); collection card mirrors use an unfiltered list_collections(if_collections_version). Deprecated wholesale get_products remains the 3.x product compatibility path. Webhook emission MUST apply the same caller/account authorization and cache-scope predicate as the corresponding read.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -1831,10 +2148,10 @@ class WholesaleFeedWebhooks(AdCPBaseModel):
         UniqueItems('event_types'),
     )
     supported: Annotated[StrictBool, Field(description='Whether this agent can push wholesale feed change payloads through account-level sync_accounts.accounts[].notification_configs[]. When false or absent, consumers fall back to wholesale polling, optionally with if_wholesale_feed_version probes.')]
-    event_types: Annotated[list[WholesaleFeedEventType] | None, Field(description='Wholesale feed webhook event types this agent can emit. Sales agents emit product.* events and MUST expose list_products or the deprecated 3.x wholesale get_products compatibility path. Signals agents emit signal.* events and MUST support wholesale get_signals. wholesale_feed.bulk_change requires at least one corresponding repair path.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    event_types: Annotated[list[WholesaleFeedWebhooksEventTypesItem] | None, Field(description='Wholesale feed webhook event types this agent can emit. Sales agents emit product.* events and MUST expose list_products or the deprecated 3.x wholesale get_products compatibility path. Signals agents emit signal.* events and MUST support wholesale get_signals. wholesale_feed.bulk_change requires at least one corresponding repair path. collection_card.updated, collection_card.removed and collection_catalog.bulk_change (experimental) require list_collections, so listing any of them requires media_buy.collection_catalog in experimental_features; buyers MUST NOT register them with a seller that does not list them here, and sellers reject undeclared types.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
-class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetAdCPCapabilitiesResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_adcp_capabilities task. Protocol-level capability discovery across all AdCP protocols. Each protocol has its own capability section.
     """
@@ -1843,6 +2160,8 @@ class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='protocol/get-adcp-capabilities-response.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('business_calendars'),
+        UniqueItems('security_profiles'),
         UniqueItems('specialisms'),
         UniqueItems('extensions_supported'),
         UniqueItems('experimental_features'),
@@ -1856,13 +2175,16 @@ class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/authorization_endpoint', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/authorization_endpoint', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/proposal_refinement/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['max_alternatives']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_item_availability_updates'], 'properties': {'catalog_item_availability_updates': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_budgets'], 'properties': {'seller_optimized_package_budgets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_min_spend_targets'], 'properties': {'seller_optimized_min_spend_targets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_pacing'], 'properties': {'seller_optimized_package_pacing': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/open_opportunities', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'later_proposals': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['later_proposals']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_ingestion']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['catalog_item_availability_updates'], 'properties': {'catalog_item_availability_updates': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_budgets'], 'properties': {'seller_optimized_package_budgets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_min_spend_targets'], 'properties': {'seller_optimized_min_spend_targets': {'const': True}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/features/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['seller_optimized_package_pacing'], 'properties': {'seller_optimized_package_pacing': {'const': True}}}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/audience_targeting', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'description': 'The seller accepts inline member push: supported_activation_methods is absent, as in 3.2, or includes the sync_audiences pattern.', 'anyOf': [{'not': {'required': ['supported_activation_methods']}}, {'properties': {'supported_activation_methods': {'contains': {'type': 'object', 'properties': {'pattern': {'const': 'sync_audiences'}}, 'required': ['pattern']}}}, 'required': ['supported_activation_methods']}]}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['proposal_refinement']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'relationship_notifications': {'properties': {'event_types': {'contains': {'const': 'indicators.changed'}}}, 'required': ['event_types']}}, 'required': ['relationship_notifications']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/signals/properties/features', keyword='additionalProperties', kind='WIDENED', rung='CONTAINER', fact={'type': 'boolean'}, reason='lax-mode-admits-another-type'),
@@ -1882,8 +2204,16 @@ class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/sponsored_intelligence/properties/brand_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/sponsored_intelligence/properties/brand_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['localization']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_revisions': {'const': True}}, 'required': ['supports_revisions']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_formats': {'contains': {'type': 'object', 'properties': {'capability_id': {'type': 'string'}, 'operations': {'contains': {'const': 'preview'}}}, 'required': ['capability_id', 'operations']}}}, 'required': ['supported_formats']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'stable_creative_ids': {'const': True}}, 'required': ['stable_creative_ids']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_revisions': {'const': True}}, 'required': ['supports_revisions']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_landing_page': {'const': True}}, 'required': ['supports_assignment_landing_page']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_trackers': {'const': True}}, 'required': ['supports_assignment_trackers']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['live_updates']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['live_updates']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'assignment_operations': {'contains': {'const': 'merge'}}}, 'required': ['assignment_operations']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_merge': {'const': True}}, 'required': ['supports_assignment_merge']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supports_assignment_merge': {'const': True}}, 'required': ['supports_assignment_merge']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/creative/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_formats': {'contains': {'type': 'object', 'properties': {'capability_id': {'type': 'string'}, 'operations': {'contains': {'const': 'preview'}}}, 'required': ['capability_id', 'operations']}}}, 'required': ['supported_formats']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/governance_signing', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/governance_signing', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/governance_signing', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -1905,23 +2235,40 @@ class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/methodology_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/methodology_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/measurement/properties/metrics/items/properties/methodology_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'issue_reporting': {'const': True}}, 'required': ['issue_reporting']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['measurement_gateway']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['measurement']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['performance_feedback']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'required': ['principal']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'properties': {'principal': {'properties': {'supported_sections': {'contains': {'const': 'notification_configs'}}}, 'required': ['supported_sections']}}, 'required': ['principal']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'properties': {'capability_changes': {'properties': {'notifications': {'properties': {'registration_task': {'const': 'sync_principal'}}, 'required': ['registration_task']}}, 'required': ['notifications']}}, 'required': ['capability_changes']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['reporting_delivery']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'reporting_delivery': {'anyOf': [{'required': ['readiness_notification']}, {'required': ['status_notification']}, {'required': ['ledger_notification']}]}}, 'required': ['reporting_delivery']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'audience_targeting': {'required': ['supported_activation_methods']}}, 'required': ['audience_targeting']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'allOf': [{'properties': {'request_signing': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['request_signing']}, {'anyOf': [{'properties': {'adcp_version': {'type': 'string', 'pattern': '^(?:3\\.(?:[2-9]|[1-9][0-9]+)|(?:[4-9]|[1-9][0-9]+)\\.\\d+)(?:-[a-zA-Z0-9.-]+)?$'}}, 'required': ['adcp_version']}, {'properties': {'adcp': {'properties': {'supported_versions': {'contains': {'type': 'string', 'pattern': '^(?:3\\.(?:[2-9]|[1-9][0-9]+)|(?:[4-9]|[1-9][0-9]+)\\.\\d+)(?:-[a-zA-Z0-9.-]+)?$'}}}, 'required': ['supported_versions']}}, 'required': ['adcp']}]}]}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'governance': {'required': ['runtime_attestations']}}, 'required': ['governance']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/13', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'audience_evidence': {'properties': {'supports_attestation_evaluation': {'const': True}}, 'required': ['supports_attestation_evaluation']}}, 'required': ['audience_evidence']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/14', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['rights_attestations']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/15', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['relationship_notifications']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/16', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'relationship_notifications': {'properties': {'projection_tasks': {'contains': {'const': 'list_creatives'}}}, 'required': ['projection_tasks']}}, 'required': ['relationship_notifications']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/17', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'anonymous_discovery': {'const': True}}, 'required': ['anonymous_discovery']}, 'account': {'properties': {'required_for_products': {'const': True}}, 'required': ['required_for_products']}}, 'required': ['media_buy', 'account']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'creative': {'required': ['live_updates']}}, 'required': ['creative']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'required': ['principal']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['security_profiles'], 'properties': {'security_profiles': {'minItems': 1}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/8', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'properties': {'principal': {'properties': {'supported_sections': {'contains': {'const': 'notification_configs'}}}, 'required': ['supported_sections']}}, 'required': ['principal']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/9', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'properties': {'capability_changes': {'properties': {'notifications': {'properties': {'registration_task': {'const': 'sync_principal'}}, 'required': ['registration_task']}}, 'required': ['notifications']}}, 'required': ['capability_changes']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['reporting_delivery']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/11', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'reporting_delivery': {'required': ['subscriptions']}}, 'required': ['reporting_delivery']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/12', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'adcp': {'properties': {'principal': {'properties': {'supported_sections': {'contains': {'const': 'reporting_subscriptions'}}}, 'required': ['supported_sections']}}, 'required': ['principal']}}, 'required': ['adcp']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/13', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'reporting_delivery': {'anyOf': [{'required': ['readiness_notification']}, {'required': ['status_notification']}, {'required': ['ledger_notification']}]}}, 'required': ['reporting_delivery']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/14', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'signals': {'properties': {'features': {'properties': {'signal_lifecycle': {'const': True}}, 'required': ['signal_lifecycle']}}, 'required': ['features']}}, 'required': ['signals']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/15', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'proposal_refinement': {'properties': {'hold_extension': {'const': True}}, 'required': ['hold_extension']}}, 'required': ['proposal_refinement']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/16', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'proposal_refinement': {'properties': {'supported_dimensions': {'contains': {'const': 'installment_changes'}}}, 'required': ['supported_dimensions']}}, 'required': ['proposal_refinement']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/17', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'experimental_features': {'contains': {'const': 'media_buy.collection_catalog'}}}, 'required': ['experimental_features']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/18', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'wholesale_feed_webhooks': {'properties': {'event_types': {'contains': {'enum': ['collection_card.updated', 'collection_card.removed', 'collection_catalog.bulk_change']}}}, 'required': ['event_types']}}, 'required': ['wholesale_feed_webhooks']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/19', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'audience_targeting': {'required': ['supported_activation_methods']}}, 'required': ['audience_targeting']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/20', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'signals': {'required': ['delivery_methods']}}, 'required': ['signals']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/21', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['supported_match_keys']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/22', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'allOf': [{'properties': {'request_signing': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['request_signing']}, {'anyOf': [{'properties': {'adcp_version': {'type': 'string', 'pattern': '^(?:3\\.(?:[2-9]|[1-9][0-9]+)|(?:[4-9]|[1-9][0-9]+)\\.\\d+)(?:-[a-zA-Z0-9.-]+)?$'}}, 'required': ['adcp_version']}, {'properties': {'adcp': {'properties': {'supported_versions': {'contains': {'type': 'string', 'pattern': '^(?:3\\.(?:[2-9]|[1-9][0-9]+)|(?:[4-9]|[1-9][0-9]+)\\.\\d+)(?:-[a-zA-Z0-9.-]+)?$'}}}, 'required': ['supported_versions']}}, 'required': ['adcp']}]}]}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/23', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'governance': {'required': ['runtime_attestations']}}, 'required': ['governance']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/24', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'audience_evidence': {'properties': {'supports_attestation_evaluation': {'const': True}}, 'required': ['supports_attestation_evaluation']}}, 'required': ['audience_evidence']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/25', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['rights_attestations']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/26', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'required': ['relationship_notifications']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/27', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'relationship_notifications': {'properties': {'projection_tasks': {'contains': {'const': 'list_creatives'}}}, 'required': ['projection_tasks']}}, 'required': ['relationship_notifications']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/28', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'anonymous_discovery': {'const': True}}, 'required': ['anonymous_discovery']}, 'account': {'properties': {'required_for_products': {'const': True}}, 'required': ['required_for_products']}}, 'required': ['media_buy', 'account']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/29', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'media_buy': {'properties': {'execution': {'properties': {'targeting': {'properties': {'demographics': {'properties': {'gender': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['gender']}}, 'required': ['demographics']}}, 'required': ['targeting']}}, 'required': ['execution']}}, 'required': ['media_buy']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/30', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['account'], 'properties': {'account': {'required': ['agent_onboarding']}}}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/31', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'account': {'properties': {'requests': {'required': ['event_type']}}, 'required': ['requests']}}, 'required': ['account']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/allOf/32', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'account': {'properties': {'requests': {'properties': {'supported': {'const': True}}, 'required': ['supported']}}, 'required': ['requests']}}, 'required': ['account']}, reason='no-rule-carries-the-conditional'),
     )
+    business_calendars: Annotated[list[BusinessCalendar] | None, Field(description='Seller working-time calendars, uniquely keyed by immutable calendar_id. Every published business-clock creative review SLA MUST resolve to one declaration here. Retain earlier declarations while requests referencing them remain pending. Presence declares calendar support, not any product-level timing commitment.', json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
     adcp: Annotated[Adcp, Field(description='Core AdCP protocol information')]
     supported_protocols: Annotated[list[SupportedProtocolsItem], Field(description='AdCP protocols this agent supports. Stable values both (a) declare which tools the agent implements and (b) commit the agent to pass the baseline compliance storyboard at /compliance/{version}/protocols/{protocol}/ (with snake_case → kebab-case path mapping, e.g. media_buy → /compliance/.../protocols/media-buy/). The `measurement` protocol is experimental and currently covers provider catalog/output declaration (`measurement.core`) and buyer-orchestrator interchange gateways (`measurement.gateway`). Measurement agents exchange delivery and feedback with the gateway rather than receiving direct seller access. Additional provider tasks and a baseline storyboard land only when concrete workflows require them. Compliance testing support is declared separately via the `compliance_testing` capability block (below), not as a protocol claim.', min_length=1)]
     account: Annotated[GetAdCPCapabilitiesResponseAccount | None, Field(description='Account management capabilities. Describes how accounts are established, what billing models are supported, and whether an account is required before browsing products.')] = None
@@ -1935,6 +2282,7 @@ class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     request_signing: Annotated[RequestSigning | None, Field(description='RFC 9421 HTTP Signatures support for incoming requests. Signing remains optional through 3.2, but every accepted 3.2 signature on a request with a body MUST cover content-digest. Request signing becomes required for spend-committing operations in 4.0. The full profile is defined in docs/building/by-layer/L1/security.mdx (Signed Requests (Transport Layer)).')] = None
     webhook_signing: Annotated[WebhookSigning | None, Field(description='RFC 9421 webhook-signature and delivery-retry support for outbound webhook callbacks (top-level peer of request_signing). Declares which AdCP webhook-signing profile version and algorithms this agent produces on delivery, whether it supports the legacy HMAC-SHA256 fallback for receivers that have not yet adopted RFC 9421, and the maximum retry horizon receivers use to retain immutable delivery evidence. See docs/building/by-layer/L3/webhooks.mdx.')] = None
     identity: Annotated[Identity | None, Field(description='Operator identity posture — trust-root pointer (`brand_json_url`) plus key-scoping and compromise-response controls the agent operates. `brand_json_url` is **load-bearing** for signature verification: when the agent declares any signing posture (`request_signing.supported_for`/`required_for` non-empty, `webhook_signing.supported === true`, or any `key_origins` subfield), `brand_json_url` MUST be present (storyboard-enforced in 3.x; schema-required in 4.0). Verifiers use it to bootstrap from the agent URL to the operator\'s brand.json (and from there to signing keys); see [security.mdx §Discovering an agent\'s signing keys](https://adcontextprotocol.org/docs/building/by-layer/L1/security#discovering-an-agents-signing-keys-via-brand_json_url). The remaining fields (`per_principal_key_isolation`, `key_origins`, `compromise_notification`) are advisory and receivers use them to reason about blast radius and revocation latency at onboarding. Empty-object semantics: `identity: {}` means "posture block present but no posture claimed" — schema-valid but advisory-neutral and receivers MUST treat it as equivalent to omitting the block, **except** that an agent declaring a signing posture elsewhere in the response with an empty `identity` MUST be rejected by storyboard runners as missing `brand_json_url`.')] = None
+    security_profiles: Annotated[list[SecurityProfilesItem] | None, Field(description="Named security profiles this endpoint commits to. A profile is a closed set of requirements published at docs/building/by-layer/L1/production-security-profile.mdx. The claim covers the whole endpoint: every tenant and every transport (MCP, A2A, REST) that serves the endpoint's spend-committing operations. It is self-asserted until a registry verifies it. Only agents that verify inbound requests and serve this capabilities response can advertise a profile. Absent or empty means no claim. An id is immutable: new semantics ship under a new id. Consumers MUST ignore ids they do not recognize and MUST NOT treat an unrecognized id as satisfying a requirement. Currently registered: `adcp-prod-security-3.3`. EXPERIMENTAL (x-status: experimental, feature id security.profiles): an endpoint that advertises a profile lists security.profiles in experimental_features.", json_schema_extra={'uniqueItems': True}, max_length=32)] = None
     measurement_gateway: Annotated[MeasurementGateway | None, Field(description='Buyer-controlled task gateway between an orchestrator and measurement providers. In the first experimental tier, providers read buyer-approved cross-seller delivery through get_media_buy_delivery and return compact assertions through provide_performance_feedback, without receiving seller credentials. Orchestrators implementing this block MUST include measurement in supported_protocols and measurement.gateway in experimental_features; this gateway role does not claim the media_buy seller protocol.')] = None
     measurement: Annotated[Measurement | None, Field(description="Experimental measurement capability block. Presence indicates this agent computes one or more quantitative metrics about ad delivery, exposure, or effect, and is willing to be discovered as a measurement vendor. Agents implementing this block MUST list `measurement.core` in experimental_features. Returns metric definitions and whether the provider produces compact performance feedback, not pricing/coverage (negotiated via `measurement_terms` on `create_media_buy`) or raw/live datasets. Per-buy vendor values remain on delivery reports; optimizer-ready projections use provide_performance_feedback. AgenticAdvertising.org crawls each measurement agent's `metrics[]` on a TTL to populate the federated cross-vendor index.")] = None
     compliance_testing: Annotated[ComplianceTesting | None, Field(description="Compliance testing capabilities. The presence of this block declares that the agent supports deterministic testing via comply_test_controller for lifecycle state machine validation. Omit the block entirely if the agent does not support compliance testing. Sellers SHOULD list every canonical controller scenario they implement so buyers and runners can distinguish full deterministic coverage from partial coverage without probing each scenario one by one; the runtime source of truth remains comply_test_controller with scenario: 'list_scenarios'.")] = None
@@ -1946,7 +2294,7 @@ class GetAdCPCapabilitiesResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     errors: Annotated[list[Error] | None, Field(description='Task-specific errors and warnings')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    wholesale_feed_webhooks: Annotated[WholesaleFeedWebhooks | None, Field(description='Per-agent wholesale product-feed and wholesale signals-feed webhook capabilities. Consumers register durable sync_accounts notification subscribers and receive actual product.*, signal.*, or wholesale_feed.bulk_change payloads without polling. Product mirrors bootstrap and repair through list_products(if_feed_version); signal mirrors use get_signals(if_wholesale_feed_version). Deprecated wholesale get_products remains the 3.x product compatibility path. Webhook emission MUST apply the same caller/account authorization and cache-scope predicate as the corresponding read.')] = None
+    wholesale_feed_webhooks: Annotated[WholesaleFeedWebhooks | None, Field(description='Per-agent wholesale product-feed, wholesale signals-feed, and (experimental, media_buy.collection_catalog) collection card webhook capabilities. Consumers register durable sync_accounts notification subscribers and receive actual product.*, signal.*, collection_card.*, wholesale_feed.bulk_change, or collection_catalog.bulk_change payloads without polling. Product mirrors bootstrap and repair through list_products(if_feed_version); signal mirrors use get_signals(if_wholesale_feed_version); collection card mirrors use an unfiltered list_collections(if_collections_version). Deprecated wholesale get_products remains the 3.x product compatibility path. Webhook emission MUST apply the same caller/account authorization and cache-scope predicate as the corresponding read.')] = None
 
 
 Accreditation = AccreditationsItem
@@ -1961,19 +2309,7 @@ AudienceEvidence = MediaBuyAudienceEvidence
 ContentStandards = MediaBuyContentStandards
 
 
-Features = SignalsFeatures
-
-
 GetAdcpCapabilitiesResponse = GetAdCPCapabilitiesResponse
-
-
-LifecycleTool = LifecycleToolsItem
-
-
-MediaBuy = GetAdCPCapabilitiesResponseMediaBuy
-
-
-Metric = MetricsItem
 
 
 Mode = CreateMediaBuyModesItem
@@ -1994,9 +2330,6 @@ PerformanceFeedback = MediaBuyPerformanceFeedback
 PropagationSurface = PropagationSurfacesItem
 
 
-ProposalRefinement = MediaBuyProposalRefinement
-
-
 Range = PropertyFeaturesItemRange
 
 
@@ -2009,9 +2342,6 @@ Route = RoutesItem
 SupportedChange = SupportedChangesItem
 
 
-SupportedDimension = SupportedDimensionsItem
-
-
 SupportedFormat = SupportedFormatsItem
 
 
@@ -2022,9 +2352,6 @@ SupportedProtocol = SupportedProtocolsItem
 
 
 SupportedScope = SupportedScopesItem
-
-
-SupportedSection = SupportedSectionsItem
 
 
 SupportedTarget = SupportedTargetsItem
@@ -2064,9 +2391,6 @@ Type6 = ProtocolTransportType
 
 
 VariantDimension = VariantDimensionsItem
-
-
-VendorMetricOptimization = MediaBuyVendorMetricOptimization
 
 
 __all__ = ["BudgetCappingTimezoneBasis", "CapabilityReportingDeliveryMethod", "GetAdCPCapabilitiesResponse"]

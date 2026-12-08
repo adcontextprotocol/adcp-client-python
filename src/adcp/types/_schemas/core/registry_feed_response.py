@@ -17,7 +17,7 @@ class Freshness(AdCPBaseModel):
     Consumer-visible feed freshness metadata for the requested type filter.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-feed-response.json', pointer='#/properties/freshness')
     generated_at: Annotated[WireDatetime, Field(description='Server timestamp when this feed page was generated.')]

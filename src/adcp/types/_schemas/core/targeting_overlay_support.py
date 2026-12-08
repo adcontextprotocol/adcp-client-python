@@ -10,6 +10,7 @@ from adcp.types._runtime import Distinct, ForbiddenGroups, PropertyCount, Requir
 from adcp.types.constraints import IntMin1, NonEmptyList, StrCountryCode, StrMinLen1, UnpublishedDefault
 
 from ..enums.browser_family import BrowserFamily
+from ..enums.daypart_time_granularity import DaypartTimeGranularity
 from ..enums.daypart_timezone_mode import DaypartTimezoneMode
 from ..enums.match_type import MatchType
 from ..enums.metro_system import MetroAreaSystem
@@ -30,7 +31,7 @@ class MaxValuesPerPackage(AdCPBaseModel):
     Binding support for protocol-valid ISO 3166-1 alpha-2 country values, subject to the declared per-package cardinality limit. This object does not enumerate or restrict individual country codes.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/countrySupport/anyOf/1')
     max_values_per_package: Annotated[IntMin1, Field(description='Maximum number of country values accepted in this targeting field on one package.')]
@@ -42,7 +43,7 @@ CountrySupport = Supported | MaxValuesPerPackage
 
 class MetroSupportSystems(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/metroSupport/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -62,7 +63,7 @@ class PlaceCatalogSupport(AdCPBaseModel):
     Selectable country/type pairs and catalog versions for one identifier system.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/placeCatalogSupport')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -79,7 +80,7 @@ class PlaceSupport(AdCPBaseModel):
     Binding permission to select named-place values later, keyed first by identifier system and then by country to avoid namespace and place-type collisions.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/placeSupport')
     systems: Annotated[dict[GeographicPlaceIdentifierSystem, PlaceCatalogSupport], Field(min_length=1)]
@@ -90,7 +91,7 @@ class PlaceSupport(AdCPBaseModel):
 
 class TargetingOverlaySupportGeoProximity(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/properties/geo_proximity/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -108,12 +109,12 @@ class TargetingOverlaySupportGeoProximity(AdCPBaseModel):
 IanaTimezones = Supported
 
 
-class DaypartSupportTimezoneModes(AdCPBaseModel):
+class TimezoneModes(AdCPBaseModel):
     """
-    Binding timezone modes this product can apply to package-level daypart targeting. 'inventory_local' covers the default seller-assigned local clock for each inventory unit. 'iana' opts the product into concrete IANA timezone execution and requires iana_timezones to declare whether every valid identifier or an exact subset is supported.
+    Binding timezone modes and time granularity this product can apply to package-level daypart targeting. 'inventory_local' covers the default seller-assigned local clock for each inventory unit. 'iana' opts the product into concrete IANA timezone execution and requires iana_timezones to declare whether every valid identifier or an exact subset is supported.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/daypartSupport/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -124,24 +125,41 @@ class DaypartSupportTimezoneModes(AdCPBaseModel):
     )
     timezone_modes: Annotated[list[DaypartTimezoneMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     iana_timezones: Annotated[IanaTimezones | Annotated[NonEmptyList[IANATimezoneIdentifier], Field(json_schema_extra={'uniqueItems': True}), AfterValidator(Distinct())] | None, Field(description="Concrete IANA timezone identifiers accepted by this product. true means every identifier valid in the seller's supported IANA TZDB; an array is the exact supported subset. Required when timezone_modes includes iana and forbidden otherwise.")] = None
+    time_granularity: Annotated[DaypartTimeGranularity | None, Field(description='Experimental in AdCP 3.3. Finest time-of-day resolution this product honors. Omission, and the legacy daypart_targets: true form, mean hour: whole-hour windows only. quarter_hour also honors start_time/end_time on HH:00, HH:15, HH:30, and HH:45; minute honors any HH:MM. A declared granularity includes every coarser one. A daypart entry whose start_time or end_time is finer than this value MUST be rejected with UNSUPPORTED_FEATURE at create or update time; a seller MUST NOT round it to a coarser boundary.')] = None
     ext: ExtensionObject | None = None
 
 
-DaypartSupport = Literal[True] | DaypartSupportTimezoneModes
+DaypartSupport = Literal[True] | TimezoneModes
 
 
-class TargetingOverlaySupportDemographicsAge(AdCPBaseModel):
+class TargetingOverlaySupportDemographics(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/properties/demographics/anyOf/1')
-    age: Supported
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        RequiredGroups((('age',), ('gender',)), 'anyOf'),
+    )
+    age: Annotated[Supported | None, UnpublishedDefault] = None
+    gender: Annotated[Supported | None, Field(description='Experimental in AdCP 3.3 (media_buy.gender_targeting).'), UnpublishedDefault] = None
     ext: ExtensionObject | None = None
+
+
+class MaxReferences(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/collectionListsSupport/anyOf/1')
+    max_references: Annotated[IntMin1, Field(description='Maximum number of list references accepted in this targeting field on one package.')]
+    ext: ExtensionObject | None = None
+
+
+CollectionListsSupport = Supported | MaxReferences
 
 
 class TargetingOverlaySupportPlacementSelection(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/properties/placement_selection/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -157,7 +175,7 @@ class BrowserSupportFamilies(AdCPBaseModel):
     Canonical browser families that may be selected on packages later. This is executable targeting capability, not a guarantee of inventory for every family.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/browserSupport/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -172,7 +190,7 @@ BrowserSupport = Supported | BrowserSupportFamilies
 
 class KeywordSupportSupportedMatchTypes(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-support.json', pointer='#/definitions/keywordSupport/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -187,7 +205,7 @@ KeywordSupport = Supported | KeywordSupportSupportedMatchTypes
 
 class TargetingOverlaySupport(AdCPBaseModel):
     """
-    Product-scoped package targeting dimensions that may be supplied or changed after discovery. This is the seller response shape and may disclose seller limits such as max_values_per_package and max_packages. Product.overlay_support is the binding selectable-targeting contract: presence means the seller can apply protocol-valid values within the declared systems, countries, values, types, versions, and limits. Inherent product coverage alone does not satisfy a future-support requirement. Support does not guarantee inventory or a value-specific forecast before values are supplied; fixed prices and floors remain binding for supported selections. geo_regions and geo_regions_exclude are independent: structured support either exhaustively declares every value active in the seller's support snapshot for a country or lists the exact finite selectable subset. Buyer minimums use targeting-overlay-requirements.json. A requirement value of true matches true or any valid support object; an object requirement matches true or a containing support object. The daypart_targets boolean is the backward-compatible exception: true promises inventory_local only, and structured support opts into IANA zones. Every valid structured support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Unrequested object fields and numeric seller limits do not participate in matching. A product declares at most one of frequency_cap: true and frequency_cap_support. Legacy frequency_cap: true keeps its broad meaning within seller-wide limits, including update support. A constrained or create-only product instead advertises frequency_cap_support, so older buyers safely treat it as unsupported.
+    Product-scoped package targeting dimensions that may be supplied or changed after discovery. This is the seller response shape and may disclose seller limits such as max_values_per_package, max_packages, and max_references. Product.overlay_support is the binding selectable-targeting contract: presence means the seller can apply protocol-valid values within the declared systems, countries, values, types, versions, and limits. Inherent product coverage alone does not satisfy a future-support requirement. Support does not guarantee inventory or a value-specific forecast before values are supplied; fixed prices and floors remain binding for supported selections. geo_regions and geo_regions_exclude are independent: structured support either exhaustively declares every value active in the seller's support snapshot for a country or lists the exact finite selectable subset. Buyer minimums use targeting-overlay-requirements.json. A requirement value of true matches true or any valid support object; an object requirement matches true or a containing support object. The daypart_targets boolean is the backward-compatible exception: true promises inventory_local and whole-hour granularity only, and structured support opts into IANA zones and finer time_granularity. Every valid structured support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Unrequested object fields and numeric seller limits do not participate in matching. A product declares at most one of frequency_cap: true and frequency_cap_support. Legacy frequency_cap: true keeps its broad meaning within seller-wide limits, including update support. A constrained or create-only product instead advertises frequency_cap_support, so older buyers safely treat it as unsupported.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -212,13 +230,15 @@ class TargetingOverlaySupport(AdCPBaseModel):
     audience_include: Annotated[Supported | None, UnpublishedDefault] = None
     audience_exclude: Annotated[Supported | None, UnpublishedDefault] = None
     signal_targeting_groups: Annotated[Supported | None, UnpublishedDefault] = None
-    demographics: Supported | TargetingOverlaySupportDemographicsAge | None = None
+    demographics: Supported | TargetingOverlaySupportDemographics | None = None
     frequency_cap: Annotated[Supported | None, UnpublishedDefault] = None
     frequency_cap_support: Annotated[FrequencyCapConstraints | None, Field(description='Independently positive constrained package-cap support. Mutually exclusive with legacy frequency_cap: a product declares one form or the other.')] = None
     property_list: Annotated[Supported | None, UnpublishedDefault] = None
     property_list_exclude: Annotated[Supported | None, UnpublishedDefault] = None
     collection_list: Annotated[Supported | None, UnpublishedDefault] = None
     collection_list_exclude: Annotated[Supported | None, UnpublishedDefault] = None
+    collection_lists: CollectionListsSupport | None = None
+    collection_lists_exclude: CollectionListsSupport | None = None
     placement_selection: Supported | TargetingOverlaySupportPlacementSelection | None = None
     age_restriction: Annotated[Supported | None, UnpublishedDefault] = None
     device_platform: Annotated[Supported | None, UnpublishedDefault] = None
@@ -240,12 +260,6 @@ BrowserSupport1 = BrowserSupportFamilies
 CountrySupport1 = MaxValuesPerPackage
 
 
-DaypartSupport1 = DaypartSupportTimezoneModes
-
-
-Demographics = TargetingOverlaySupportDemographicsAge
-
-
 GeoProximity = TargetingOverlaySupportGeoProximity
 
 
@@ -258,4 +272,4 @@ MetroSupport1 = MetroSupportSystems
 PlacementSelection = TargetingOverlaySupportPlacementSelection
 
 
-__all__ = ["BrowserSupport", "CountrySupport", "DaypartSupport", "KeywordSupport", "MetroSupport", "PlaceCatalogSupport", "PlaceSupport", "Supported", "TargetingOverlaySupport"]
+__all__ = ["BrowserSupport", "CollectionListsSupport", "CountrySupport", "DaypartSupport", "KeywordSupport", "MetroSupport", "PlaceCatalogSupport", "PlaceSupport", "Supported", "TargetingOverlaySupport"]

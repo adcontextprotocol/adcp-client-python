@@ -9,12 +9,13 @@ from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule, UniqueItems
 
 from ..enums.distribution_identifier_type import DistributionIdentifierType
+from .audience_size import AudienceSize
 from .property_id import PropertyID
 
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection-distribution.json', pointer='#/properties/identifiers/items')
     type: Annotated[DistributionIdentifierType, Field(description='Type of distribution identifier')]
@@ -36,6 +37,7 @@ class CollectionDistribution(AdCPBaseModel):
     publisher_domain: Annotated[str, Field(description="Domain of the publisher platform where the collection is distributed (e.g., 'youtube.com', 'spotify.com'). Property IDs and publisher-scoped identifiers in this object resolve in this publisher's namespace.")]
     property_ids: Annotated[list[PropertyID] | None, Field(description="Publisher-scoped property IDs from publisher_domain's adagents.json that carry this collection. For owner-sold channel inventory, these identify the host apps without requiring the host to publish channel-owner placement definitions.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     identifiers: Annotated[list[Item] | None, Field(description='Identifiers for the collection on this publisher, including publisher-scoped channel/EPG identifiers and platform-independent metadata identifiers', min_length=1)] = None
+    followers: Annotated[AudienceSize | None, Field(description="Experimental in AdCP 3.3. Platform-reported number of follower or subscriber accounts for this collection on publisher_domain (the audience-size wording about people does not apply). Counts accounts, not de-duplicated people, so buyers MUST NOT sum it across distribution entries or read it as reach. Use precision 'approximate' when the platform rounds publicly (for example, public subscriber counts); as_of is when the count last changed, not when it was last read: a refresh that leaves lower_bound, upper_bound and precision unchanged is not a change: it keeps the earlier as_of, moves no version token, and fires no webhook. Display and comparison only: this is not a targeting predicate and does not size a buyable audience. A seller serving or relaying it MUST list media_buy.collection_cards in experimental_features on get_adcp_capabilities.")] = None
 
 
 Identifier = Item

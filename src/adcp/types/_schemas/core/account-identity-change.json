@@ -3,12 +3,13 @@
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
+      "deprecated": true,
       "description": "Complete desired operator identity submitted by the buyer.",
       "properties": {
         "operator": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Domain of the entity operating on the brand's behalf. When the brand operates directly, this is the brand's domain.",
+          "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf. When the brand operates directly, this is the brand's domain.",
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
           "title": "Domain Name",
           "type": "string",
@@ -16,7 +17,7 @@
         },
         "operator_unit": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Optional operator-owned business unit, agency seat, or platform account. Its id participates in account identity; name is mutable display metadata. Omission from a complete desired replacement means the account should have no operator unit.",
           "examples": [
             {
@@ -37,7 +38,7 @@
               "type": "string"
             },
             "name": {
-              "description": "Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.",
+              "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
               "maxLength": 200,
               "minLength": 1,
               "type": "string"
@@ -55,7 +56,8 @@
         "operator"
       ],
       "title": "Operator Identity",
-      "type": "object"
+      "type": "object",
+      "x-deprecated-in": "3.3.0"
     },
     "Shared1": {
       "description": "When the seller recorded the request.",
@@ -63,10 +65,17 @@
       "type": "string"
     }
   },
-  "description": "A requested operator-identity change that has not been applied. The account's top-level operator and operator_unit remain canonical until this object disappears after approval and the canonical fields advance. Rejected changes remain visible until replaced by a later request so buyers polling list_accounts can observe the outcome.",
+  "deprecated": true,
+  "description": "Deprecated in 3.3, planned for removal in 4.0. A requested operator-identity change that has not been applied. The account's top-level operator and operator_unit remain canonical until this object disappears after approval and the canonical fields advance. Rejected changes remain visible until replaced by a later request so buyers polling list_accounts can observe the outcome.",
   "oneOf": [
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
+      "description": "A pending change rejects `reason`: only a rejected change carries one.",
+      "not": {
+        "required": [
+          "reason"
+        ]
+      },
       "properties": {
         "requested_at": {
           "$ref": "#/definitions/Shared1"
@@ -88,7 +97,7 @@
       "type": "object"
     },
     {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "reason": {
           "description": "Human-readable rejection reason.",
@@ -117,5 +126,6 @@
       "type": "object"
     }
   ],
-  "title": "Account Identity Change"
+  "title": "Account Identity Change",
+  "x-deprecated-in": "3.3.0"
 }

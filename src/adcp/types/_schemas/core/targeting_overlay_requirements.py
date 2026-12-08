@@ -6,10 +6,19 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
-from adcp.types._runtime import ForbiddenGroups, PropertyCount, RequiredGroups, Rule, UniqueItems
+from adcp.types._runtime import (
+    ConditionalRequired,
+    ForbiddenGroups,
+    Match,
+    PropertyCount,
+    RequiredGroups,
+    Rule,
+    UniqueItems,
+)
 from adcp.types.constraints import UnpublishedDefault
 
 from ..enums.browser_family import BrowserFamily
+from ..enums.daypart_time_granularity import DaypartTimeGranularity
 from ..enums.daypart_timezone_mode import DaypartTimezoneMode
 from ..enums.match_type import MatchType
 from ..enums.metro_system import MetroAreaSystem
@@ -25,11 +34,15 @@ TargetingOverlayRequirementsRequired = Annotated[Literal[True], PinnedDefault]
 
 
 class MetroRequirementSystems(AdCPBaseModel):
+    """
+    Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#/definitions/metroRequirement/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('max_values_per_package',), ('max_packages',))),
         UniqueItems('systems'),
     )
     systems: Annotated[list[MetroAreaSystem], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
@@ -39,11 +52,15 @@ MetroRequirement = TargetingOverlayRequirementsRequired | MetroRequirementSystem
 
 
 class TargetingOverlayRequirementsGeoProximity(AdCPBaseModel):
+    """
+    Rejects the seller limit `max_values_per_package`, which only product support discloses.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#/properties/geo_proximity/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('max_values_per_package',),)),
         RequiredGroups((('radius',), ('travel_time',), ('geometry',), ('transport_modes',)), 'anyOf'),
         UniqueItems('transport_modes'),
     )
@@ -53,34 +70,41 @@ class TargetingOverlayRequirementsGeoProximity(AdCPBaseModel):
     transport_modes: Annotated[list[TransportMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
-class DaypartRequirementTimezoneModes(AdCPBaseModel):
+class TimeGranularityTimezoneModes(AdCPBaseModel):
     """
-    Require later package-level daypart selection using each listed timezone mode. Structured product support must contain every requested mode. For backward compatibility, daypart_targets support true satisfies inventory_local requirements only and does not satisfy requirements for iana.
+    Require later package-level daypart selection using each listed timezone mode and/or a minimum time granularity. Structured product support must contain every requested mode and declare a time_granularity at least as fine as the requested one (an omitted support granularity is hour). A requirement object carries at least one of timezone_modes and time_granularity; an omitted timezone_modes places no timezone-mode requirement. For backward compatibility, daypart_targets support true satisfies inventory_local, hour-granularity requirements only and does not satisfy requirements for iana, quarter_hour, or minute.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#/definitions/daypartRequirement/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        RequiredGroups((('timezone_modes',), ('time_granularity',)), 'anyOf'),
         UniqueItems('timezone_modes'),
         UniqueItems('iana_timezones'),
+        ConditionalRequired((Match('iana_timezones', True, None),), require=('timezone_modes',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/targeting-overlay-requirements.json', pointer='#/definitions/daypartRequirement/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['iana_timezones']}, reason='no-rule-carries-the-conditional'),
     )
-    timezone_modes: Annotated[list[DaypartTimezoneMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    timezone_modes: Annotated[list[DaypartTimezoneMode] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     iana_timezones: Annotated[list[IANATimezoneIdentifier] | None, Field(description='Exact concrete IANA timezone identifiers that must remain selectable after discovery. Valid only when timezone_modes includes iana.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    time_granularity: Annotated[DaypartTimeGranularity | None, Field(description='Experimental in AdCP 3.3. Minimum time-of-day resolution that must remain selectable after discovery. Product support matches when its declared time_granularity is this value or finer.')] = None
 
 
-DaypartRequirement = TargetingOverlayRequirementsRequired | DaypartRequirementTimezoneModes
+DaypartRequirement = TargetingOverlayRequirementsRequired | TimeGranularityTimezoneModes
 
 
-class TargetingOverlayRequirementsDemographicsAge(AdCPBaseModel):
+class TargetingOverlayRequirementsDemographics(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#/properties/demographics/anyOf/1')
-    age: TargetingOverlayRequirementsRequired
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        RequiredGroups((('age',), ('gender',)), 'anyOf'),
+    )
+    age: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
+    gender: Annotated[TargetingOverlayRequirementsRequired | None, Field(description='Experimental in AdCP 3.3 (media_buy.gender_targeting). Only product support with gender: true satisfies it.'), UnpublishedDefault] = None
 
 
 class BrowserRequirementFamilies(AdCPBaseModel):
@@ -88,7 +112,7 @@ class BrowserRequirementFamilies(AdCPBaseModel):
     Require later package-level selection for the listed canonical browser families. The requirement matches unrestricted true support or structured support containing every requested family.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#/definitions/browserRequirement/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -102,7 +126,7 @@ BrowserRequirement = TargetingOverlayRequirementsRequired | BrowserRequirementFa
 
 class KeywordRequirementSupportedMatchTypes(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#/definitions/keywordRequirement/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -116,10 +140,10 @@ KeywordRequirement = TargetingOverlayRequirementsRequired | KeywordRequirementSu
 
 class TargetingOverlayRequirements(AdCPBaseModel):
     """
-    Buyer minimum requirements for targeting dimensions that will be selected on packages later. This request shape deliberately excludes seller limits such as max_values_per_package and max_packages. Matching is capability containment: where a field permits a boolean form, a requirement value of true matches product support true or any valid positive support object, and product support true satisfies every protocol-valid structured requirement except daypart_targets, where true promises inventory_local only. Otherwise, structured product support must contain the structured requirement. For geo_regions and geo_regions_exclude, every requested country must exist; requested all_values requires supported all_values; and requested values must be a subset of supported values unless support declares all_values. For geo_places and geo_places_exclude, every requested system and country key must exist and each requested place-type and system-version array must be a subset of the corresponding product array. Include and exclude fields match independently. Every valid structured requirement or support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Object fields the buyer did not request do not participate. Missing or unknown required fields do not match. Numeric seller limits are disclosed only in Product.overlay_support and never participate in matching. Legacy frequency_cap: true matches only the unchanged broad declaration. frequency_cap_support matches either legacy true or a containing structured declaration; an empty object requests either positive form. A requirement carries at most one of the two.
+    Buyer minimum requirements for targeting dimensions that will be selected on packages later. This request schema deliberately excludes seller limits such as max_values_per_package and max_packages. Matching is capability containment: where a field permits a boolean form, a requirement value of true matches product support true or any valid positive support object, and product support true satisfies every protocol-valid structured requirement except daypart_targets, where true promises inventory_local and whole-hour granularity only. For demographics, true on either side is the deprecated shorthand for { age: true } and matches as that object. daypart_targets time_granularity is ordered rather than a subset: support matches when its granularity is at least as fine as the requirement (hour < quarter_hour < minute). Otherwise, structured product support must contain the structured requirement. For geo_regions and geo_regions_exclude, every requested country must exist; requested all_values requires supported all_values; and requested values must be a subset of supported values unless support declares all_values. For geo_places and geo_places_exclude, every requested system and country key must exist and each requested place-type and system-version array must be a subset of the corresponding product array. Include and exclude fields match independently. Every valid structured requirement or support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Object fields the buyer did not request do not participate. Missing or unknown required fields do not match. Numeric seller limits are disclosed only in Product.overlay_support and never participate in matching. Legacy frequency_cap: true matches only the unchanged broad declaration. frequency_cap_support matches either legacy true or a containing structured declaration; an empty object requests either positive form. A requirement carries at most one of the two.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting-overlay-requirements.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -141,13 +165,15 @@ class TargetingOverlayRequirements(AdCPBaseModel):
     audience_include: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     audience_exclude: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     signal_targeting_groups: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
-    demographics: TargetingOverlayRequirementsRequired | TargetingOverlayRequirementsDemographicsAge | None = None
+    demographics: TargetingOverlayRequirementsRequired | TargetingOverlayRequirementsDemographics | None = None
     frequency_cap: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     frequency_cap_support: Annotated[FrequencyCapRequirements | None, Field(description='Minimum structured package-cap support. Matches a broad legacy frequency_cap: true or a containing frequency_cap_support object. Mutually exclusive with a frequency_cap: true requirement, which would exclude every constrained product.')] = None
     property_list: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     property_list_exclude: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     collection_list: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     collection_list_exclude: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
+    collection_lists: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
+    collection_lists_exclude: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     placement_selection: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     age_restriction: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
     device_platform: Annotated[TargetingOverlayRequirementsRequired | None, UnpublishedDefault] = None
@@ -164,12 +190,6 @@ class TargetingOverlayRequirements(AdCPBaseModel):
 
 
 BrowserRequirement1 = BrowserRequirementFamilies
-
-
-DaypartRequirement1 = DaypartRequirementTimezoneModes
-
-
-Demographics = TargetingOverlayRequirementsDemographicsAge
 
 
 GeoProximity = TargetingOverlayRequirementsGeoProximity

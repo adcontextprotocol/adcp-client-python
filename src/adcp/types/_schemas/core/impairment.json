@@ -79,7 +79,7 @@
       "type": "string"
     },
     "transition": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "The resource-level status transition that triggered this impairment.",
       "properties": {
         "from": {

@@ -9,17 +9,29 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, Strict
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedWhenNone, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Dependencies, Match, Rule
-from adcp.types.constraints import FloatGt0, FloatMin0Max1, MeasurementSource, OohMetricsIlluminatedHours
+from adcp.types.constraints import (
+    FloatGt0,
+    FloatMin0Max1,
+    IntMin1,
+    MeasurementSource,
+    OohMetricsIlluminatedHours,
+    StrMaxLen255,
+    StrMaxLen2000,
+)
 
 from ..enums.action_source import ActionSource
 from ..enums.event_type import EventType
+from ..enums.impression_estimation_basis import ImpressionEstimationBasis
 from ..enums.reach_unit import ReachUnit
 from ..enums.view_threshold_basis import ViewThresholdBasis
 from ..enums.viewability_standard import ViewabilityStandard
 from .brand_ref import BrandReference
 from .duration import Duration
+from .impression_basis_breakdown_entry import ImpressionBasisBreakdownEntry
 from .placement_evidence import PlacementEvidence
-from .vendor_metric_value import VendorMetricValue
+from .vendor_metric_id import VendorMetricID
+from .vendor_metric_provenance import VendorMetricProvenance
+from .vendor_metric_value import Qualifier, VendorMetricValue
 
 
 class ByEventTypeItem(AdCPBaseModel):
@@ -82,6 +94,19 @@ class TimeBasedViewsItem(AdCPBaseModel):
     standard: Annotated[ViewabilityStandard | None, Field(description="Viewability standard governing the in-view clock for this entry. RECOMMENDED when basis is 'in_view' (MRC and GroupM thresholds differ); not applicable to play_time entries.")] = None
 
 
+class BasisMetric(AdCPBaseModel):
+    """
+    Experimental (media_buy.dooh_impression_basis). On rows whose impressions are, wholly or through an `impression_basis_breakdown` entry, `sensor_measured` or `hybrid`, the `vendor_metric_values[]` row the sensor audience derives from, joined on `(vendor, metric_id, qualifier)`. That row carries the coverage (`measurable_plays`) and the seller–vendor relationship, and the vendor catalog the methodology. When `basis_metric` is present, a matching row MUST be present in the `vendor_metric_values[]` of the delivery row that carries this `dooh_metrics`. Totals and package rows MAY omit it when the rows below them carry it.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/dooh_metrics/properties/basis_metric')
+    vendor: Annotated[BrandReference, Field(description="Vendor of the `vendor_metric_values[]` row. Matches the row's `vendor`.")]
+    metric_id: Annotated[VendorMetricID, Field(description="Metric of the `vendor_metric_values[]` row. Matches the row's `metric_id`.")]
+    qualifier: Annotated[Qualifier | None, Field(description="The row's `qualifier`, repeated verbatim when the row carries one. Omit when the row has none.")] = None
+
+
 class VenueBreakdownItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
@@ -93,6 +118,8 @@ class VenueBreakdownItem(AdCPBaseModel):
     impressions: Annotated[NonNegativeInt, Field(description='Impressions delivered at this venue')]
     loop_plays: Annotated[NonNegativeInt | None, Field(description='Loop plays at this venue')] = None
     screens_used: Annotated[NonNegativeInt | None, Field(description='Number of screens used at this venue')] = None
+    impression_basis: Annotated[ImpressionEstimationBasis | None, Field(description="Experimental (media_buy.dooh_impression_basis). Methodology tier of this venue's impressions, when it differs across venues of the row. Sellers MUST omit it on a venue whose plays were estimated on different tiers.")] = None
+    plays: Annotated[NonNegativeFloat | None, Field(description="Experimental (media_buy.dooh_impression_basis). Plays at this venue, counted like the delivery row's `plays`: raw plays before any impression multiplier, not `loop_plays`. Each screen that played the spot counts one play, so a spot shown at once on three synchronized screens is three plays. A venue row carries no multiplier; its audience per play is `impressions / plays`.")] = None
 
 
 class DoohMetrics(AdCPBaseModel):
@@ -108,6 +135,10 @@ class DoohMetrics(AdCPBaseModel):
     screen_time_seconds: Annotated[NonNegativeInt | None, Field(description='Total display time in seconds')] = None
     sov_achieved: Annotated[FloatMin0Max1 | None, Field(description='Actual share of voice delivered on a 0.0-1.0 scale. To compare this achieved value with the selected flat-rate DOOH parameters.sov_percentage, multiply sov_achieved by 100. Share is time-weighted: the sum of the delivered segment durations divided by the full loop duration. On equal-duration loops this equals the slot-count ratio. See also ooh_metrics.share_of_voice_contracted, which uses the same 0.0-1.0 scale.')] = None
     calculation_notes: Annotated[str | None, Field(description="Per-row supplementary methodology notes for DOOH impression calculation (e.g., 'rotation-based; 6-second slot weighted by 70% audience overlap'). Free-form prose for context that doesn't fit the structured measurement-vendor surface. Canonical methodology declarations belong on the measurement vendor's `get_adcp_capabilities.measurement.metrics[]` block where they're discoverable once and inherited across delivery rows; this field is for row-specific context (a particular daypart's calculation, a venue-mix exception) rather than the seller's general methodology.")] = None
+    impression_basis: Annotated[ImpressionEstimationBasis | None, Field(description="Experimental (media_buy.dooh_impression_basis). Methodology tier of the row's `impressions` when every play in the row was estimated on that tier. SHOULD be present whenever a DOOH row reports `impressions`. When the row's plays were estimated on different tiers, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a row never carries both. A buyer filtering on this field therefore misses mixed rows and has to read the breakdown. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.")] = None
+    audience_multiplier: Annotated[NonNegativeFloat | None, Field(description="Experimental (media_buy.dooh_impression_basis). The row's `impressions / plays`, rounded, so a buyer can compare rows. `impressions` is authoritative: a receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. On `sensor_measured` and `hybrid` rows sellers SHOULD include it, and it is the realised ratio for the period, which varies by row. On `currency_measured` rows it is optional. A row that reports `impression_basis_breakdown` SHOULD omit it and give each entry's multiplier instead: a multiplier blended across tiers mixes different units and misleads.")] = None
+    basis_metric: Annotated[BasisMetric | None, Field(description='Experimental (media_buy.dooh_impression_basis). On rows whose impressions are, wholly or through an `impression_basis_breakdown` entry, `sensor_measured` or `hybrid`, the `vendor_metric_values[]` row the sensor audience derives from, joined on `(vendor, metric_id, qualifier)`. That row carries the coverage (`measurable_plays`) and the seller–vendor relationship, and the vendor catalog the methodology. When `basis_metric` is present, a matching row MUST be present in the `vendor_metric_values[]` of the delivery row that carries this `dooh_metrics`. Totals and package rows MAY omit it when the rows below them carry it.')] = None
+    impression_basis_breakdown: Annotated[list[ImpressionBasisBreakdownEntry] | None, Field(description="Experimental (media_buy.dooh_impression_basis). For a row that aggregates plays estimated on different tiers — a product mixing sensor-equipped screens and screens without a sensor, or a sensor-equipped screen whose fallback plays, estimated while its sensor was not reporting, are `seller_modeled` — one entry per tier present: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to the row's. Each entry of a parent row (totals, a package) MUST equal the sum of its child rows' entries for that tier, a single-tier child counting as one entry. A row never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same `basis_metric`), and plays and spend across tiers. Billing is unchanged: a CPM bills the row's total `impressions`, all tiers together. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.", max_length=100, min_length=2)] = None
     venue_breakdown: Annotated[list[VenueBreakdownItem] | None, Field(description='Per-venue performance breakdown')] = None
 
 
@@ -130,7 +161,7 @@ class IdentifiersItem(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/ooh_metrics/properties/panels/items/properties/identifiers/items')
-    id: Annotated[str, Field(description='Panel/face identifier within the id_type namespace')]
+    id: Annotated[StrMaxLen255, Field(description='Panel/face identifier within the id_type namespace')]
     id_type: Annotated[IdType, Field(description="Identifier scheme: geopath (US Geopath Spot ID), route_frame (UK Route frame ID), plant_face (the operator's own panel number — the identifier both sides of a direct contract know), other (markets without a listed scheme). New schemes ship as enum additions in minors.")]
 
 
@@ -139,8 +170,8 @@ class PanelsItem(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/ooh_metrics/properties/panels/items')
-    identifiers: Annotated[list[IdentifiersItem], Field(description='All identifiers for this panel, one entry per scheme', min_length=1)]
-    name: Annotated[str | None, Field(description="Human-readable location description (e.g., 'I-95 N of Exit 12, right-hand read')")] = None
+    identifiers: Annotated[list[IdentifiersItem], Field(description='All identifiers for this panel, one entry per scheme', max_length=32, min_length=1)]
+    name: Annotated[StrMaxLen255 | None, Field(description="Human-readable location description (e.g., 'I-95 N of Exit 12, right-hand read')")] = None
 
 
 class EstimationBasis(StrEnum):
@@ -172,7 +203,7 @@ class PostingsItem(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/ooh_metrics/properties/postings/items')
-    panel_id: Annotated[str, Field(description='Panel reference matching one of panels[].identifiers[].id')]
+    panel_id: Annotated[StrMaxLen255, Field(description='Panel reference matching one of panels[].identifiers[].id')]
     event_type: Annotated[ItemEventType | None, Field(description='What the record attests: initial posting, rotary rotation to a new face, repair/reposting after damage, or removal at flight end', json_schema_extra={'default': 'posted'})] = Field(default_factory=lambda: TypeAdapter(ItemEventType).validate_python('posted'))
     occurred_at: Annotated[date, Field(description='Date the attested event happened. For posted events this is the posting date — display terms customarily run from the average posting date across units.')]
     evidence: Annotated[PlacementEvidence | None, Field(description='Evidence artifact for this event (completion photograph); capture time and location ride the artifact')] = None
@@ -189,7 +220,7 @@ class OohMetrics(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         Dependencies('estimated_impressions', ('estimation_basis',)),
     )
-    panels: Annotated[list[PanelsItem] | None, Field(description="Panels (faces) covered by this row. A panel commonly carries multiple identifiers at once — OOH contracts key line items on the measurement-currency panel number AND the operator's own panel number together.")] = None
+    panels: Annotated[list[PanelsItem] | None, Field(description="Panels (faces) covered by this row. A panel commonly carries multiple identifiers at once — OOH contracts key line items on the measurement-currency panel number AND the operator's own panel number together.", max_length=100)] = None
     posting_period_start: Annotated[date | None, Field(description='First in-charge date of the posting period this row covers')] = None
     posting_period_end: Annotated[date | None, Field(description='Last date of the posting period this row covers')] = None
     average_posted_date: Annotated[date | None, Field(description="Average actual posting date across the row's units — the date the display term runs from under OAAA Bulletin §2.2 / Poster §3.2(a) when materials were timely. Read with materials_timely to know whether that rule was in force.")] = None
@@ -198,8 +229,33 @@ class OohMetrics(AdCPBaseModel):
     illuminated_hours: Annotated[OohMetricsIlluminatedHours | None, Field(description='Contracted daily illumination hours for the panels in this row. Determines the measured day-part basis (12/18/24-hour impressions) and the illumination-credit remedy when unmet.')] = None
     estimated_impressions: Annotated[NonNegativeInt | None, Field(description="Modeled audience impressions for the panels and period in this row. This is the channel's delivery number — there is no event-counted alternative. The methodology tier MUST be declared in estimation_basis; provider identity is declared in the row-level measurement_source; the billing vendor is declared in measurement_terms.billing_measurement. The row's top-level impressions SHOULD carry the same value so cross-channel aggregation works without channel-specific logic.")] = None
     estimation_basis: Annotated[EstimationBasis | None, Field(description="Methodology tier of estimated_impressions: currency_measured (an audience measurement currency's estimate for the panel and period — Geopath, Route, MOVE, COMMB — with the provider named in the row-level measurement_source) or seller_modeled (the seller's own model — the honest fallback for markets without a measurement currency). Tier, not provider: currencies change over time, so provider identity is data on measurement_source, not values in this enum.")] = None
-    postings: Annotated[list[PostingsItem] | None, Field(description='Posting records — the seller-attested settlement artifact proving each panel was posted for the period. Industry convention (OAAA model contracts, Proof of Performance §3.5): photo evidence per bulletin within five calendar days of posting and again after each rotary rotation; one representative close-up photograph per creative design variation for poster showings (no deadline attached). Distinct from the §2.2 posting-completion obligation (posting within five business days of the scheduled date), which governs average_posted_date, not evidence.')] = None
-    calculation_notes: Annotated[str | None, Field(description="Row-specific methodology context that doesn't fit the structured fields (e.g., a partial-period proration or a market-specific estimate adjustment). Same role as dooh_metrics.calculation_notes — canonical methodology declarations belong on the measurement vendor's discoverable surfaces, not here.")] = None
+    postings: Annotated[list[PostingsItem] | None, Field(description='Posting records — the seller-attested settlement artifact proving each panel was posted for the period. Industry convention (OAAA model contracts, Proof of Performance §3.5): photo evidence per bulletin within five calendar days of posting and again after each rotary rotation; one representative close-up photograph per creative design variation for poster showings (no deadline attached). Distinct from the §2.2 posting-completion obligation (posting within five business days of the scheduled date), which governs average_posted_date, not evidence.', max_length=100)] = None
+    calculation_notes: Annotated[StrMaxLen2000 | None, Field(description="Row-specific methodology context that doesn't fit the structured fields (e.g., a partial-period proration or a market-specific estimate adjustment). Same role as dooh_metrics.calculation_notes — canonical methodology declarations belong on the measurement vendor's discoverable surfaces, not here.")] = None
+
+
+class CirculationBasis(StrEnum):
+    """
+    Methodology tier of circulation_delivered: audited (a third-party circulation audit figure, with the auditor named in the row-level measurement_source) or seller_modeled (the seller's own count or estimate). Tier, not provider, mirroring ooh_metrics.estimation_basis.
+    """
+    AUDITED = 'audited'
+    audited = MemberAlias('AUDITED')
+    SELLER_MODELED = 'seller_modeled'
+    seller_modeled = MemberAlias('SELLER_MODELED')
+
+
+class PrintMetrics(AdCPBaseModel):
+    """
+    Print-specific metrics (only included for print campaigns). Experimental in AdCP 3.3. Report one object per installment (issue) on `by_installment` rows, which inherit this schema; the object is not meaningful at package, daily, or total grain. It describes one insertion per row and carries the proof the insertion ran and the circulation it ran against. Sellers SHOULD populate `evidence` for guaranteed print products; when a seller cannot, the gap is reported through `by_package[].missing_metrics` rather than by silently omitting the field. Nothing here is schema-required.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/print_metrics')
+    page_delivered: Annotated[IntMin1 | None, Field(description="Page number on which the insertion actually ran, as confirmed by the tearsheet or the publisher's own production record.")] = None
+    position_delivered: Annotated[StrMaxLen255 | None, Field(description="Position in which the insertion actually ran (e.g., 'right_hand', 'outside_back_cover'). Unconstrained free-form text until a shared print position vocabulary exists; compare against the position the buyer booked.")] = None
+    circulation_delivered: Annotated[NonNegativeFloat | None, Field(description='Circulation of the issue this row covers, in copies. Absent a per-issue figure, sellers omit this field and buyers rely on the circulation declared on the product (`delivery_measurement`, typically `notes`); audited circulation (e.g., IVW, AAM) is commonly a quarterly figure, so sellers need not remeasure it per issue.')] = None
+    circulation_basis: Annotated[CirculationBasis | None, Field(description="Methodology tier of circulation_delivered: audited (a third-party circulation audit figure, with the auditor named in the row-level measurement_source) or seller_modeled (the seller's own count or estimate). Tier, not provider, mirroring ooh_metrics.estimation_basis.")] = None
+    evidence: Annotated[PlacementEvidence | None, Field(description='Tearsheet or equivalent proof of insertion for this installment. Capture time and notes ride the artifact.')] = None
 
 
 class ViewedSecondsPercentiles(AdCPBaseModel):
@@ -207,7 +263,7 @@ class ViewedSecondsPercentiles(AdCPBaseModel):
     Percentile summary of the per-impression in-view durations whose arithmetic mean is reported in `viewed_seconds`. This object MUST use the same reporting row, measurement vendor, viewability `standard`, and `measurable_impressions` population as `viewed_seconds`; sellers MUST omit it when `measurable_impressions` is zero. Percentiles use the nearest-rank definition: sort the N observed durations in ascending order and select rank `ceil(p × N)` (one-based) for percentile p. Values MUST be non-decreasing from p25 through p95. The structured metric identity `viewed_seconds_percentiles` makes this optional surface discoverable and requestable; it is not sortable and the nested object remains the canonical carrier.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/viewability/properties/viewed_seconds_percentiles')
     p25: Annotated[NonNegativeFloat, Field(description='25th-percentile in-view duration in seconds.')]
@@ -219,7 +275,7 @@ class ViewedSecondsPercentiles(AdCPBaseModel):
 
 class ViewedSecondsHistogramItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-metrics.json', pointer='#/properties/viewability/properties/viewed_seconds_histogram/items')
     lower_bound_seconds: Annotated[NonNegativeFloat, Field(description='Inclusive lower bound of this duration bucket, in seconds.')]
@@ -279,7 +335,7 @@ class DeliveryMetrics(AdCPBaseModel):
         Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_percentiles']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/delivery-metrics.json', pointer='#/properties/viewability/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['viewed_seconds_histogram']}, reason='no-rule-carries-the-conditional'),
     )
-    impressions: Annotated[NonNegativeFloat | None, Field(description='Impressions delivered')] = None
+    impressions: Annotated[NonNegativeFloat | None, Field(description='Impressions delivered. Optional from 3.3 on delivery rows. An absent value means the seller did not measure impressions for the row; it does not mean zero. Receivers MUST NOT treat absence as zero or derive impression-denominated values for the row (cpm, ctr, completion_rate, viewable_rate and similar), and senders MUST omit impression-denominated rates on a row that omits it. Senders MUST NOT put views, plays, downloads or any other count here; use views, completed_views, plays, downloads or vendor_metric_values. When impressions is a committed metric for the package, absence is disclosed through by_package[].missing_metrics. Sellers MUST NOT omit it from daily_breakdown, by_format, by_device_type, by_device_platform, by_audience, by_demographic or the per-dimension delivery-metrics rows toward callers pinned below AdCP 3.3; a caller with no declared pin is treated as pinned below 3.3, and toward those callers a seller with no impression count omits the row. aggregated_totals still requires it.')] = None
     spend: Annotated[NonNegativeFloat | None, Field(description='Amount spent')] = None
     clicks: Annotated[NonNegativeFloat | None, Field(description='Total clicks')] = None
     ctr: Annotated[FloatMin0Max1 | None, Field(description='Click-through rate (clicks/impressions)')] = None
@@ -310,6 +366,7 @@ class DeliveryMetrics(AdCPBaseModel):
     time_based_views: Annotated[list[TimeBasedViewsItem] | None, Field(description="Time-threshold video view counts. Each entry reports views that met a continuous duration threshold under a stated basis, rather than a completion percentage (percentage-based completion is quartile_data). Thresholds of 2 and 6 seconds are RECOMMENDED cross-platform reporting points; any seller-defined threshold is permitted. One entry per (threshold_seconds, basis) pair per reporting period — sellers MUST de-duplicate before emission and MUST NOT emit the same pair twice; buyers MAY treat duplicate pairs as a seller-side conformance bug. Entries under different bases are different metrics and MUST NOT be summed (see view-threshold-basis). Primarily an autoplay/skippable-video metric (social, olv, in-feed video); completion metrics remain the currency for lean-back CTV/cinema inventory. Distinct from `views` (the single billable-threshold scalar) and from `viewability.viewed_seconds` (average in-view duration, not a threshold count). Array entries are not individually sortable in breakdown sort_by. Disclosure-grade surface: (threshold_seconds, basis) is not part of the committed-metric qualifier vocabulary, so a `committed_metrics` entry for `time_based_views` contracts the array's presence, not specific thresholds.")] = None
     dooh_metrics: Annotated[DoohMetrics | None, Field(description='DOOH-specific metrics (only included for DOOH campaigns)')] = None
     ooh_metrics: Annotated[OohMetrics | None, Field(description='Classic (static) OOH metrics — printed bulletins, posters, transit, and street furniture (only included for ooh campaigns). Experimental in AdCP 3.2. Static units have no play event: the delivery number is a period-level modeled audience estimate whose methodology tier is declared in estimation_basis (provider identity rides the row-level measurement_source), and the settlement artifact is the posting record — it proves the posting period, not an airing.')] = None
+    print_metrics: Annotated[PrintMetrics | None, Field(description='Print-specific metrics (only included for print campaigns). Experimental in AdCP 3.3. Report one object per installment (issue) on `by_installment` rows, which inherit this schema; the object is not meaningful at package, daily, or total grain. It describes one insertion per row and carries the proof the insertion ran and the circulation it ran against. Sellers SHOULD populate `evidence` for guaranteed print products; when a seller cannot, the gap is reported through `by_package[].missing_metrics` rather than by silently omitting the field. Nothing here is schema-required.')] = None
     viewability: Annotated[Viewability | None, Field(description="Viewability metrics. Viewable rate should be calculated as viewable_impressions / measurable_impressions (not total impressions), since some environments cannot measure viewability. Includes `viewed_seconds` — average in-view duration — plus optional percentile and histogram distributions over that duration; all three use the same `measurable_impressions` population and are governed by the same viewability threshold (`standard`). Sellers SHOULD include `standard` whenever measured viewability values are reported because MRC and GroupM rows are not interchangeable. The numeric leaves are addressable via the leaf metric identities `viewable_rate`, `viewable_impressions`, `measurable_impressions`, and `viewed_seconds` for declaration, commitments, aggregates, and breakdown sorting. The structured distribution carriers require explicit `viewed_seconds_percentiles` and `viewed_seconds_histogram` identities for declaration, commitment, and selection; they are not numeric aggregate rows or sort keys. This object remains the canonical carrier of every value. When a buy reports under more than one standard, contract a specific standard via the `viewability_standard` qualifier on `committed_metrics`; when the package's `committed_metrics` carry a `viewability_standard` qualifier, sellers MUST populate `standard` on reported viewability objects so reconciliation can match the qualifier.")] = None
     engagements: Annotated[NonNegativeFloat | None, Field(description="Total engagements — direct interactions with the ad beyond viewing. Includes social reactions/comments/shares, story/unit opens, interactive overlay taps on CTV, companion banner interactions on audio. Platform-specific; corresponds to the 'engagements' optimization metric. Maps to DBCFM KPI_INTERACTIONS (Interaktionen) in the Reporting/Performance block.")] = None
     follows: Annotated[NonNegativeFloat | None, Field(description='New followers, page likes, artist/podcast/channel follows, or free channel/feed subscribes attributed to this delivery. Paid subscriptions are conversion events with `event_type: subscribe`, not `follows`.')] = None
@@ -324,6 +381,7 @@ class DeliveryMetrics(AdCPBaseModel):
     new_to_brand_units: Annotated[NonNegativeFloat | None, Field(description='Units sold to first-time brand buyers (count, not rate). Retail-media scalar — the unit-volume parallel to the conversion-fraction `new_to_brand_rate`. Used by retail media platforms where new-customer acquisition unit volume is a primary KPI. Same attribution-window note as `units_sold` applies.')] = None
     by_action_source: Annotated[list[ByActionSourceItem] | None, Field(description='Conversion metrics broken down by action source (website, app, in_store, etc.). Useful for omnichannel sellers where conversions occur across digital and physical channels.')] = None
     vendor_metric_values: Annotated[list[VendorMetricValue] | None, Field(description="Reported values for vendor-defined metrics that the product's `reporting_capabilities.vendor_metrics` declared. Each entry carries the vendor (BrandRef), the metric identifier within the vendor's vocabulary, the value, optional unit, and `measurable_impressions` as the coverage denominator — vendor measurement is rarely 100% of delivered impressions, since vendors only score impressions where their SDK fires or their panel matches. When a declared vendor metric is omitted from this array, buyers infer no measurement happened (no integration). One row per `(vendor.domain, vendor.brand_id, metric_id, qualifier)` per reporting period — the same vendor metric MAY appear in multiple rows only when each carries a distinct qualifier (e.g., 7-day and 30-day attribution windows); sellers MUST de-duplicate before emission and MUST NOT emit two rows with the same tuple; buyers MAY treat duplicate rows as a seller-side conformance bug. The structured `vendor_metric_values` array is the recommended path for vendor metrics; `additionalProperties: true` on this parent object is preserved so existing free-form vendor emissions remain conformant during migration.")] = None
+    vendor_metric_provenance: Annotated[list[VendorMetricProvenance] | None, Field(description='Experimental (media_buy.measurement_provenance). Collection-mechanism provenance for rows of `vendor_metric_values` in this object, one entry per `(vendor, metric_id, qualifier)` and joined on that key. A sibling of the closed rows, not a field on them. Sellers that emit it declare `media_buy.measurement_provenance` in `experimental_features`. Omit when no row has provenance to report.', max_length=100, min_length=1)] = None
 
 
 Identifier = IdentifiersItem
@@ -341,4 +399,4 @@ ReachWindow = ObjKindPeriod
 TimeBasedView = TimeBasedViewsItem
 
 
-__all__ = ["ByActionSourceItem", "ByEventTypeItem", "DeliveryMetrics", "DoohMetrics", "ObjKindPeriod", "OohMetrics", "QuartileData", "TimeBasedViewsItem", "Viewability"]
+__all__ = ["ByActionSourceItem", "ByEventTypeItem", "DeliveryMetrics", "DoohMetrics", "ObjKindPeriod", "OohMetrics", "PrintMetrics", "QuartileData", "TimeBasedViewsItem", "Viewability"]

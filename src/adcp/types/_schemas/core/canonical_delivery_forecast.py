@@ -23,7 +23,7 @@ class CanonicalDeliveryForecast(AdCPBaseModel):
     Compact product forecast without legacy BrandRef or creative dependencies.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-delivery-forecast.json', pointer='#')
     points: Annotated[list[CanonicalForecastPoint], Field(min_length=1)]

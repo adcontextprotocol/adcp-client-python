@@ -24,7 +24,7 @@ class Item(BranchDispatchMixin, AdCPBaseModel):
 
 class ProductRefinementRequestsItemRequest(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/0')
     scope: Annotated[Literal['request'], Field(description='Change scoped to the overall request.'), PinnedDefault]
@@ -45,7 +45,7 @@ class ProductAction(StrEnum):
 
 class ProductRefinementRequestsItemProduct(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/1')
     scope: Annotated[Literal['product'], Field(description='Change scoped to a specific product.'), PinnedDefault]
@@ -68,7 +68,7 @@ class ProposalAction(StrEnum):
 
 class ProductRefinementRequestsItemProposal(Item):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/2')
     scope: Annotated[Literal['proposal'], Field(description='Change scoped to a specific proposal.'), PinnedDefault]

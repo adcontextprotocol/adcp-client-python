@@ -7,9 +7,9 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import AfterValidator, ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import AtLeastOne, ForbiddenGroups, Rule, UniqueItems
+from adcp.types._runtime import AtLeastOne, Dependencies, ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen16, UnpublishedDefault
+from adcp.types.constraints import StrMinLen1, StrMinLen16
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_product import CanonicalProduct
@@ -19,10 +19,12 @@ from ..core.context import ContextObject
 from ..core.duration import Duration
 from ..core.error import Error
 from ..core.ext import ExtensionObject
-from ..core.version_envelope import AdcpVersion
+from ..core.later_proposals_state import LaterProposalsState
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.response_collection import ResponseCollection
+from ..core.task_id import TaskID
 from .get_products_response import Scope
 from .get_products_targeting_resolution import ProductDiscoveryTargetingResolution
-from .refine_proposals_response import Status
 
 
 class Outcome(StrEnum):
@@ -39,16 +41,16 @@ class ProposalsItem(CanonicalProposal):
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/properties/proposals/items')
     proposal_status: Annotated[Literal['draft'], Field(description='draft is indicative and unreserved; committed has firm terms with inventory reserved until expires_at; accepted is the historical snapshot attached to a MediaBuy.'), PinnedDefault]
-    expires_at: Annotated[WireDatetime, Field(description='For a draft, the indicative-terms freshness deadline. For a committed proposal, the inventory-hold deadline.')]
+    expires_at: Annotated[WireDatetime, Field(description="For a draft, the indicative-terms freshness deadline. For a committed proposal, the inventory-hold deadline under inventory_hold semantics, or the acceptance-window deadline under terms_only semantics (get_adcp_capabilities media_buy.proposal_refinement.hold_semantics, or hold_policy.available false). For a seller offer it is also the buyer's response deadline.")]
 
 
 class IncompleteItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/properties/incomplete/items')
     scope: Scope
@@ -77,7 +79,7 @@ class PurchaseContinuation(BranchDispatchMixin, AdCPBaseModel):
 
 class ListedPurchaseAccount(PurchaseContinuation):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -113,7 +115,7 @@ class LossesItem(StrEnum):
 
 class LegacyCreate(PurchaseContinuation):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -136,12 +138,12 @@ PurchaseContinuation._branch_models = (ListedPurchaseAccount, LegacyCreate,)
 PurchaseContinuation.model_rebuild(force=True)
 
 
-class RequestProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
+class RequestProposalsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     One or more immutable draft media-plan proposals and compact canonical products referenced by their purchases. Products always carry product_id and name and never carry legacy named-format identifiers. During the AdCP 3.x compatibility window, an SDK projecting a valid products-only get_products brief result may instead return the deprecated products_available outcome with an explicit purchase continuation. Native 3.2 sellers MUST NOT use that compatibility outcome, and adapters MUST NOT fabricate a proposal, terms digest, or feed version.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -151,47 +153,45 @@ class RequestProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse)
     def _branch_combinator(cls) -> str:
         return "anyOf"
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('refinement_applied',), ('pagination',), ('unchanged',), ('wholesale_feed_version',))),
+        Dependencies('collections', ('products',)),
+        ForbiddenGroups((('refinement_applied',), ('pagination',), ('unchanged',), ('wholesale_feed_version',), ('feed_version',), ('pricing_version',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/request-proposals-response.json', pointer='#/properties/purchase_continuation/oneOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'source_adcp_version': {'const': '2.5'}}, 'required': ['source_adcp_version']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, reason='no-rule-carries-the-conditional'),
     )
-    adcp_version: AdcpVersion | None = None
     outcome: Outcome | None = None
     reason: StrMinLen1 | None = None
     suggestions: Annotated[list[StrMinLen1] | None, Field(min_length=1)] = None
     proposals: Annotated[list[ProposalsItem] | None, Field(min_length=1)] = None
     products: Annotated[list[CanonicalProduct] | None, Field(min_length=1)] = None
+    collections: Annotated[list[ResponseCollection] | None, Field(description="Experimental (media_buy.collection_cards). Full collection objects for collections referenced by the collections selectors of the returned products. Sellers MUST NOT return this array unless the request set include_collections to true; when it is set, sellers SHOULD include every referenced collection and MUST NOT include one that no returned product references. At most one entry per (publisher_domain, collection_id). If a key appears more than once, that collection is unresolvable from this response; buyers fall back to the publisher's adagents.json, as they do for an omitted collection, and ignore entries that no returned product references. These are convenience copies, never authorization evidence: a copy wins over adagents.json only on images, sample_content, url, description, season, cadence and distribution[].followers (see core/response-collection.json). Present only alongside products, so never on a rejected outcome.", min_length=1)] = None
     incomplete: Annotated[list[IncompleteItem] | None, Field(description='Usable partial discovery result retained from the established get_products response. Absence means the source response did not declare an incomplete scope; it does not authorize an adapter to infer missing proposal terms.', min_length=1)] = None
     purchase_continuation: Annotated[PurchaseContinuation | None, Field(deprecated=True, description='Deprecated AdCP 3.x projection instruction for purchasing products returned without a proposal. This is coordinator state, not a claim that the established seller implements a compact task. A native 3.2 seller MUST NOT emit it.')] = None
     targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description='Response-level confirmation of structured targeting interpreted from explicit hard requirements in the brief. Sellers MUST emit this when that interpretation materially affects eligibility, pricing, or forecasting; otherwise it remains a best practice. Product-specific changes to explicit criteria.targeting_overlay values remain on Product.targeting_resolution.')] = None
-    status: Status | None = None
-    task_id: StrMinLen1 | None = None
-    message: StrMaxLen2000 | None = None
+    later_proposals: Annotated[LaterProposalsState | None, Field(description="Experimental (media_buy.open_opportunities). Effective later-proposal consent for the request's opportunity, as the seller recorded it. Sellers that advertise media_buy.open_opportunities.later_proposals.supported MUST return it whenever the request carried opportunity.later_proposals. accepted false here means the seller will not send later proposals, whatever the request asked for.")] = None
     errors: list[Error] | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
 class ProposedCompleted(RequestProposalsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/anyOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('reason',), ('suggestions',), ('purchase_continuation',), ('task_id',))),
     )
     outcome: Annotated[Literal[Outcome.PROPOSED], PinnedDefault]
-    status: Annotated[Literal['completed'] | None, UnpublishedDefault] = None
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     products: Annotated[list[CanonicalProduct], Field(min_length=1)]
     proposals: Annotated[list[ProposalsItem], Field(min_length=1)]
 
 
 class ProductsAvailableCompleted(RequestProposalsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -201,21 +201,21 @@ class ProductsAvailableCompleted(RequestProposalsResponse):
         Approximation(document='media-buy/request-proposals-response.json', pointer='#/anyOf/1/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'purchase_continuation': {'properties': {'kind': {'const': 'listed_purchase'}}, 'required': ['kind']}}, 'required': ['purchase_continuation']}, reason='no-rule-carries-the-conditional'),
     )
     outcome: Annotated[Literal[Outcome.PRODUCTS_AVAILABLE], PinnedDefault]
-    status: Annotated[Literal['completed'] | None, UnpublishedDefault] = None
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     products: Annotated[list[CanonicalProduct], Field(min_length=1)]
     purchase_continuation: Annotated[PurchaseContinuation, Field(deprecated=True, description='Deprecated AdCP 3.x projection instruction for purchasing products returned without a proposal. This is coordinator state, not a claim that the established seller implements a compact task. A native 3.2 seller MUST NOT emit it.')]
 
 
 class RejectedCompleted(RequestProposalsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/anyOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('proposals',), ('products',), ('incomplete',), ('purchase_continuation',), ('task_id',))),
+        ForbiddenGroups((('proposals',), ('products',), ('collections',), ('incomplete',), ('purchase_continuation',), ('task_id',))),
     )
     outcome: Annotated[Literal[Outcome.REJECTED], PinnedDefault]
-    status: Annotated[Literal['completed'] | None, UnpublishedDefault] = None
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     reason: StrMinLen1
 
 
@@ -224,10 +224,10 @@ class RequestProposalsResponseSubmitted(RequestProposalsResponse, CompactTaskSub
     Bounded submitted envelope shared by the compact lifecycle tools.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-response.json', pointer='#/anyOf/3')
-    task_id: Annotated[StrMinLen1, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
+    task_id: TaskID
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 

@@ -9,21 +9,67 @@ __adcp_schema__ = SchemaRef(document='enums/pixel-tracking-event.json', pointer=
 
 class PixelTrackingEvent(StrEnum):
     """
-    Closed AdCP event vocabulary for renderer-fired pixel trackers. Impression and viewability values through `viewable_video_50` map to IAB OpenRTB Native event tracker types 1-4. `audible_video_complete` is an AdCP-defined first-class event, not an assigned IAB Native event type; Native reserves 500+ for exchange-specific use. `click` represents Native click trackers and `custom` is the explicit adopter-defined extension point.
+    Closed AdCP event vocabulary for renderer-fired pixel trackers. Impression and viewability values through `viewable_video_50` map to IAB OpenRTB Native event tracker types 1-4. `audible_video_complete` is an AdCP-defined first-class event, not an assigned IAB Native event type; Native reserves 500+ for exchange-specific use. `start`, `first_quartile`, `midpoint`, `third_quartile` and `complete` (added in 3.3.0) are AdCP-defined playback events with the same meaning as the VAST events of the same name, spelled in snake_case to match this enum; they apply to formats with a playback timeline (`video_hosted`, `audio_hosted`) and are ignored on formats without one, like `viewable_video_50`. `click` represents Native click trackers and `custom` is the explicit adopter-defined extension point.
     """
     IMPRESSION = 'impression'
+    """Fires when the ad is served (IAB Native event type 1)."""
+
+
     impression = MemberAlias('IMPRESSION')
     VIEWABLE_MRC_50 = 'viewable_mrc_50'
+    """IAB MRC viewable: 50% of pixels in view for at least 1 second (IAB Native event type 2)."""
+
+
     viewable_mrc_50 = MemberAlias('VIEWABLE_MRC_50')
     VIEWABLE_MRC_100 = 'viewable_mrc_100'
+    """IAB MRC viewable: 100% of pixels in view for at least 1 second (IAB Native event type 3)."""
+
+
     viewable_mrc_100 = MemberAlias('VIEWABLE_MRC_100')
     VIEWABLE_VIDEO_50 = 'viewable_video_50'
+    """Video viewable: 50% of pixels in view for at least 2 seconds; audio not required (IAB Native event type 4). Ignored on formats with no playback timeline."""
+
+
     viewable_video_50 = MemberAlias('VIEWABLE_VIDEO_50')
     AUDIBLE_VIDEO_COMPLETE = 'audible_video_complete'
+    """AdCP-defined: the creative played to 100% completion with audio on. The audio-on variant of `complete`."""
+
+
     audible_video_complete = MemberAlias('AUDIBLE_VIDEO_COMPLETE')
+    START = 'start'
+    """Playback of the creative begins. Same meaning as VAST `start`. Added in 3.3.0."""
+
+
+    start = MemberAlias('START')
+    FIRST_QUARTILE = 'first_quartile'
+    """25% of the creative's duration has played. Same meaning as VAST `firstQuartile`. Added in 3.3.0."""
+
+
+    first_quartile = MemberAlias('FIRST_QUARTILE')
+    MIDPOINT = 'midpoint'
+    """50% of the creative's duration has played. Same meaning as VAST `midpoint`. Added in 3.3.0."""
+
+
+    midpoint = MemberAlias('MIDPOINT')
+    THIRD_QUARTILE = 'third_quartile'
+    """75% of the creative's duration has played. Same meaning as VAST `thirdQuartile`. Added in 3.3.0."""
+
+
+    third_quartile = MemberAlias('THIRD_QUARTILE')
+    COMPLETE = 'complete'
+    """The creative played to the end, whether or not audio was on. Same meaning as VAST `complete`; `audible_video_complete` is the audio-on variant. Added in 3.3.0."""
+
+
+    complete = MemberAlias('COMPLETE')
     CLICK = 'click'
+    """Fires when the user clicks the creative (IAB Native click trackers)."""
+
+
     click = MemberAlias('CLICK')
     CUSTOM = 'custom'
+    """Adopter-defined event; MUST also set `custom_event_name`."""
+
+
     custom = MemberAlias('CUSTOM')
 
 

@@ -21,7 +21,6 @@ class KeywordDeliveryMetrics(DeliveryMetrics):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/keyword-delivery-metrics.json', pointer='#')
     keyword: Annotated[str, Field(description='The targeted keyword')]
     match_type: MatchType
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

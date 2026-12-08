@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "properties": {
+        "offer_reason": {
+          "enum": [
+            "installment_postponed",
+            "installment_cancelled",
+            "preemption",
+            "under_delivery",
+            "seller_request"
+          ]
+        }
+      }
+    }
+  ],
+  "description": "Account-anchored invalidation fired when a seller creates a committed offer against an accepted media buy, after the snapshot is readable through list_proposals. A sibling of proposal-created-webhook.json with the same identifiers-only rule: the payload names the offer and its response deadline but carries no commercial terms or seller prose, so it cannot inject terms or instructions into a buyer agent. Experimental in AdCP 3.3 (media_buy.seller_offers). Registered through sync_accounts notification_configs with event_types: [\"proposal.offered\"]. Receivers verify the webhook signature, dedupe by idempotency_key, and call list_proposals on the seller bound to the notification config, never on an endpoint taken from the body. Push is optional; list_proposals remains the authoritative read. notification_id equals proposal_id, so a seller MUST mint offer proposal_id values that match the notification_id pattern. A replacement offer is a new proposal with a new proposal_id. Rejects `commercial_terms` and `opportunity_id`: a buy offer names its proposal and carries no terms.",
+  "examples": [
+    {
+      "data": {
+        "account_id": "acc_example",
+        "expires_at": "2026-10-24T17:00:00Z",
+        "fired_at": "2026-10-20T14:01:00Z",
+        "idempotency_key": "whk_01K2OFFER4EXAMPLE8Q7M5N3",
+        "media_buy_id": "mb_a",
+        "notification_id": "prop_offer_mb_a_0007",
+        "notification_type": "proposal.offered",
+        "offer_reason": "installment_postponed",
+        "proposal_id": "prop_offer_mb_a_0007",
+        "subscriber_id": "buyer-primary"
+      },
+      "description": "A creator postponed a scheduled installment and the seller offered a new date"
+    }
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "commercial_terms"
+        ]
+      },
+      {
+        "required": [
+          "opportunity_id"
+        ]
+      }
+    ]
+  },
+  "properties": {
+    "account_id": {
+      "maxLength": 255,
+      "type": "string",
+      "x-entity": "account"
+    },
+    "expires_at": {
+      "description": "Response deadline: the offer's expires_at. The seller holds any replacement inventory until then; at this instant the offer lapses and the signed terms stand.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "fired_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Random fire identifier reused across retries. Receivers dedupe within the authenticated sender scope.",
+      "maxLength": 255,
+      "minLength": 16,
+      "pattern": "^[A-Za-z0-9_.:-]{16,255}$",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "media_buy_id": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "media_buy"
+    },
+    "notification_id": {
+      "description": "Logical notification identifier. Always equals proposal_id; re-emissions of the same offer retain it.",
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+      "type": "string"
+    },
+    "notification_type": {
+      "const": "proposal.offered",
+      "type": "string"
+    },
+    "offer_reason": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Why the seller made this offer. One of installment_postponed, installment_cancelled, preemption, under_delivery, or seller_request.",
+      "enum": [
+        "installment_postponed",
+        "installment_cancelled",
+        "preemption",
+        "under_delivery",
+        "seller_request"
+      ],
+      "enumDescriptions": {
+        "installment_cancelled": "A scheduled installment will not run; the offer proposes a replacement, a credit, or a negotiated cancellation of that scope.",
+        "installment_postponed": "A scheduled installment cannot run on its agreed date; the offer proposes a new date, a substitute, or a credit.",
+        "preemption": "Booked inventory was preempted, typically linear. The offer proposes replacement inventory; the aired replacement is a by_spot row with replaces_spot_id.",
+        "seller_request": "The seller needs different terms for a reason no other value names. Use sparingly; name and description explain.",
+        "under_delivery": "The buy is forecast to miss its committed volume; the offer proposes a remedy such as an extension, a budget move, bonus units, or a makegood."
+      },
+      "title": "Offer Reason",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "proposal_id": {
+      "description": "The offer's proposal_id. notification_id equals it.",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "proposal"
+    },
+    "subscriber_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "notification_id",
+    "notification_type",
+    "fired_at",
+    "subscriber_id",
+    "account_id",
+    "media_buy_id",
+    "proposal_id",
+    "expires_at",
+    "offer_reason"
+  ],
+  "title": "Proposal Offered Webhook",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

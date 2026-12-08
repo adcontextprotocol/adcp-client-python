@@ -15,10 +15,9 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class CreativeApprovalResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope):
+class CreativeApprovalResponse(BranchDispatchMixin, ProtocolEnvelope):
     """
     Response from the approval_webhook after reviewing a submitted creative. Uses discriminated union on `approval_status` field: approved, rejected, or pending_review.
     """

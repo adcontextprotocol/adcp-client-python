@@ -12,7 +12,7 @@ class MakegoodRemedy(StrEnum):
     Remedy types available when a performance standard or billing measurement threshold is breached.
     """
     ADDITIONAL_DELIVERY = 'additional_delivery'
-    """Seller extends or adds impressions to compensate for the shortfall. Delivery is like-for-like on the same campaign or a subsequent campaign within the same account."""
+    """Seller extends or adds impressions to compensate for the shortfall. Delivery is like-for-like on the same campaign or a subsequent campaign within the same account. A seller advertising media_buy.reporting_subscriptions delivers it only inside a buy's flight: it extends end_time before delivering past the buy's stop time, or delivers on a subsequent buy (reporting-subscription.json delivery_within_flight)."""
 
 
     additional_delivery = MemberAlias('ADDITIONAL_DELIVERY')

@@ -8,22 +8,26 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Dependencies, Match, Rule, UniqueItems
+from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    AdCPWireUrl,
+    AccountRequestRequestId,
     AgentReportingDestinationFileTransferDestinationTransport,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    BrandDiscoveryCollectionsItemPublisherDomain,
+    ComplyTestControllerRequestParamsOpportunityId,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
-    ReportingCanonicalizationContractGoldenVectorsAdditionalItemName,
     StrMinLen1MaxLen64,
     StrMinLen1MaxLen128,
     StrMinLen1MaxLen512,
     UnpublishedDefault,
 )
 
+from ..enums.reporting_dimension import ReportingDimension
 from ..enums.reporting_finality import ReportingFinality
+from .https_url import HTTPSURL
 from .reporting_canonicalization_contract import ReportingPrimaryKey
-from .reporting_dataset_share_destination import ObjDomain, ReportingCloud
+from .reporting_dataset_share_destination import ReportingCloud
 from .reporting_delivery_method import FileFormat, ReportingOrchestration
+from .reporting_dimension_systems import ReportingDimensionSystems
 from .reporting_reconciliation_mode import ReportingReconciliationMode
 from .reporting_resource import ReportingReaderCompatibilityItem
 from .reporting_schedule_offering import ReportingScheduleOffering
@@ -46,34 +50,24 @@ class ReportingProfile(AdCPBaseModel):
     Machine-readable semantic and validation contract for delivered rows. The canonicalization_* fields describe the external-materialization canonical-digest contract and are required only for offerings under the reconciled_billing tier; Core and managed-delivery offerings omit those fields but every Core revision still carries the fixed RFC 8785/JCS revision-binding digest.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('primary_keys'),
     )
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
-    id: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
+    id: AccountRequestRequestId
     version: StrMinLen1MaxLen64
-    schema_uri: Annotated[AdCPWireUrl, Field(description='Authenticated seller/provider or AdCP-registry HTTPS origin only; never an IP literal, userinfo URL, redirect target, or mutable validation authority.')]
+    schema_uri: Annotated[HTTPSURL, Field(description='Authenticated seller/provider or AdCP-registry HTTPS origin only; never a redirect target or mutable validation authority. Consumers fetch it under safe_schema_fetch, which rejects userinfo, IP literals, localhost, and private or reserved destinations.')]
     schema_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest of the exact schema bytes. SDKs verify this before parsing and cache by digest.')]
     schema_dialect: Annotated[Literal['https://json-schema.org/draft/2020-12/schema'], Field(description="Closed SDK-bundled dialect. The SDK never resolves a metaschema over the network, and the fetched document's $schema MUST equal this value."), PinnedDefault]
     schema_ref_policy: Annotated[Literal['local_fragment_only'], Field(description='The fetched schema is a self-contained bundle. Every $ref is a local # fragment; remote and relative-document dependencies are forbidden.'), PinnedDefault]
     grain: Annotated[StrMinLen1MaxLen128, Field(description='Stable description of what one logical row represents.')]
-    primary_keys: Annotated[list[ReportingPrimaryKey], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
+    primary_keys: Annotated[list[ReportingPrimaryKey], Field(json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)]
     canonicalization_id: Annotated[StrMinLen1MaxLen128 | None, Field(description='Rules for stable logical row ordering, value encoding, nulls, and schema used by canonical_content_digest.')] = None
     canonicalization_contract_version: Annotated[Literal['1.0'] | None, UnpublishedDefault] = None
     canonicalization_media_type: Annotated[Literal['application/vnd.adcp.reporting-canonicalization+json'] | None, UnpublishedDefault] = None
-    canonicalization_uri: Annotated[AdCPWireUrl | None, Field(description='Retrievable exact canonicalization contract on the authenticated seller/provider or AdCP-registry origin. SDKs apply the same bounded, redirect-free SSRF controls as schema_uri and verify canonicalization_sha256 before use.')] = None
+    canonicalization_uri: Annotated[HTTPSURL | None, Field(description='Retrievable exact canonicalization contract on the authenticated seller/provider or AdCP-registry origin. SDKs apply the same bounded, redirect-free SSRF controls as schema_uri and verify canonicalization_sha256 before use.')] = None
     canonicalization_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256 | None, Field(description='Digest of the exact canonicalization contract identified by canonicalization_id.')] = None
 
 
@@ -93,19 +87,30 @@ class Item(StrEnum):
     existing = MemberAlias('EXISTING')
 
 
+class MethodProvider(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-offering.json', pointer='#/properties/method/properties/provider')
+    domain: BrandDiscoveryCollectionsItemPublisherDomain
+
+
+ProducerIdentityProvider = MethodProvider
+
+
 class ProducerIdentity(AdCPBaseModel):
     """
-    Seller principal a buyer grants access to for this exact buyer-hosted destination offering.
+    Seller principal a buyer grants access to for this exact buyer-hosted destination offering. For https_put, provider.domain is the seller operator's domain and identity is the canonical origin of the seller agent that signs every write under the Web Bot Auth profile. The receiver authorizes that origin; it resolves keys only from each write's verified Signature-Agent, never from this field.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-offering.json', pointer='#/properties/method/properties/producer_identity')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         Dependencies('cloud', ('region',)),
         Dependencies('region', ('cloud',)),
     )
-    provider: ObjDomain
+    provider: ProducerIdentityProvider
     identity: StrMinLen1MaxLen512
     cloud: ReportingCloud | None = None
     region: StrMinLen1MaxLen128 | None = None
@@ -116,7 +121,7 @@ class Method(AdCPBaseModel):
     Managed delivery method for this offering. Omit for a Core (API-delivered) offering: rows flow through existing get_media_buy_delivery and reporting_webhook transports and no destination is involved. Present only when the seller advertises managed_delivery.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-offering.json', pointer='#/properties/method')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -130,11 +135,11 @@ class Method(AdCPBaseModel):
     transport: AgentReportingDestinationFileTransferDestinationTransport
     orchestration: ReportingOrchestration
     destination_modes: Annotated[list[Item], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
-    provider: ObjDomain | None = None
+    provider: MethodProvider | None = None
     format: FileFormat | None = None
     access_mode: AgentReportingDestinationFileTransferDestinationTransport | None = None
-    producer_identity: Annotated[ProducerIdentity | None, Field(description='Seller principal a buyer grants access to for this exact buyer-hosted destination offering.')] = None
-    reader_compatibility: Annotated[list[ReportingReaderCompatibilityItem] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    producer_identity: Annotated[ProducerIdentity | None, Field(description="Seller principal a buyer grants access to for this exact buyer-hosted destination offering. For https_put, provider.domain is the seller operator's domain and identity is the canonical origin of the seller agent that signs every write under the Web Bot Auth profile. The receiver authorizes that origin; it resolves keys only from each write's verified Signature-Agent, never from this field.")] = None
+    reader_compatibility: Annotated[list[ReportingReaderCompatibilityItem] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=32)] = None
 
 
 class ReportingDeliveryOffering(AdCPBaseModel):
@@ -142,33 +147,30 @@ class ReportingDeliveryOffering(AdCPBaseModel):
     One atomic combination a seller can honor. Buyers MUST NOT form a cross-product from separate capability arrays; each installed configuration selects one offering_id and values within that offering. A Core API-delivered offering requires no Managed external-materialization canonicalization code or contract, but every resulting revision still carries the fixed RFC 8785/JCS revision-binding canonicalization and digest.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-delivery-offering.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('standard_dimensions'),
+        UniqueItems('unmapped_dimensions'),
         UniqueItems('supported_finality'),
         ConditionalRequired((Match('reconciliation_mode', True, ('consumer_receipt',)),), require=('method',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/report_definition_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/report_definition_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/report_definition_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/report_definition_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/schema_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/properties/reporting_profile/properties/canonicalization_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}}, 'required': ['feed_purpose']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}}, 'required': ['reconciliation_mode']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'standard_dimensions': {'contains': {'const': 'metro'}}}, 'required': ['standard_dimensions']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'standard_dimensions': {'contains': {'const': 'postal_area'}}}, 'required': ['standard_dimensions']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'feed_purpose': {'const': 'billing'}}, 'required': ['feed_purpose']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-delivery-offering.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reconciliation_mode': {'const': 'consumer_receipt'}}, 'required': ['reconciliation_mode']}, reason='no-rule-carries-the-conditional'),
     )
-    offering_id: ReportingCanonicalizationContractGoldenVectorsAdditionalItemName
+    offering_id: AccountRequestRequestId
     feed_purpose: ReportingFeedPurpose
-    report_definition_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Immutable semantic definition for metric, grain, attribution, action-report-time, timezone/calendar, source/API mapping, and restatement/finality policy. Configurations and revisions MUST echo this exact value.')]
-    report_definition_uri: Annotated[AdCPWireUrl, Field(description='Retrievable immutable reporting-report-definition.json document on the authenticated seller/provider or AdCP-registry origin.')]
+    report_definition_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Immutable semantic definition for metric, grain, attribution, action-report-time, timezone/calendar, source/API mapping, and restatement/finality policy. Configurations and revisions MUST echo this exact value.')]
+    standard_dimensions: Annotated[list[ReportingDimension] | None, Field(description="Experimental (media_buy.reporting_subscriptions). The offering's breakdown mapped onto the standard reporting dimension vocabulary, so a buyer can resolve a subscription selector's match from the wire. Empty for an offering that reports totals only. Sellers advertising media_buy.reporting_subscriptions MUST include it on every offering. A contract_version 1.2 report definition names each geography dimension it maps with its standard name and fills it with codes, never display names (reporting-report-definition.json dimensions).", json_schema_extra={'uniqueItems': True}, max_length=16)] = None
+    unmapped_dimensions: Annotated[list[StrMinLen1MaxLen128] | None, Field(description='Experimental (media_buy.reporting_subscriptions). Native report-definition dimensions with no standard mapping. Present when any exist. They count as distinct under match exact and never count toward finest.', json_schema_extra={'uniqueItems': True}, max_length=16)] = None
+    dimension_systems: Annotated[ReportingDimensionSystems | None, Field(description='Experimental (media_buy.reporting_subscriptions). The metro system, and the postal countries and systems, this offering reports in. Required when standard_dimensions includes metro or postal_area, so a buyer knows which codes the rows carry and a subscription selector can name them.')] = None
+    available_from: Annotated[WireDatetime | None, Field(description='Experimental (media_buy.reporting_subscriptions). When this offering became, or becomes, available. Before it the offering is not a candidate for subscription resolution or configuration. Absent: available since before any retained obligation.')] = None
+    withdrawn_at: Annotated[WireDatetime | None, Field(description='Experimental (media_buy.reporting_subscriptions). When the seller withdrew, or will withdraw, this offering. From it the offering is not a candidate, and subscriptions that resolved it move to their next candidate as a resolution change, a cutover at withdrawn_at, so periods that started before it stay owed under it in full. A withdrawn offering stays in offerings, with withdrawn_at, while any obligation that resolved it is retained, so buyers can still read its schedule. Sellers advertising media_buy.reporting_subscriptions MUST NOT remove an offering from offerings any other way while such an obligation is retained.')] = None
+    report_definition_uri: Annotated[HTTPSURL, Field(description='Retrievable immutable reporting-report-definition.json document on the authenticated seller/provider or AdCP-registry origin.')]
     report_definition_sha256: Annotated[ReportingAdjustmentReceiptObservedAdjustmentSha256, Field(description='Digest of the exact report-definition bytes. SDKs verify this before parsing and cache by digest.')]
     reporting_profile: Annotated[ReportingProfile, Field(description='Machine-readable semantic and validation contract for delivered rows. The canonicalization_* fields describe the external-materialization canonical-digest contract and are required only for offerings under the reconciled_billing tier; Core and managed-delivery offerings omit those fields but every Core revision still carries the fixed RFC 8785/JCS revision-binding digest.')]
     schedule: Annotated[ReportingScheduleOffering, Field(description='Period and availability SLA this offering can honor. For example, PT1H with snapshot finality explicitly advertises hourly provisional snapshots; a separate P1D official offering advertises daily finalized reporting.')]
@@ -178,6 +180,9 @@ class ReportingDeliveryOffering(AdCPBaseModel):
 
 
 DestinationMode = Item
+
+
+Provider = MethodProvider
 
 
 __all__ = ["ReportingDeliveryOffering", "ReportingDeliveryPattern", "ReportingFeedPurpose"]

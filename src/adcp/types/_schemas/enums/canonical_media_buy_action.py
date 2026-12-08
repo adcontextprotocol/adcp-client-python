@@ -9,8 +9,10 @@ __adcp_schema__ = SchemaRef(document='enums/canonical-media-buy-action.json', po
 
 class CanonicalMediaBuyActionName(StrEnum):
     """
-    Fine-grained MediaBuy action vocabulary for compact product and lifecycle surfaces. Deprecated coarse 3.x actions are absent.
+    Fine-grained MediaBuy action vocabulary for compact product and lifecycle surfaces. Deprecated coarse 3.x actions are absent. report_media_buy_issue is new in 3.3 and routes to the seller's operational issue-reporting task.
     """
+    REPORT_MEDIA_BUY_ISSUE = 'report_media_buy_issue'
+    report_media_buy_issue = MemberAlias('REPORT_MEDIA_BUY_ISSUE')
     PAUSE = 'pause'
     pause = MemberAlias('PAUSE')
     RESUME = 'resume'

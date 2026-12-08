@@ -7,9 +7,9 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1, StrMinLen1MaxLen255, UnpublishedDefault
+from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen255, StrMinLen1MaxLen1024
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_product import CanonicalProduct
@@ -18,13 +18,19 @@ from ..core.compact_task_submitted import CompactTaskSubmitted
 from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
+from ..core.installment_change import InstallmentChange
 from ..core.product_change_map import ProductChangeMap
-from ..core.version_envelope import AdcpVersion
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.response_collection import ResponseCollection
+from ..core.task_id import TaskID
 from ..enums.proposal_refinement_reason import ProposalRefinementReason
 from .get_products_targeting_resolution import ProductDiscoveryTargetingResolution
 
 
 class Outcome(StrEnum):
+    """
+    finalized also reports a successful extend_hold: the proposal is the new committed successor whose parent_proposal_id is the extended source and whose expires_at is the later deadline.
+    """
     REVISED = 'revised'
     revised = MemberAlias('REVISED')
     PARTIAL = 'partial'
@@ -35,9 +41,20 @@ class Outcome(StrEnum):
     unable = MemberAlias('UNABLE')
 
 
+class UnsatisfiedInstallmentChangesItem(InstallmentChange):
+    """
+    One installment-level action in a refine_proposals request (media_buy.installment_refinement). It names a product by product_id and an installment by its closed canonical reference. It is a request, not a term: nothing in commercial_terms changes shape.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/properties/unsatisfied_installment_changes/items')
+    reason: Annotated[StrMinLen1MaxLen1024, Field(description='Why the seller did not satisfy this entry, for example that the installment is sold, held for another buyer, past its booking deadline, or sold only with others.')]
+
+
 class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -53,13 +70,14 @@ class ResultsItem(BranchDispatchMixin, AdCPBaseModel):
         Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, reason='no-rule-carries-the-conditional'),
     )
     source_proposal_id: StrMinLen1
-    outcome: Outcome
+    outcome: Annotated[Outcome, Field(description='finalized also reports a successful extend_hold: the proposal is the new committed successor whose parent_proposal_id is the extended source and whose expires_at is the later deadline.')]
     proposal: CanonicalProposal | None = None
     proposals: Annotated[list[CanonicalProposal] | None, Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)] = None
     reason_code: Annotated[ProposalRefinementReason | None, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')] = None
     reason: StrMinLen1 | None = None
     unsatisfied_constraints: Annotated[list[StrMinLen1] | None, Field(description='Stable keys from the request constraints object that were not satisfied by every returned draft. A result carrying any key here MUST use outcome partial or unable, never revised.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     unsatisfied_product_changes: Annotated[ProductChangeMap | None, Field(description='Requested product actions not satisfied by every returned draft. This is a subset of the request product_changes map and is valid only on partial or unable results.')] = None
+    unsatisfied_installment_changes: Annotated[list[UnsatisfiedInstallmentChangesItem] | None, Field(description='Experimental (media_buy.installment_refinement). Requested installment actions not satisfied by every returned draft. Each entry repeats a request installment_changes entry exactly and adds the reason it was not satisfied. It is a subset of the request list and is valid only on partial or unable results, whose reason_code is constraint_unsatisfiable. Every draft on a partial result satisfies every entry absent from this list.', max_length=500, min_length=1)] = None
     suggestions: Annotated[list[StrMinLen1] | None, Field(min_length=1)] = None
     targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description="Confirmation of structured targeting interpreted from this refinement's explicit hard prose instructions. Required when that interpretation materially affects the revised proposal's eligibility, pricing, or forecast; otherwise a best practice.")] = None
 
@@ -69,7 +87,7 @@ class RevisedProposalsItem(CanonicalProposal):
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/oneOf/0/properties/proposals/items')
     proposal_status: Annotated[Literal['draft'], Field(description='draft is indicative and unreserved; committed has firm terms with inventory reserved until expires_at; accepted is the historical snapshot attached to a MediaBuy.'), PinnedDefault]
@@ -78,13 +96,13 @@ class RevisedProposalsItem(CanonicalProposal):
 
 class Revised(ResultsItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/oneOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('proposal',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',))),
+        ForbiddenGroups((('proposal',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',), ('unsatisfied_installment_changes',))),
     )
-    outcome: Annotated[Literal[Outcome.REVISED], PinnedDefault]
+    outcome: Annotated[Literal[Outcome.REVISED], Field(description='finalized also reports a successful extend_hold: the proposal is the new committed successor whose parent_proposal_id is the extended source and whose expires_at is the later deadline.'), PinnedDefault]
     proposals: Annotated[list[RevisedProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
 
 
@@ -93,13 +111,13 @@ PartialProposalsItem = RevisedProposalsItem
 
 class Partial(ResultsItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('proposal',),)),
     )
-    outcome: Annotated[Literal[Outcome.PARTIAL], PinnedDefault]
+    outcome: Annotated[Literal[Outcome.PARTIAL], Field(description='finalized also reports a successful extend_hold: the proposal is the new committed successor whose parent_proposal_id is the extended source and whose expires_at is the later deadline.'), PinnedDefault]
     proposals: Annotated[list[PartialProposalsItem], Field(description='Draft successors produced for a revision. Without alternatives this contains one proposal. With alternatives.count, revised contains exactly that many proposals with unique terms_digest values; fewer or commercially duplicate proposals require partial.', min_length=1)]
     reason: StrMinLen1
     reason_code: Annotated[ProposalRefinementReason, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')]
@@ -110,35 +128,35 @@ class FinalizedProposal(CanonicalProposal):
     Compact immutable proposal for the AdCP 3.2 lifecycle. commercial_terms is the sole authoritative commercial envelope; narrative fields do not duplicate legacy allocation or creative graphs.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/oneOf/2/properties/proposal')
     proposal_status: Annotated[Literal['committed'], Field(description='draft is indicative and unreserved; committed has firm terms with inventory reserved until expires_at; accepted is the historical snapshot attached to a MediaBuy.'), PinnedDefault]
-    expires_at: Annotated[WireDatetime, Field(description='For a draft, the indicative-terms freshness deadline. For a committed proposal, the inventory-hold deadline.')]
+    expires_at: Annotated[WireDatetime, Field(description="For a draft, the indicative-terms freshness deadline. For a committed proposal, the inventory-hold deadline under inventory_hold semantics, or the acceptance-window deadline under terms_only semantics (get_adcp_capabilities media_buy.proposal_refinement.hold_semantics, or hold_policy.available false). For a seller offer it is also the buyer's response deadline.")]
     parent_proposal_id: Annotated[StrMinLen1MaxLen255, Field(description="Immediate predecessor this snapshot was forked from. Every proposal produced by refine_proposals carries it, equal to the request's source proposal_id, so negotiation lineage is reconstructible from proposals alone.")]
 
 
 class Finalized(ResultsItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/oneOf/2')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('proposals',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',))),
+        ForbiddenGroups((('proposals',), ('reason_code',), ('reason',), ('unsatisfied_constraints',), ('unsatisfied_product_changes',), ('unsatisfied_installment_changes',))),
     )
-    outcome: Annotated[Literal[Outcome.FINALIZED], PinnedDefault]
+    outcome: Annotated[Literal[Outcome.FINALIZED], Field(description='finalized also reports a successful extend_hold: the proposal is the new committed successor whose parent_proposal_id is the extended source and whose expires_at is the later deadline.'), PinnedDefault]
     proposal: FinalizedProposal
 
 
 class RefineProposalsResponseResultsItemUnable(ResultsItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/oneOf/3')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('proposal',), ('proposals',))),
     )
-    outcome: Annotated[Literal[Outcome.UNABLE], PinnedDefault]
+    outcome: Annotated[Literal[Outcome.UNABLE], Field(description='finalized also reports a successful extend_hold: the proposal is the new committed successor whose parent_proposal_id is the extended source and whose expires_at is the later deadline.'), PinnedDefault]
     reason: StrMinLen1
     reason_code: Annotated[ProposalRefinementReason, Field(description='Single most-significant code for this result. constraint_unsatisfiable takes precedence over every other code; an alternatives shortfall alongside an unsatisfied constraint remains visible through proposals.length.')]
 
@@ -147,19 +165,12 @@ ResultsItem._branch_models = (Revised, Partial, Finalized, RefineProposalsRespon
 ResultsItem.model_rebuild(force=True)
 
 
-class Status(StrEnum):
-    COMPLETED = 'completed'
-    completed = MemberAlias('COMPLETED')
-    SUBMITTED = 'submitted'
-    submitted = MemberAlias('SUBMITTED')
-
-
-class RefineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
+class RefineProposalsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
-    One ordered result per requested source proposal. Revision results may carry multiple immutable draft proposals when alternatives were requested; finalization remains one committed proposal per source. Products contains the compact canonical products needed to evaluate the resulting terms.
+    One ordered result per requested source proposal. Revision results may carry multiple immutable draft proposals when alternatives were requested; finalization and hold extension each return one committed proposal per source. Products contains the compact canonical products needed to evaluate the resulting terms.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -169,34 +180,32 @@ class RefineProposalsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
     def _branch_combinator(cls) -> str:
         return "anyOf"
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('collections', ('products',)),
         ForbiddenGroups((('proposals',), ('refinement_applied',), ('pagination',))),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/refine-proposals-response.json', pointer='#/properties/results/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'reason_code': {'const': 'constraint_unsatisfiable'}}, 'required': ['reason_code']}, reason='no-rule-carries-the-conditional'),
     )
-    adcp_version: AdcpVersion | None = None
-    results: Annotated[list[ResultsItem] | None, Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)] = None
+    results: Annotated[list[ResultsItem] | None, Field(description="Results in the request's refinements[] order; position carries no ranking. If any result is finalized, every result MUST be finalized; under inventory_hold semantics a finalize batch either creates every requested hold or none, and under terms_only semantics (get_adcp_capabilities media_buy.proposal_refinement.hold_semantics, or a draft hold_policy with available false) it commits every requested proposal's terms or none, with no inventory hold placed for those entries. An extend_hold batch either extends every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)] = None
     products: Annotated[list[CanonicalProduct] | None, Field(description="Canonical products needed to evaluate the resulting terms. For revised or partial results whose effective criteria contain property or collection lists, each affected product MUST carry fresh list_applications receipts from the revision's product reevaluation. Finalization changes no terms and MAY repeat the receipts already bound to the source proposal rather than reevaluating them.")] = None
-    status: Status | None = None
-    task_id: StrMinLen1 | None = None
-    message: StrMaxLen2000 | None = None
+    collections: Annotated[list[ResponseCollection] | None, Field(description="Experimental (media_buy.collection_cards). Full collection objects for collections referenced by the collections selectors of the returned products. Sellers MUST NOT return this array unless the request set include_collections to true; when it is set, sellers SHOULD include every referenced collection and MUST NOT include one that no returned product references. At most one entry per (publisher_domain, collection_id). If a key appears more than once, that collection is unresolvable from this response; buyers fall back to the publisher's adagents.json, as they do for an omitted collection, and ignore entries that no returned product references. These are convenience copies, never authorization evidence: a copy wins over adagents.json only on images, sample_content, url, description, season, cadence and distribution[].followers (see core/response-collection.json). Present only alongside products.", min_length=1)] = None
+    expected_confirmation_at: Annotated[WireDatetime | None, Field(description='Optional estimate, on a submitted response to a finalize-only or extend_hold-only request, of when the seller expects to resolve the finalize or extension, for example when a creator, host or talent must agree before the hold or its extension. Same semantics as on `create_media_buy`: an estimate, not a commitment or expiry; buyers SHOULD schedule a status check for it and MUST NOT treat a passed timestamp as failure. Sellers SHOULD NOT send it on revise requests.')] = None
     errors: list[Error] | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
 
 
-class Completed(RefineProposalsResponse):
+class RefineProposalsResponseCompleted(RefineProposalsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/anyOf/0')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('task_id',),)),
+        ForbiddenGroups((('task_id',), ('expected_confirmation_at',))),
     )
-    status: Annotated[Literal[Status.COMPLETED] | None, UnpublishedDefault] = None
+    status: Annotated[Literal['completed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     products: Annotated[list[CanonicalProduct], Field(description="Canonical products needed to evaluate the resulting terms. For revised or partial results whose effective criteria contain property or collection lists, each affected product MUST carry fresh list_applications receipts from the revision's product reevaluation. Finalization changes no terms and MAY repeat the receipts already bound to the source proposal rather than reevaluating them.")]
-    results: Annotated[list[ResultsItem], Field(description="Ordered results. If any result is finalized, every result MUST be finalized; a finalize batch either creates every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)]
+    results: Annotated[list[ResultsItem], Field(description="Results in the request's refinements[] order; position carries no ranking. If any result is finalized, every result MUST be finalized; under inventory_hold semantics a finalize batch either creates every requested hold or none, and under terms_only semantics (get_adcp_capabilities media_buy.proposal_refinement.hold_semantics, or a draft hold_policy with available false) it commits every requested proposal's terms or none, with no inventory hold placed for those entries. An extend_hold batch either extends every requested hold or none. Every returned proposal carries parent_proposal_id equal to the result's source_proposal_id, making negotiation lineage reconstructible from the proposals alone.", min_length=1)]
 
 
 class RefineProposalsResponseSubmitted(RefineProposalsResponse, CompactTaskSubmitted):
@@ -204,14 +213,14 @@ class RefineProposalsResponseSubmitted(RefineProposalsResponse, CompactTaskSubmi
     Bounded submitted envelope shared by the compact lifecycle tools.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/refine-proposals-response.json', pointer='#/anyOf/1')
-    task_id: Annotated[StrMinLen1, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
+    task_id: TaskID
     status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-RefineProposalsResponse._branch_models = (Completed, RefineProposalsResponseSubmitted,)
+RefineProposalsResponse._branch_models = (RefineProposalsResponseCompleted, RefineProposalsResponseSubmitted,)
 RefineProposalsResponse.model_rebuild(force=True)
 
 

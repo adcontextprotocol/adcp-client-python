@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "Experimental (media_buy.dooh_impression_basis). The plays of a DOOH row, or of a forecast point, whose audience was estimated on one tier, and the impressions they produced. A row that aggregates plays estimated on different tiers (sensor-equipped screens and screens without a sensor, or one screen whose sensor stopped reporting for part of the flight) lists one entry per tier instead of a row-level `impression_basis`: at least two entries, at most one per tier. In a delivery row the entries' `plays` and `impressions` sum exactly to the row's `plays` and `impressions`; in a forecast point they are the expected values behind the point's midpoints. Entries of different tiers are different units with no exchange rate.",
+  "examples": [
+    {
+      "audience_multiplier": 18.64,
+      "impression_basis": "sensor_measured",
+      "impressions": 397808,
+      "plays": 21340
+    },
+    {
+      "audience_multiplier": 14.7,
+      "impression_basis": "seller_modeled",
+      "impressions": 951545,
+      "plays": 64732
+    }
+  ],
+  "properties": {
+    "audience_multiplier": {
+      "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "ext": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "impression_basis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Tier the audience of these plays was estimated on.",
+      "enum": [
+        "currency_measured",
+        "seller_modeled",
+        "sensor_measured",
+        "hybrid"
+      ],
+      "enumDescriptions": {
+        "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+        "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+        "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+        "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+      },
+      "title": "Impression Estimation Basis",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "impressions": {
+      "description": "Impressions those plays produced. Authoritative: `audience_multiplier` is derived from it, not the other way round.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "plays": {
+      "description": "Plays whose audience was estimated on this tier. A number like the row's `plays`, so that a forecast's fractional expected values can sum exactly.",
+      "minimum": 0,
+      "type": "number"
+    }
+  },
+  "required": [
+    "impression_basis",
+    "plays",
+    "impressions"
+  ],
+  "title": "Impression Basis Breakdown Entry",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

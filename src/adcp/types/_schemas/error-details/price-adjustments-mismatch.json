@@ -1,0 +1,126 @@
+{
+  "$id": "https://adcontextprotocol.org/schemas/3.3.0-beta.0/error-details/price-adjustments-mismatch.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "Recommended details shape for an INVALID_REQUEST that rejects a buyer-supplied pricing whose fixed_price or price_breakdown differs from the price the selected option's price_adjustments table resolves to for the purchase's selections and flight. Carries the resolved values so the buyer can see which row it disagrees on. Experimental (media_buy.price_adjustments).",
+  "properties": {
+    "resolved_fixed_price": {
+      "description": "The price the table resolves to for this purchase.",
+      "minimum": 0,
+      "type": "number"
+    },
+    "resolved_price_breakdown": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "The resolved breakdown: declared adjustments followed by one entry per fired row.",
+      "properties": {
+        "adjustments": {
+          "description": "Ordered list of price adjustments. Fee, discount, and operator_fee adjustments walk list_price to the buyer's effective price \u2014 fees and operator fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.",
+          "items": {
+            "additionalProperties": true,
+            "oneOf": [
+              {
+                "required": [
+                  "rate"
+                ]
+              },
+              {
+                "required": [
+                  "amount"
+                ]
+              }
+            ],
+            "properties": {
+              "amount": {
+                "description": "Adjustment as a fixed monetary amount in the pricing option's currency. Always positive \u2014 kind determines the economic effect. Mutually exclusive with rate.",
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "beneficiary": {
+                "description": "Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency. For operator_fee, defaults to the account's operator; set it only when another party, such as the buying platform, receives the fee.",
+                "maxLength": 256,
+                "type": "string"
+              },
+              "description": {
+                "description": "Human-readable description of this adjustment (e.g., 'Malstaffel 12x', '2% Skonto 10 Tage')",
+                "maxLength": 256,
+                "type": "string"
+              },
+              "kind": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Categorizes how a price adjustment affects the transaction",
+                "enum": [
+                  "fee",
+                  "discount",
+                  "commission",
+                  "settlement",
+                  "operator_fee"
+                ],
+                "enumDescriptions": {
+                  "commission": "Does not change the buyer's price or budget. Represents a revenue split \u2014 the portion retained by an intermediary (e.g., agency commission). Budgets are managed inclusive of commissions.",
+                  "discount": "Reduces the price the buyer pays and the revenue the seller receives. Applied between list_price and the seller's fixed_price (e.g., volume discounts, negotiated rates, early booking).",
+                  "fee": "Increases the price the buyer pays and the revenue the seller receives. Applied between list_price and the seller's fixed_price (e.g., ad serving fees, data/targeting surcharges, brand safety verification).",
+                  "operator_fee": "Increases the price the advertiser pays without changing the seller's revenue: a fee the account's operator (e.g., an agency buying for a brand) or its buying platform keeps out of the advertiser's budget. Like fee, rate is a markup on the running price. Applied after every fee and discount; the running price before the first operator_fee is the seller's price. Only the operator's buying platform adds it, in breakdowns returned to the operator and the advertiser; sellers MUST NOT author it.",
+                  "settlement": "Does not change the committed price or budget. Applied at invoicing or payment time (e.g., cash discount for early payment). Informational for buyer agents; affects actual settlement amount."
+                },
+                "title": "Price Adjustment Kind",
+                "type": "string"
+              },
+              "name": {
+                "description": "Specific adjustment name. Use well-known values where applicable for interoperability.",
+                "examples": [
+                  "ad_serving",
+                  "data_targeting",
+                  "brand_safety",
+                  "volume",
+                  "negotiated",
+                  "early_booking",
+                  "agency",
+                  "intermediary",
+                  "cash_discount",
+                  "early_payment",
+                  "insurance",
+                  "service"
+                ],
+                "maxLength": 64,
+                "type": "string"
+              },
+              "rate": {
+                "description": "Adjustment as a decimal proportion (e.g., 0.15 for 15%). Always positive \u2014 kind determines the economic effect. Mutually exclusive with amount.",
+                "exclusiveMaximum": 1,
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        },
+        "list_price": {
+          "description": "Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee, discount, and operator_fee adjustments sequentially.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "list_price",
+        "adjustments"
+      ],
+      "title": "Price Breakdown",
+      "type": "object"
+    }
+  },
+  "required": [
+    "resolved_fixed_price"
+  ],
+  "title": "Price Adjustments Mismatch Details",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

@@ -23,6 +23,7 @@ from .._schemas.error_details.accessibility_violation import (
 )
 from .._schemas.error_details.accessibility_violation import FailureKind as FailureKind
 from .._schemas.error_details.accessibility_violation import Item as AccessibilityViolationDetailsViolationsItem
+from .._schemas.error_details.account_ambiguous import AccountAmbiguousDetails as AccountAmbiguousDetails
 from .._schemas.error_details.account_moved import AccountMovedDetails as AccountMovedDetails
 from .._schemas.error_details.account_setup_required import AccountSetupRequiredDetails as AccountSetupRequiredDetails
 from .._schemas.error_details.action_not_allowed import ActionNotAllowedDetails as ActionNotAllowedDetails
@@ -39,8 +40,16 @@ from .._schemas.error_details.billing_not_permitted_for_agent import (
 )
 from .._schemas.error_details.billing_not_supported import BillingNotSupportedDetails as BillingNotSupportedDetails
 from .._schemas.error_details.billing_not_supported import Scope as BillingNotSupportedDetailsScope
+from .._schemas.error_details.budget_too_low import Basis as BudgetTooLowDetailsBasis
 from .._schemas.error_details.budget_too_low import BudgetTooLowDetails as BudgetTooLowDetails
 from .._schemas.error_details.conflict import ConflictDetails as ConflictDetails
+from .._schemas.error_details.creative_live_update_unsupported import (
+    CreativeLiveUpdateUnsupportedDetails as CreativeLiveUpdateUnsupportedDetails,
+)
+from .._schemas.error_details.creative_merge_rejected import (
+    CreativeMergeRejectedDetails as CreativeMergeRejectedDetails,
+)
+from .._schemas.error_details.creative_merge_rejected import Item as CreativeMergeRejectedDetailsRejectionsItem
 from .._schemas.error_details.creative_rejected import CreativeRejectedDetails as CreativeRejectedDetails
 from .._schemas.error_details.creative_representation_unresolved import (
     CreativeRepresentationUnresolvedDetails as CreativeRepresentationUnresolvedDetails,
@@ -67,14 +76,23 @@ from .._schemas.error_details.macro_resolution_failed import (
 )
 from .._schemas.error_details.policy_violation import Origin as PolicyViolationDetailsOrigin
 from .._schemas.error_details.policy_violation import PolicyViolationDetails as PolicyViolationDetails
+from .._schemas.error_details.price_adjustments_mismatch import (
+    PriceAdjustmentsMismatchDetails as PriceAdjustmentsMismatchDetails,
+)
 from .._schemas.error_details.rate_limited import RateLimitedDetails as RateLimitedDetails
 from .._schemas.error_details.rate_limited import Scope as RateLimitedDetailsScope
+from .._schemas.error_details.reference_definition_changed import (
+    ReferenceDefinitionChangedDetails as ReferenceDefinitionChangedDetails,
+)
 from .._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails
 from .._schemas.error_details.stale_response import OriginalError as StaleResponseDetailsOriginalError
 from .._schemas.error_details.stale_response import StaleResponseDetails as StaleResponseDetails
 from .._schemas.error_details.stale_response import Upstream as StaleResponseDetailsUpstream
 from .._schemas.error_details.unsupported_refinement_dimension import (
     UnsupportedRefinementDimensionDetails as UnsupportedRefinementDimensionDetails,
+)
+from .._schemas.error_details.unsupported_targeting_dimension import (
+    UnsupportedTargetingDimensionDetails as UnsupportedTargetingDimensionDetails,
 )
 from .._schemas.error_details.vast_version_mismatch import (
     AssetOutsideAcceptedVersionIntersection as AssetOutsideAcceptedVersionIntersection,
@@ -96,6 +114,7 @@ from .._schemas.error_details.version_unsupported import VersionUnsupportedDetai
 __all__ = [
     'AccessibilityViolationDetails',
     'AccessibilityViolationDetailsViolationsItem',
+    'AccountAmbiguousDetails',
     'AccountMovedDetails',
     'AccountSetupRequiredDetails',
     'ActionNotAllowedDetails',
@@ -108,7 +127,11 @@ __all__ = [
     'BillingNotSupportedDetails',
     'BillingNotSupportedDetailsScope',
     'BudgetTooLowDetails',
+    'BudgetTooLowDetailsBasis',
     'ConflictDetails',
+    'CreativeLiveUpdateUnsupportedDetails',
+    'CreativeMergeRejectedDetails',
+    'CreativeMergeRejectedDetailsRejectionsItem',
     'CreativeRejectedDetails',
     'CreativeRepresentationUnresolvedDetails',
     'CreativeRevisionContentMismatchDetails',
@@ -123,14 +146,17 @@ __all__ = [
     'Opaque',
     'PolicyViolationDetails',
     'PolicyViolationDetailsOrigin',
+    'PriceAdjustmentsMismatchDetails',
     'RateLimitedDetails',
     'RateLimitedDetailsScope',
+    'ReferenceDefinitionChangedDetails',
     'RequoteRequiredDetails',
     'StaleResponseDetails',
     'StaleResponseDetailsOriginalError',
     'StaleResponseDetailsUpstream',
     'SupportedVersionsCompatibilityDetails',
     'UnsupportedRefinementDimensionDetails',
+    'UnsupportedTargetingDimensionDetails',
     'VASTVersionMismatchDetails',
     'VASTVersionMismatchDetailsDocumentRole',
     'VASTVersionMismatchDetailsMismatchReason',

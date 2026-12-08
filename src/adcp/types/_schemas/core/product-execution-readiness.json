@@ -1,0 +1,954 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
+    },
+    "Shared1": {
+      "description": "Human-readable name of the resource on the seller's platform.",
+      "maxLength": 255,
+      "type": "string"
+    },
+    "Shared10": {
+      "description": "Human-readable instructions for completing or restoring this downstream connection.",
+      "type": "string"
+    },
+    "Shared11": {
+      "description": "Expiration time for the downstream grant, when known.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "Shared12": {
+      "if": {
+        "$ref": "#/definitions/Shared14"
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "provider"
+            ]
+          },
+          {
+            "required": [
+              "authorization_url"
+            ]
+          }
+        ]
+      }
+    },
+    "Shared13": {
+      "properties": {
+        "readiness_status": {
+          "$ref": "#/definitions/Shared18"
+        }
+      },
+      "required": [
+        "readiness_status"
+      ]
+    },
+    "Shared14": {
+      "properties": {
+        "status": {
+          "enum": [
+            "missing",
+            "pending",
+            "expired",
+            "revoked"
+          ]
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
+    "Shared15": {
+      "const": "unknown"
+    },
+    "Shared16": {
+      "required": [
+        "resolved"
+      ]
+    },
+    "Shared17": {
+      "required": [
+        "candidates"
+      ]
+    },
+    "Shared18": {
+      "const": "ready"
+    },
+    "Shared2": {
+      "description": "Stable provider or platform namespace, preferably lowercase. Examples: `social.example`, `shortvideo.example`, or a seller-defined namespace. Omit only when the requirement is provider-agnostic, or when an `authorization_url` fully routes the human to the correct provider-specific connection flow.",
+      "type": "string"
+    },
+    "Shared3": {
+      "description": "Kind of downstream connection required. `advertiser_account` is the platform account used to buy/manage ads. `publisher_identity` is the creator, page, channel, organization, or profile that owns source posts. `post_authorization` is a post-scoped grant when the platform authorizes individual posts instead of, or in addition to, the owning identity.",
+      "enum": [
+        "advertiser_account",
+        "publisher_identity",
+        "post_authorization"
+      ],
+      "type": "string"
+    },
+    "Shared4": {
+      "description": "Concrete AdCP protocol operation names that require this downstream connection. Sellers SHOULD include this in product declarations when the requirement is known ahead of time, and in AUTHORIZATION_REQUIRED details when it explains the failed operation. Prefer specific operation names such as `list_creatives`, `sync_creatives`, `create_media_buy`, `get_media_buy_delivery`, or `get_creative_delivery` over broad category labels such as `reporting`.",
+      "items": {
+        "examples": [
+          "list_creatives",
+          "sync_creatives",
+          "create_media_buy",
+          "get_media_buy_delivery",
+          "get_creative_delivery"
+        ],
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "Shared5": {
+      "description": "Granularity of the downstream grant.",
+      "enum": [
+        "account",
+        "identity",
+        "post",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "Shared6": {
+      "description": "Current seller-observed state for this downstream connection when known. Product declarations MAY omit status or use `unknown`; AUTHORIZATION_REQUIRED details SHOULD use `missing`, `expired`, or `revoked` for the connection that blocked the call.",
+      "enum": [
+        "connected",
+        "missing",
+        "pending",
+        "expired",
+        "revoked",
+        "not_required",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "Shared7": {
+      "description": "Seller-defined identifier for an already-created downstream connection. Omit when no connection exists yet or when exposing it would leak platform/account state.",
+      "type": "string"
+    },
+    "Shared8": {
+      "additionalProperties": true,
+      "description": "Optional opaque provider-native resource hint, such as a platform account id, profile URL, handle, channel id, post id, or post URL. This is a hint for routing authorization, not proof that authorization exists.",
+      "properties": {
+        "handle": {
+          "description": "Provider-native public handle for the owning identity, when available.",
+          "type": "string"
+        },
+        "identity_id": {
+          "description": "Provider-native creator, page, channel, organization, or profile id, when safe to disclose.",
+          "type": "string"
+        },
+        "platform_account_id": {
+          "description": "Provider-native advertiser or business account id, when safe to disclose.",
+          "type": "string"
+        },
+        "post_id": {
+          "description": "Provider-native post id, when the grant is post-scoped or the failed request referenced a specific post.",
+          "type": "string"
+        },
+        "post_url": {
+          "description": "Public URL for the referenced post, when available.",
+          "format": "uri",
+          "type": "string"
+        },
+        "profile_url": {
+          "description": "Public URL for the owning identity, when available.",
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Shared9": {
+      "description": "Seller-hosted or provider-hosted URL where a human can complete or restore this downstream connection.",
+      "format": "uri",
+      "type": "string"
+    }
+  },
+  "description": "Experimental (`media_buy.execution_readiness`). Whether the caller's account can satisfy a product's `execution_requirements[]`: one entry per requirement plus a rollup. Carried only in the `list_products` `execution_readiness` map. Annotate, never filter: a product that is not `ready`, including `unknown`, may still be runnable.",
+  "properties": {
+    "ext": {
+      "$ref": "#/definitions/Shared0"
+    },
+    "readiness_status": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Rollup of `requirements[].readiness_status`, derivable from it: the first of `setup_required`, `input-required`, `selection_required`, `unknown` that any requirement reports, else `ready`. The rollup is the most blocking state the seller could establish, so `unknown` is reported only when no requirement is definitely blocking and at least one could not be checked. Buyers needing detail MUST read `requirements[]`.",
+      "enum": [
+        "ready",
+        "setup_required",
+        "selection_required",
+        "input-required",
+        "unknown"
+      ],
+      "enumDescriptions": {
+        "input-required": "The seller cannot discover a suitable resource; the buyer supplies one on the request, such as an inline catalog.",
+        "ready": "One suitable resource (for a connection, it is connected). Does not waive binding: for `event_source` and `catalog` the buyer still binds `resolved.resource_id`.",
+        "selection_required": "Several suitable resources; the buyer chooses one from `candidates[]` and binds it.",
+        "setup_required": "No suitable resource, or the connection is `missing`, `pending`, `expired`, or `revoked`. The buyer can fix it (`sync_event_sources`, `sync_catalogs`, `authorization_url`).",
+        "unknown": "The seller could not read the account's resources. Distinct from `setup_required`; the product may be runnable. `unknown_reason` says what to do."
+      },
+      "title": "Execution Readiness Status",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "requirements": {
+      "description": "Readiness of each declared `execution_requirements[]` entry, once each. A seller that did not evaluate one reports it `unknown` with `unknown_reason: not_evaluated`.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "allOf": [
+          {
+            "else": {
+              "not": {
+                "required": [
+                  "unknown_reason"
+                ]
+              }
+            },
+            "if": {
+              "properties": {
+                "readiness_status": {
+                  "$ref": "#/definitions/Shared15"
+                }
+              },
+              "required": [
+                "readiness_status"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared16"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared17"
+                  }
+                ]
+              },
+              "required": [
+                "unknown_reason"
+              ]
+            }
+          },
+          {
+            "else": {
+              "not": {
+                "$ref": "#/definitions/Shared17"
+              }
+            },
+            "if": {
+              "properties": {
+                "readiness_status": {
+                  "const": "selection_required"
+                }
+              },
+              "required": [
+                "readiness_status"
+              ]
+            },
+            "then": {
+              "not": {
+                "$ref": "#/definitions/Shared16"
+              },
+              "required": [
+                "candidates"
+              ]
+            }
+          },
+          {
+            "else": {
+              "not": {
+                "$ref": "#/definitions/Shared16"
+              }
+            },
+            "if": {
+              "$ref": "#/definitions/Shared13"
+            }
+          },
+          {
+            "else": {
+              "allOf": [
+                {
+                  "if": {
+                    "$ref": "#/definitions/Shared13"
+                  },
+                  "then": {
+                    "$ref": "#/definitions/Shared16"
+                  }
+                }
+              ],
+              "not": {
+                "required": [
+                  "connection_state"
+                ]
+              }
+            },
+            "if": {
+              "properties": {
+                "requirement": {
+                  "properties": {
+                    "kind": {
+                      "const": "downstream_connection"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                }
+              },
+              "required": [
+                "requirement"
+              ]
+            },
+            "then": {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "connection_state": {
+                        "properties": {
+                          "status": {
+                            "enum": [
+                              "connected",
+                              "not_required"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "readiness_status": {
+                        "$ref": "#/definitions/Shared18"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "connection_state": {
+                        "$ref": "#/definitions/Shared14"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "readiness_status": {
+                        "const": "setup_required"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "connection_state": {
+                        "properties": {
+                          "status": {
+                            "$ref": "#/definitions/Shared15"
+                          }
+                        },
+                        "required": [
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "readiness_status": {
+                        "$ref": "#/definitions/Shared15"
+                      }
+                    }
+                  }
+                }
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared16"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared17"
+                  },
+                  {
+                    "required": [
+                      "binding_field"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "connection_state": {
+                  "required": [
+                    "status"
+                  ]
+                },
+                "readiness_status": {
+                  "enum": [
+                    "ready",
+                    "setup_required",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "connection_state"
+              ]
+            }
+          }
+        ],
+        "description": "Experimental (`media_buy.execution_readiness`). Whether the caller's account can satisfy one entry of a product's `execution_requirements[]`. Account-scoped; appears only in the `list_products` `execution_readiness` map and MUST NOT be disclosed across accounts. Advisory: the purchase task revalidates.",
+        "examples": [
+          {
+            "binding_field": "purchases[].optimization_goals[].event_sources[].event_source_id",
+            "candidates": [
+              {
+                "name": "Main site pixel",
+                "resource_id": "es_main_site"
+              },
+              {
+                "name": "Checkout pixel",
+                "resource_id": "es_checkout"
+              }
+            ],
+            "readiness_status": "selection_required",
+            "requirement": {
+              "event_types": [
+                "purchase"
+              ],
+              "kind": "event_source"
+            }
+          }
+        ],
+        "properties": {
+          "binding_field": {
+            "description": "Where the buyer binds the resource, in the form of `error.field`, on `buy_products`, the next step from `list_products`: `purchases[].optimization_goals[].event_sources[].event_source_id` for an event source, `purchases[].catalog_ids[]` for a catalog. Not the legacy `create_media_buy` `packages[]` paths. Omitted for `downstream_connection`. For `event_source` and `catalog`, SHOULD be present when `ready` or `selection_required`.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "candidates": {
+            "description": "Resources the account has, when `selection_required`, for `event_source` and `catalog`. Account-scoped, never disclosed across accounts. Lists resources the seller has no evidence would fail the requirement; MAY include one whose event types or catalog type it cannot verify.",
+            "items": {
+              "additionalProperties": true,
+              "properties": {
+                "ext": {
+                  "$ref": "#/definitions/Shared0"
+                },
+                "name": {
+                  "$ref": "#/definitions/Shared1"
+                },
+                "resource_id": {
+                  "description": "Directly usable in `binding_field`, as for `resolved.resource_id`.",
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "resource_id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 2,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "connection_state": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "allOf": [
+              {
+                "$ref": "#/definitions/Shared12"
+              }
+            ],
+            "description": "For `downstream_connection`, REQUIRED: the account's state for the connection the seller would use (its documented default when several are connected). Reuses `downstream-connection-requirement.json` as a state record; only `status`, `provider`, `connection_type`, `scope`, `authorization_url`, `authorization_instructions`, and `connection_id` are meaningful here. `missing`, `expired`, or `revoked` SHOULD carry `authorization_url` or `authorization_instructions`; `connection_id` only when safe to disclose to this account.",
+            "examples": [
+              {
+                "connection_type": "advertiser_account",
+                "provider": "social.example",
+                "required_for": [
+                  "sync_creatives",
+                  "create_media_buy"
+                ],
+                "scope": "account",
+                "status": "connected"
+              },
+              {
+                "authorization_instructions": "Connect the creator or page that owns the source post.",
+                "connection_type": "publisher_identity",
+                "provider": "social.example",
+                "required_for": [
+                  "list_creatives",
+                  "sync_creatives",
+                  "create_media_buy"
+                ],
+                "resource_ref": {
+                  "handle": "@acme",
+                  "profile_url": "https://social.example/@acme"
+                },
+                "scope": "identity",
+                "status": "missing"
+              }
+            ],
+            "properties": {
+              "authorization_instructions": {
+                "$ref": "#/definitions/Shared10"
+              },
+              "authorization_url": {
+                "$ref": "#/definitions/Shared9"
+              },
+              "connection_id": {
+                "$ref": "#/definitions/Shared7"
+              },
+              "connection_type": {
+                "$ref": "#/definitions/Shared3"
+              },
+              "expires_at": {
+                "$ref": "#/definitions/Shared11"
+              },
+              "provider": {
+                "$ref": "#/definitions/Shared2"
+              },
+              "required_for": {
+                "$ref": "#/definitions/Shared4"
+              },
+              "resource_ref": {
+                "$ref": "#/definitions/Shared8"
+              },
+              "scope": {
+                "$ref": "#/definitions/Shared5"
+              },
+              "status": {
+                "$ref": "#/definitions/Shared6"
+              }
+            },
+            "required": [
+              "connection_type"
+            ],
+            "title": "Downstream Connection Requirement",
+            "type": "object"
+          },
+          "ext": {
+            "$ref": "#/definitions/Shared0"
+          },
+          "issues": {
+            "description": "Actionable detail for a non-`ready` status. SHOULD be limited to the 3-5 most actionable items.",
+            "items": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "additionalProperties": true,
+              "description": "An actionable issue detected during a health or readiness assessment. Used by event source health and measurement readiness to surface problems and recommendations.",
+              "properties": {
+                "message": {
+                  "description": "Human/agent-readable description of the issue and how to resolve it.",
+                  "type": "string"
+                },
+                "severity": {
+                  "description": "'error': blocks optimization until resolved. 'warning': optimization works but effectiveness is reduced. 'info': suggestion for improvement.",
+                  "enum": [
+                    "error",
+                    "warning",
+                    "info"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "severity",
+                "message"
+              ],
+              "title": "Diagnostic Issue",
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "readiness_status": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Readiness of this requirement. For `downstream_connection`, derived from `connection_state.status`: `connected` and `not_required` are `ready`; `missing`, `pending`, `expired`, `revoked` are `setup_required`; `unknown` is `unknown`. `selection_required` and `input-required` apply only to `event_source` and `catalog`.",
+            "enum": [
+              "ready",
+              "setup_required",
+              "selection_required",
+              "input-required",
+              "unknown"
+            ],
+            "enumDescriptions": {
+              "input-required": "The seller cannot discover a suitable resource; the buyer supplies one on the request, such as an inline catalog.",
+              "ready": "One suitable resource (for a connection, it is connected). Does not waive binding: for `event_source` and `catalog` the buyer still binds `resolved.resource_id`.",
+              "selection_required": "Several suitable resources; the buyer chooses one from `candidates[]` and binds it.",
+              "setup_required": "No suitable resource, or the connection is `missing`, `pending`, `expired`, or `revoked`. The buyer can fix it (`sync_event_sources`, `sync_catalogs`, `authorization_url`).",
+              "unknown": "The seller could not read the account's resources. Distinct from `setup_required`; the product may be runnable. `unknown_reason` says what to do."
+            },
+            "title": "Execution Readiness Status",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "requirement": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "The product's declared requirement, echoed. MUST deep-equal an entry of its current `execution_requirements[]`; no match means the buyer's product feed is stale.",
+            "discriminator": {
+              "propertyName": "kind"
+            },
+            "examples": [
+              {
+                "catalog_types": [
+                  "app"
+                ],
+                "kind": "catalog"
+              }
+            ],
+            "oneOf": [
+              {
+                "additionalProperties": true,
+                "description": "Each package needs event optimization fed by a conversion event source; declare it only when the product requires event optimization. Satisfied when an `optimization_goals[]` entry of `kind: \"event\"` that the seller will use has a used `event_sources[]` entry referencing an event source available to the account (registered via `sync_event_sources`, or the seller-managed source it returns under `conversion_tracking.platform_managed: true`) with an `event_type` accepted here.",
+                "properties": {
+                  "event_types": {
+                    "description": "Event types that satisfy the requirement (any-of): the satisfying `event_sources[]` entry MUST use one of these `event_type` values. Omit when any event type satisfies it.",
+                    "items": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "Standard marketing event types for event logging, aligned with IAB ECAPI",
+                      "enum": [
+                        "page_view",
+                        "view_content",
+                        "select_content",
+                        "select_item",
+                        "search",
+                        "share",
+                        "add_to_cart",
+                        "remove_from_cart",
+                        "viewed_cart",
+                        "add_to_wishlist",
+                        "initiate_checkout",
+                        "add_payment_info",
+                        "purchase",
+                        "refund",
+                        "lead",
+                        "qualify_lead",
+                        "close_convert_lead",
+                        "disqualify_lead",
+                        "complete_registration",
+                        "subscribe",
+                        "follow",
+                        "content_view",
+                        "watch_milestone",
+                        "start_trial",
+                        "app_install",
+                        "app_launch",
+                        "contact",
+                        "schedule",
+                        "donate",
+                        "submit_application",
+                        "custom"
+                      ],
+                      "enumDescriptions": {
+                        "add_payment_info": "User added payment information",
+                        "add_to_cart": "User added an item to cart",
+                        "add_to_wishlist": "User added an item to a wishlist",
+                        "app_install": "User installed an application",
+                        "app_launch": "User launched an application",
+                        "close_convert_lead": "Lead converted to a customer or closed deal",
+                        "complete_registration": "User completed account registration",
+                        "contact": "User initiated contact (call, message, etc.)",
+                        "content_view": "User meaningfully consumed a content unit, such as a watch, listen, stream, episode play, or read",
+                        "custom": "Custom event type (specify in custom_event_name)",
+                        "disqualify_lead": "Lead disqualified or marked as not viable",
+                        "donate": "User made a donation",
+                        "follow": "User made a free, durable opt-in to an account, channel, feed, list, podcast, or similar owned property",
+                        "initiate_checkout": "User started checkout process",
+                        "lead": "User expressed interest (form submission, signup, etc.)",
+                        "page_view": "User viewed a page",
+                        "purchase": "User completed a purchase",
+                        "qualify_lead": "Lead qualified by sales or scoring criteria",
+                        "refund": "A purchase was fully or partially refunded (adjusts ROAS)",
+                        "remove_from_cart": "User removed an item from cart",
+                        "schedule": "User scheduled an appointment or event",
+                        "search": "User performed a search",
+                        "select_content": "User selected or clicked on content (article, video, etc.)",
+                        "select_item": "User selected a specific product or item from a list",
+                        "share": "User shared content via social or messaging",
+                        "start_trial": "User started a free trial",
+                        "submit_application": "User submitted an application (loan, job, etc.)",
+                        "subscribe": "User started a paid subscription or paid membership",
+                        "view_content": "User viewed specific content (product, article, etc.)",
+                        "viewed_cart": "User viewed their shopping cart",
+                        "watch_milestone": "User reached a content progress threshold, such as 25%, 50%, 75%, 100%, or a seconds-viewed milestone"
+                      },
+                      "title": "Event Type",
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/Shared0"
+                  },
+                  "kind": {
+                    "const": "event_source",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "title": "Event Source Execution Requirement",
+                "type": "object"
+              },
+              {
+                "additionalProperties": true,
+                "description": "Each purchase or package needs a catalog. Satisfied on `buy_products` by a `purchases[].catalog_ids[]` entry naming a synced catalog whose `type` is in `catalog_types`, and on the legacy `create_media_buy` by a `packages[].catalogs[]` entry of such a type. App promotion uses `[\"app\"]`; app items carry `app_id`, `bundle_id`, `apple_id`, and `store_url`. Every listed type MUST also appear in the product's `catalog_types`.",
+                "properties": {
+                  "catalog_types": {
+                    "description": "Catalog types that satisfy the requirement (any-of). One catalog of any listed type satisfies it.",
+                    "items": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "description": "The type of catalog feed. Determines the item schema and how the platform resolves catalog items. Multiple catalog types can be synced to the same account and referenced together in creatives.",
+                      "enum": [
+                        "offering",
+                        "product",
+                        "inventory",
+                        "store",
+                        "promotion",
+                        "hotel",
+                        "flight",
+                        "job",
+                        "vehicle",
+                        "real_estate",
+                        "education",
+                        "destination",
+                        "app"
+                      ],
+                      "title": "Catalog Type",
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/Shared0"
+                  },
+                  "kind": {
+                    "const": "catalog",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "catalog_types"
+                ],
+                "title": "Catalog Execution Requirement",
+                "type": "object"
+              },
+              {
+                "additionalProperties": true,
+                "description": "The product needs a seller-side platform connection or grant, such as the advertiser account or the publisher identity the ads run as. Satisfied by completing the connection, not by a request field; a missing, pending, expired, or revoked connection fails with `AUTHORIZATION_REQUIRED` per `error-details/authorization-required.json`. A connection needed by every package MUST be declared here; one needed only by some formats stays in that format declaration's `required_connections`. With several eligible connected identities, the seller applies its documented default.",
+                "properties": {
+                  "connection": {
+                    "allOf": [
+                      {
+                        "$schema": "http://json-schema.org/draft-07/schema#",
+                        "additionalProperties": true,
+                        "allOf": [
+                          {
+                            "$ref": "#/definitions/Shared12"
+                          }
+                        ],
+                        "description": "A seller/platform-side connection or grant required by a product, format, or request. This is not the AdCP caller credential: the AdCP request is still authenticated once, and the seller uses these stored downstream connections to call a platform or service on the buyer's behalf. Use this shape for platforms that require more than one downstream grant, such as an advertiser account connection plus a publisher identity or post authorization for published-post references.",
+                        "examples": [
+                          {
+                            "connection_type": "advertiser_account",
+                            "provider": "social.example",
+                            "required_for": [
+                              "sync_creatives",
+                              "create_media_buy"
+                            ],
+                            "scope": "account",
+                            "status": "connected"
+                          },
+                          {
+                            "authorization_instructions": "Connect the creator or page that owns the source post.",
+                            "connection_type": "publisher_identity",
+                            "provider": "social.example",
+                            "required_for": [
+                              "list_creatives",
+                              "sync_creatives",
+                              "create_media_buy"
+                            ],
+                            "resource_ref": {
+                              "handle": "@acme",
+                              "profile_url": "https://social.example/@acme"
+                            },
+                            "scope": "identity",
+                            "status": "missing"
+                          }
+                        ],
+                        "properties": {
+                          "authorization_instructions": {
+                            "$ref": "#/definitions/Shared10"
+                          },
+                          "authorization_url": {
+                            "$ref": "#/definitions/Shared9"
+                          },
+                          "connection_id": {
+                            "$ref": "#/definitions/Shared7"
+                          },
+                          "connection_type": {
+                            "$ref": "#/definitions/Shared3"
+                          },
+                          "expires_at": {
+                            "$ref": "#/definitions/Shared11"
+                          },
+                          "provider": {
+                            "$ref": "#/definitions/Shared2"
+                          },
+                          "required_for": {
+                            "$ref": "#/definitions/Shared4"
+                          },
+                          "resource_ref": {
+                            "$ref": "#/definitions/Shared8"
+                          },
+                          "scope": {
+                            "$ref": "#/definitions/Shared5"
+                          },
+                          "status": {
+                            "$ref": "#/definitions/Shared6"
+                          }
+                        },
+                        "required": [
+                          "connection_type"
+                        ],
+                        "title": "Downstream Connection Requirement",
+                        "type": "object"
+                      },
+                      {
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "resource_ref"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "connection_id"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "expires_at"
+                              ]
+                            }
+                          ]
+                        },
+                        "properties": {
+                          "required_for": {
+                            "contains": {
+                              "const": "create_media_buy"
+                            }
+                          },
+                          "status": {
+                            "$ref": "#/definitions/Shared15"
+                          }
+                        }
+                      }
+                    ],
+                    "description": "The required connection. Account-independent: `status` is omitted or `unknown`; `resource_ref`, `connection_id`, and `expires_at` MUST be omitted; `required_for`, when present, includes `create_media_buy`."
+                  },
+                  "ext": {
+                    "$ref": "#/definitions/Shared0"
+                  },
+                  "kind": {
+                    "const": "downstream_connection",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "connection"
+                ],
+                "title": "Downstream Connection Execution Requirement",
+                "type": "object"
+              }
+            ],
+            "title": "Product Execution Requirement"
+          },
+          "resolved": {
+            "additionalProperties": true,
+            "description": "The resource to use when `readiness_status` is `ready`, for `event_source` and `catalog`; REQUIRED then. The buyer MUST still bind `resource_id`: `ready` does not waive binding (`not_bound` per `error-details/execution-requirement-unmet.json`).",
+            "properties": {
+              "ext": {
+                "$ref": "#/definitions/Shared0"
+              },
+              "name": {
+                "$ref": "#/definitions/Shared1"
+              },
+              "resource_id": {
+                "description": "Directly usable in `binding_field`: the `event_source_id` from `sync_event_sources` (including a seller-managed source) or a `catalog_id`. Never a raw platform ID unless that is what the field accepts.",
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "resource_id"
+            ],
+            "type": "object"
+          },
+          "unknown_reason": {
+            "description": "Why the seller could not check; REQUIRED when `unknown`. `permission_denied`: its credential cannot read this resource kind. `platform_unavailable`: the read failed or timed out. `not_evaluated`: skipped, for example past its evaluation budget.",
+            "enum": [
+              "permission_denied",
+              "platform_unavailable",
+              "not_evaluated"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "requirement",
+          "readiness_status"
+        ],
+        "title": "Execution Requirement Readiness",
+        "type": "object",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "readiness_status",
+    "requirements"
+  ],
+  "title": "Product Execution Readiness",
+  "type": "object",
+  "x-added-in": "3.3.0",
+  "x-status": "experimental"
+}

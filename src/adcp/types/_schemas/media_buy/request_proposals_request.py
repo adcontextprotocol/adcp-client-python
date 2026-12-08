@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen4096, UnpublishedDefault
@@ -21,10 +21,10 @@ from .product_discovery_criteria import ProductDiscoveryCriteria
 
 class Opportunity(OpportunityContext):
     """
-    Optional planning-cycle context that the seller associates with every proposal created by this request.
+    Optional planning-cycle context that the seller associates with every proposal created by this request. Experimental: a held opportunity_id updates it; a closed one is rejected.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-request.json', pointer='#/properties/opportunity')
     status: Annotated[Literal['open'] | None, Field(description='Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.'), UnpublishedDefault] = None
@@ -35,7 +35,7 @@ class RequestProposalsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequ
     Ask a seller to create one or more indicative media-plan proposals from a brief. Provide exactly one brand source: either top-level brand or a natural-key account containing brand and operator. Each returned proposal_id identifies one immutable draft snapshot; revise or finalize it through refine_proposals, or decline it through decline_proposals.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-request.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -58,12 +58,13 @@ class RequestProposalsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequ
     brand: Annotated[BrandKey | None, Field(description='Alternative brand source for proposal terms. Provide either top-level brand or a natural-key account containing brand and operator, not both.')] = None
     brief: Annotated[StrMinLen1, Field(description='Campaign goal, strategy, and requirements that are not represented in structured criteria.')]
     criteria: ProductDiscoveryCriteria | None = None
-    opportunity: Annotated[Opportunity | None, Field(description='Optional planning-cycle context that the seller associates with every proposal created by this request.')] = None
+    opportunity: Annotated[Opportunity | None, Field(description='Optional planning-cycle context that the seller associates with every proposal created by this request. Experimental: a held opportunity_id updates it; a closed one is rejected.')] = None
+    include_collections: Annotated[StrictBool | None, Field(description="Experimental (media_buy.collection_cards). When true, asks the seller to return the response-level collections array: the full object for each collection the returned products' collections selectors reference. Sellers MUST NOT return collections unless this is true, and when it is true they SHOULD include every referenced collection. The 3.2 schema of this request rejects unknown fields, so a seller validating against it rejects the flag; send it only to a seller that lists media_buy.collection_cards in experimental_features. Buyers detect omitted collections by comparing product selectors with the returned array and resolve those from the publisher's adagents.json.")] = False
 
 
 class RequestProposalsRequestBrand(RequestProposalsRequest):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-request.json', pointer='#/anyOf/0')
     brand: Annotated[BrandKey, Field(description='Alternative brand source for proposal terms. Provide either top-level brand or a natural-key account containing brand and operator, not both.')]
@@ -71,7 +72,7 @@ class RequestProposalsRequestBrand(RequestProposalsRequest):
 
 class RequestProposalsRequestAccount(RequestProposalsRequest):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/request-proposals-request.json', pointer='#/anyOf/1')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (

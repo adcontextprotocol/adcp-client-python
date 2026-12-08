@@ -7,14 +7,18 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import StrMinLen1, UnpublishedDefault
+from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
+from adcp.types._wire import WireDatetime
+from adcp.types.constraints import StrMinLen1, StrMinLen1MaxLen64
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.canonical_product import CanonicalProduct
 from ..core.context import ContextObject
 from ..core.duration import Duration
 from ..core.ext import ExtensionObject
+from ..core.product_execution_readiness import ProductExecutionReadiness
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.response_collection import ResponseCollection
 from .get_products_response import CacheScope
 
 
@@ -26,6 +30,20 @@ class Outcome(StrEnum):
     listed = MemberAlias('LISTED')
     UNCHANGED = 'unchanged'
     unchanged = MemberAlias('UNCHANGED')
+
+
+class ExecutionReadiness(AdCPBaseModel):
+    """
+    Experimental (`media_buy.execution_readiness`). Whether the request's `account` can satisfy the `execution_requirements[]` of the products on this page, keyed by `product_id`. Present only when the request set `include_execution_readiness: true` and carried an authorized `account`. Advisory: the purchase task revalidates. Not part of the cache layer: it does not change `cache_scope`, `feed_version`, or `pricing_version`, buyers key it by (account, `version`) and MUST NOT cache it under the public key, sellers MUST NOT put it in wholesale feed webhooks, and it is present only alongside products, so never on an unchanged outcome. Covers only this page's products; merge pages by `product_id`. See the media-buy specification, 'Per-account execution readiness'.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-response.json', pointer='#/properties/execution_readiness')
+    version: Annotated[StrMinLen1MaxLen64, Field(description="Opaque token for the account's readiness state, independent of `feed_version` and `pricing_version`. Compare for equality only. Equal versions MUST imply identical entries for any product present in both responses.")]
+    evaluated_at: Annotated[WireDatetime | None, Field(description="When the seller read the account's resources. Readiness may be stale by then; the purchase task is authoritative.")] = None
+    products: Annotated[dict[StrMinLen1, ProductExecutionReadiness], Field(description='Readiness keyed by `product_id`, for returned products that declare `execution_requirements`. A missing entry means not evaluated, not ready.')]
+    ext: ExtensionObject | None = None
 
 
 class Scope(StrEnum):
@@ -41,7 +59,7 @@ class Scope(StrEnum):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-response.json', pointer='#/properties/incomplete/items')
     scope: Scope
@@ -49,12 +67,12 @@ class Item(AdCPBaseModel):
     estimated_wait: Duration | None = None
 
 
-class ListProductsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
+class ListProductsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Canonical product offers and continuation state. Every product carries product_id and name; other compact detail fields follow the request's fields selection. Legacy named-format identifiers are never returned. This response never contains proposals or proposal-lifecycle fields.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-response.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -64,34 +82,37 @@ class ListProductsResponse(BranchDispatchMixin, AdCPBaseModel, AdcpResponse):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        Dependencies('collections', ('products',)),
+        Dependencies('execution_readiness', ('products',)),
         ForbiddenGroups((('proposals',), ('refinement_applied',), ('pagination',), ('unchanged',))),
     )
     outcome: Annotated[Outcome | None, Field(description='Whether this response carries a product page or confirms that the selected feed has not changed.')] = None
     products: list[CanonicalProduct] | None = None
+    collections: Annotated[list[ResponseCollection] | None, Field(description="Experimental (media_buy.collection_cards). Full collection objects for collections referenced by the collections selectors of products on this page. Sellers MUST NOT return this array unless the request set include_collections to true; when it is set, sellers SHOULD include every referenced collection and MUST NOT include one that no returned product references. At most one entry per (publisher_domain, collection_id). If a key appears more than once, that collection is unresolvable from this response; buyers fall back to the publisher's adagents.json, as they do for an omitted collection, and ignore entries that no returned product references. These are convenience copies, never authorization evidence: a copy wins over adagents.json only on images, sample_content, url, description, season, cadence and distribution[].followers (see core/response-collection.json). Present only alongside products, so never on an unchanged outcome.", min_length=1)] = None
+    execution_readiness: Annotated[ExecutionReadiness | None, Field(description="Experimental (`media_buy.execution_readiness`). Whether the request's `account` can satisfy the `execution_requirements[]` of the products on this page, keyed by `product_id`. Present only when the request set `include_execution_readiness: true` and carried an authorized `account`. Advisory: the purchase task revalidates. Not part of the cache layer: it does not change `cache_scope`, `feed_version`, or `pricing_version`, buyers key it by (account, `version`) and MUST NOT cache it under the public key, sellers MUST NOT put it in wholesale feed webhooks, and it is present only alongside products, so never on an unchanged outcome. Covers only this page's products; merge pages by `product_id`. See the media-buy specification, 'Per-account execution readiness'.")] = None
     next_cursor: Annotated[StrMinLen1 | None, Field(description='Cursor for the next page. Omitted when this is the last page.')] = None
-    feed_version: Annotated[str | None, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')] = None
+    feed_version: Annotated[str | None, Field(description='Opaque version of the selected offer feed. Scoped to the selection, including include_collections: without it collection copies are outside the version, and with it the version also changes when any returned collection copy changes; sellers issue distinct tokens for the two settings. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')] = None
     pricing_version: Annotated[str | None, Field(description='Opaque version of the selected pricing layer.')] = None
     cache_scope: CacheScope | None = None
     incomplete: Annotated[list[Item] | None, Field(description='Usable partial response with explicitly missing product-list scopes.', min_length=1)] = None
-    replayed: Annotated[Literal[True] | None, UnpublishedDefault] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
 
-class Listed(ListProductsResponse):
+class ListProductsResponseListed(ListProductsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-response.json', pointer='#/oneOf/0')
     outcome: Annotated[Literal[Outcome.LISTED], Field(description='Whether this response carries a product page or confirms that the selected feed has not changed.'), PinnedDefault]
     cache_scope: CacheScope
-    feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
+    feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. Scoped to the selection, including include_collections: without it collection copies are outside the version, and with it the version also changes when any returned collection copy changes; sellers issue distinct tokens for the two settings. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
     products: list[CanonicalProduct]
 
 
-class Unchanged(ListProductsResponse):
+class ListProductsResponseUnchanged(ListProductsResponse):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/list-products-response.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -99,10 +120,10 @@ class Unchanged(ListProductsResponse):
     )
     outcome: Annotated[Literal[Outcome.UNCHANGED], Field(description='Whether this response carries a product page or confirms that the selected feed has not changed.'), PinnedDefault]
     cache_scope: CacheScope
-    feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
+    feed_version: Annotated[str, Field(description='Opaque version of the selected offer feed. Scoped to the selection, including include_collections: without it collection copies are outside the version, and with it the version also changes when any returned collection copy changes; sellers issue distinct tokens for the two settings. For wholesale webhook consumers this is the same scope-keyed token carried as wholesale_feed_version on product.* and wholesale_feed.bulk_change notifications.')]
 
 
-ListProductsResponse._branch_models = (Listed, Unchanged,)
+ListProductsResponse._branch_models = (ListProductsResponseListed, ListProductsResponseUnchanged,)
 ListProductsResponse.model_rebuild(force=True)
 
 

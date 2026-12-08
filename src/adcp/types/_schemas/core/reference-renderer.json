@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "Pinned npm package export for a community-maintained reference presentation of a canonical format. The registry references the package but never serves or executes it. A reference renderer is non-authoritative: it demonstrates one interoperable presentation of the format contract and is not evidence of seller, publisher, or serving-platform output. Consumers MUST verify the exact tarball integrity and npm provenance, bind the attestation source repository/workflow and subject digest to this entry, and execute the module in a separate opaque-origin or worker realm with no ambient credentials or network access, a timeout, and input/output size limits. Consumers MUST NOT bundle or import registry-selected code into the host application realm. On confirmation that a pinned renderer version is vulnerable, the community-registry maintainer MUST replace the version and integrity in a reviewed registry update and rotate the enclosing catalog's cache validator. A consumer whose vulnerability policy marks the pin unsafe MUST fail closed for renderer execution, MUST NOT load the package, and MUST continue with the normal rendering fallback order.",
   "properties": {
     "export": {
@@ -25,7 +25,7 @@
       "type": "string"
     },
     "provenance": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "source_repository": {
           "description": "Allowlisted source repository that the npm provenance attestation MUST identify.",

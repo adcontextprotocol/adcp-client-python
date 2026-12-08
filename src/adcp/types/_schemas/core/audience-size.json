@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "A count of people reported as a range with a stated precision, so a seller never has to invent a point value for a size its platform only reports as an interval, an approximation, or a bucket. lower_bound MUST be less than or equal to upper_bound, and MUST equal upper_bound when precision is 'exact' (JSON Schema cannot express this cross-field rule; it is enforced by conformance, not validation). A seller MUST NOT use this object to disclose a size below its minimum audience size; follow the audience's too_small status and minimum_size instead. Defined once so every surface that reports an audience size uses the same shape.",
+  "properties": {
+    "as_of": {
+      "description": "ISO 8601 timestamp of when the seller or its platform computed this size. Omitted when the seller does not know. Sizes drift as membership and matching change, so buyers comparing two reads should compare as_of first.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "lower_bound": {
+      "description": "Lowest number of people the size can be. Equals upper_bound when precision is 'exact'.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "precision": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "How precisely lower_bound and upper_bound are reported.",
+      "enum": [
+        "exact",
+        "approximate",
+        "bucketed"
+      ],
+      "enumDescriptions": {
+        "approximate": "The seller reports an approximation, or an interval it computed or was given for privacy or freshness reasons. The true size is expected to fall within lower_bound and upper_bound, but the seller does not commit to exact values.",
+        "bucketed": "The seller reports a coarse size bucket. lower_bound and upper_bound are the bucket edges and carry no information beyond the bucket the audience falls in.",
+        "exact": "The seller reports a single exact value. lower_bound MUST equal upper_bound."
+      },
+      "title": "Audience Size Precision",
+      "type": "string",
+      "x-added-in": "3.3.0"
+    },
+    "upper_bound": {
+      "description": "Highest number of people the size can be. MUST be greater than or equal to lower_bound.",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "lower_bound",
+    "upper_bound",
+    "precision"
+  ],
+  "title": "Audience Size",
+  "type": "object",
+  "x-added-in": "3.3.0"
+}

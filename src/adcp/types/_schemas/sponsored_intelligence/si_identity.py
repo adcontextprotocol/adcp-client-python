@@ -8,7 +8,15 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import EmailAddress, HostedWireUrl
+from adcp.types.constraints import (
+    EmailAddress,
+    HostedWireUrl,
+    StrMaxLen30,
+    StrMaxLen64,
+    StrMaxLen100,
+    StrMaxLen200,
+    StrMaxLen255,
+)
 
 
 class Item(StrEnum):
@@ -37,7 +45,7 @@ class PrivacyPolicyAcknowledged(AdCPBaseModel):
         Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     brand_policy_url: Annotated[HostedWireUrl | None, Field(description="URL to brand's privacy policy")] = None
-    brand_policy_version: Annotated[str | None, Field(description='Version of policy acknowledged')] = None
+    brand_policy_version: Annotated[StrMaxLen64 | None, Field(description='Version of policy acknowledged')] = None
 
 
 class ShippingAddress(AdCPBaseModel):
@@ -48,11 +56,11 @@ class ShippingAddress(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-identity.json', pointer='#/properties/user/properties/shipping_address')
-    street: str | None = None
-    city: str | None = None
-    state: str | None = None
-    postal_code: str | None = None
-    country: str | None = None
+    street: StrMaxLen200 | None = None
+    city: StrMaxLen100 | None = None
+    state: StrMaxLen100 | None = None
+    postal_code: StrMaxLen64 | None = None
+    country: StrMaxLen64 | None = None
 
 
 class User(AdCPBaseModel):
@@ -64,9 +72,9 @@ class User(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-identity.json', pointer='#/properties/user')
     email: Annotated[EmailAddress | None, Field(description="User's email address")] = None
-    name: Annotated[str | None, Field(description="User's display name")] = None
-    locale: Annotated[str | None, Field(description="User's locale (e.g., en-US)")] = None
-    phone: Annotated[str | None, Field(description="User's phone number")] = None
+    name: Annotated[StrMaxLen255 | None, Field(description="User's display name")] = None
+    locale: Annotated[StrMaxLen64 | None, Field(description="User's locale (e.g., en-US)")] = None
+    phone: Annotated[StrMaxLen30 | None, Field(description="User's phone number")] = None
     shipping_address: Annotated[ShippingAddress | None, Field(description="User's shipping address for accurate pricing")] = None
 
 
@@ -85,10 +93,10 @@ class SIIdentity(AdCPBaseModel):
     )
     consent_granted: Annotated[StrictBool, Field(description='Whether user consented to share identity')]
     consent_timestamp: Annotated[WireDatetime | None, Field(description='When consent was granted (ISO 8601)')] = None
-    consent_scope: Annotated[list[Item] | None, Field(description='What data was consented to share')] = None
+    consent_scope: Annotated[list[Item] | None, Field(description='What data was consented to share', max_length=32)] = None
     privacy_policy_acknowledged: Annotated[PrivacyPolicyAcknowledged | None, Field(description='Brand privacy policy acknowledgment')] = None
     user: Annotated[User | None, Field(description='User data (only present if consent_granted is true)')] = None
-    anonymous_session_id: Annotated[str | None, Field(description='Session ID for anonymous users (when consent_granted is false)')] = None
+    anonymous_session_id: Annotated[StrMaxLen255 | None, Field(description='Session ID for anonymous users (when consent_granted is false)')] = None
 
 
 ConsentScopeEnum = Item

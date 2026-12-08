@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, OmittedWhenNone, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, Rule
+from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     DemographicReportingCapabilityAgeIntervalsItemDemographic,
@@ -30,6 +30,7 @@ from ..core.creative_delivery_metrics import CreativeDeliveryMetrics
 from ..core.currency_code import CurrencyCode
 from ..core.delivery_metric_aggregate import DeliveryMetricAggregate
 from ..core.delivery_metrics import DeliveryMetrics
+from ..core.delivery_projection import DeliveryProjection
 from ..core.demographic_age_range import DemographicAgeRange
 from ..core.error import Error
 from ..core.ext import ExtensionObject
@@ -46,7 +47,6 @@ from ..core.property_delivery_metrics import PropertyDeliveryMetrics
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.reporting_control_total import ReportingControlTotal
 from ..core.reporting_revision import ReportingRevision
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.audience_source import AudienceSource
 from ..enums.delivery_status import DeliveryStatus
 from ..enums.demographic_system import DemographicSystem
@@ -57,6 +57,7 @@ from ..enums.reach_aggregation import ReachAggregation
 from ..enums.reach_unit import ReachUnit
 from ..enums.sort_direction import SortDirection
 from ..enums.sort_metric import SortMetric
+from ..enums.spot_status import SpotStatus
 from .media_buy_delivery_webhook_result import (
     MediaBuyDeliveryWebhookResultNotificationType,
     ObjStartEndTimezone,
@@ -69,7 +70,7 @@ class ReportingRevisionBinding(AdCPBaseModel):
     Present only for a reporting_revision_id selector. Binds the complete ordered reporting_rows sequence obtained by concatenating every cursor page to one immutable Reliable Reporting revision; consumers verify content_sha256 over RFC 8785 JCS of {reporting_revision_id,row_count,control_totals,reporting_rows} before using it as revision evidence.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/reporting_revision_binding')
     reporting_revision_id: StrMinLen1MaxLen255
@@ -107,7 +108,7 @@ class AggregatedTotals(AdCPBaseModel):
     reach_unit: Annotated[ReachUnit | None, Field(description='Unit of measurement for reach. Only present when all aggregated media buys use the same reach_unit.')] = None
     frequency: Annotated[NonNegativeFloat | None, Field(description='Average frequency per reach unit across all media buys (impressions / reach). In new payloads, only present when reach is present and reach_aggregation is deduplicated. MUST be omitted when reach_aggregation is sum_of_constituent_reach. Legacy payloads that omit reach_aggregation remain schema-valid, but consumers MUST NOT treat their reach as a safe frequency denominator.')] = None
     media_buy_count: Annotated[NonNegativeInt, Field(description='Number of media buys included in the response')]
-    metric_aggregates: Annotated[list[DeliveryMetricAggregate] | None, Field(description="Cross-buy delivery aggregates partitioned by qualifier. Row-symmetric with `package.committed_metrics` and `by_package[].missing_metrics` — same atomic unit `(scope, metric_id, qualifier)` — so reconciliation collapses to a row-level join on the tuple. Granularity rule: one row per `(metric_id, full-qualifier-set)`, reported at the finest available granularity; buyers re-aggregate up if they want a coarser view. Used only for metrics with non-empty qualifier sets — unqualified metrics (`impressions`, `spend`, `media_buy_count`, etc.) remain at the top of `aggregated_totals`. **Mutual exclusion MUST**: for any `metric_id` appearing in `metric_aggregates`, the corresponding top-level scalar in `aggregated_totals` MUST be omitted (not zeroed) — avoids duplicate sources of truth. The qualifier vocabulary on this delivery surface is closed today (`additionalProperties: false`, same content as `committed_metrics.qualifier`) but is expected to **diverge from contract qualifier in future minors** as transparency disclosures buyers don't commit to ship delivery-only (e.g., `tracker_firing` pending #3832 resolution). Each row carries a `value` plus inlined per-metric component fields (e.g., `measurable_impressions` and `viewable_impressions` for `viewable_rate`; `spend` and `conversions` for `cost_per_acquisition`). Per-buy `totals` keeps its flat shape — each buy is single-qualifier by definition; only the aggregate spans qualifiers. **Qualifier-set drift across reports**: when a campaign gains a new qualifier mid-flight (e.g., adds `tracker_firing` partitioning in week 2), prior periods' rows remain valid at their original granularity; buyers SHOULD NOT retroactively repartition.")] = None
+    metric_aggregates: Annotated[list[DeliveryMetricAggregate] | None, Field(description="Cross-buy delivery aggregates partitioned by qualifier. Row-symmetric with `package.committed_metrics` and `by_package[].missing_metrics` — same atomic unit `(scope, metric_id, qualifier)` — so reconciliation collapses to a row-level join on the tuple. Granularity rule: one row per `(metric_id, full-qualifier-set)`, reported at the finest available granularity; buyers re-aggregate up if they want a coarser view. Used only for metrics with non-empty qualifier sets — unqualified metrics (`impressions`, `spend`, `media_buy_count`, etc.) remain at the top of `aggregated_totals`. **Mutual exclusion MUST**: for any `metric_id` appearing in `metric_aggregates`, the corresponding top-level scalar in `aggregated_totals` MUST be omitted (not zeroed) — avoids duplicate sources of truth. The qualifier vocabulary on this delivery surface is closed today (`additionalProperties: false`, same content as `committed_metrics.qualifier`) but is expected to **diverge from contract qualifier in future minors** as transparency disclosures buyers don't commit to ship delivery-only (e.g., `tracker_firing` pending #3832 resolution). Each row carries a `value` plus inlined per-metric component fields (e.g., `measurable_impressions` and `viewable_impressions` for `viewable_rate`; `spend` and `conversions` for `cost_per_acquisition`). Per-buy `totals` keeps its flat shape and omits the flat carrier of any metric the buy's packages report under more than one qualifier set; only the aggregate spans qualifiers. **Qualifier-set drift across reports**: when a campaign gains a new qualifier mid-flight (e.g., adds `tracker_firing` partitioning in week 2), prior periods' rows remain valid at their original granularity; buyers SHOULD NOT retroactively repartition.")] = None
 
 
 class Totals(DeliveryMetrics):
@@ -130,7 +131,6 @@ class ByFormatItem(DeliveryMetrics):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items/allOf/1/properties/by_format/items')
     format_kind: Annotated[CanonicalFormatKind, Field(description='Canonical creative format kind aggregated by this row. This identifies creative shape, not duration or other format-option parameters.')]
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 
@@ -143,7 +143,6 @@ class ByDeviceTypeItem(DeliveryMetrics):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items/allOf/1/properties/by_device_type/items')
     device_type: Annotated[DeviceType, Field(description='Device form factor (desktop, mobile, tablet, ctv, dooh, unknown)')]
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 
@@ -156,7 +155,6 @@ class ByDevicePlatformItem(DeliveryMetrics):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items/allOf/1/properties/by_device_platform/items')
     device_platform: Annotated[DevicePlatform, Field(description='Operating system platform')]
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 
@@ -171,7 +169,6 @@ class ByAudienceItem(DeliveryMetrics):
     audience_id: Annotated[str, Field(description="Audience segment identifier. For 'synced' source, matches audience_id from sync_audiences. For other sources, seller-defined.")]
     audience_source: Annotated[AudienceSource, Field(description='Origin of the audience segment (synced, platform, third_party, lookalike, retargeting, unknown)')]
     audience_name: Annotated[str | None, Field(description='Human-readable audience segment name')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 
@@ -186,8 +183,17 @@ class ByDemographicItem(DeliveryMetrics):
     demographic: Annotated[DemographicReportingCapabilityAgeIntervalsItemDemographic, Field(description="Demographic code in the declared system's notation (for example, P25-54 for Nielsen).")]
     demographic_system: Annotated[DemographicSystem, Field(description='Measurement system that defines the demographic code.')]
     age: Annotated[DemographicAgeRange | None, Field(description="Canonical age interval represented by this row. Required by protocol semantics for age ranges requested through reporting_dimensions.demographic.age_ranges and for intervals declared in the product's demographic reporting capability.")] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
+
+
+class BreakPosition(AdCPBaseModel):
+    """
+    Where the spot ran inside its commercial break. Sellers declare support in supports_spot_breakdown.supports_break_position; omission means the position is not reported. On a scheduled row the value is the planned position and may change before airing.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items/allOf/1/properties/by_spot/items/allOf/1/properties/break_position')
+    position_in_break: Annotated[IntMin1, Field(description='1-based position of the spot in its break; 1 is the first spot.')]
+    spots_in_break: Annotated[IntMin1, Field(description='Total number of spots in the break. Expected to be at least position_in_break; JSON Schema cannot enforce this, so receivers SHOULD check it.')]
+    break_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Optional seller-scoped identifier for the break. Spots that share a break_id ran in the same break.')] = None
 
 
 class BySpotItem(DeliveryMetrics):
@@ -198,9 +204,19 @@ class BySpotItem(DeliveryMetrics):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items/allOf/1/properties/by_spot/items')
-    spot_id: Annotated[StrMinLen1, Field(description='Stable seller-scoped identifier for this scheduled spot occurrence. Reused across measurement-window updates and available to later preemption or makegood workflows. Distinct from creative_id.')]
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ConditionalRequired((Match('spot_status', True, ('scheduled', 'preempted')),), require=('scheduled_at',), forbid=('aired_at',)),
+        NegatedConditional((Match('spot_status', True, ('scheduled', 'preempted')),), require=('aired_at',), forbid=()),
+        ConditionalRequired((Match('spot_status', True, ('makegood',)),), require=('replaces_spot_id',), forbid=()),
+        NegatedConditional((Match('spot_status', True, ('scheduled', 'preempted', 'makegood')),), require=(), forbid=('replaces_spot_id',)),
+    )
+    spot_id: Annotated[StrMinLen1, Field(description='Stable seller-scoped identifier for this scheduled spot occurrence. Reused across measurement-window updates and across the scheduled-to-aired or scheduled-to-preempted transition, and the target of replaces_spot_id on makegood rows. Distinct from creative_id.')]
     creative_id: Annotated[StrMinLen1 | None, Field(description="Optional identifier for the creative that aired in this spot occurrence, matching the package's creative asset or assignment. For library-backed sellers this is the sync_creatives identifier; inline-only sellers use the packages[].creatives creative_id.")] = None
-    aired_at: Annotated[WireDatetime, Field(description='RFC 3339 timestamp when the spot actually aired. Its presence proves an airing; it is not inferred from impressions.')]
+    spot_status: Annotated[SpotStatus | None, Field(description='Lifecycle status of this row. Absent means aired, which preserves AdCP 3.2 behavior. A scheduled row later becomes aired (same spot_id) or preempted. A makegood row is a separate airing, with its own spot_id, that carries replaces_spot_id; a planned replacement is a scheduled row that already carries it. Sellers declare the statuses they report in supports_spot_breakdown.available_statuses; a status not declared there is not reported, which is different from no spot having that status.')] = None
+    aired_at: Annotated[WireDatetime | None, Field(description='RFC 3339 timestamp when the spot actually aired. Its presence proves an airing; it is not inferred from impressions. Required when spot_status is aired or makegood, or when spot_status is absent. MUST be absent when spot_status is scheduled or preempted.')] = None
+    scheduled_at: Annotated[WireDatetime | None, Field(description='RFC 3339 timestamp of the planned airing slot. Required when spot_status is scheduled or preempted (for a preempted row, the last slot that was scheduled). The seller may move a scheduled spot until it airs, so the value can change between reports while spot_id does not; a buyer that needs the original slot compares reports. Optional on aired and makegood rows, where it records the last slot scheduled before airing.')] = None
+    replaces_spot_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='The spot_id of the preempted spot that this replacement airing replaces. Required when spot_status is makegood. A planned replacement carries it from the time it is scheduled, so the buyer sees the link before the spot airs; it keeps the value if it is then preempted, which preserves the chain back to the original spot. MUST be absent on aired rows and on rows without spot_status. The replaced spot_id SHOULD appear in the same response as a preempted row when it falls in the reporting period.')] = None
+    break_position: Annotated[BreakPosition | None, Field(description='Where the spot ran inside its commercial break. Sellers declare support in supports_spot_breakdown.supports_break_position; omission means the position is not reported. On a scheduled row the value is the planned position and may change before airing.')] = None
     network: Annotated[StrMinLen1 | None, Field(description="Optional network or syndicated service name, for example 'USA Network' or 'Westwood One'.")] = None
     station: Annotated[StrMinLen1 | None, Field(description="Optional station identifier or call sign, for example 'WABC-TV' or 'WNYC-FM'.")] = None
     daypart: Annotated[StrMinLen1 | None, Field(description="Optional seller-defined daypart label, for example 'prime_time' or 'morning_drive'.")] = None
@@ -212,7 +228,7 @@ class ByPackageItemDailyBreakdownItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items/allOf/1/properties/daily_breakdown/items')
     date: Annotated[GetCreativeDeliveryRequestEndDate, Field(description="Calendar date (YYYY-MM-DD) in the reporting timezone: reporting_period.timezone when present, otherwise this package's product reporting_capabilities.timezone. The row covers that local day, which can be 23 or 25 hours long across a DST change.")]
-    impressions: Annotated[NonNegativeFloat, Field(description='Daily impressions for this package')]
+    impressions: Annotated[NonNegativeFloat | None, Field(description='Daily impressions for this package')] = None
     spend: Annotated[NonNegativeFloat, Field(description='Daily spend for this package')]
     conversions: Annotated[NonNegativeFloat | None, Field(description='Daily conversions for this package')] = None
     conversion_value: Annotated[NonNegativeFloat | None, Field(description='Daily conversion value for this package')] = None
@@ -231,6 +247,7 @@ class MediaBuyDeliveriesItemByPackageItem(DeliveryMetrics):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/by_package/items')
     package_id: Annotated[str, Field(description="Seller's package identifier")]
     pacing_index: Annotated[NonNegativeFloat | None, Field(description='Package delivery pace relative to its package-level pacing plan (1.0 = on track, <1.0 = behind, >1.0 = ahead). In seller-optimized mode this is a subordinate diagnostic and may be absent when no package pacing preference exists.')] = None
+    projection: Annotated[DeliveryProjection | None, Field(description="Optional seller projection of where this package's delivery will end up at flight end. Forward-looking counterpart to the backward-looking `pacing_index`, and the numeric counterpart to the categorical `pacing_risk` indicator on `get_media_buys`. Experimental: sellers that emit it MUST list `media_buy.delivery_projection` in `experimental_features`. An advisory forecast, not a delivery record: it carries no contractual meaning on its own, and any commercial use is governed by the parties' terms. Defined on top-level `by_package[]` rows of GET responses; it is not part of the `windows[].by_package` or exact `reporting_revision_id` contracts, and this field does not define webhook use. Sellers that do not project omit it; absence carries no meaning.")] = None
     pricing_model: Annotated[PricingModel, Field(description='The pricing model used for this package (e.g., cpm, cpcv, cpp). Indicates how the package is billed and which metrics are most relevant for optimization.')]
     rate: Annotated[NonNegativeFloat, Field(description='The pricing rate for this package. For fixed-rate pricing, this is the agreed currency-denominated unit rate (e.g., CPM rate of 12.50 means $12.50 per 1,000 impressions). For auction-based pricing, this is the effective rate based on actual delivery. For revenue_share, this is the decimal commission rate (e.g., 0.04 means 4%) and is not itself currency-denominated.')]
     currency: Annotated[CurrencyCode, Field(description="ISO 4217 currency code for this package's spend and currency-denominated pricing rate. The rate for revenue_share is a dimensionless commission fraction, but attributed monetary values still use this currency. When the enclosing media_buy_deliveries[].currency is present, this value MUST equal it. For AdCP-authored buys both values MUST equal the media-buy currency. A different package currency is permitted only for a legacy or externally created mixed-currency buy whose row currency, daily_breakdown, and row/window monetary totals are omitted. AdCP does not perform currency conversion.")]
@@ -296,7 +313,7 @@ class MediaBuyDeliveriesItemByPackageItem(DeliveryMetrics):
     by_collection_truncated: Annotated[StrictBool | None, Field(description='Whether by_collection was truncated. Sellers MUST return this flag whenever by_collection is present.')] = None
     by_collection_sorted_by: Annotated[SortMetric | None, Field(description='The metric actually used to order by_collection rows. Sellers MUST return this field whenever by_collection is present.')] = None
     by_collection_sort_direction: Annotated[SortDirection | None, Field(description='The direction actually applied to by_collection rows. Sellers MUST return this field whenever by_collection is present.')] = None
-    by_installment: Annotated[list[InstallmentDeliveryMetrics] | None, Field(description='Delivery by canonically identified installment within this package.')] = None
+    by_installment: Annotated[list[InstallmentDeliveryMetrics] | None, Field(description='Delivery by canonically identified installment within this package. Experimental in AdCP 3.3: rows may carry installment_status and publication (proof of publication). Rows without installment_status are delivery rows, as in AdCP 3.2. Sellers MUST NOT send scheduled, tentative, postponed, or cancelled rows to callers pinned below AdCP 3.3, and a caller with no declared pin counts as below 3.3. A seller that declares cancelled in available_installment_statuses MUST report a sold installment that will not run as cancelled rather than drop the row.')] = None
     by_installment_truncated: Annotated[StrictBool | None, Field(description='Whether by_installment was truncated. Sellers MUST return this flag whenever by_installment is present.')] = None
     by_installment_sorted_by: Annotated[SortMetric | None, Field(description='The metric actually used to order by_installment rows. Sellers MUST return this field whenever by_installment is present.')] = None
     by_installment_sort_direction: Annotated[SortDirection | None, Field(description='The direction actually applied to by_installment rows. Sellers MUST return this field whenever by_installment is present.')] = None
@@ -315,9 +332,9 @@ class MediaBuyDeliveriesItemByPackageItem(DeliveryMetrics):
     by_placement_property_suppressed: Annotated[StrictBool | None, Field(description='Whether one or more otherwise reportable by_placement_property rows were omitted from this response due to privacy, policy, or measurement thresholds. Sellers MUST return this flag whenever by_placement_property is present. False means no rows were threshold-suppressed. Both suppression and truncation may be true.')] = None
     by_placement_property_sorted_by: Annotated[SortMetric | None, Field(description='The metric actually used to order by_placement_property rows. Sellers MUST return this field whenever by_placement_property is present.')] = None
     by_placement_property_sort_direction: Annotated[SortDirection | None, Field(description='The direction actually applied to by_placement_property rows. Sellers MUST return this field whenever by_placement_property is present.')] = None
-    by_spot: Annotated[list[BySpotItem] | None, Field(description='Spot-level as-run airing records for broadcast TV, radio, or other scheduled inventory. Available when the buyer requests spot breakdown and the product declares supports_spot_breakdown. Sellers MUST order rows by aired_at ascending. The same spot_id is reused when a later package measurement_window adds or revises metrics. Network and station are optional so station-direct radio and network-level TV records use the same channel-neutral shape. Sellers SHOULD populate creative_id whenever they can associate a specific airing with a creative, particularly when the package could serve more than one creative during any part of the reporting period, including a mid-period replacement. Sellers that cannot make that association MUST omit creative_id rather than emit a default or placeholder. Buyers MUST NOT aggregate by_spot rows by creative_id and expect the result to equal by_creative impressions for the same creative: the two dimensions are independently produced at different granularities and are subject to different metric-maturation and attribution semantics within the package measurement_window. by_creative is the authoritative creative-performance aggregate; creative_id on a by_spot row identifies which creative aired, not an independent metric roll-up source.')] = None
+    by_spot: Annotated[list[BySpotItem] | None, Field(description='Spot-level as-run airing records for broadcast TV, radio, or other scheduled inventory. Available when the buyer requests spot breakdown and the product declares supports_spot_breakdown. Sellers MUST order rows ascending by aired_at when present, otherwise by scheduled_at. Rows with equal sort keys have no defined relative order. Experimental in AdCP 3.3: spot_status, scheduled_at, replaces_spot_id and break_position extend this item so one spot_id tracks from plan to as-run; a seller declares which of them it populates in supports_spot_breakdown. Rows without spot_status are aired rows, as in AdCP 3.2. Delivery metrics on a scheduled row, such as grps, are expectations for the planned airing, not actuals; buyers MUST NOT add them to actuals or treat them as delivered, and the same field carries the measured value once the row is aired. A preempted row delivered nothing and SHOULD omit delivery metrics. Sellers MUST NOT send scheduled or preempted rows to callers pinned below AdCP 3.3, because AdCP 3.2 validators require aired_at on every row. A caller with no declared pin is treated as pinned below AdCP 3.3. Rows are selected for a reporting period by aired_at, else scheduled_at, and a seller MUST NOT silently drop a scheduled spot: one that will not air is reported as preempted, and one that moves keeps its spot_id with a new scheduled_at. The same spot_id is reused when a later package measurement_window adds or revises metrics. Network and station are optional so station-direct radio and network-level TV records use the same channel-neutral shape. Sellers SHOULD populate creative_id whenever they can associate a specific airing with a creative, particularly when the package could serve more than one creative during any part of the reporting period, including a mid-period replacement. Sellers that cannot make that association MUST omit creative_id rather than emit a default or placeholder. Buyers MUST NOT aggregate by_spot rows by creative_id and expect the result to equal by_creative impressions for the same creative: the two dimensions are independently produced at different granularities and are subject to different metric-maturation and attribution semantics within the package measurement_window. by_creative is the authoritative creative-performance aggregate; creative_id on a by_spot row identifies which creative aired, not an independent metric roll-up source.')] = None
     by_spot_truncated: Annotated[StrictBool | None, Field(description='Whether by_spot is incomplete because of the requested limit or a seller-imposed maximum. Sellers MUST return this flag whenever by_spot is present (false means the as-run log is complete for the requested reporting period).')] = None
-    daily_breakdown: Annotated[list[ByPackageItemDailyBreakdownItem] | None, Field(description='Day-by-day delivery for this package. Only present when include_package_daily_breakdown is true in the request. Enables per-package pacing analysis and line-item monitoring.')] = None
+    daily_breakdown: Annotated[list[ByPackageItemDailyBreakdownItem] | None, Field(description='Day-by-day delivery for this package. Only present when include_package_daily_breakdown is true in the request. Enables per-package pacing analysis and line-item monitoring. A row may omit impressions from AdCP 3.3 (see core/delivery-metrics.json impressions): absence means not measured, not zero.')] = None
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 
@@ -337,7 +354,7 @@ class WindowsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/windows/items')
     window_start: Annotated[WireDatetime, Field(description='ISO 8601 start of the window slice (inclusive). Daily, weekly, monthly, and quarterly slices start on reporting-timezone calendar boundaries (see reporting_period.timezone), which are UTC midnights only when that timezone is UTC. Weekly slices start Monday 00:00 in the reporting timezone (ISO 8601 weeks). Quarterly slices start on 1 January, 1 April, 1 July and 1 October.')]
     window_end: Annotated[WireDatetime, Field(description="ISO 8601 end of the window slice (exclusive). The next row's window_start equals this value when slices are contiguous.")]
-    totals: Annotated[DeliveryMetrics, Field(description='Aggregate metrics for this window slice across all packages. Shape-aligned with reporting_webhook fire payloads at the same granularity.')]
+    totals: Annotated[DeliveryMetrics, Field(description="Aggregate metrics for this window slice across all packages. Shape-aligned with reporting_webhook fire payloads at the same granularity. When the buy's packages report a metric_id under more than one qualifier set (whether in by_package[].metric_values or in a package's flat carrier), sellers MUST omit that metric's flat carrier (the whole nested object, e.g. viewability, brand_lift) from totals in every window slice of that buy rather than combine rows; buyers read the package rows. One row is one (scope, metric_id, qualifier) key.")]
     by_package: Annotated[list[WindowsItemByPackageItem] | None, Field(description='Per-package metrics for this window slice, using the same metric envelope and package identity as the parent media_buy_deliveries[].by_package row but scoped to the window. Requested reporting_dimensions do not apply to these webhook-aligned recovery rows; sellers may include dimensional fields only as webhook payload extensions, not as a guaranteed result of the GET request. Sellers MAY omit by_package when per-package window-level data is unavailable; when present, package_id values MUST match the parent by_package entries.')] = None
     is_final: Annotated[StrictBool | None, Field(description='Whether the slice data is final for this window. Same semantics as the per-package is_final flag — when false, a later read may return revised numbers for the same window as measurement matures (broadcast C3 → C7, post-IVT filtering, etc.).')] = None
     measurement_window: Annotated[StrMaxLen50 | None, Field(description="Which measurement-window stage this slice represents (e.g., 'live', 'c3', 'c7'), referencing a window_id from the product's reporting_capabilities.measurement_windows. Absent when the data is not phased.")] = None
@@ -349,7 +366,7 @@ class MediaBuyDeliveriesItemDailyBreakdownItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/properties/daily_breakdown/items')
     date: Annotated[GetCreativeDeliveryRequestEndDate, Field(description="Calendar date (YYYY-MM-DD) in the reporting timezone: reporting_period.timezone when present, otherwise this media buy's product reporting_capabilities.timezone. The row covers that local day, which can be 23 or 25 hours long across a DST change.")]
-    impressions: Annotated[NonNegativeFloat, Field(description='Daily impressions')]
+    impressions: Annotated[NonNegativeFloat | None, Field(description='Daily impressions')] = None
     spend: Annotated[NonNegativeFloat, Field(description='Daily spend')]
     conversions: Annotated[NonNegativeFloat | None, Field(description='Daily conversions')] = None
     conversion_value: Annotated[NonNegativeFloat | None, Field(description='Daily conversion value')] = None
@@ -376,12 +393,12 @@ class MediaBuyDeliveriesItem(AdCPBaseModel):
     pricing_model: Annotated[PricingModel | None, Field(description='Pricing model used for this media buy')] = None
     pacing_index: Annotated[NonNegativeFloat | None, Field(description='Aggregate media-buy delivery pace relative to the media-buy pacing plan (1.0 = on track, <1.0 = behind, >1.0 = ahead). This is the authoritative pacing signal for seller-optimized buys; package pacing indexes are subordinate diagnostics.')] = None
     totals: Totals
-    by_package: Annotated[list[MediaBuyDeliveriesItemByPackageItem], Field(description='Metrics broken down by package')]
+    by_package: Annotated[list[MediaBuyDeliveriesItemByPackageItem], Field(description='Metrics broken down by package. Every media buy has at least one package, so sellers SHOULD return at least one row, one per package in the media buy. A seller that cannot report a buy SHOULD omit its delivery row and return an error rather than return an empty array. AdCP 4.0 is expected to require at least one row (adcp#8973).')]
     windows: Annotated[list[WindowsItem] | None, Field(description="Per-window delivery slices over the reporting period at the requested time_granularity. Only present when the request set time_granularity and include_window_breakdown: true. Each slice mirrors what reporting_webhook would have delivered for the same window — buyers who missed webhook fires can reconstruct identical data by reading this array. Slice rows are ordered by window_start ascending; consecutive rows are contiguous (each row's window_end equals the next row's window_start) and partition the requested date range at the chosen granularity. For a legacy or external mixed-currency media buy, monetary and money-derived values MUST be omitted from each window totals object and reported only in currency-qualified windows[].by_package rows. Sellers MUST exclude this field when time_granularity is omitted; when set, sellers MUST honor pulls at any granularity in reporting_capabilities.windowed_pull_granularities (otherwise return UNSUPPORTED_GRANULARITY). See snapshot-and-log Rule 4 for the two-paths-parity contract this surface anchors.")] = None
-    daily_breakdown: Annotated[list[MediaBuyDeliveriesItemDailyBreakdownItem] | None, Field(description="Day-by-day delivery for a media-buy row with one currency. Sellers MUST omit this aggregate breakdown for a legacy or externally created mixed-currency buy because these rows have no package currency field. Sellers MUST also omit this aggregate breakdown when the media buy's packages span more than one reporting timezone; package-level daily_breakdown remains, each in its own product's reporting timezone.")] = None
+    daily_breakdown: Annotated[list[MediaBuyDeliveriesItemDailyBreakdownItem] | None, Field(description="Day-by-day delivery for a media-buy row with one currency. Sellers MUST omit this aggregate breakdown for a legacy or externally created mixed-currency buy because these rows have no package currency field. Sellers MUST also omit this aggregate breakdown when the media buy's packages span more than one reporting timezone; package-level daily_breakdown remains, each in its own product's reporting timezone. A row may omit impressions from AdCP 3.3 (see core/delivery-metrics.json impressions): absence means not measured, not zero.")] = None
 
 
-class GetMediaBuyDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetMediaBuyDeliveryResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_media_buy_delivery task
     """
@@ -394,7 +411,7 @@ class GetMediaBuyDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/properties/media_buy_deliveries/items/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['currency']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'required': ['reporting_revision']}, {'required': ['reporting_revision_binding']}, {'required': ['reporting_rows']}]}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-media-buy-delivery-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'anyOf': [{'required': ['reporting_revision']}, {'required': ['reporting_revision_binding']}, {'required': ['reporting_rows']}]}, reason='no-rule-carries-the-conditional'),
     )
     notification_type: Annotated[MediaBuyDeliveryWebhookResultNotificationType | None, Field(description='Type of webhook notification (only present in webhook deliveries): scheduled = regular periodic update, final = campaign completed, delayed = data not yet available, adjusted = resending period with corrected data (same window), window_update = resending period with a wider measurement window (e.g., C3 superseding live, C7 superseding C3)')] = None
     partial_data: Annotated[StrictBool | None, Field(description='Indicates if any media buys in this webhook have missing/delayed data (only present in webhook deliveries)')] = None
@@ -414,9 +431,6 @@ class GetMediaBuyDeliveryResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpRes
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-
-
-ByPackageItem = MediaBuyDeliveriesItemByPackageItem
 
 
 ByPackageItem1 = WindowsItemByPackageItem

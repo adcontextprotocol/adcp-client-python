@@ -28,7 +28,7 @@ class PerformanceFeedbackMetric(BranchDispatchMixin, AdCPBaseModel):
 
 class PerformanceFeedbackMetricStandard(PerformanceFeedbackMetric):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/performance-feedback-metric.json', pointer='#/oneOf/0')
     scope: Annotated[Literal['standard'], PinnedDefault]
@@ -38,7 +38,7 @@ class PerformanceFeedbackMetricStandard(PerformanceFeedbackMetric):
 
 class PerformanceFeedbackMetricVendor(PerformanceFeedbackMetric):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/performance-feedback-metric.json', pointer='#/oneOf/1')
     scope: Annotated[Literal['vendor'], PinnedDefault]

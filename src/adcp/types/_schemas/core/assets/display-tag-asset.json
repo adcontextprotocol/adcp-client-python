@@ -4,1298 +4,43 @@
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "allOf": [
-        {
-          "$ref": "#/definitions/Shared18"
-        },
-        {
-          "$ref": "#/definitions/Shared19"
-        },
-        {
-          "$ref": "#/definitions/Shared20"
-        },
-        {
-          "$ref": "#/definitions/Shared21"
-        },
-        {
-          "if": {
-            "$ref": "#/definitions/Shared37"
-          },
-          "then": {
-            "not": {
-              "anyOf": [
-                {
-                  "$ref": "#/definitions/Shared54"
-                },
-                {
-                  "$ref": "#/definitions/Shared46"
-                },
-                {
-                  "$ref": "#/definitions/Shared36"
-                }
-              ]
-            },
-            "properties": {
-              "encoding": {
-                "$ref": "#/definitions/Shared42"
-              },
-              "mapping_status": {
-                "const": "unresolved"
-              },
-              "operation": {
-                "$ref": "#/definitions/Shared41"
-              },
-              "required": {
-                "$ref": "#/definitions/Shared43"
-              },
-              "unavailable_behavior": {
-                "$ref": "#/definitions/Shared41"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "operation": {
-                "const": "translate_to_native"
-              }
-            },
-            "required": [
-              "operation"
-            ]
-          },
-          "then": {
-            "properties": {
-              "encoding": {
-                "$ref": "#/definitions/Shared42"
-              },
-              "mapping_status": {
-                "$ref": "#/definitions/Shared44"
-              }
-            },
-            "required": [
-              "performed_by",
-              "translation_target"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "operation": {
-                "$ref": "#/definitions/Shared45"
-              }
-            },
-            "required": [
-              "operation"
-            ]
-          },
-          "then": {
-            "not": {
-              "$ref": "#/definitions/Shared46"
-            },
-            "properties": {
-              "mapping_status": {
-                "$ref": "#/definitions/Shared44"
-              }
-            },
-            "required": [
-              "performed_by"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "dialect": {
-                "$ref": "#/definitions/Shared47"
-              },
-              "operation": {
-                "$ref": "#/definitions/Shared45"
-              }
-            },
-            "required": [
-              "dialect",
-              "operation"
-            ]
-          },
-          "then": {
-            "$ref": "#/definitions/Shared38"
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "operation": {
-                "$ref": "#/definitions/Shared41"
-              }
-            },
-            "required": [
-              "operation"
-            ]
-          },
-          "then": {
-            "not": {
-              "anyOf": [
-                {
-                  "$ref": "#/definitions/Shared54"
-                },
-                {
-                  "$ref": "#/definitions/Shared46"
-                }
-              ]
-            },
-            "properties": {
-              "encoding": {
-                "$ref": "#/definitions/Shared42"
-              },
-              "required": {
-                "$ref": "#/definitions/Shared43"
-              },
-              "unavailable_behavior": {
-                "$ref": "#/definitions/Shared41"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "location": {
-                "properties": {
-                  "context": {
-                    "const": "opaque"
-                  }
-                },
-                "required": [
-                  "context"
-                ]
-              }
-            },
-            "required": [
-              "location"
-            ]
-          },
-          "then": {
-            "properties": {
-              "encoding": {
-                "$ref": "#/definitions/Shared42"
-              },
-              "operation": {
-                "$ref": "#/definitions/Shared41"
-              },
-              "required": {
-                "$ref": "#/definitions/Shared43"
-              },
-              "unavailable_behavior": {
-                "$ref": "#/definitions/Shared41"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "$ref": "#/definitions/Shared39"
-          },
-          "then": {
-            "properties": {
-              "encoding": {
-                "$ref": "#/definitions/Shared49"
-              },
-              "location": {
-                "properties": {
-                  "context": {
-                    "enum": [
-                      "url_query_value",
-                      "url_path_segment"
-                    ]
-                  }
-                }
-              },
-              "operation": {
-                "$ref": "#/definitions/Shared45"
-              },
-              "performed_by": {
-                "$ref": "#/definitions/Shared48"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "required": {
-                "const": true
-              }
-            },
-            "required": [
-              "required"
-            ]
-          },
-          "then": {
-            "properties": {
-              "unavailable_behavior": {
-                "const": "reject"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "unavailable_behavior": {
-                "const": "omit_parameter"
-              }
-            },
-            "required": [
-              "unavailable_behavior"
-            ]
-          },
-          "then": {
-            "properties": {
-              "location": {
-                "properties": {
-                  "context": {
-                    "const": "url_query_value"
-                  }
-                }
-              },
-              "operation": {
-                "$ref": "#/definitions/Shared45"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "unavailable_behavior": {
-                "$ref": "#/definitions/Shared41"
-              }
-            },
-            "required": [
-              "unavailable_behavior"
-            ]
-          },
-          "then": {
-            "properties": {
-              "operation": {
-                "$ref": "#/definitions/Shared41"
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "unavailable_behavior": {
-                "const": "dialect_sentinel"
-              }
-            },
-            "required": [
-              "unavailable_behavior"
-            ]
-          },
-          "then": {
-            "properties": {
-              "dialect": {
-                "const": "iab_vast"
-              },
-              "operation": {
-                "$ref": "#/definitions/Shared45"
-              },
-              "required": {
-                "$ref": "#/definitions/Shared43"
-              }
-            }
-          }
-        }
-      ],
-      "description": "The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.",
-      "properties": {
-        "declaration_id": {
-          "description": "Identifier unique within the enclosing asset, used to correlate validation results.",
-          "minLength": 1,
-          "pattern": "^[A-Za-z0-9_-]+$",
-          "type": "string",
-          "x-entity": "macro_declaration"
-        },
-        "dialect": {
-          "$ref": "#/definitions/Shared16"
-        },
-        "dialect_namespace": {
-          "description": "Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.",
-          "format": "uri",
-          "type": "string"
-        },
-        "dialect_revision": {
-          "description": "Immutable registry/mapping revision, release, commit, or digest. Required for IAB VAST, IAB DAAST, and vendor dialects.",
-          "minLength": 1,
-          "type": "string"
-        },
-        "dialect_semantic": {
-          "description": "Exact semantic identifier in the cited dialect, such as `CACHEBUSTING`, `PLAYERSTATE`, or a documented vendor name. This is not inferred from token spelling.",
-          "minLength": 1,
-          "type": "string"
-        },
-        "encoding": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "allOf": [
-            {
-              "$ref": "#/definitions/Shared33"
-            },
-            {
-              "$ref": "#/definitions/Shared34"
-            },
-            {
-              "$ref": "#/definitions/Shared35"
-            }
-          ],
-          "description": "Encoding for the concrete value. Translation/preservation uses `none` at depth zero.",
-          "properties": {
-            "depth": {
-              "$ref": "#/definitions/Shared32"
-            },
-            "kind": {
-              "$ref": "#/definitions/Shared31"
-            }
-          },
-          "required": [
-            "kind",
-            "depth"
-          ],
-          "title": "Macro Encoding",
-          "type": "object"
-        },
-        "location": {
-          "additionalProperties": false,
-          "properties": {
-            "context": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Syntactic occurrence context supported by the first macro contract. Substitution inside arbitrary JavaScript, JSON, or HTML text is intentionally not inferred; use `opaque` and preserve it unless a later governed context is added.",
-              "enum": [
-                "url_query_value",
-                "url_path_segment",
-                "opaque"
-              ],
-              "title": "Macro Value Context",
-              "type": "string"
-            },
-            "field": {
-              "description": "Asset field containing this occurrence.",
-              "enum": [
-                "url",
-                "markup",
-                "content",
-                "ad_request_url",
-                "clickthrough_url"
-              ],
-              "type": "string"
-            },
-            "occurrence": {
-              "description": "Zero-based occurrence of this exact token within the named field.",
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "field",
-            "occurrence",
-            "context"
-          ],
-          "type": "object"
-        },
-        "mapping_status": {
-          "$ref": "#/definitions/Shared17"
-        },
-        "operation": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "The next authorized operation on the current source token.",
-          "enum": [
-            "translate_to_native",
-            "resolve_value",
-            "preserve"
-          ],
-          "enumDescriptions": {
-            "preserve": "Leave the source bytes unchanged because no safe local operation is established.",
-            "resolve_value": "Insert the concrete runtime value using the declared encoding contract.",
-            "translate_to_native": "Replace the current token with a declared downstream-native token; no concrete runtime value is inserted at this step."
-          },
-          "title": "Macro Processing Operation",
-          "type": "string"
-        },
-        "performed_by": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Actor authorized to perform the declared translation or value resolution. Omitted for preservation.",
-          "enum": [
-            "buyer",
-            "creative_agent",
-            "seller",
-            "request_executor",
-            "source_ad_server"
-          ],
-          "enumDescriptions": {
-            "buyer": "The buyer agent acts before submission.",
-            "creative_agent": "The creative agent executing build_creative, preview_creative, or validate_input performs the declared build-time operation.",
-            "request_executor": "The component executing the governed request acts, whether a client player, publisher player, SSAI service, or another request executor.",
-            "seller": "The AdCP seller or its execution adapter acts during trafficking or serving.",
-            "source_ad_server": "The originating creative/ad server acts on its own native token."
-          },
-          "title": "Macro Processing Actor",
-          "type": "string"
-        },
-        "required": {
-          "description": "Whether terminal delivery must fail if the declared operation cannot complete.",
-          "type": "boolean"
-        },
-        "token": {
-          "description": "Exact byte-preserved token expression at this occurrence, including delimiters.",
-          "minLength": 1,
-          "type": "string"
-        },
-        "translation_target": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "allOf": [
-            {
-              "$ref": "#/definitions/Shared18"
-            },
-            {
-              "$ref": "#/definitions/Shared19"
-            },
-            {
-              "if": {
-                "$ref": "#/definitions/Shared37"
-              },
-              "then": false
-            },
-            {
-              "$ref": "#/definitions/Shared20"
-            },
-            {
-              "if": {
-                "properties": {
-                  "dialect": {
-                    "$ref": "#/definitions/Shared47"
-                  }
-                },
-                "required": [
-                  "dialect"
-                ]
-              },
-              "then": {
-                "$ref": "#/definitions/Shared38"
-              }
-            },
-            {
-              "$ref": "#/definitions/Shared21"
-            },
-            {
-              "if": {
-                "$ref": "#/definitions/Shared39"
-              },
-              "then": {
-                "properties": {
-                  "encoding": {
-                    "$ref": "#/definitions/Shared49"
-                  },
-                  "performed_by": {
-                    "$ref": "#/definitions/Shared48"
-                  }
-                }
-              }
-            }
-          ],
-          "description": "Required only for `translate_to_native`. The output token contract that replaces this declaration after translation.",
-          "properties": {
-            "dialect": {
-              "$ref": "#/definitions/Shared16"
-            },
-            "dialect_namespace": {
-              "format": "uri",
-              "type": "string"
-            },
-            "dialect_revision": {
-              "$ref": "#/definitions/Shared29"
-            },
-            "dialect_semantic": {
-              "$ref": "#/definitions/Shared29"
-            },
-            "encoding": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
-              "allOf": [
-                {
-                  "$ref": "#/definitions/Shared33"
-                },
-                {
-                  "$ref": "#/definitions/Shared34"
-                },
-                {
-                  "$ref": "#/definitions/Shared35"
-                }
-              ],
-              "description": "Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.",
-              "properties": {
-                "depth": {
-                  "$ref": "#/definitions/Shared32"
-                },
-                "kind": {
-                  "$ref": "#/definitions/Shared31"
-                }
-              },
-              "required": [
-                "kind",
-                "depth"
-              ],
-              "title": "Macro Encoding",
-              "type": "object"
-            },
-            "mapping_status": {
-              "$ref": "#/definitions/Shared17"
-            },
-            "next_operation": {
-              "const": "resolve_value",
-              "type": "string"
-            },
-            "performed_by": {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Protocol role authorized to translate the token or bind its concrete value.",
-              "enum": [
-                "buyer",
-                "creative_agent",
-                "seller",
-                "request_executor",
-                "source_ad_server"
-              ],
-              "enumDescriptions": {
-                "buyer": "The buyer agent acts before submission.",
-                "creative_agent": "The creative agent executing build_creative, preview_creative, or validate_input performs the declared build-time operation.",
-                "request_executor": "The component executing the governed request acts, whether a client player, publisher player, SSAI service, or another request executor.",
-                "seller": "The AdCP seller or its execution adapter acts during trafficking or serving.",
-                "source_ad_server": "The originating creative/ad server acts on its own native token."
-              },
-              "title": "Macro Processing Actor",
-              "type": "string"
-            },
-            "token": {
-              "$ref": "#/definitions/Shared29"
-            },
-            "universal_semantic": {
-              "$ref": "#/definitions/Shared30"
-            }
-          },
-          "required": [
-            "token",
-            "dialect",
-            "dialect_semantic",
-            "mapping_status",
-            "next_operation",
-            "performed_by",
-            "encoding"
-          ],
-          "title": "Macro Translation Target",
-          "type": "object"
-        },
-        "unavailable_behavior": {
-          "description": "Action when the responsible actor has no value. Omission is legal only for a complete URL query-value occurrence; dialect sentinels require a cited dialect rule.",
-          "enum": [
-            "preserve",
-            "omit_parameter",
-            "dialect_sentinel",
-            "reject"
-          ],
-          "type": "string"
-        },
-        "universal_semantic": {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
-          "enum": [
-            "MEDIA_BUY_ID",
-            "PACKAGE_ID",
-            "CREATIVE_ID",
-            "CACHEBUSTER",
-            "TIMESTAMP",
-            "CLICK_URL",
-            "GDPR",
-            "GDPR_CONSENT",
-            "US_PRIVACY",
-            "GPP_STRING",
-            "GPP_SID",
-            "IP_ADDRESS",
-            "LIMIT_AD_TRACKING",
-            "DEVICE_TYPE",
-            "OS",
-            "OS_VERSION",
-            "DEVICE_MAKE",
-            "DEVICE_MODEL",
-            "USER_AGENT",
-            "APP_BUNDLE",
-            "APP_NAME",
-            "COUNTRY",
-            "REGION",
-            "CITY",
-            "ZIP",
-            "DMA",
-            "LAT",
-            "LONG",
-            "DEVICE_ID",
-            "DEVICE_ID_TYPE",
-            "DOMAIN",
-            "PAGE_URL",
-            "REFERRER",
-            "KEYWORDS",
-            "PLACEMENT_ID",
-            "FOLD_POSITION",
-            "AD_WIDTH",
-            "AD_HEIGHT",
-            "VIDEO_ID",
-            "VIDEO_TITLE",
-            "VIDEO_DURATION",
-            "VIDEO_CATEGORY",
-            "CONTENT_GENRE",
-            "CONTENT_RATING",
-            "PLAYER_WIDTH",
-            "PLAYER_HEIGHT",
-            "POD_POSITION",
-            "POD_SIZE",
-            "AD_BREAK_ID",
-            "STATION_ID",
-            "COLLECTION_NAME",
-            "INSTALLMENT_ID",
-            "AUDIO_DURATION",
-            "TMPX",
-            "IMPRESSION_ID",
-            "AXEM",
-            "CATALOG_ID",
-            "SKU",
-            "GTIN",
-            "OFFERING_ID",
-            "JOB_ID",
-            "HOTEL_ID",
-            "FLIGHT_ID",
-            "VEHICLE_ID",
-            "LISTING_ID",
-            "STORE_ID",
-            "PROGRAM_ID",
-            "DESTINATION_ID",
-            "CREATIVE_VARIANT_ID",
-            "APP_ITEM_ID",
-            "ITEM_NAME",
-            "ITEM_DESCRIPTION",
-            "ITEM_TAGLINE",
-            "ITEM_PRICE",
-            "ITEM_PRICE_CURRENCY"
-          ],
-          "enumDescriptions": {
-            "AD_BREAK_ID": "Unique ad break identifier",
-            "AD_HEIGHT": "Ad slot height in pixels",
-            "AD_WIDTH": "Ad slot width in pixels",
-            "APP_BUNDLE": "App bundle ID (domain or numeric)",
-            "APP_ITEM_ID": "Mobile app identifier for the catalog item being rendered",
-            "APP_NAME": "Human-readable app name",
-            "AUDIO_DURATION": "Audio content duration in seconds",
-            "AXEM": "AXE contextual metadata (encoded blob). Legacy \u2014 in TMP, use Offer creative_data for dynamic creative values and TMPX for exposure tracking.",
-            "CACHEBUSTER": "Random number to prevent caching",
-            "CATALOG_ID": "Buyer-defined catalog identifier from the catalog's catalog_id field",
-            "CITY": "City name",
-            "CLICK_URL": "Publisher's click tracking URL (auto-inserted by sales agent)",
-            "COLLECTION_NAME": "Program or collection name",
-            "CONTENT_GENRE": "Content genre (news, sports, comedy, etc.)",
-            "CONTENT_RATING": "Content rating (G, PG, TV-14, etc.)",
-            "COUNTRY": "ISO 3166-1 alpha-2 country code",
-            "CREATIVE_ID": "AdCP creative identifier",
-            "CREATIVE_VARIANT_ID": "Seller-assigned creative variant identifier, passed through at serve time",
-            "DESTINATION_ID": "Travel destination identifier for the catalog item being rendered",
-            "DEVICE_ID": "Mobile advertising ID (IDFA/AAID)",
-            "DEVICE_ID_TYPE": "Type of device ID (idfa, aaid)",
-            "DEVICE_MAKE": "Device manufacturer",
-            "DEVICE_MODEL": "Device model identifier",
-            "DEVICE_TYPE": "Device category (mobile, tablet, desktop, ctv, dooh)",
-            "DMA": "Nielsen DMA code (US TV markets)",
-            "DOMAIN": "Domain where ad is shown",
-            "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
-            "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
-            "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-            "GDPR_CONSENT": "IAB TCF 2.0 consent string",
-            "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
-            "GPP_STRING": "Global Privacy Platform consent string",
-            "GTIN": "Global Trade Item Number for the catalog item being rendered",
-            "HOTEL_ID": "Hotel property identifier for the catalog item being rendered",
-            "IMPRESSION_ID": "Opaque, collision-resistant identifier for one impression opportunity. Used for impression deduplication, cross-vendor reconciliation, pixel-retry dedup, and TMP cross-identity exposure dedup. Minted by the publisher, ad-decision layer, or buyer at {TMPX} decode; required upstream for TMP context-only impressions where {TMPX} is absent.",
-            "INSTALLMENT_ID": "Installment identifier (podcast episode, print issue, etc.)",
-            "IP_ADDRESS": "User IP address (often masked for privacy, may return empty)",
-            "ITEM_DESCRIPTION": "Description of the catalog item being rendered (catalog_field: description). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-            "ITEM_NAME": "Name/title of the catalog item being rendered (catalog_field: name). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-            "ITEM_PRICE": "Price amount of the catalog item being rendered (catalog_field: price.amount). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-            "ITEM_PRICE_CURRENCY": "ISO 4217 currency code of the catalog item being rendered (catalog_field: price.currency). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-            "ITEM_TAGLINE": "Short promotional tagline of the catalog item being rendered (catalog_field: tagline). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
-            "JOB_ID": "Job posting identifier for the catalog item being rendered",
-            "KEYWORDS": "Page keywords (comma-separated)",
-            "LAT": "Latitude coordinate",
-            "LIMIT_AD_TRACKING": "Limit Ad Tracking enabled (1=limited, 0=allowed)",
-            "LISTING_ID": "Real estate listing identifier for the catalog item being rendered",
-            "LONG": "Longitude coordinate",
-            "MEDIA_BUY_ID": "AdCP media buy identifier",
-            "OFFERING_ID": "AdCP offering identifier for the catalog item being rendered",
-            "OS": "Operating system (iOS, Android, tvOS, Roku, etc.)",
-            "OS_VERSION": "OS version number",
-            "PACKAGE_ID": "AdCP package identifier",
-            "PAGE_URL": "Full page URL (encoded)",
-            "PLACEMENT_ID": "Global Placement ID (IAB standard)",
-            "PLAYER_HEIGHT": "Video player height in pixels",
-            "PLAYER_WIDTH": "Video player width in pixels",
-            "POD_POSITION": "Position within ad break",
-            "POD_SIZE": "Total ads in the ad break",
-            "PROGRAM_ID": "Education program identifier for the catalog item being rendered",
-            "REFERRER": "HTTP referrer URL",
-            "REGION": "State/province/region code",
-            "SKU": "Product SKU identifier for the catalog item being rendered",
-            "STATION_ID": "Radio station or podcast identifier",
-            "STORE_ID": "Store location identifier for the catalog item being rendered",
-            "TIMESTAMP": "Unix timestamp in milliseconds",
-            "TMPX": "TMP exposure token \u2014 HPKE-encrypted identity tokens for per-user exposure tracking. Produced by Identity Match, substituted into creative tracking URLs, received by the buyer's impression pixel.",
-            "USER_AGENT": "Full user agent string",
-            "US_PRIVACY": "US Privacy (CCPA) string",
-            "VEHICLE_ID": "Vehicle listing identifier for the catalog item being rendered",
-            "VIDEO_CATEGORY": "IAB content category",
-            "VIDEO_DURATION": "Content duration in seconds",
-            "VIDEO_ID": "Content video identifier",
-            "VIDEO_TITLE": "Content video title",
-            "ZIP": "Postal code"
-          },
-          "title": "Universal Macro",
-          "type": "string"
-        }
-      },
-      "required": [
-        "declaration_id",
-        "token",
-        "dialect",
-        "dialect_semantic",
-        "mapping_status",
-        "operation",
-        "location",
-        "encoding",
-        "required",
-        "unavailable_behavior"
-      ],
-      "title": "Macro Declaration",
-      "type": "object",
-      "x-adcp-validation": {
-        "spec": "docs/creative/universal-macros.mdx#declared-source-token-contracts",
-        "verifier_constraints": {
-          "adcp_semantic_identity": "when dialect is adcp, dialect_semantic must equal universal_semantic",
-          "asset_field": "location.field must exist on and be permitted by the containing asset type",
-          "catalog_universal_profile": "catalog semantics require seller resolve_value in a URL context with exactly one rfc3986 pass",
-          "declaration_id_uniqueness": "declaration_id must be unique within the containing asset",
-          "omit_parameter_scope": "omit_parameter requires the token to occupy the complete URL query-parameter value",
-          "token_occurrence": "location must identify the declared zero-based occurrence of token in location.field"
-        }
-      }
-    },
-    "Shared1": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "IPTC-aligned classification of AI involvement in producing this content",
-      "enum": [
-        "digital_capture",
-        "digital_creation",
-        "trained_algorithmic_media",
-        "composite_with_trained_algorithmic_media",
-        "algorithmic_media",
-        "composite_capture",
-        "composite_synthetic",
-        "human_edits",
-        "data_driven_media"
-      ],
-      "enumDescriptions": {
-        "algorithmic_media": "Produced by deterministic algorithms without machine learning (procedural generation, rule-based systems)",
-        "composite_capture": "Multiple digital captures composited together without AI",
-        "composite_synthetic": "Composite of multiple elements where at least one is AI-generated (e.g., stock photo composited with AI-generated background)",
-        "composite_with_trained_algorithmic_media": "Human-created content combined with AI-generated elements (e.g., photo with AI background)",
-        "data_driven_media": "Assembled from structured data feeds (DCO templates, product catalogs, weather-triggered variants)",
-        "digital_capture": "Captured by a digital device (camera, scanner, screen recording) with no AI involvement",
-        "digital_creation": "Created by a human using digital tools (Photoshop, Illustrator, After Effects) without AI generation",
-        "human_edits": "Content augmented, corrected, or enhanced by humans using non-generative tools",
-        "trained_algorithmic_media": "Generated entirely by a trained AI model (DALL-E, Midjourney, Stable Diffusion, Sora)"
-      },
-      "title": "Digital Source Type",
-      "type": "string"
-    },
-    "Shared10": {
-      "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
-      "items": {
-        "properties": {
-          "c2pa_action": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "C2PA action classification for this watermark",
-            "enum": [
-              "c2pa.watermarked.bound",
-              "c2pa.watermarked.unbound"
-            ],
-            "enumDescriptions": {
-              "c2pa.watermarked.bound": "Watermark linked to a C2PA manifest for this asset. The watermark and manifest are mutually reinforcing: the manifest references the watermark, and the watermark can be used to locate the manifest.",
-              "c2pa.watermarked.unbound": "Watermark independent of any C2PA manifest. Applied before any provenance signing event (e.g., by the AI generator at creation time) or in pipelines where no manifest is present."
-            },
-            "title": "C2PA Watermark Action",
-            "type": "string"
-          },
-          "embedded_at": {
-            "description": "When the watermark was applied (ISO 8601)",
-            "format": "date-time",
-            "type": "string"
-          },
-          "media_type": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "Media category of the watermarked content",
-            "enum": [
-              "audio",
-              "image",
-              "video",
-              "text"
-            ],
-            "enumDescriptions": {
-              "audio": "Watermark applied to audio content (e.g., spread-spectrum, echo hiding)",
-              "image": "Watermark applied to image content (e.g., spatial domain, frequency domain)",
-              "text": "Watermark applied to text content (e.g., synonym substitution, structural modification)",
-              "video": "Watermark applied to video content (e.g., per-frame image watermarking, temporal watermarking)"
-            },
-            "title": "Watermark Media Type",
-            "type": "string"
-          },
-          "provider": {
-            "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
-          },
-          "verify_agent": {
-            "additionalProperties": false,
-            "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
-            "properties": {
-              "agent_url": {
-                "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "URL of the governance agent the buyer represents was used to apply/detect this watermark. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
-                "format": "uri",
-                "pattern": "^https://",
-                "title": "HTTPS URL",
-                "type": "string"
-              },
-              "feature_id": {
-                "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "agent_url"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "media_type",
-          "provider"
-        ],
-        "type": "object"
-      },
-      "minItems": 1,
-      "type": "array"
-    },
-    "Shared11": {
-      "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
-      "properties": {
-        "jurisdictions": {
-          "description": "Jurisdictions where disclosure obligations apply",
-          "items": {
-            "properties": {
-              "country": {
-                "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                "type": "string"
-              },
-              "label_text": {
-                "description": "Required disclosure label text for this jurisdiction, in the local language",
-                "type": "string"
-              },
-              "region": {
-                "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                "type": "string"
-              },
-              "regulation": {
-                "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                "type": "string"
-              },
-              "render_guidance": {
-                "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
-                "minProperties": 1,
-                "properties": {
-                  "ext": {
-                    "$ref": "#/definitions/Shared13"
-                  },
-                  "min_duration_ms": {
-                    "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
-                    "minimum": 1,
-                    "type": "integer"
-                  },
-                  "persistence": {
-                    "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "How long the disclosure must persist during content playback or display",
-                    "enum": [
-                      "continuous",
-                      "initial",
-                      "flexible"
-                    ],
-                    "enumDescriptions": {
-                      "continuous": "Disclosure must remain visible or audible throughout the entire content display duration. For video and audio, this means the full playback duration. For static formats (display, DOOH), this means the full display slot. For DOOH specifically, 'content duration' means the ad's display slot within the rotation, not the screen's full rotation cycle.",
-                      "flexible": "Disclosure presence is sufficient; placement timing and duration are at the publisher's discretion",
-                      "initial": "Disclosure must appear at the start of content for a minimum duration before it may be removed. Pair with min_duration_ms in render_guidance or creative brief to specify the required duration."
-                    },
-                    "title": "Disclosure Persistence",
-                    "type": "string"
-                  },
-                  "positions": {
-                    "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
-                    "items": {
-                      "$schema": "http://json-schema.org/draft-07/schema#",
-                      "description": "Where a required disclosure should appear within a creative. Used by creative briefs to specify disclosure placement and by formats to declare which positions they can render.",
-                      "enum": [
-                        "prominent",
-                        "footer",
-                        "audio",
-                        "subtitle",
-                        "overlay",
-                        "end_card",
-                        "pre_roll",
-                        "companion"
-                      ],
-                      "title": "Disclosure Position",
-                      "type": "string"
-                    },
-                    "minItems": 1,
-                    "type": "array",
-                    "uniqueItems": true
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "required": [
-              "country",
-              "regulation"
-            ],
-            "type": "object"
-          },
-          "minItems": 1,
-          "type": "array"
-        },
-        "required": {
-          "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "required"
-      ],
-      "type": "object"
-    },
-    "Shared12": {
-      "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim \u2014 verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
-      "items": {
-        "properties": {
-          "confidence": {
-            "description": "Confidence score of the verification result (0.0 to 1.0)",
-            "maximum": 1,
-            "minimum": 0,
-            "type": "number"
-          },
-          "details_url": {
-            "description": "URL to the full verification report",
-            "format": "uri",
-            "type": "string"
-          },
-          "result": {
-            "description": "Verification outcome",
-            "enum": [
-              "authentic",
-              "ai_generated",
-              "ai_modified",
-              "inconclusive"
-            ],
-            "type": "string"
-          },
-          "verified_by": {
-            "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-            "type": "string"
-          },
-          "verified_time": {
-            "description": "When the verification was performed (ISO 8601)",
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "verified_by",
-          "result"
-        ],
-        "type": "object"
-      },
-      "minItems": 1,
-      "type": "array"
-    },
-    "Shared13": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
-    "Shared14": {
+    "Shared1": {
       "const": "display_tag",
       "type": "string"
     },
-    "Shared15": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Declares how content was produced, whether AI was involved, and what disclosure obligations apply. Attaches to creative manifests, individual assets, or content-standards artifacts. When present at multiple levels, the most specific provenance object replaces the inherited one entirely (no field-level merging). Provenance is a claim by the declaring party \u2014 receiving parties should verify claims independently via their own detection tools.",
-      "properties": {
-        "ai_tool": {
-          "$ref": "#/definitions/Shared3"
-        },
-        "c2pa": {
-          "$ref": "#/definitions/Shared8"
-        },
-        "created_time": {
-          "$ref": "#/definitions/Shared7"
-        },
-        "declared_at": {
-          "$ref": "#/definitions/Shared6"
-        },
-        "declared_by": {
-          "$ref": "#/definitions/Shared5"
-        },
-        "digital_source_type": {
-          "$ref": "#/definitions/Shared1"
-        },
-        "disclosure": {
-          "$ref": "#/definitions/Shared11"
-        },
-        "embedded_provenance": {
-          "$ref": "#/definitions/Shared9"
-        },
-        "ext": {
-          "$ref": "#/definitions/Shared13"
-        },
-        "human_oversight": {
-          "$ref": "#/definitions/Shared4"
-        },
-        "synthetic_depiction": {
-          "$ref": "#/definitions/Shared2"
-        },
-        "verification": {
-          "$ref": "#/definitions/Shared12"
-        },
-        "watermarks": {
-          "$ref": "#/definitions/Shared10"
-        }
-      },
-      "title": "Provenance",
-      "type": "object"
-    },
-    "Shared16": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Governed family for a creative macro token. `vendor` is qualified by an authority-controlled namespace and immutable revision on the declaration/capability; AdCP does not enumerate companies as dialects. `unknown` is declaration-only and always byte-preserved.",
-      "enum": [
-        "adcp",
-        "iab_vast",
-        "iab_daast",
-        "vendor",
-        "unknown"
-      ],
-      "enumDescriptions": {
-        "adcp": "AdCP universal macro syntax and semantics.",
-        "iab_daast": "IAB DAAST macro syntax, qualified by the referenced specification/registry revision.",
-        "iab_vast": "IAB VAST macro syntax, qualified by the referenced live-registry revision.",
-        "unknown": "The token namespace cannot be established. Preserve the token unchanged and never advertise it as resolvable.",
-        "vendor": "A vendor- or platform-owned macro namespace, qualified by its authoritative URI and immutable revision."
-      },
-      "title": "Macro Dialect Family",
-      "type": "string"
-    },
-    "Shared17": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Evidence level connecting a dialect-local macro meaning to the AdCP universal vocabulary.",
-      "enum": [
-        "verified_universal",
-        "dialect_defined",
-        "unresolved"
-      ],
-      "enumDescriptions": {
-        "dialect_defined": "The dialect defines the token, but no AdCP universal semantic is asserted.",
-        "unresolved": "No safe meaning is established; the token remains byte-preserved.",
-        "verified_universal": "The cited dialect mapping verifies an AdCP universal semantic."
-      },
-      "title": "Macro Mapping Status",
-      "type": "string"
-    },
-    "Shared18": {
-      "if": {
-        "properties": {
-          "dialect": {
-            "enum": [
-              "iab_vast",
-              "iab_daast",
-              "vendor"
-            ]
-          }
-        },
-        "required": [
-          "dialect"
-        ]
-      },
-      "then": {
-        "required": [
-          "dialect_namespace",
-          "dialect_revision"
-        ]
-      }
-    },
-    "Shared19": {
-      "if": {
-        "properties": {
-          "dialect": {
-            "enum": [
-              "adcp",
-              "unknown"
-            ]
-          }
-        },
-        "required": [
-          "dialect"
-        ]
-      },
-      "then": {
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "dialect_namespace"
-              ]
-            },
-            {
-              "required": [
-                "dialect_revision"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "Shared2": {
-      "description": "Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.",
-      "type": "boolean"
-    },
-    "Shared20": {
-      "else": {
-        "not": {
-          "$ref": "#/definitions/Shared36"
-        }
-      },
-      "if": {
-        "properties": {
-          "mapping_status": {
-            "$ref": "#/definitions/Shared40"
-          }
-        },
-        "required": [
-          "mapping_status"
-        ]
-      },
-      "then": {
-        "$ref": "#/definitions/Shared36"
-      }
-    },
-    "Shared21": {
-      "if": {
-        "properties": {
-          "dialect": {
-            "const": "adcp"
-          }
-        },
-        "required": [
-          "dialect"
-        ]
-      },
-      "then": {
-        "properties": {
-          "dialect_semantic": {
-            "$ref": "#/definitions/Shared30"
-          },
-          "mapping_status": {
-            "$ref": "#/definitions/Shared40"
-          }
-        },
-        "required": [
-          "universal_semantic"
-        ]
-      }
-    },
-    "Shared22": {
-      "format": "uri-template"
-    },
-    "Shared23": {
+    "Shared10": {
       "format": "uri",
       "pattern": "^https?://(?:[A-Za-z0-9._~!$&'()*+,;=:%-]+@)?(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#]|$)"
     },
-    "Shared24": {
+    "Shared11": {
       "pattern": "^https?://(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\\[[0-9A-Fa-f:.]+\\])(?::[0-9]{1,5})?(?:[/?#](?:[^%\\s\\u0000-\\u001F\\u007F\"<>`\\\\]|%[0-9A-Fa-f]{2}|%%[A-Za-z0-9_.:-]+%%)*)?$"
     },
-    "Shared25": {
+    "Shared12": {
       "required": [
         "markup"
       ]
     },
-    "Shared26": {
+    "Shared13": {
       "required": [
         "ad_request_url"
       ]
     },
-    "Shared27": {
+    "Shared14": {
       "required": [
         "clickthrough_url"
       ]
     },
-    "Shared28": {
+    "Shared15": {
       "required": [
         "url"
       ]
     },
-    "Shared29": {
-      "minLength": 1,
-      "type": "string"
-    },
-    "Shared3": {
-      "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
-      "properties": {
-        "name": {
-          "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-          "type": "string"
-        },
-        "provider": {
-          "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-          "type": "string"
-        },
-        "version": {
-          "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
-    "Shared30": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
+    "Shared16": {
       "enum": [
         "MEDIA_BUY_ID",
         "PACKAGE_ID",
@@ -1305,6 +50,7 @@
         "CLICK_URL",
         "GDPR",
         "GDPR_CONSENT",
+        "ADDTL_CONSENT",
         "US_PRIVACY",
         "GPP_STRING",
         "GPP_SID",
@@ -1372,8 +118,30 @@
         "ITEM_TAGLINE",
         "ITEM_PRICE",
         "ITEM_PRICE_CURRENCY"
+      ]
+    },
+    "Shared17": {
+      "description": "IAB TCF consent string scoped to the receiving vendor. The suffix is its positive decimal IAB Global Vendor List ID, without leading zeros. Preserve this ID in tokens, declarations, capabilities, and translation targets; never collapse to GDPR_CONSENT or invent a vendor ID.",
+      "pattern": "^GDPR_CONSENT_[1-9][0-9]*$"
+    },
+    "Shared18": {
+      "minLength": 1,
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared19": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Shared16"
+        },
+        {
+          "$ref": "#/definitions/Shared17"
+        }
       ],
+      "description": "Standardized macro names for dynamic value substitution in creative tracking URLs, including the parameterized GDPR_CONSENT_<gvl_id> family. Names omit token delimiters. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
         "AD_BREAK_ID": "Unique ad break identifier",
         "AD_HEIGHT": "Ad slot height in pixels",
         "AD_WIDTH": "Ad slot width in pixels",
@@ -1403,7 +171,7 @@
         "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
         "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
         "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
         "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
         "GPP_STRING": "Global Privacy Platform consent string",
         "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -1451,9 +219,30 @@
         "ZIP": "Postal code"
       },
       "title": "Universal Macro",
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared2": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Governed family for a creative macro token. `vendor` is qualified by an authority-controlled namespace and immutable revision on the declaration/capability; AdCP does not enumerate companies as dialects. `unknown` is declaration-only and always byte-preserved.",
+      "enum": [
+        "adcp",
+        "iab_vast",
+        "iab_daast",
+        "vendor",
+        "unknown"
+      ],
+      "enumDescriptions": {
+        "adcp": "AdCP universal macro syntax and semantics.",
+        "iab_daast": "IAB DAAST macro syntax, qualified by the referenced specification/registry revision.",
+        "iab_vast": "IAB VAST macro syntax, qualified by the referenced live-registry revision.",
+        "unknown": "The token namespace cannot be established. Preserve the token unchanged and never advertise it as resolvable.",
+        "vendor": "A vendor- or platform-owned macro namespace, qualified by its authoritative URI and immutable revision."
+      },
+      "title": "Macro Dialect Family",
       "type": "string"
     },
-    "Shared31": {
+    "Shared20": {
       "enum": [
         "none",
         "rfc3986",
@@ -1461,15 +250,15 @@
       ],
       "type": "string"
     },
-    "Shared32": {
+    "Shared21": {
       "minimum": 0,
       "type": "integer"
     },
-    "Shared33": {
+    "Shared22": {
       "if": {
         "properties": {
           "kind": {
-            "$ref": "#/definitions/Shared50"
+            "$ref": "#/definitions/Shared39"
           }
         },
         "required": [
@@ -1479,16 +268,16 @@
       "then": {
         "properties": {
           "depth": {
-            "$ref": "#/definitions/Shared51"
+            "$ref": "#/definitions/Shared40"
           }
         }
       }
     },
-    "Shared34": {
+    "Shared23": {
       "if": {
         "properties": {
           "kind": {
-            "$ref": "#/definitions/Shared52"
+            "$ref": "#/definitions/Shared41"
           }
         },
         "required": [
@@ -1503,7 +292,7 @@
         }
       }
     },
-    "Shared35": {
+    "Shared24": {
       "if": {
         "properties": {
           "kind": {
@@ -1517,17 +306,17 @@
       "then": {
         "properties": {
           "depth": {
-            "$ref": "#/definitions/Shared53"
+            "$ref": "#/definitions/Shared42"
           }
         }
       }
     },
-    "Shared36": {
+    "Shared25": {
       "required": [
         "universal_semantic"
       ]
     },
-    "Shared37": {
+    "Shared26": {
       "properties": {
         "dialect": {
           "const": "unknown"
@@ -1537,14 +326,14 @@
         "dialect"
       ]
     },
-    "Shared38": {
+    "Shared27": {
       "properties": {
         "performed_by": {
           "const": "request_executor"
         }
       }
     },
-    "Shared39": {
+    "Shared28": {
       "properties": {
         "universal_semantic": {
           "enum": [
@@ -1572,235 +361,243 @@
         "universal_semantic"
       ]
     },
-    "Shared4": {
-      "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
-      "enum": [
-        "none",
-        "prompt_only",
-        "selected",
-        "edited",
-        "directed"
-      ],
-      "enumDescriptions": {
-        "directed": "Human directed the creative process with AI as an assistive tool",
-        "edited": "Human edited or refined AI-generated output",
-        "none": "Fully automated with no human involvement in generation",
-        "prompt_only": "Human provided the prompt or instructions but did not review outputs",
-        "selected": "Human selected from multiple AI-generated candidates"
-      },
-      "type": "string"
-    },
-    "Shared40": {
+    "Shared29": {
       "const": "verified_universal"
     },
-    "Shared41": {
+    "Shared3": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Evidence level connecting a dialect-local macro meaning to the AdCP universal vocabulary.",
+      "enum": [
+        "verified_universal",
+        "dialect_defined",
+        "unresolved"
+      ],
+      "enumDescriptions": {
+        "dialect_defined": "The dialect defines the token, but no AdCP universal semantic is asserted.",
+        "unresolved": "No safe meaning is established; the token remains byte-preserved.",
+        "verified_universal": "The cited dialect mapping verifies an AdCP universal semantic."
+      },
+      "title": "Macro Mapping Status",
+      "type": "string"
+    },
+    "Shared30": {
       "const": "preserve"
     },
-    "Shared42": {
+    "Shared31": {
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared51"
+          "$ref": "#/definitions/Shared40"
         },
         "kind": {
-          "$ref": "#/definitions/Shared50"
+          "$ref": "#/definitions/Shared39"
         }
       }
     },
-    "Shared43": {
+    "Shared32": {
       "const": false
     },
-    "Shared44": {
+    "Shared33": {
       "enum": [
         "verified_universal",
         "dialect_defined"
       ]
     },
-    "Shared45": {
+    "Shared34": {
       "const": "resolve_value"
     },
-    "Shared46": {
+    "Shared35": {
       "required": [
         "translation_target"
       ]
     },
-    "Shared47": {
+    "Shared36": {
       "enum": [
         "iab_vast",
         "iab_daast"
       ]
     },
-    "Shared48": {
+    "Shared37": {
       "const": "seller"
     },
-    "Shared49": {
+    "Shared38": {
       "properties": {
         "depth": {
-          "$ref": "#/definitions/Shared53"
+          "$ref": "#/definitions/Shared42"
         },
         "kind": {
-          "$ref": "#/definitions/Shared52"
+          "$ref": "#/definitions/Shared41"
         }
       }
     },
-    "Shared5": {
-      "description": "Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.",
-      "properties": {
-        "agent_url": {
-          "description": "URL of the agent or service that declared this provenance",
-          "format": "uri",
-          "type": "string"
-        },
-        "role": {
-          "description": "Role of the declaring party in the supply chain",
-          "enum": [
-            "creator",
-            "advertiser",
-            "agency",
-            "platform",
-            "tool"
-          ],
-          "enumDescriptions": {
-            "advertiser": "The brand or advertiser that owns the content",
-            "agency": "Agency acting on behalf of the advertiser",
-            "creator": "The party that created or generated the content",
-            "platform": "Ad platform or publisher that processed the content",
-            "tool": "Automated tool or service that attached provenance metadata"
-          },
-          "type": "string"
-        }
-      },
-      "required": [
-        "role"
-      ],
-      "type": "object"
-    },
-    "Shared50": {
+    "Shared39": {
       "const": "none"
     },
-    "Shared51": {
+    "Shared4": {
+      "if": {
+        "properties": {
+          "dialect": {
+            "enum": [
+              "iab_vast",
+              "iab_daast",
+              "vendor"
+            ]
+          }
+        },
+        "required": [
+          "dialect"
+        ]
+      },
+      "then": {
+        "required": [
+          "dialect_namespace",
+          "dialect_revision"
+        ]
+      }
+    },
+    "Shared40": {
       "const": 0
     },
-    "Shared52": {
+    "Shared41": {
       "const": "rfc3986"
     },
-    "Shared53": {
+    "Shared42": {
       "const": 1
     },
-    "Shared54": {
+    "Shared43": {
       "required": [
         "performed_by"
       ]
     },
-    "Shared6": {
-      "description": "When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.",
-      "format": "date-time",
-      "type": "string"
-    },
-    "Shared7": {
-      "description": "When this content was created or generated (ISO 8601)",
-      "format": "date-time",
-      "type": "string"
-    },
-    "Shared8": {
-      "description": "C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.",
-      "properties": {
-        "manifest_url": {
-          "description": "URL to the C2PA manifest store for this content",
-          "format": "uri",
-          "type": "string"
-        }
-      },
-      "required": [
-        "manifest_url"
-      ],
-      "type": "object"
-    },
-    "Shared9": {
-      "description": "Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
-      "items": {
+    "Shared5": {
+      "if": {
         "properties": {
-          "embedded_at": {
-            "description": "When the provenance data was embedded (ISO 8601)",
-            "format": "date-time",
-            "type": "string"
-          },
-          "method": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "How provenance data is carried within the content",
+          "dialect": {
             "enum": [
-              "manifest_wrapper",
-              "provenance_markers"
-            ],
-            "enumDescriptions": {
-              "manifest_wrapper": "A provenance manifest embedded in the file container per format-specific rules (e.g., JUMBF box in JPEG, C2PATextManifestWrapper in plaintext per C2PA Section A.7). The manifest travels with the file but is tied to the file's byte structure.",
-              "provenance_markers": "Invisible markers embedded within the content stream that encode or reference a provenance record. Designed to survive reformatting, copy-paste, CMS ingestion, and ad-server transcoding that breaks file-level bindings."
-            },
-            "title": "Embedded Provenance Method",
-            "type": "string"
-          },
-          "provider": {
-            "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
-          },
-          "standard": {
-            "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-            "type": "string"
-          },
-          "verify_agent": {
-            "additionalProperties": false,
-            "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
-            "properties": {
-              "agent_url": {
-                "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "URL of the governance agent the buyer represents was used to embed/verify this layer. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
-                "format": "uri",
-                "pattern": "^https://",
-                "title": "HTTPS URL",
-                "type": "string"
-              },
-              "feature_id": {
-                "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "agent_url"
-            ],
-            "type": "object"
+              "adcp",
+              "unknown"
+            ]
           }
         },
         "required": [
-          "method",
-          "provider"
-        ],
-        "type": "object"
+          "dialect"
+        ]
       },
-      "minItems": 1,
-      "type": "array"
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "dialect_namespace"
+              ]
+            },
+            {
+              "required": [
+                "dialect_revision"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "Shared6": {
+      "else": {
+        "not": {
+          "$ref": "#/definitions/Shared25"
+        }
+      },
+      "if": {
+        "properties": {
+          "mapping_status": {
+            "$ref": "#/definitions/Shared29"
+          }
+        },
+        "required": [
+          "mapping_status"
+        ]
+      },
+      "then": {
+        "$ref": "#/definitions/Shared25"
+      }
+    },
+    "Shared7": {
+      "if": {
+        "properties": {
+          "dialect": {
+            "const": "adcp"
+          }
+        },
+        "required": [
+          "dialect"
+        ]
+      },
+      "then": {
+        "properties": {
+          "dialect_semantic": {
+            "$ref": "#/definitions/Shared19"
+          },
+          "mapping_status": {
+            "$ref": "#/definitions/Shared29"
+          }
+        },
+        "required": [
+          "universal_semantic"
+        ]
+      }
+    },
+    "Shared8": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "Shared9": {
+      "format": "uri-template"
     }
+  },
+  "dependencies": {
+    "height": [
+      "width"
+    ],
+    "width": [
+      "height"
+    ]
   },
   "description": "One atomic third-party display delivery representation. `delivery_type` distinguishes a single ad-request URL, byte-preserved inline markup, and a paired redirect whose ad-request and click-through URLs MUST travel together. This is not an HTML5 bundle: seller-hosted HTML5 zip files use `asset_type: \"zip\"` under `format_kind: \"html5\"`.",
   "discriminator": {
     "propertyName": "delivery_type"
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "width",
+          "sizes"
+        ]
+      },
+      {
+        "required": [
+          "height",
+          "sizes"
+        ]
+      }
+    ]
   },
   "oneOf": [
     {
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared25"
+            "$ref": "#/definitions/Shared12"
           },
           {
-            "$ref": "#/definitions/Shared26"
+            "$ref": "#/definitions/Shared13"
           },
           {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared14"
           }
         ]
       },
       "properties": {
         "asset_type": {
-          "$ref": "#/definitions/Shared14"
+          "$ref": "#/definitions/Shared1"
         },
         "delivery_type": {
           "const": "tag_url",
@@ -1808,41 +605,29 @@
         },
         "macro_declarations": {
           "items": {
-            "allOf": [
-              {
-                "$ref": "#/definitions/Shared0"
-              },
-              {
+            "properties": {
+              "location": {
                 "properties": {
-                  "location": {
-                    "properties": {
-                      "field": {
-                        "const": "url"
-                      }
-                    }
+                  "field": {
+                    "const": "url"
                   }
                 }
               }
-            ],
+            },
             "title": "URL Macro Declaration"
-          },
-          "minItems": 1,
-          "type": "array"
-        },
-        "provenance": {
-          "$ref": "#/definitions/Shared15"
+          }
         },
         "url": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared9"
             },
             {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared10"
             },
             {
-              "$ref": "#/definitions/Shared24"
+              "$ref": "#/definitions/Shared11"
             }
           ],
           "description": "Ad-request URL invoked at impression time. It is equivalent to the backward-compatible `url` asset with `url_type: \"ad_request\"`.",
@@ -1868,19 +653,19 @@
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared28"
+            "$ref": "#/definitions/Shared15"
           },
           {
-            "$ref": "#/definitions/Shared26"
+            "$ref": "#/definitions/Shared13"
           },
           {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared14"
           }
         ]
       },
       "properties": {
         "asset_type": {
-          "$ref": "#/definitions/Shared14"
+          "$ref": "#/definitions/Shared1"
         },
         "delivery_type": {
           "const": "inline_markup",
@@ -1888,25 +673,16 @@
         },
         "macro_declarations": {
           "items": {
-            "allOf": [
-              {
-                "$ref": "#/definitions/Shared0"
-              },
-              {
+            "properties": {
+              "location": {
                 "properties": {
-                  "location": {
-                    "properties": {
-                      "field": {
-                        "const": "markup"
-                      }
-                    }
+                  "field": {
+                    "const": "markup"
                   }
                 }
               }
-            ]
-          },
-          "minItems": 1,
-          "type": "array"
+            }
+          }
         },
         "markup": {
           "description": "Exact third-party tag markup. Receivers MUST preserve its bytes and MUST NOT reinterpret it as a seller-hosted HTML5 bundle.",
@@ -1922,9 +698,6 @@
             "standard"
           ],
           "type": "string"
-        },
-        "provenance": {
-          "$ref": "#/definitions/Shared15"
         }
       },
       "required": [
@@ -1940,10 +713,10 @@
       "not": {
         "anyOf": [
           {
-            "$ref": "#/definitions/Shared28"
+            "$ref": "#/definitions/Shared15"
           },
           {
-            "$ref": "#/definitions/Shared25"
+            "$ref": "#/definitions/Shared12"
           }
         ]
       },
@@ -1952,13 +725,13 @@
           "$schema": "http://json-schema.org/draft-07/schema#",
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared9"
             },
             {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared10"
             },
             {
-              "$ref": "#/definitions/Shared24"
+              "$ref": "#/definitions/Shared11"
             }
           ],
           "description": "Image or ad-request URL entered into the destination ad server. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates.",
@@ -1972,19 +745,19 @@
           }
         },
         "asset_type": {
-          "$ref": "#/definitions/Shared14"
+          "$ref": "#/definitions/Shared1"
         },
         "clickthrough_url": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared22"
+              "$ref": "#/definitions/Shared9"
             },
             {
-              "$ref": "#/definitions/Shared23"
+              "$ref": "#/definitions/Shared10"
             },
             {
-              "$ref": "#/definitions/Shared24"
+              "$ref": "#/definitions/Shared11"
             }
           ],
           "description": "Click-through URL paired with `ad_request_url`. This field deliberately accepts byte-preserved vendor tokens that are not RFC 6570 URI templates. The pair MUST NOT be split, mixed, or revised independently.",
@@ -2003,31 +776,19 @@
         },
         "macro_declarations": {
           "items": {
-            "allOf": [
-              {
-                "$ref": "#/definitions/Shared0"
-              },
-              {
+            "properties": {
+              "location": {
                 "properties": {
-                  "location": {
-                    "properties": {
-                      "field": {
-                        "enum": [
-                          "ad_request_url",
-                          "clickthrough_url"
-                        ]
-                      }
-                    }
+                  "field": {
+                    "enum": [
+                      "ad_request_url",
+                      "clickthrough_url"
+                    ]
                   }
                 }
               }
-            ]
-          },
-          "minItems": 1,
-          "type": "array"
-        },
-        "provenance": {
-          "$ref": "#/definitions/Shared15"
+            }
+          }
         }
       },
       "required": [
@@ -2046,10 +807,741 @@
       "description": "Discriminator identifying an atomic third-party display-tag representation.",
       "type": "string"
     },
+    "height": {
+      "description": "Rendered height in logical pixels of the entry canvas. For expandable units, this is the initial height. When set, width must also be set. Mutually exclusive with sizes.",
+      "minimum": 1,
+      "type": "integer",
+      "x-added-in": "3.3.0"
+    },
     "macro_declarations": {
       "description": "Exact macro tokens present anywhere in this representation. Tokens remain byte-preserved until the resolver named by each declaration substitutes them.",
       "items": {
-        "$ref": "#/definitions/Shared0"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "allOf": [
+          {
+            "$ref": "#/definitions/Shared4"
+          },
+          {
+            "$ref": "#/definitions/Shared5"
+          },
+          {
+            "$ref": "#/definitions/Shared6"
+          },
+          {
+            "$ref": "#/definitions/Shared7"
+          },
+          {
+            "if": {
+              "$ref": "#/definitions/Shared26"
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared43"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared35"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared25"
+                  }
+                ]
+              },
+              "properties": {
+                "encoding": {
+                  "$ref": "#/definitions/Shared31"
+                },
+                "mapping_status": {
+                  "const": "unresolved"
+                },
+                "operation": {
+                  "$ref": "#/definitions/Shared30"
+                },
+                "required": {
+                  "$ref": "#/definitions/Shared32"
+                },
+                "unavailable_behavior": {
+                  "$ref": "#/definitions/Shared30"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "const": "translate_to_native"
+                }
+              },
+              "required": [
+                "operation"
+              ]
+            },
+            "then": {
+              "properties": {
+                "encoding": {
+                  "$ref": "#/definitions/Shared31"
+                },
+                "mapping_status": {
+                  "$ref": "#/definitions/Shared33"
+                }
+              },
+              "required": [
+                "performed_by",
+                "translation_target"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/Shared34"
+                }
+              },
+              "required": [
+                "operation"
+              ]
+            },
+            "then": {
+              "not": {
+                "$ref": "#/definitions/Shared35"
+              },
+              "properties": {
+                "mapping_status": {
+                  "$ref": "#/definitions/Shared33"
+                }
+              },
+              "required": [
+                "performed_by"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "dialect": {
+                  "$ref": "#/definitions/Shared36"
+                },
+                "operation": {
+                  "$ref": "#/definitions/Shared34"
+                }
+              },
+              "required": [
+                "dialect",
+                "operation"
+              ]
+            },
+            "then": {
+              "$ref": "#/definitions/Shared27"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/Shared30"
+                }
+              },
+              "required": [
+                "operation"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/Shared43"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared35"
+                  }
+                ]
+              },
+              "properties": {
+                "encoding": {
+                  "$ref": "#/definitions/Shared31"
+                },
+                "required": {
+                  "$ref": "#/definitions/Shared32"
+                },
+                "unavailable_behavior": {
+                  "$ref": "#/definitions/Shared30"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "location": {
+                  "properties": {
+                    "context": {
+                      "const": "opaque"
+                    }
+                  },
+                  "required": [
+                    "context"
+                  ]
+                }
+              },
+              "required": [
+                "location"
+              ]
+            },
+            "then": {
+              "properties": {
+                "encoding": {
+                  "$ref": "#/definitions/Shared31"
+                },
+                "operation": {
+                  "$ref": "#/definitions/Shared30"
+                },
+                "required": {
+                  "$ref": "#/definitions/Shared32"
+                },
+                "unavailable_behavior": {
+                  "$ref": "#/definitions/Shared30"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "$ref": "#/definitions/Shared28"
+            },
+            "then": {
+              "properties": {
+                "encoding": {
+                  "$ref": "#/definitions/Shared38"
+                },
+                "location": {
+                  "properties": {
+                    "context": {
+                      "enum": [
+                        "url_query_value",
+                        "url_path_segment"
+                      ]
+                    }
+                  }
+                },
+                "operation": {
+                  "$ref": "#/definitions/Shared34"
+                },
+                "performed_by": {
+                  "$ref": "#/definitions/Shared37"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "required": {
+                  "const": true
+                }
+              },
+              "required": [
+                "required"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unavailable_behavior": {
+                  "const": "reject"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "unavailable_behavior": {
+                  "const": "omit_parameter"
+                }
+              },
+              "required": [
+                "unavailable_behavior"
+              ]
+            },
+            "then": {
+              "properties": {
+                "location": {
+                  "properties": {
+                    "context": {
+                      "const": "url_query_value"
+                    }
+                  }
+                },
+                "operation": {
+                  "$ref": "#/definitions/Shared34"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "unavailable_behavior": {
+                  "$ref": "#/definitions/Shared30"
+                }
+              },
+              "required": [
+                "unavailable_behavior"
+              ]
+            },
+            "then": {
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/Shared30"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "unavailable_behavior": {
+                  "const": "dialect_sentinel"
+                }
+              },
+              "required": [
+                "unavailable_behavior"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dialect": {
+                  "const": "iab_vast"
+                },
+                "operation": {
+                  "$ref": "#/definitions/Shared34"
+                },
+                "required": {
+                  "$ref": "#/definitions/Shared32"
+                }
+              }
+            }
+          }
+        ],
+        "description": "The source-faithful contract for one occurrence of one macro token. It identifies the current dialect, verified mapping status, exact asset-field occurrence, next processing operation, actor, and encoding. Translation and concrete value resolution are separate operations: a translator emits the declared native token and replaces this declaration with the target declaration. Unknown tokens are always byte-preserved.",
+        "properties": {
+          "declaration_id": {
+            "description": "Identifier unique within the enclosing asset, used to correlate validation results.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "type": "string",
+            "x-entity": "macro_declaration"
+          },
+          "dialect": {
+            "$ref": "#/definitions/Shared2"
+          },
+          "dialect_namespace": {
+            "description": "Authority-controlled registry or mapping URI. Required for IAB VAST, IAB DAAST, and vendor dialects.",
+            "format": "uri",
+            "type": "string"
+          },
+          "dialect_revision": {
+            "description": "Immutable registry/mapping revision, release, commit, or digest. Required for IAB VAST, IAB DAAST, and vendor dialects.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "dialect_semantic": {
+            "description": "Exact semantic identifier in the cited dialect, such as `CACHEBUSTING`, `PLAYERSTATE`, or a documented vendor name. This is not inferred from token spelling.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "encoding": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "allOf": [
+              {
+                "$ref": "#/definitions/Shared22"
+              },
+              {
+                "$ref": "#/definitions/Shared23"
+              },
+              {
+                "$ref": "#/definitions/Shared24"
+              }
+            ],
+            "description": "Encoding for the concrete value. Translation/preservation uses `none` at depth zero.",
+            "properties": {
+              "depth": {
+                "$ref": "#/definitions/Shared21"
+              },
+              "kind": {
+                "$ref": "#/definitions/Shared20"
+              }
+            },
+            "required": [
+              "kind",
+              "depth"
+            ],
+            "title": "Macro Encoding",
+            "type": "object"
+          },
+          "location": {
+            "additionalProperties": true,
+            "properties": {
+              "context": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Syntactic occurrence context supported by the first macro contract. Substitution inside arbitrary JavaScript, JSON, or HTML text is intentionally not inferred; use `opaque` and preserve it unless a later governed context is added.",
+                "enum": [
+                  "url_query_value",
+                  "url_path_segment",
+                  "opaque"
+                ],
+                "title": "Macro Value Context",
+                "type": "string"
+              },
+              "field": {
+                "description": "Asset field containing this occurrence.",
+                "enum": [
+                  "url",
+                  "markup",
+                  "content",
+                  "ad_request_url",
+                  "clickthrough_url"
+                ],
+                "type": "string"
+              },
+              "occurrence": {
+                "description": "Zero-based occurrence of this exact token within the named field.",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "field",
+              "occurrence",
+              "context"
+            ],
+            "type": "object"
+          },
+          "mapping_status": {
+            "$ref": "#/definitions/Shared3"
+          },
+          "operation": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "The next authorized operation on the current source token.",
+            "enum": [
+              "translate_to_native",
+              "resolve_value",
+              "preserve"
+            ],
+            "enumDescriptions": {
+              "preserve": "Leave the source bytes unchanged because no safe local operation is established.",
+              "resolve_value": "Insert the concrete runtime value using the declared encoding contract.",
+              "translate_to_native": "Replace the current token with a declared downstream-native token; no concrete runtime value is inserted at this step."
+            },
+            "title": "Macro Processing Operation",
+            "type": "string"
+          },
+          "performed_by": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Actor authorized to perform the declared translation or value resolution. Omitted for preservation.",
+            "enum": [
+              "buyer",
+              "creative_agent",
+              "seller",
+              "request_executor",
+              "source_ad_server"
+            ],
+            "enumDescriptions": {
+              "buyer": "The buyer agent acts before submission.",
+              "creative_agent": "The creative agent executing build_creative, preview_creative, or validate_input performs the declared build-time operation.",
+              "request_executor": "The component executing the governed request acts, whether a client player, publisher player, SSAI service, or another request executor.",
+              "seller": "The AdCP seller or its execution adapter acts during trafficking or serving.",
+              "source_ad_server": "The originating creative/ad server acts on its own native token."
+            },
+            "title": "Macro Processing Actor",
+            "type": "string"
+          },
+          "required": {
+            "description": "Whether terminal delivery must fail if the declared operation cannot complete.",
+            "type": "boolean"
+          },
+          "token": {
+            "description": "Exact byte-preserved token expression at this occurrence, including delimiters.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "translation_target": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "additionalProperties": true,
+            "allOf": [
+              {
+                "$ref": "#/definitions/Shared4"
+              },
+              {
+                "$ref": "#/definitions/Shared5"
+              },
+              {
+                "if": {
+                  "$ref": "#/definitions/Shared26"
+                },
+                "then": false
+              },
+              {
+                "$ref": "#/definitions/Shared6"
+              },
+              {
+                "if": {
+                  "properties": {
+                    "dialect": {
+                      "$ref": "#/definitions/Shared36"
+                    }
+                  },
+                  "required": [
+                    "dialect"
+                  ]
+                },
+                "then": {
+                  "$ref": "#/definitions/Shared27"
+                }
+              },
+              {
+                "$ref": "#/definitions/Shared7"
+              },
+              {
+                "if": {
+                  "$ref": "#/definitions/Shared28"
+                },
+                "then": {
+                  "properties": {
+                    "encoding": {
+                      "$ref": "#/definitions/Shared38"
+                    },
+                    "performed_by": {
+                      "$ref": "#/definitions/Shared37"
+                    }
+                  }
+                }
+              }
+            ],
+            "description": "Required only for `translate_to_native`. The output token contract that replaces this declaration after translation.",
+            "properties": {
+              "dialect": {
+                "$ref": "#/definitions/Shared2"
+              },
+              "dialect_namespace": {
+                "format": "uri",
+                "type": "string"
+              },
+              "dialect_revision": {
+                "$ref": "#/definitions/Shared18"
+              },
+              "dialect_semantic": {
+                "$ref": "#/definitions/Shared18"
+              },
+              "encoding": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "additionalProperties": true,
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/Shared22"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared23"
+                  },
+                  {
+                    "$ref": "#/definitions/Shared24"
+                  }
+                ],
+                "description": "Exact encoding profile applied to a concrete substitution value. `rfc3986` encodes UTF-8 bytes outside the RFC 3986 unreserved set once per depth. `iab_vast_uri` follows the cited IAB VAST macro registry, including its array serialization rules, and is exactly one pass.",
+                "properties": {
+                  "depth": {
+                    "$ref": "#/definitions/Shared21"
+                  },
+                  "kind": {
+                    "$ref": "#/definitions/Shared20"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "depth"
+                ],
+                "title": "Macro Encoding",
+                "type": "object"
+              },
+              "mapping_status": {
+                "$ref": "#/definitions/Shared3"
+              },
+              "next_operation": {
+                "const": "resolve_value",
+                "type": "string"
+              },
+              "performed_by": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Protocol role authorized to translate the token or bind its concrete value.",
+                "enum": [
+                  "buyer",
+                  "creative_agent",
+                  "seller",
+                  "request_executor",
+                  "source_ad_server"
+                ],
+                "enumDescriptions": {
+                  "buyer": "The buyer agent acts before submission.",
+                  "creative_agent": "The creative agent executing build_creative, preview_creative, or validate_input performs the declared build-time operation.",
+                  "request_executor": "The component executing the governed request acts, whether a client player, publisher player, SSAI service, or another request executor.",
+                  "seller": "The AdCP seller or its execution adapter acts during trafficking or serving.",
+                  "source_ad_server": "The originating creative/ad server acts on its own native token."
+                },
+                "title": "Macro Processing Actor",
+                "type": "string"
+              },
+              "token": {
+                "$ref": "#/definitions/Shared18"
+              },
+              "universal_semantic": {
+                "$ref": "#/definitions/Shared19"
+              }
+            },
+            "required": [
+              "token",
+              "dialect",
+              "dialect_semantic",
+              "mapping_status",
+              "next_operation",
+              "performed_by",
+              "encoding"
+            ],
+            "title": "Macro Translation Target",
+            "type": "object"
+          },
+          "unavailable_behavior": {
+            "description": "Action when the responsible actor has no value. Omission is legal only for a complete URL query-value occurrence; dialect sentinels require a cited dialect rule.",
+            "enum": [
+              "preserve",
+              "omit_parameter",
+              "dialect_sentinel",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "universal_semantic": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Shared16"
+              },
+              {
+                "$ref": "#/definitions/Shared17"
+              }
+            ],
+            "description": "Verified AdCP universal meaning. Present only when mapping_status is `verified_universal`.",
+            "enumDescriptions": {
+              "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
+              "AD_BREAK_ID": "Unique ad break identifier",
+              "AD_HEIGHT": "Ad slot height in pixels",
+              "AD_WIDTH": "Ad slot width in pixels",
+              "APP_BUNDLE": "App bundle ID (domain or numeric)",
+              "APP_ITEM_ID": "Mobile app identifier for the catalog item being rendered",
+              "APP_NAME": "Human-readable app name",
+              "AUDIO_DURATION": "Audio content duration in seconds",
+              "AXEM": "AXE contextual metadata (encoded blob). Legacy \u2014 in TMP, use Offer creative_data for dynamic creative values and TMPX for exposure tracking.",
+              "CACHEBUSTER": "Random number to prevent caching",
+              "CATALOG_ID": "Buyer-defined catalog identifier from the catalog's catalog_id field",
+              "CITY": "City name",
+              "CLICK_URL": "Publisher's click tracking URL (auto-inserted by sales agent)",
+              "COLLECTION_NAME": "Program or collection name",
+              "CONTENT_GENRE": "Content genre (news, sports, comedy, etc.)",
+              "CONTENT_RATING": "Content rating (G, PG, TV-14, etc.)",
+              "COUNTRY": "ISO 3166-1 alpha-2 country code",
+              "CREATIVE_ID": "AdCP creative identifier",
+              "CREATIVE_VARIANT_ID": "Seller-assigned creative variant identifier, passed through at serve time",
+              "DESTINATION_ID": "Travel destination identifier for the catalog item being rendered",
+              "DEVICE_ID": "Mobile advertising ID (IDFA/AAID)",
+              "DEVICE_ID_TYPE": "Type of device ID (idfa, aaid)",
+              "DEVICE_MAKE": "Device manufacturer",
+              "DEVICE_MODEL": "Device model identifier",
+              "DEVICE_TYPE": "Device category (mobile, tablet, desktop, ctv, dooh)",
+              "DMA": "Nielsen DMA code (US TV markets)",
+              "DOMAIN": "Domain where ad is shown",
+              "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
+              "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
+              "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
+              "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
+              "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
+              "GPP_STRING": "Global Privacy Platform consent string",
+              "GTIN": "Global Trade Item Number for the catalog item being rendered",
+              "HOTEL_ID": "Hotel property identifier for the catalog item being rendered",
+              "IMPRESSION_ID": "Opaque, collision-resistant identifier for one impression opportunity. Used for impression deduplication, cross-vendor reconciliation, pixel-retry dedup, and TMP cross-identity exposure dedup. Minted by the publisher, ad-decision layer, or buyer at {TMPX} decode; required upstream for TMP context-only impressions where {TMPX} is absent.",
+              "INSTALLMENT_ID": "Installment identifier (podcast episode, print issue, etc.)",
+              "IP_ADDRESS": "User IP address (often masked for privacy, may return empty)",
+              "ITEM_DESCRIPTION": "Description of the catalog item being rendered (catalog_field: description). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+              "ITEM_NAME": "Name/title of the catalog item being rendered (catalog_field: name). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+              "ITEM_PRICE": "Price amount of the catalog item being rendered (catalog_field: price.amount). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+              "ITEM_PRICE_CURRENCY": "ISO 4217 currency code of the catalog item being rendered (catalog_field: price.currency). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+              "ITEM_TAGLINE": "Short promotional tagline of the catalog item being rendered (catalog_field: tagline). Catalog content macro \u2014 scalar text value substituted under the catalog-item substitution-safety rules.",
+              "JOB_ID": "Job posting identifier for the catalog item being rendered",
+              "KEYWORDS": "Page keywords (comma-separated)",
+              "LAT": "Latitude coordinate",
+              "LIMIT_AD_TRACKING": "Limit Ad Tracking enabled (1=limited, 0=allowed)",
+              "LISTING_ID": "Real estate listing identifier for the catalog item being rendered",
+              "LONG": "Longitude coordinate",
+              "MEDIA_BUY_ID": "AdCP media buy identifier",
+              "OFFERING_ID": "AdCP offering identifier for the catalog item being rendered",
+              "OS": "Operating system (iOS, Android, tvOS, Roku, etc.)",
+              "OS_VERSION": "OS version number",
+              "PACKAGE_ID": "AdCP package identifier",
+              "PAGE_URL": "Full page URL (encoded)",
+              "PLACEMENT_ID": "Global Placement ID (IAB standard)",
+              "PLAYER_HEIGHT": "Video player height in pixels",
+              "PLAYER_WIDTH": "Video player width in pixels",
+              "POD_POSITION": "Position within ad break",
+              "POD_SIZE": "Total ads in the ad break",
+              "PROGRAM_ID": "Education program identifier for the catalog item being rendered",
+              "REFERRER": "HTTP referrer URL",
+              "REGION": "State/province/region code",
+              "SKU": "Product SKU identifier for the catalog item being rendered",
+              "STATION_ID": "Radio station or podcast identifier",
+              "STORE_ID": "Store location identifier for the catalog item being rendered",
+              "TIMESTAMP": "Unix timestamp in milliseconds",
+              "TMPX": "TMP exposure token \u2014 HPKE-encrypted identity tokens for per-user exposure tracking. Produced by Identity Match, substituted into creative tracking URLs, received by the buyer's impression pixel.",
+              "USER_AGENT": "Full user agent string",
+              "US_PRIVACY": "US Privacy (CCPA) string",
+              "VEHICLE_ID": "Vehicle listing identifier for the catalog item being rendered",
+              "VIDEO_CATEGORY": "IAB content category",
+              "VIDEO_DURATION": "Content duration in seconds",
+              "VIDEO_ID": "Content video identifier",
+              "VIDEO_TITLE": "Content video title",
+              "ZIP": "Postal code"
+            },
+            "title": "Universal Macro",
+            "type": "string",
+            "x-max-length-4.0": 128
+          }
+        },
+        "required": [
+          "declaration_id",
+          "token",
+          "dialect",
+          "dialect_semantic",
+          "mapping_status",
+          "operation",
+          "location",
+          "encoding",
+          "required",
+          "unavailable_behavior"
+        ],
+        "title": "Macro Declaration",
+        "type": "object",
+        "x-adcp-validation": {
+          "spec": "docs/creative/universal-macros.mdx#declared-source-token-contracts",
+          "verifier_constraints": {
+            "adcp_semantic_identity": "when dialect is adcp, dialect_semantic must equal universal_semantic",
+            "asset_field": "location.field must exist on and be permitted by the containing asset type",
+            "catalog_universal_profile": "catalog semantics require seller resolve_value in a URL context with exactly one rfc3986 pass",
+            "declaration_id_uniqueness": "declaration_id must be unique within the containing asset",
+            "omit_parameter_scope": "omit_parameter requires the token to occupy the complete URL query-parameter value",
+            "token_occurrence": "location must identify the declared zero-based occurrence of token in location.field"
+          }
+        }
       },
       "minItems": 1,
       "type": "array"
@@ -2059,47 +1551,470 @@
       "description": "Provenance metadata for this asset, overriding manifest-level provenance.",
       "properties": {
         "ai_tool": {
-          "$ref": "#/definitions/Shared3"
+          "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
+          "properties": {
+            "name": {
+              "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
+              "type": "string",
+              "x-max-length-4.0": 128
+            },
+            "provider": {
+              "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
+              "type": "string",
+              "x-max-length-4.0": 128
+            },
+            "version": {
+              "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
+              "type": "string",
+              "x-max-length-4.0": 32
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
         },
         "c2pa": {
-          "$ref": "#/definitions/Shared8"
+          "description": "C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.",
+          "properties": {
+            "manifest_url": {
+              "description": "URL to the C2PA manifest store for this content",
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "manifest_url"
+          ],
+          "type": "object"
         },
         "created_time": {
-          "$ref": "#/definitions/Shared7"
+          "description": "When this content was created or generated (ISO 8601)",
+          "format": "date-time",
+          "type": "string"
         },
         "declared_at": {
-          "$ref": "#/definitions/Shared6"
+          "description": "When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.",
+          "format": "date-time",
+          "type": "string"
         },
         "declared_by": {
-          "$ref": "#/definitions/Shared5"
+          "description": "Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.",
+          "properties": {
+            "agent_url": {
+              "description": "URL of the agent or service that declared this provenance",
+              "format": "uri",
+              "type": "string"
+            },
+            "role": {
+              "description": "Role of the declaring party in the supply chain",
+              "enum": [
+                "creator",
+                "advertiser",
+                "agency",
+                "platform",
+                "tool"
+              ],
+              "enumDescriptions": {
+                "advertiser": "The brand or advertiser that owns the content",
+                "agency": "Agency acting on behalf of the advertiser",
+                "creator": "The party that created or generated the content",
+                "platform": "Ad platform or publisher that processed the content",
+                "tool": "Automated tool or service that attached provenance metadata"
+              },
+              "type": "string"
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "type": "object"
         },
         "digital_source_type": {
-          "$ref": "#/definitions/Shared1"
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "IPTC-aligned classification of AI involvement in producing this content",
+          "enum": [
+            "digital_capture",
+            "digital_creation",
+            "trained_algorithmic_media",
+            "composite_with_trained_algorithmic_media",
+            "algorithmic_media",
+            "composite_capture",
+            "composite_synthetic",
+            "human_edits",
+            "data_driven_media"
+          ],
+          "enumDescriptions": {
+            "algorithmic_media": "Produced by deterministic algorithms without machine learning (procedural generation, rule-based systems)",
+            "composite_capture": "Multiple digital captures composited together without AI",
+            "composite_synthetic": "Composite of multiple elements where at least one is AI-generated (e.g., stock photo composited with AI-generated background)",
+            "composite_with_trained_algorithmic_media": "Human-created content combined with AI-generated elements (e.g., photo with AI background)",
+            "data_driven_media": "Assembled from structured data feeds (DCO templates, product catalogs, weather-triggered variants)",
+            "digital_capture": "Captured by a digital device (camera, scanner, screen recording) with no AI involvement",
+            "digital_creation": "Created by a human using digital tools (Photoshop, Illustrator, After Effects) without AI generation",
+            "human_edits": "Content augmented, corrected, or enhanced by humans using non-generative tools",
+            "trained_algorithmic_media": "Generated entirely by a trained AI model (DALL-E, Midjourney, Stable Diffusion, Sora)"
+          },
+          "title": "Digital Source Type",
+          "type": "string"
         },
         "disclosure": {
-          "$ref": "#/definitions/Shared11"
+          "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
+          "properties": {
+            "jurisdictions": {
+              "description": "Jurisdictions where disclosure obligations apply",
+              "items": {
+                "properties": {
+                  "country": {
+                    "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
+                    "type": "string",
+                    "x-max-length-4.0": 128
+                  },
+                  "label_text": {
+                    "description": "Required disclosure label text for this jurisdiction, in the local language",
+                    "type": "string",
+                    "x-max-length-4.0": 256
+                  },
+                  "region": {
+                    "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
+                    "type": "string",
+                    "x-max-length-4.0": 128
+                  },
+                  "regulation": {
+                    "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
+                    "type": "string",
+                    "x-max-length-4.0": 128
+                  },
+                  "render_guidance": {
+                    "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
+                    "minProperties": 1,
+                    "properties": {
+                      "ext": {
+                        "$ref": "#/definitions/Shared0"
+                      },
+                      "min_duration_ms": {
+                        "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "persistence": {
+                        "$schema": "http://json-schema.org/draft-07/schema#",
+                        "description": "How long the disclosure must persist during content playback or display",
+                        "enum": [
+                          "continuous",
+                          "initial",
+                          "flexible"
+                        ],
+                        "enumDescriptions": {
+                          "continuous": "Disclosure must remain visible or audible throughout the entire content display duration. For video and audio, this means the full playback duration. For static formats (display, DOOH), this means the full display slot. For DOOH specifically, 'content duration' means the ad's display slot within the rotation, not the screen's full rotation cycle.",
+                          "flexible": "Disclosure presence is sufficient; placement timing and duration are at the publisher's discretion",
+                          "initial": "Disclosure must appear at the start of content for a minimum duration before it may be removed. Pair with min_duration_ms in render_guidance or creative brief to specify the required duration."
+                        },
+                        "title": "Disclosure Persistence",
+                        "type": "string"
+                      },
+                      "positions": {
+                        "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
+                        "items": {
+                          "$schema": "http://json-schema.org/draft-07/schema#",
+                          "description": "Where a required disclosure should appear within a creative. Used by creative briefs to specify disclosure placement and by formats to declare which positions they can render.",
+                          "enum": [
+                            "prominent",
+                            "footer",
+                            "audio",
+                            "subtitle",
+                            "overlay",
+                            "end_card",
+                            "pre_roll",
+                            "companion"
+                          ],
+                          "title": "Disclosure Position",
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "uniqueItems": true
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "country",
+                  "regulation"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array",
+              "x-max-items-4.0": 8
+            },
+            "required": {
+              "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "required"
+          ],
+          "type": "object"
         },
         "embedded_provenance": {
-          "$ref": "#/definitions/Shared9"
+          "description": "Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
+          "items": {
+            "properties": {
+              "embedded_at": {
+                "description": "When the provenance data was embedded (ISO 8601)",
+                "format": "date-time",
+                "type": "string"
+              },
+              "method": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "How provenance data is carried within the content",
+                "enum": [
+                  "manifest_wrapper",
+                  "provenance_markers"
+                ],
+                "enumDescriptions": {
+                  "manifest_wrapper": "A provenance manifest embedded in the file container per format-specific rules (e.g., JUMBF box in JPEG, C2PATextManifestWrapper in plaintext per C2PA Section A.7). The manifest travels with the file but is tied to the file's byte structure.",
+                  "provenance_markers": "Invisible markers embedded within the content stream that encode or reference a provenance record. Designed to survive reformatting, copy-paste, CMS ingestion, and ad-server transcoding that breaks file-level bindings."
+                },
+                "title": "Embedded Provenance Method",
+                "type": "string"
+              },
+              "provider": {
+                "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
+                "type": "string",
+                "x-max-length-4.0": 128
+              },
+              "standard": {
+                "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
+                "type": "string",
+                "x-max-length-4.0": 128
+              },
+              "verify_agent": {
+                "additionalProperties": true,
+                "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
+                "properties": {
+                  "agent_url": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "URL of the governance agent the buyer represents was used to embed/verify this layer. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
+                    "format": "uri",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
+                    "type": "string"
+                  },
+                  "feature_id": {
+                    "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
+                    "type": "string",
+                    "x-max-length-4.0": 128
+                  }
+                },
+                "required": [
+                  "agent_url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "method",
+              "provider"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array",
+          "x-max-items-4.0": 4
         },
         "ext": {
-          "$ref": "#/definitions/Shared13"
+          "$ref": "#/definitions/Shared0"
         },
         "human_oversight": {
-          "$ref": "#/definitions/Shared4"
+          "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
+          "enum": [
+            "none",
+            "prompt_only",
+            "selected",
+            "edited",
+            "directed"
+          ],
+          "enumDescriptions": {
+            "directed": "Human directed the creative process with AI as an assistive tool",
+            "edited": "Human edited or refined AI-generated output",
+            "none": "Fully automated with no human involvement in generation",
+            "prompt_only": "Human provided the prompt or instructions but did not review outputs",
+            "selected": "Human selected from multiple AI-generated candidates"
+          },
+          "type": "string"
         },
         "synthetic_depiction": {
-          "$ref": "#/definitions/Shared2"
+          "description": "Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.",
+          "type": "boolean"
         },
         "verification": {
-          "$ref": "#/definitions/Shared12"
+          "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim \u2014 verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
+          "items": {
+            "properties": {
+              "confidence": {
+                "description": "Confidence score of the verification result (0.0 to 1.0)",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "details_url": {
+                "description": "URL to the full verification report",
+                "format": "uri",
+                "type": "string"
+              },
+              "result": {
+                "description": "Verification outcome",
+                "enum": [
+                  "authentic",
+                  "ai_generated",
+                  "ai_modified",
+                  "inconclusive"
+                ],
+                "type": "string"
+              },
+              "verified_by": {
+                "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
+                "type": "string",
+                "x-max-length-4.0": 128
+              },
+              "verified_time": {
+                "description": "When the verification was performed (ISO 8601)",
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "verified_by",
+              "result"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array",
+          "x-max-items-4.0": 4
         },
         "watermarks": {
-          "$ref": "#/definitions/Shared10"
+          "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
+          "items": {
+            "properties": {
+              "c2pa_action": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "C2PA action classification for this watermark",
+                "enum": [
+                  "c2pa.watermarked.bound",
+                  "c2pa.watermarked.unbound"
+                ],
+                "enumDescriptions": {
+                  "c2pa.watermarked.bound": "Watermark linked to a C2PA manifest for this asset. The watermark and manifest are mutually reinforcing: the manifest references the watermark, and the watermark can be used to locate the manifest.",
+                  "c2pa.watermarked.unbound": "Watermark independent of any C2PA manifest. Applied before any provenance signing event (e.g., by the AI generator at creation time) or in pipelines where no manifest is present."
+                },
+                "title": "C2PA Watermark Action",
+                "type": "string"
+              },
+              "embedded_at": {
+                "description": "When the watermark was applied (ISO 8601)",
+                "format": "date-time",
+                "type": "string"
+              },
+              "media_type": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "Media category of the watermarked content",
+                "enum": [
+                  "audio",
+                  "image",
+                  "video",
+                  "text"
+                ],
+                "enumDescriptions": {
+                  "audio": "Watermark applied to audio content (e.g., spread-spectrum, echo hiding)",
+                  "image": "Watermark applied to image content (e.g., spatial domain, frequency domain)",
+                  "text": "Watermark applied to text content (e.g., synonym substitution, structural modification)",
+                  "video": "Watermark applied to video content (e.g., per-frame image watermarking, temporal watermarking)"
+                },
+                "title": "Watermark Media Type",
+                "type": "string"
+              },
+              "provider": {
+                "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
+                "type": "string",
+                "x-max-length-4.0": 128
+              },
+              "verify_agent": {
+                "additionalProperties": true,
+                "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
+                "properties": {
+                  "agent_url": {
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "description": "URL of the governance agent the buyer represents was used to apply/detect this watermark. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
+                    "format": "uri",
+                    "pattern": "^https://",
+                    "title": "HTTPS URL",
+                    "type": "string"
+                  },
+                  "feature_id": {
+                    "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
+                    "type": "string",
+                    "x-max-length-4.0": 128
+                  }
+                },
+                "required": [
+                  "agent_url"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "media_type",
+              "provider"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array",
+          "x-max-items-4.0": 4
         }
       },
       "title": "Provenance",
       "type": "object"
+    },
+    "sizes": {
+      "description": "Selectable entry-canvas sizes in logical pixels at which the same representation can render, rather than placement constraints or expanded states. Mutually exclusive with width/height. Omit all size fields for an unsized or responsive asset; absence does not establish compatibility with a size-constrained option.",
+      "items": {
+        "additionalProperties": true,
+        "description": "Rejects `unit`: sizes are in pixels, and a unit would change what they mean.",
+        "not": {
+          "required": [
+            "unit"
+          ]
+        },
+        "properties": {
+          "height": {
+            "$ref": "#/definitions/Shared8"
+          },
+          "width": {
+            "$ref": "#/definitions/Shared8"
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ],
+        "type": "object"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "type": "array",
+      "x-added-in": "3.3.0"
+    },
+    "width": {
+      "description": "Rendered width in logical pixels of the entry canvas, independent of target placement and embedded image density. For expandable units, this is the initial width. When set, height must also be set. Mutually exclusive with sizes.",
+      "minimum": 1,
+      "type": "integer",
+      "x-added-in": "3.3.0"
     }
   },
   "required": [

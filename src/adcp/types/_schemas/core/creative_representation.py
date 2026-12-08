@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, Rule
-from adcp.types.constraints import CreativeRepresentationRepresentationId, StrMinLen1
+from adcp.types.constraints import RepresentationId, StrMinLen1
 
 from .creative_manifest import CanonicalFormatManifest
 
@@ -43,7 +43,7 @@ class CreativeRepresentation(BranchDispatchMixin, AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/creative-representation.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'format_kind': {'enum': ['video_vast', 'audio_vast']}}, 'required': ['format_kind']}, reason='no-rule-carries-the-conditional'),
     )
-    representation_id: Annotated[CreativeRepresentationRepresentationId, Field(description='Stable representation identifier, unique within the enclosing CreativeRepresentationSet revision.')]
+    representation_id: Annotated[RepresentationId, Field(description='Stable representation identifier, unique within the enclosing CreativeRepresentationSet revision.')]
     source: Source
 
 

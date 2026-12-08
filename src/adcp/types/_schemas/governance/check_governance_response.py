@@ -10,10 +10,13 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedW
 from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
+    CheckGovernanceRequestBudgetPeriodId,
     ConsultationContext,
     FloatMin0Max1,
-    GovernanceContext,
     IntMin1,
+    StrMaxLen255,
+    StrMaxLen500,
+    StrMaxLen2000,
     StrMinLen1MaxLen1024,
     ZipAssetDigest,
 )
@@ -22,9 +25,9 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.attestation_evaluation import AttestationEvaluation
 from ..core.context import ContextObject
 from ..core.currency_code import CurrencyCode
+from ..core.datetime_range import DatetimeRange
 from ..core.ext import ExtensionObject
-from ..core.reporting_adjustment import ObjStartEnd
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.protocol_envelope import ProtocolEnvelope
 from ..enums.escalation_severity import EscalationSeverity
 from ..enums.governance_decision import GovernanceDecision
 from ..enums.governance_mode import GovernanceMode
@@ -42,28 +45,28 @@ class CheckType(StrEnum):
 
 class FindingsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-response.json', pointer='#/properties/findings/items')
-    category_id: Annotated[str, Field(description="Validation category that flagged the issue (e.g., 'budget_compliance', 'regulatory_compliance', 'brand_safety'). This is an **agent-internal** taxonomy: the string is defined by the governance agent's own policy model and is not constrained to any protocol-level enum. Sellers and buyers MUST NOT pattern-match `category_id` values against a fixed list — treat them as opaque labels with human-readable significance for audit but no machine-level contract. See the Campaign Governance specification for how an agent composes internal specialist review behind one endpoint.")]
-    policy_id: Annotated[str | None, Field(description="ID of the policy that triggered this finding. May reference a registry policy (with source: registry) or a bespoke inline policy (with source: inline). Bespoke policy_ids are unique within their authoring container; use source_plan_id when findings aggregate across multiple plans (e.g., portfolio evaluations). When the violation traces to a producer-tagged surface (feature-requirement, creative-feature-result, or validation-result feature) carrying policy_id, governance agents SHOULD echo that policy_id here for end-to-end traceability, and MUST NOT invent a policy_id that wasn't present on the originating surface. See /docs/governance/policy-attribution.")] = None
-    source_plan_id: Annotated[str | None, Field(description="For portfolio or aggregated evaluations where findings draw on bespoke policies from multiple member plans: identifies the plan whose policy triggered this finding. Omit when the finding's policy_id is unambiguous within the response context (e.g., single-plan check_governance).")] = None
+    category_id: Annotated[StrMaxLen255, Field(description="Validation category that flagged the issue (e.g., 'budget_compliance', 'regulatory_compliance', 'brand_safety'). This is an **agent-internal** taxonomy: the string is defined by the governance agent's own policy model and is not constrained to any protocol-level enum. Sellers and buyers MUST NOT pattern-match `category_id` values against a fixed list — treat them as opaque labels with human-readable significance for audit but no machine-level contract. See the Campaign Governance specification for how an agent composes internal specialist review behind one endpoint.")]
+    policy_id: Annotated[StrMaxLen255 | None, Field(description="ID of the policy that triggered this finding. May reference a registry policy (with source: registry) or a bespoke inline policy (with source: inline). Bespoke policy_ids are unique within their authoring container; use source_plan_id when findings aggregate across multiple plans (e.g., portfolio evaluations). When the violation traces to a producer-tagged surface (feature-requirement, creative-feature-result, or validation-result feature) carrying policy_id, governance agents SHOULD echo that policy_id here for end-to-end traceability, and MUST NOT invent a policy_id that wasn't present on the originating surface. See /docs/governance/policy-attribution.")] = None
+    source_plan_id: Annotated[StrMaxLen255 | None, Field(description="For portfolio or aggregated evaluations where findings draw on bespoke policies from multiple member plans: identifies the plan whose policy triggered this finding. Omit when the finding's policy_id is unambiguous within the response context (e.g., single-plan check_governance).")] = None
     severity: EscalationSeverity
-    explanation: Annotated[str, Field(description='Human-readable description of the issue.')]
+    explanation: Annotated[StrMaxLen2000, Field(description='Human-readable description of the issue.')]
     details: Annotated[dict[str, Any] | None, Field(description='Structured details for programmatic consumption.')] = None
     confidence: Annotated[FloatMin0Max1 | None, Field(description="Confidence score (0-1) in this finding. Distinguishes 'this definitely violates the policy' (0.95) from 'this might violate depending on how audience segments resolve' (0.6). When absent, the finding is presented without a confidence qualifier.")] = None
-    uncertainty_reason: Annotated[str | None, Field(description="Explanation of why confidence is below 1.0 (e.g., 'Targeting includes regions that partially overlap jurisdiction boundaries'). Present when confidence is below a governance-agent-defined threshold.")] = None
+    uncertainty_reason: Annotated[StrMaxLen2000 | None, Field(description="Explanation of why confidence is below 1.0 (e.g., 'Targeting includes regions that partially overlap jurisdiction boundaries'). Present when confidence is below a governance-agent-defined threshold.")] = None
     attestation_reference_digest: Annotated[ZipAssetDigest | None, Field(description='When this finding relies on or reports a runtime attestation evaluation, the reference_digest of the exact AttestationReference in runtime_attestation_evaluations[]. Findings MUST NOT copy credential bodies or treat a presenter assertion as verified evidence.')] = None
 
 
 class ConditionsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-response.json', pointer='#/properties/conditions/items')
-    field: Annotated[str, Field(description='Dot-path rooted at the complete check_governance request arguments (for example payload.total_budget.amount or proposed_commitment.amount). Conditions are not valid for committed execution checks.')]
+    field: Annotated[StrMaxLen500, Field(description='Dot-path rooted at the complete check_governance request arguments (for example payload.total_budget.amount or proposed_commitment.amount). Conditions are not valid for committed execution checks.')]
     required_value: Annotated[Any | None, Field(description='The value the field must have for approval. When present, the condition is machine-actionable. When absent, the condition is advisory.'), OmittedWhenNone] = None
-    reason: Annotated[str, Field(description='Why this condition is required.')]
+    reason: Annotated[StrMaxLen2000, Field(description='Why this condition is required.')]
 
 
 class CanonicalPayload(AdCPBaseModel):
@@ -71,10 +74,10 @@ class CanonicalPayload(AdCPBaseModel):
     Exact retained digest-bearing payload. To verify statement_digest, apply RFC 8785 JCS after removing delivery_metrics.statement_digest.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-response.json', pointer='#/properties/delivery_statement/properties/canonical_payload')
-    seller_reference: str
+    seller_reference: StrMaxLen255
     delivery_metrics: dict[str, Any]
 
 
@@ -83,15 +86,15 @@ class DeliveryStatement(AdCPBaseModel):
     Canonical seller-attributed delivery statement retained by governance. Present on delivery execution checks. The buyer binds any later observation to this exact statement through report_plan_outcome.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-response.json', pointer='#/properties/delivery_statement')
-    statement_id: str
+    statement_id: StrMaxLen255
     statement_digest: ZipAssetDigest
     sequence: IntMin1
     issued_at: WireDatetime
-    seller_reference: str
-    reporting_period: ObjStartEnd
+    seller_reference: StrMaxLen255
+    reporting_period: DatetimeRange
     cumulative_spend: NonNegativeFloat
     currency: CurrencyCode
     canonical_payload: Annotated[CanonicalPayload, Field(description='Exact retained digest-bearing payload. To verify statement_digest, apply RFC 8785 JCS after removing delivery_metrics.statement_digest.')]
@@ -102,7 +105,7 @@ class ActionBinding(AdCPBaseModel):
     Optional binding to the consuming action or readback. Domain consumers that rely on an evaluation MUST carry either an action id or an action digest so the result cannot be transplanted to an unrelated decision.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-response.json', pointer='#/properties/runtime_attestation_evaluations/items/allOf/1/properties/action_binding')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -118,13 +121,13 @@ class RuntimeAttestationEvaluationsItem(AttestationEvaluation):
     Evaluator-of-record result for one portable attestation presentation. The result binds to the exact presentation through reference_digest and may also pin the credential bytes. It records evaluation, not issuer evidence: domain consumers attach this object to the governance context, evidence snapshot, rights decision, or other action that relied on it.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/check-governance-response.json', pointer='#/properties/runtime_attestation_evaluations/items')
     action_binding: Annotated[ActionBinding, Field(description='Optional binding to the consuming action or readback. Domain consumers that rely on an evaluation MUST carry either an action id or an action digest so the result cannot be transplanted to an unrelated decision.')]
 
 
-class CheckGovernanceResponse(AdCPVersionEnvelope, AdcpResponse):
+class CheckGovernanceResponse(ProtocolEnvelope, AdcpResponse):
     """
     Governance agent's response to a check request. Only an approved verdict authorizes execution. Conditions are an intent-phase counterproposal and never carry authorization context; the caller must adjust and re-check.
     """
@@ -138,23 +141,23 @@ class CheckGovernanceResponse(AdCPVersionEnvelope, AdcpResponse):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='governance/check-governance-response.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['check_type']}, reason='no-rule-carries-the-conditional'),
     )
-    check_id: Annotated[str, Field(description='Unique identifier for this governance check record. Use in report_plan_outcome to link outcomes to the check that authorized them.')]
+    check_id: Annotated[StrMaxLen255, Field(description='Unique identifier for this governance check record. Use in report_plan_outcome to link outcomes to the check that authorized them.')]
     verdict: Annotated[GovernanceDecision, Field(description='Governance verdict: approved | denied | conditions. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization. The enum values are unchanged; only the property name moved.')]
     check_type: Annotated[CheckType | None, Field(description='Check shape that produced the verdict. Required for the cross-role governance_enforcement contract. Its presence selects the modern verdict-specific response rules; its absence selects the deprecated legacy 3.x compatibility shape. Intent checks may return conditions; execution checks are binary approved or denied.')] = None
-    plan_id: Annotated[str | None, Field(description='Plan identifier echoed on an initial plan-addressed check. Optional on continuation checks addressed by governance_context; services do not need this value and MUST treat the token binding as authoritative.')] = None
-    explanation: Annotated[str, Field(description='Human-readable explanation of the governance decision.')]
-    findings: Annotated[list[FindingsItem] | None, Field(description="Specific issues found during the governance check. Present when verdict is 'denied' or 'conditions'. MAY also be present on 'approved' for informational findings (e.g., budget approaching limit).")] = None
-    conditions: Annotated[list[ConditionsItem] | None, Field(description="Intent-phase counterproposal. Present only when verdict is 'conditions'. It does not authorize execution and MUST NOT be returned for execution or lifecycle checks. Each field path is rooted at the complete check_governance request arguments, so both payload.* and proposed_commitment.* can be addressed. After applying conditions, the caller MUST re-call check_governance with the adjusted parameters and receive approved before proceeding.")] = None
+    plan_id: Annotated[StrMaxLen255 | None, Field(description='Plan identifier echoed on an initial plan-addressed check. Optional on continuation checks addressed by governance_context; services do not need this value and MUST treat the token binding as authoritative.')] = None
+    budget_period_id: Annotated[CheckGovernanceRequestBudgetPeriodId | None, Field(description="The plan budget period (`plans[].budget.periods[].budget_period_id`) that contains the action's whole flight. Present when the plan has periods and the action is dated and a containing period exists, whatever the verdict, so the buyer can record which period each buy belongs to without re-deriving it. Omitted when the plan has no periods, when the action carries no dates, or when no single period contains the flight (a straddling or unallocated flight is denied).")] = None
+    explanation: Annotated[StrMaxLen2000, Field(description='Human-readable explanation of the governance decision.')]
+    findings: Annotated[list[FindingsItem] | None, Field(description="Specific issues found during the governance check. Present when verdict is 'denied' or 'conditions'. MAY also be present on 'approved' for informational findings (e.g., budget approaching limit).", max_length=100)] = None
+    conditions: Annotated[list[ConditionsItem] | None, Field(description="Intent-phase counterproposal. Present only when verdict is 'conditions'. It does not authorize execution and MUST NOT be returned for execution or lifecycle checks. Each field path is rooted at the complete check_governance request arguments, so both payload.* and proposed_commitment.* can be addressed. After applying conditions, the caller MUST re-call check_governance with the adjusted parameters and receive approved before proceeding.", max_length=100)] = None
     consultation_context: Annotated[ConsultationContext | None, Field(description='Opaque negotiation handle present only with modern conditions responses. It carries no authorization and MUST NOT be sent to a downstream service. The governance agent MUST bind it server-side to the authenticated principal, caller, plan, tool, purchase type, and target audience, and reject a re-check if any binding changes. The buyer returns it only on the adjusted intent re-check.')] = None
     expires_at: Annotated[WireDatetime | None, Field(description="When this approval expires. In the cross-role shape, present only when verdict is 'approved'. Deprecated legacy conditions responses may also carry it for 3.x compatibility. The caller must act before this time or re-call check_governance. A lapsed approval is no approval.")] = None
     next_check: Annotated[WireDatetime | None, Field(description='When the seller should next call check_governance with delivery metrics. Present when the governance agent expects ongoing delivery reporting.')] = None
     delivery_statement: Annotated[DeliveryStatement | None, Field(description='Canonical seller-attributed delivery statement retained by governance. Present on delivery execution checks. The buyer binds any later observation to this exact statement through report_plan_outcome.')] = None
-    categories_evaluated: Annotated[list[str] | None, Field(description="Governance categories evaluated during this check. Each value is an **agent-internal** label (e.g., `budget_authority`, `regulatory_compliance`, or any internal-reviewer key the agent's policy model defines) — not a protocol-level enum. Since one governance agent per account composes all specialist review behind its single endpoint, `categories_evaluated` is how that internal decomposition surfaces to auditors. Consumers MUST treat values as opaque labels for display and audit, not as a machine-level contract.")] = None
-    policies_evaluated: Annotated[list[str] | None, Field(description="Policy IDs evaluated during this check. Includes registry policy IDs (resolved via the policy registry) and any inline `policy_id`s declared in the plan's `custom_policies`.")] = None
+    categories_evaluated: Annotated[list[StrMaxLen500] | None, Field(description="Governance categories evaluated during this check. Each value is an **agent-internal** label (e.g., `budget_authority`, `regulatory_compliance`, or any internal-reviewer key the agent's policy model defines) — not a protocol-level enum. Since one governance agent per account composes all specialist review behind its single endpoint, `categories_evaluated` is how that internal decomposition surfaces to auditors. Consumers MUST treat values as opaque labels for display and audit, not as a machine-level contract.", max_length=100)] = None
+    policies_evaluated: Annotated[list[StrMaxLen2000] | None, Field(description="Policy IDs evaluated during this check. Includes registry policy IDs (resolved via the policy registry) and any inline `policy_id`s declared in the plan's `custom_policies`.", max_length=100)] = None
     mode: Annotated[GovernanceMode | None, Field(description='Governance enforcement mode active when this check was evaluated. Allows counterparties, regulators, and auditors to distinguish whether a finding blocked execution (enforce) or was logged silently (audit).')] = None
     runtime_attestation_evaluations: Annotated[list[RuntimeAttestationEvaluationsItem] | None, Field(description="Evaluator-of-record results for request runtime_attestations[], in the same order and with exactly one result per presentation. Each result is the shared AttestationEvaluation and MUST bind to this response's check_id through action_binding.action_type = https://adcontextprotocol.org/actions/governance-check and action_binding.action_id = check_id. The signed governance_context MUST bind the same reference_digest/outcome pairs; large evidence stays in the audit log rather than the token.", max_length=10, min_length=1)] = None
     runtime_attestation_binding_digest: Annotated[ZipAssetDigest | None, Field(description='SHA-256 of RFC 8785 JCS({ evaluations: runtime_attestation_evaluations, findings: attestation_bound_findings }), where attestation_bound_findings is the response findings[] subset carrying attestation_reference_digest, preserved in response order. Required whenever runtime_attestation_evaluations is present. The governance_context JWS carries this exact value as runtime_attestation_binding_digest; get_plan_audit_logs retains ordered {reference, evaluation} pairs so auditors can first recompute every reference_digest and then prove which evaluations and findings the signed decision relied on.')] = None
-    governance_context: Annotated[GovernanceContext | None, Field(description='Opaque authorization context for this governed action. Present only when verdict is approved; denied and conditions responses MUST NOT carry it. The buyer attaches it to the protocol envelope when sending the governed request. The service persists and forwards it on subsequent execution and lifecycle checks without requiring plan_id.\n\nGovernance agents MUST emit a compact JWS per the AdCP JWS profile. Verifiers validate the standard authorization claims but MUST NOT interpret embedded governance state for business logic. The issuing governance agent uses the token to recover its internal plan and decision state.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

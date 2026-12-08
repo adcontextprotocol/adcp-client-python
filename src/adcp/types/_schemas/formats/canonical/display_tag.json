@@ -55,7 +55,7 @@
               },
               "uri": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
                 "format": "uri",
                 "pattern": "^https://",
                 "title": "HTTPS URL",
@@ -416,6 +416,7 @@
                         "vast",
                         "display_tag",
                         "card",
+                        "video_brief",
                         "object",
                         "pixel_tracker",
                         "vast_tracker",
@@ -463,6 +464,7 @@
                   "display_tag",
                   "webhook",
                   "brief",
+                  "video_brief",
                   "catalog",
                   "published_post",
                   "zip",
@@ -568,7 +570,7 @@
       "x-canonical-policy-required-params-not-enforced": "Canonical format schemas intentionally do NOT mark parameter fields as required and use additionalProperties: true. The canonical describes which parameters MAY narrow a declaration; it does not supply hidden technical defaults. When a technical parameter is omitted, its meaning comes only from the enclosing declaration's technical_requirements_complete assertion: true means no constraint at that layer, while false or absence means undeclared. Consumers MUST NOT infer an omitted technical constraint from canonical prose, examples, common practice, or implementation defaults. This is intentional: structural schema validation and product-level technical-contract completeness are separate checks."
     },
     {
-      "description": "Exactly one of: (a) fixed (`width` + `height` both set), (b) multi-size (`sizes` set), (c) responsive (any of `min_width`/`max_width`/`min_height`/`max_height` set), (d) none (no size constraint declared \u2014 accepts any dimensions). Combining modes is rejected at schema layer.",
+      "description": "Exactly one of: (a) fixed (`width` + `height` both set), (b) multi-size (`sizes` set), (c) responsive (any of `min_width`/`max_width`/`min_height`/`max_height` set), (d) none (no size fields). Combining modes is rejected at schema layer. Omitted size fields mean no constraint only when the enclosing declaration asserts technical_requirements_complete: true; otherwise acceptance is undeclared. Semantic validators check responsive bound ordering and intersect all applicable declaration layers.",
       "oneOf": [
         {
           "not": {
@@ -792,12 +794,12 @@
       "type": "boolean"
     },
     "height": {
-      "description": "Required tag rendering height in pixels. See `width` for size-mode mutual exclusion.",
+      "description": "Accepted logical entry-canvas height in pixels for a fixed-size tag slot; width must also be set. See `width` for size-mode mutual exclusion and omission semantics.",
       "minimum": 1,
       "type": "integer"
     },
     "max_height": {
-      "description": "Maximum accepted height for responsive third-party tags. Pair with `min_height`.",
+      "description": "Inclusive maximum accepted logical height for responsive third-party tags. May be one-sided; when min_height is also declared, max_height MUST be >= min_height. Omitted bounds follow the enclosing declaration's technical_requirements_complete assertion.",
       "minimum": 1,
       "type": "integer"
     },
@@ -812,17 +814,17 @@
       "type": "integer"
     },
     "max_width": {
-      "description": "Maximum accepted width for responsive third-party tags. Pair with `min_width`.",
+      "description": "Inclusive maximum accepted logical width for responsive third-party tags. May be one-sided; when min_width is also declared, max_width MUST be >= min_width. Omitted bounds follow the enclosing declaration's technical_requirements_complete assertion.",
       "minimum": 1,
       "type": "integer"
     },
     "min_height": {
-      "description": "Minimum accepted height for responsive third-party tags. Pair with `max_height`.",
+      "description": "Inclusive minimum accepted logical height for responsive third-party tags. May be one-sided; when max_height is also declared, min_height MUST be <= max_height. Omitted bounds follow the enclosing declaration's technical_requirements_complete assertion.",
       "minimum": 1,
       "type": "integer"
     },
     "min_width": {
-      "description": "Minimum accepted width for responsive third-party tags. Pair with `max_width`. Mutually exclusive with `(width, height)` and `sizes[]`.",
+      "description": "Inclusive minimum accepted logical width for responsive third-party tags. May be one-sided; when max_width is also declared, min_width MUST be <= max_width. Omitted bounds follow the enclosing declaration's technical_requirements_complete assertion. Mutually exclusive with `(width, height)` and `sizes[]`.",
       "minimum": 1,
       "type": "integer"
     },
@@ -833,7 +835,7 @@
     "sizes": {
       "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "height": {
             "$ref": "#/definitions/Shared0"
@@ -898,10 +900,18 @@
       "type": "array"
     },
     "width": {
-      "description": "Required tag rendering width in pixels \u2014 use for fixed-size slots. For multi-size flexible slots use `sizes[]`; for responsive use `min_width`/`max_width`/`min_height`/`max_height`. Exactly one of `(width, height)`, `sizes[]`, or `min/max_width` + `min/max_height` ranges MUST be set.",
+      "description": "Accepted logical entry-canvas width in pixels for a fixed-size tag slot; height must also be set. Alternatively use `sizes[]` or responsive `min_width`/`max_width`/`min_height`/`max_height` bounds. These modes are mutually exclusive, but no size mode is also structurally valid. Omission follows the enclosing declaration's technical_requirements_complete assertion.",
       "minimum": 1,
       "type": "integer"
     }
   },
-  "title": "Canonical Format: Display Tag"
+  "title": "Canonical Format: Display Tag",
+  "x-adcp-validation": {
+    "spec": "docs/creative/canonical-formats.mdx#responsive-bounds-and-effective-acceptance",
+    "verifier_constraints": {
+      "effective_acceptance_intersection": "Intersect the complete width/height pairs and inclusive responsive bounds of every applicable product, publisher, and placement declaration, including referenced narrowing artifacts. Each serving pair MUST satisfy every layer. An empty intersection is ineligible for that placement; neither declaration order nor a broader option overrides a narrower layer.",
+      "omitted_size_constraints": "Omitted size modes or bounds mean no constraint only when the enclosing layer asserts technical_requirements_complete: true. Otherwise the acceptance envelope is undeclared; unresolved layers or artifacts MUST NOT be discarded to claim full compatibility.",
+      "responsive_bound_order": "When both bounds are declared, min_width MUST be <= max_width and min_height MUST be <= max_height. Reversed bounds invalidate the declaration; validators MUST NOT swap or discard endpoints. One-sided bounds and equal endpoints are valid."
+    }
+  }
 }

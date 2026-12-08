@@ -20,7 +20,7 @@ class AcceptancePolicyCatalog(AdCPBaseModel):
     Seller-hosted catalog referenced from capabilities. Profiles compose restrictively: every referenced profile applies and the most restrictive matching disposition wins (prohibited over conditional over allowed).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-catalog.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

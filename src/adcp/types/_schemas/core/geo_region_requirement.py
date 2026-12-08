@@ -6,11 +6,14 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types._runtime import Rule, UniqueItems
-from adcp.types.constraints import GeoForecastDimensionCode, StrCountryCode
+from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
+from adcp.types.constraints import DOOHInventorySummaryDoohVenueCountGeoCode, StrCountryCode
 
 
 class Value(BranchDispatchMixin, AdCPBaseModel):
+    """
+    `all_values` and `values` exclude each other.
+    """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-region-requirement.json', pointer='#/properties/countries/additionalProperties')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
     _ROOT_REQUIRED: ClassVar[tuple[str, ...]] = ()
@@ -22,21 +25,25 @@ class Value(BranchDispatchMixin, AdCPBaseModel):
 
 class AllValues(Value):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-region-requirement.json', pointer='#/properties/countries/additionalProperties/anyOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('values',),)),
+    )
     all_values: Annotated[Literal[True], Field(description="Require every protocol-valid ISO 3166-2 subdivision active in the seller's returned support snapshot for this country to remain selectable."), PinnedDefault]
 
 
 class Values(Value):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-region-requirement.json', pointer='#/properties/countries/additionalProperties/anyOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('all_values',),)),
         UniqueItems('values'),
     )
-    values: Annotated[list[GeoForecastDimensionCode], Field(description='Exact finite set of ISO 3166-2 identifiers the buyer may select later.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    values: Annotated[list[DOOHInventorySummaryDoohVenueCountGeoCode], Field(description='Exact finite set of ISO 3166-2 identifiers the buyer may select later.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
 Value._branch_models = (AllValues, Values,)
@@ -45,12 +52,15 @@ Value.model_rebuild(force=True)
 
 class GeographicRegionRequirement(AdCPBaseModel):
     """
-    Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead.
+    Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-region-requirement.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('max_values_per_package',), ('max_packages',))),
+    )
     countries: Annotated[dict[StrCountryCode, Value], Field(description='Required ISO subdivision support keyed by ISO 3166-1 alpha-2 country.', min_length=1)]
 
 

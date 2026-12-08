@@ -12,7 +12,7 @@ class AccountCurrencyMode(StrEnum):
     How a seller binds transaction currency to advertiser accounts.
     """
     FIXED = 'fixed'
-    """The advertiser account is bound to one immutable ISO 4217 currency supplied during provisioning; currency participates in the natural account key."""
+    """The advertiser account is bound to one ISO 4217 currency, an account attribute supplied when the account opens."""
 
 
     fixed = MemberAlias('FIXED')

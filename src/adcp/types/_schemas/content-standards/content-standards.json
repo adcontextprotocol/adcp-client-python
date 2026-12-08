@@ -4,7 +4,7 @@
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -68,15 +68,18 @@
       "properties": {
         "name": {
           "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "provider": {
           "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "version": {
           "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 32
         }
       },
       "required": [
@@ -233,14 +236,16 @@
           },
           "provider": {
             "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "standard": {
             "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verify_agent": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
             "properties": {
               "agent_url": {
@@ -253,7 +258,8 @@
               },
               "feature_id": {
                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               }
             },
             "required": [
@@ -269,7 +275,8 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     },
     "Shared23": {
       "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -314,10 +321,11 @@
           },
           "provider": {
             "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verify_agent": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
             "properties": {
               "agent_url": {
@@ -330,7 +338,8 @@
               },
               "feature_id": {
                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               }
             },
             "required": [
@@ -346,7 +355,8 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     },
     "Shared24": {
       "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
@@ -357,19 +367,23 @@
             "properties": {
               "country": {
                 "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "label_text": {
                 "description": "Required disclosure label text for this jurisdiction, in the local language",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 256
               },
               "region": {
                 "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "regulation": {
                 "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "render_guidance": {
                 "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
@@ -432,7 +446,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 8
         },
         "required": {
           "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -471,7 +486,8 @@
           },
           "verified_by": {
             "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verified_time": {
             "description": "When the verification was performed (ISO 8601)",
@@ -486,7 +502,8 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     },
     "Shared26": {
       "description": "Short-lived bearer-token access for origins that cannot use signed URLs or pre-configured workload identity. The token is a live secret and must be scoped to the asset. Consumers MUST send it only to the HTTPS origin authorized for that asset and MUST NOT forward the Authorization header across redirects.",
@@ -555,7 +572,7 @@
       "type": "string"
     },
     "Shared3": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "explanation": {
           "description": "Why this scenario passes or fails the policy.",
@@ -1291,7 +1308,8 @@
     "Shared9": {
       "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
       "pattern": "^[a-zA-Z0-9_-]+$",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     }
   },
   "description": "A content standards configuration defining brand safety and suitability policies. Standards are scoped by brand, geography, and channel. Multiple standards can be active simultaneously for different scopes.",
@@ -1356,12 +1374,12 @@
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "A policy \u2014 either published to the shared registry (with full regulatory metadata) or authored inline by a buyer for their own campaign (lightweight, metadata optional). Policies use natural language text evaluated by governance agents (LLMs). Published registry entries SHOULD include version, name, jurisdiction, source, and exemplars; inline bespoke entries can omit these and let servers default them. Governance agents evaluating policies with natural-language LLMs MUST pin registry-sourced policy text (`source: registry`) as system-level instructions and MUST NOT permit `custom_policies` or the plan's `objectives` field to relax, override, or disable registry-sourced policies. Custom policies may only add additional restrictions; they cannot lower enforcement levels or exempt categories.",
         "properties": {
           "acceptance_profile": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "if": {
@@ -1405,7 +1423,7 @@
               "policy_refs": {
                 "description": "Exact registry policy versions from which this profile was derived. Consumers MUST NOT silently substitute a different version.",
                 "items": {
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "properties": {
                     "content_digest": {
                       "description": "SHA-256 digest of the referenced policy entry's RFC 8785 JCS serialization with acceptance_profile omitted.",
@@ -1447,7 +1465,7 @@
               "rules": {
                 "items": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "allOf": [
                     {
                       "if": {
@@ -1541,7 +1559,7 @@
                         },
                         "oneOf": [
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "declaration": {
                                 "$ref": "#/definitions/Shared5"
@@ -1559,7 +1577,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1577,7 +1595,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "criteria": {
                                 "description": "Stable criteria such as domestic_entity, citizen_or_resident, official_election_authority, or eligible_agency.",
@@ -1602,7 +1620,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "criteria": {
                                 "description": "Stable restrictions such as no_foreign_funding or sponsor_identity_required.",
@@ -1627,7 +1645,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "credential": {
                                 "$ref": "#/definitions/Shared5"
@@ -1645,7 +1663,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "credential": {
                                 "$ref": "#/definitions/Shared5"
@@ -1663,7 +1681,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1678,7 +1696,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1693,7 +1711,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1708,7 +1726,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1729,7 +1747,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1741,7 +1759,7 @@
                               "restricted_attributes": {
                                 "items": {
                                   "$schema": "http://json-schema.org/draft-07/schema#",
-                                  "description": "Personal data categories that may be restricted from use in audience targeting. Combines GDPR Article 9 special categories with US civil-rights protected classes (FHA familial_status, ADEA age). Used in two places: (1) on campaign plans via restricted_attributes to declare which categories are prohibited, and (2) on signal-definition.json via restricted_attributes to declare which categories a signal touches. Governance agents match plan restrictions against signal declarations for structural validation.",
+                                  "description": "Personal data categories that may be restricted from use in audience targeting. Includes GDPR Article 9 special categories and other policy-sensitive attributes such as age, familial_status, and sex_gender. The enum does not itself prohibit an attribute or establish its legal classification. Campaign plans declare prohibited categories through restricted_attributes; signals declare categories they touch. Direct demographic age and gender predicates map to age and sex_gender, respectively. Governance agents match effective targeting against applicable plan and policy restrictions.",
                                   "enum": [
                                     "racial_ethnic_origin",
                                     "political_opinions",
@@ -1752,7 +1770,8 @@
                                     "genetic_data",
                                     "biometric_data",
                                     "age",
-                                    "familial_status"
+                                    "familial_status",
+                                    "sex_gender"
                                   ],
                                   "enumDescriptions": {
                                     "age": "A person's age or age range. US ADEA (40+) for employment, US FHA for housing, EU AVMSD for content-directed targeting. Restricted for regulated verticals.",
@@ -1763,6 +1782,7 @@
                                     "political_opinions": "Political opinions or affiliations. GDPR Article 9(1). EU DSA Article 26 prohibits targeting on this category.",
                                     "racial_ethnic_origin": "Race or ethnic origin. GDPR Article 9(1), US FHA/ECOA/EEOC protected class.",
                                     "religious_beliefs": "Religious or philosophical beliefs. GDPR Article 9(1), US FHA/EEOC protected class.",
+                                    "sex_gender": "Sex- or gender-based audience classifications. Core demographic gender targeting, including female, male, and non_binary, maps to this category. Distinct from sex life or sexual orientation; the applicable campaign or seller policy determines restrictions. Experimental in AdCP 3.3 as part of media_buy.gender_targeting; the 3.2 enum is unchanged.",
                                     "sex_life_sexual_orientation": "Sex life or sexual orientation. GDPR Article 9(1).",
                                     "trade_union_membership": "Trade union membership. GDPR Article 9(1)."
                                   },
@@ -1779,7 +1799,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1795,7 +1815,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1811,7 +1831,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1838,7 +1858,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1859,7 +1879,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1874,7 +1894,7 @@
                             ]
                           },
                           {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "description": {
                                 "$ref": "#/definitions/Shared5"
@@ -1938,7 +1958,7 @@
                 "type": "array"
               },
               "scope": {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "anyOf": [
                   {
                     "required": [
@@ -2085,7 +2105,7 @@
             "type": "string"
           },
           "exemplars": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Calibration examples for governance agents, following the Content Standards pattern.",
             "properties": {
               "fail": {
@@ -2129,7 +2149,7 @@
             "type": "string"
           },
           "issuer": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Machine-readable identity of the regulator, standards body, or platform operator that issued the policy. Registry publishers SHOULD provide this when independently versioned issuer policies must be distinguished.",
             "properties": {
               "domain": {
@@ -2187,7 +2207,7 @@
           },
           "requires_human_review": {
             "default": false,
-            "description": "When true, plans subject to this policy MUST set plan.human_review_required = true. Use for policies that mandate human oversight of decisions affecting data subjects \u2014 e.g., GDPR Article 22 (solely automated decisions with legal or similarly significant effects) and EU AI Act Annex III high-risk categories (credit, insurance pricing, recruitment, housing allocation). Governance agents MUST escalate any plan action whose resolved policies include requires_human_review: true. Unlike `enforcement`, this flag applies as soon as the policy is resolved \u2014 it is NOT gated by `effective_date`. Art 22 GDPR and similar foundational obligations may predate an AI-Act-specific effective date; the human-review requirement fires regardless.",
+            "description": "When true, the governance agent MUST set plan.human_review_required = true on plans subject to this policy. Use for policies that mandate human oversight of decisions affecting data subjects \u2014 e.g., GDPR Article 22 (solely automated decisions with legal or similarly significant effects) and EU AI Act Annex III high-risk categories (credit, insurance pricing, recruitment, housing allocation). Governance agents MUST escalate any plan action whose resolved policies include requires_human_review: true. Unlike `enforcement`, this flag applies as soon as the policy is resolved \u2014 it is NOT gated by `effective_date`. Art 22 GDPR and similar foundational obligations may predate an AI-Act-specific effective date; the human-review requirement fires regardless.",
             "type": "boolean"
           },
           "source": {

@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import HostedWireUrl, ZipAssetDigest
+from adcp.types.constraints import HostedWireUrl, StrMaxLen255, StrMaxLen500, StrMaxLen2000, ZipAssetDigest
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.brand_ref import BrandReference
@@ -18,11 +18,10 @@ from ..core.generation_credential import GenerationCredential
 from ..core.protocol_envelope import ProtocolEnvelope
 from ..core.push_notification_config import PushNotificationConfig
 from ..core.rights_constraint import GrantStatus, Item, RightsConstraint
-from ..core.version_envelope import AdCPVersionEnvelope
 from .rights_terms import RightsTerms
 
 
-class AcquireRightsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class AcquireRightsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Result of a rights acquisition request. Returns one of three rights_status values: acquired (with terms and generation credentials), pending_approval (requires rights holder review), or rejected (with reason). Uses discriminated union on `rights_status` field.
     """
@@ -52,7 +51,7 @@ class Disclosure(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/disclosure')
     required: Annotated[StrictBool, Field(description='Whether disclosure is required')]
-    text: Annotated[str | None, Field(description='Disclosure text to include with the creative')] = None
+    text: Annotated[StrMaxLen2000 | None, Field(description='Disclosure text to include with the creative')] = None
 
 
 class AcquireRightsAcquiredRightsConstraint(RightsConstraint):
@@ -82,12 +81,12 @@ class AcquireRightsAcquired(AcquireRightsResponse):
         Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/acquire-rights-response.json', pointer='#/oneOf/0/properties/usage_reporting_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    rights_id: Annotated[str, Field(description='Rights grant identifier')]
+    rights_id: Annotated[StrMaxLen255, Field(description='Rights grant identifier')]
     rights_status: Annotated[Literal['acquired'], Field(description='Rights have been cleared and credentials issued. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization (#4878).'), PinnedDefault]
-    brand_id: Annotated[str, Field(description='Brand identifier of the rights subject')]
+    brand_id: Annotated[StrMaxLen255, Field(description='Brand identifier of the rights subject')]
     terms: Annotated[RightsTerms, Field(description='Agreed contractual terms')]
-    generation_credentials: Annotated[list[GenerationCredential], Field(description='Scoped credentials for generating rights-cleared content')]
-    restrictions: Annotated[list[str] | None, Field(description='Usage restrictions and requirements')] = None
+    generation_credentials: Annotated[list[GenerationCredential], Field(description='Scoped credentials for generating rights-cleared content', max_length=100)]
+    restrictions: Annotated[list[StrMaxLen500] | None, Field(description='Usage restrictions and requirements', max_length=100)] = None
     disclosure: Annotated[Disclosure | None, Field(description='Required disclosure for creatives using these rights')] = None
     approval_webhook: Annotated[PushNotificationConfig | None, Field(description='Authenticated webhook for submitting creatives for approval. POST a creative-approval-request to the URL using the provided authentication. The response is a creative-approval-response.')] = None
     usage_reporting_url: Annotated[HostedWireUrl | None, Field(description='Endpoint for reporting usage against these rights')] = None
@@ -104,11 +103,11 @@ class AcquireRightsPendingApproval(AcquireRightsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('errors',),)),
     )
-    rights_id: str
+    rights_id: StrMaxLen255
     rights_status: Annotated[Literal['pending_approval'], Field(description='Rights require approval from the rights holder'), PinnedDefault]
-    brand_id: str
-    detail: Annotated[str | None, Field(description='Explanation of what requires approval')] = None
-    estimated_response_time: Annotated[str | None, Field(description="Expected time for approval decision (e.g., '48h', '3 business days')")] = None
+    brand_id: StrMaxLen255
+    detail: Annotated[StrMaxLen2000 | None, Field(description='Explanation of what requires approval')] = None
+    estimated_response_time: Annotated[StrMaxLen500 | None, Field(description="Expected time for approval decision (e.g., '48h', '3 business days')")] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
@@ -121,11 +120,11 @@ class AcquireRightsRejected(AcquireRightsResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('errors',),)),
     )
-    rights_id: str
+    rights_id: StrMaxLen255
     rights_status: Annotated[Literal['rejected'], Field(description='Rights request was rejected'), PinnedDefault]
-    brand_id: str
-    reason: Annotated[str, Field(description="Why the rights request was rejected. May be sanitized to protect confidential brand rules — e.g., 'This violates our public figures brand guidelines' rather than naming the specific rule.")]
-    suggestions: Annotated[list[str] | None, Field(description='Actionable alternatives the buyer can try. If present, the rejection is fixable — the buyer can adjust their request. If absent, the rejection is final for this talent/rights combination.')] = None
+    brand_id: StrMaxLen255
+    reason: Annotated[StrMaxLen2000, Field(description="Why the rights request was rejected. May be sanitized to protect confidential brand rules — e.g., 'This violates our public figures brand guidelines' rather than naming the specific rule.")]
+    suggestions: Annotated[list[StrMaxLen2000] | None, Field(description='Actionable alternatives the buyer can try. If present, the rejection is fixable — the buyer can adjust their request. If absent, the rejection is final for this talent/rights combination.', max_length=100)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
     status: Annotated[Literal['rejected'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
@@ -139,7 +138,7 @@ class AcquireRightsError(AcquireRightsResponse, FailedResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('rights_status',),)),
     )
-    errors: Annotated[list[Error], Field(min_length=1)]
+    errors: Annotated[list[Error], Field(max_length=100, min_length=1)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]

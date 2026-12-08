@@ -11,11 +11,10 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .property_list import PropertyList
 
 
-class UpdatePropertyListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class UpdatePropertyListResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for update_property_list task
     """

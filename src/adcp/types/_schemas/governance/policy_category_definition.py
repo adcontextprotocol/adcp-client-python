@@ -13,7 +13,7 @@ from ..enums.restricted_attribute import RestrictedAttribute
 
 class FacetsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-category-definition.json', pointer='#/properties/facets/items')
     facet_id: AccountAuthorizationAllowedTasksItem
@@ -23,7 +23,7 @@ class FacetsItem(AdCPBaseModel):
 
 class RegulatoryFrameworksItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-category-definition.json', pointer='#/properties/regulatory_frameworks/items')
     name: Annotated[str, Field(description="Name of the regulation or standard (e.g., 'US COPPA').")]
@@ -37,7 +37,7 @@ class PolicyCategoryDefinition(AdCPBaseModel):
     Definition of a policy category in the registry. Policy categories group related regulatory regimes (e.g., 'children_directed' groups COPPA, UK AADC, GDPR Article 8). Used on campaign plans (plan.policy_categories), signal definitions (signal-definition.policy_categories), and policy entries (policy-entry.policy_categories) to connect campaigns and data to the right regulatory frameworks.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-category-definition.json', pointer='#')
     category_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Unique identifier for this category. Used in plan.policy_categories, signal-definition.policy_categories, and policy-entry.policy_categories.')]
@@ -46,7 +46,7 @@ class PolicyCategoryDefinition(AdCPBaseModel):
     facets: Annotated[list[FacetsItem] | None, Field(description='Registry-defined distinctions within the category that materially affect policy applicability or seller acceptance. Facets refine a category without creating a new top-level policy category.', min_length=1)] = None
     regulatory_frameworks: Annotated[list[RegulatoryFrameworksItem] | None, Field(description='Key regulations and standards grouped under this category. Governance agents use this to resolve specific policies from the registry.')] = None
     restricted_attributes: Annotated[list[RestrictedAttribute] | None, Field(description="Restricted attribute categories that regulations in this category prohibit for targeting. Governance agents enforce these when the category is active on a plan — if a plan declares policy_categories: ['fair_housing'], the governance agent restricts targeting on these attributes.")] = None
-    requires_human_review: Annotated[StrictBool | None, Field(description='When true, any plan declaring this category MUST set plan.human_review_required = true. Use for regulatory regimes that mandate human oversight under GDPR Art 22 or EU AI Act Annex III — fair_housing, fair_lending, fair_employment, pharmaceutical_advertising, and similar high-risk categories. Category-level setting applies to all policies and plans referencing it; policies can override on policy-entry.requires_human_review. Effective immediately regardless of individual policy `effective_date` fields.')] = False
+    requires_human_review: Annotated[StrictBool | None, Field(description="When true, the governance agent MUST set plan.human_review_required = true on any plan declaring this category. Use for regulatory regimes that mandate human oversight under GDPR Art 22 or EU AI Act Annex III — fair_housing, fair_lending, fair_employment, pharmaceutical_advertising, and similar high-risk categories. Category-level setting applies to all policies and plans referencing it. A policy's own `requires_human_review: true` adds the requirement to plans that resolve that policy; no policy removes a category's requirement. Effective immediately regardless of individual policy `effective_date` fields.")] = False
     industries: Annotated[list[str] | None, Field(description="Industries where this category commonly applies (e.g., 'pharmaceutical' for age_restricted). Governance agents MAY suggest relevant categories when a plan's brand industry matches but no policy_categories are declared.")] = None
     guidance: Annotated[str | None, Field(description='Implementation notes for governance agents. Edge cases, disambiguation, and common pitfalls.')] = None
     related_categories: Annotated[list[str] | None, Field(description="Categories that frequently co-occur (e.g., 'children_directed' often appears with 'age_restricted').")] = None

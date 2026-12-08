@@ -11,11 +11,10 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .property_list import PropertyList
 
 
-class CreatePropertyListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class CreatePropertyListResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for create_property_list task
     """
@@ -24,7 +23,7 @@ class CreatePropertyListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResp
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/create-property-list-response.json', pointer='#')
     list: Annotated[PropertyList, Field(description='The created property list')]
-    auth_token: Annotated[str, Field(description='Token that can be shared with sellers to authorize fetching this list. Store this - it is only returned at creation time.')]
+    auth_token: Annotated[str, Field(description='Read-only bearer credential shareable with receivers to call get_property_list for this list_id, including all pages, in place of normal agent credentials. MUST NOT authorize other lists or mutations. Store this; it is only returned at creation time.')]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

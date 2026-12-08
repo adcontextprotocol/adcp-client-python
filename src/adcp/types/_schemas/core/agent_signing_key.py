@@ -11,7 +11,7 @@ from adcp.types._wire import WireDatetime
 
 class AgentSigningKey(AdCPBaseModel):
     """
-    Publisher-attested public key material for an authorized agent. Buyers use these keys to verify signed agent responses against the trust anchor published in adagents.json rather than trusting key discovery from the agent domain alone.
+    Publisher-attested public key material for an authorized agent. Verifiers accept a sell-side signature about this publisher's inventory only when the key appears both in this pin and in the agent's own JWKS, so a takeover of the agent domain alone cannot introduce a new key.
     """
     model_config = ConfigDict(
         extra='allow',

@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import AfterValidator, ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types._runtime import NotValue
+from adcp.types._runtime import ForbiddenGroups, NotValue, Rule
 
 from ..enums.legacy_postal_system import CountryFusedPostalCodeSystem
 from ..enums.postal_system import PostalCodeSystem
@@ -44,12 +44,12 @@ class PostalArea(BranchDispatchMixin, AdCPBaseModel):
         return "anyOf"
 
 
-class CountrySystemValues(PostalArea, AdCPBaseModel):
+class CountrySystemValues(PostalArea):
     """
     Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -65,7 +65,7 @@ class CountrySystemValues(PostalArea, AdCPBaseModel):
 
 class PostalAreaUS(CountrySystemValues, US):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['US'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -74,7 +74,7 @@ class PostalAreaUS(CountrySystemValues, US):
 
 class PostalAreaGB(CountrySystemValues, GB):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['GB'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -83,7 +83,7 @@ class PostalAreaGB(CountrySystemValues, GB):
 
 class PostalAreaCA(CountrySystemValues, CA):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['CA'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -92,7 +92,7 @@ class PostalAreaCA(CountrySystemValues, CA):
 
 class PostalAreaPlz(CountrySystemValues, Plz):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Country, Field(description='ISO 3166-1 alpha-2 country code.')]
@@ -101,7 +101,7 @@ class PostalAreaPlz(CountrySystemValues, Plz):
 
 class PostalAreaFRCodePostal(CountrySystemValues, FRCodePostal):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['FR'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -110,7 +110,7 @@ class PostalAreaFRCodePostal(CountrySystemValues, FRCodePostal):
 
 class PostalAreaAUPostcode(CountrySystemValues, AUPostcode):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['AU'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -119,7 +119,7 @@ class PostalAreaAUPostcode(CountrySystemValues, AUPostcode):
 
 class PostalAreaBRCep(CountrySystemValues, BRCep):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['BR'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -128,7 +128,7 @@ class PostalAreaBRCep(CountrySystemValues, BRCep):
 
 class PostalAreaINPin(CountrySystemValues, INPin):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['IN'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -137,7 +137,7 @@ class PostalAreaINPin(CountrySystemValues, INPin):
 
 class PostalAreaZAPostalCode(CountrySystemValues, ZAPostalCode):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Literal['ZA'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
@@ -156,7 +156,7 @@ class System(StrEnum):
 
 class PostalAreaCountrySystem(CountrySystemValues, CountrySystem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
     country: Annotated[Annotated[CountryCode, AfterValidator(NotValue(('US', 'GB', 'CA', 'DE', 'CH', 'AT', 'FR', 'AU', 'BR', 'IN', 'ZA')))], Field(description='ISO 3166-1 alpha-2 country code.')]
@@ -168,11 +168,17 @@ CountrySystemValues.model_rebuild(force=True)
 
 
 class PostalAreaWithFusedSystem(PostalArea):
+    """
+    Rejects `country`: the fused legacy system already names the country.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
         json_schema_extra={'deprecated': True},
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('country',),)),
+    )
     system: Annotated[CountryFusedPostalCodeSystem, Field(deprecated=True, description="Deprecated country-fused postal code system (e.g., 'us_zip', 'gb_outward'). Prefer country + postal-system.")]
     values: Annotated[list[str], Field(description='Postal codes within the legacy system.', min_length=1)]
 

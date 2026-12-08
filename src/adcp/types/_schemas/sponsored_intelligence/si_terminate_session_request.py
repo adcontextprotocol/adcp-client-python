@@ -7,6 +7,7 @@ from typing import Annotated, Any, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
+from adcp.types.constraints import StrMaxLen255, StrMaxLen500, StrMaxLen2000
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.context import ContextObject
@@ -57,9 +58,9 @@ class TerminationContext(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-terminate-session-request.json', pointer='#/properties/termination_context')
-    summary: Annotated[str | None, Field(description='Summary of the conversation')] = None
+    summary: Annotated[StrMaxLen2000 | None, Field(description='Summary of the conversation')] = None
     transaction_intent: Annotated[TransactionIntent | None, Field(description='For handoff_transaction - what user wants to buy')] = None
-    cause: Annotated[str | None, Field(description='For host_terminated - why host ended session')] = None
+    cause: Annotated[StrMaxLen500 | None, Field(description='For host_terminated - why host ended session')] = None
 
 
 class SITerminateSessionRequest(AdCPVersionEnvelope, AdcpRequest):
@@ -70,7 +71,7 @@ class SITerminateSessionRequest(AdCPVersionEnvelope, AdcpRequest):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-terminate-session-request.json', pointer='#')
-    session_id: Annotated[str, Field(description='Session identifier to terminate')]
+    session_id: Annotated[StrMaxLen255, Field(description='Session identifier to terminate')]
     reason: Annotated[SITerminateSessionRequestReason, Field(description='Reason for termination')]
     termination_context: Annotated[TerminationContext | None, Field(description='Context for the termination')] = None
     context: ContextObject | None = None

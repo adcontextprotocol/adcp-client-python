@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Standard breakdown vocabulary that reporting subscriptions select by, stable across sellers (experimental, media_buy.reporting_subscriptions). Sellers map each report definition's native dimensions onto these values. Receivers MUST accept unknown values; a selector naming a value the seller does not map matches no offering.",
+  "enum": [
+    "package",
+    "creative",
+    "country",
+    "region",
+    "metro",
+    "postal_area"
+  ],
+  "enumDescriptions": {
+    "country": "One row per ISO 3166-1 country.",
+    "creative": "One row per creative.",
+    "metro": "One row per metro area in one metro system, such as Nielsen DMAs. dimension_systems.metro names the system.",
+    "package": "One row per media-buy package. A contract_version 1.2 report definition names this breakdown with its package_id dimension.",
+    "postal_area": "One row per postal area in one country's postal system, such as US ZIP codes. dimension_systems.postal_area names the country and system.",
+    "region": "One row per ISO 3166-2 subdivision."
+  },
+  "title": "Reporting Dimension",
+  "type": "string",
+  "x-added-in": "3.3.0",
+  "x-extensible": true,
+  "x-pattern": "^[a-z][a-z0-9_]*$",
+  "x-status": "experimental"
+}

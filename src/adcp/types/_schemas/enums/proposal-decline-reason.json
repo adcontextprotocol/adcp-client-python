@@ -11,6 +11,7 @@
     "timing",
     "budget_changed",
     "selected_alternative",
+    "unrecognized_terms",
     "other"
   ],
   "enumDescriptions": {
@@ -23,7 +24,8 @@
     "policy": "The proposal was incompatible with buyer, seller, governance, legal, or brand-suitability policy.",
     "price": "Price, rate, or cost efficiency did not meet the buyer's requirement.",
     "selected_alternative": "The buyer selected another approach or supply source.",
-    "timing": "The schedule, expiry, approval timing, or delivery window did not fit."
+    "timing": "The schedule, expiry, approval timing, or delivery window did not fit.",
+    "unrecognized_terms": "The buyer declines because it cannot interpret every member of the proposal's signed commercial_terms, at any depth and including ext. This is the same condition a seller reports as error code UNRECOGNIZED_TERMS, seen from the buyer's side. Accepting signed terms binds the buyer to every member, so a buyer that cannot interpret every member MUST NOT accept the proposal."
   },
   "title": "Proposal Decline Reason",
   "type": "string"

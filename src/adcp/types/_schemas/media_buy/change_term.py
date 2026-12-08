@@ -41,7 +41,7 @@ class MediaBuyChangeTerm(AdCPBaseModel):
         UniqueItems('conditions'),
     )
     term_id: StrMediaBuyChangeTermID
-    action: CanonicalMediaBuyActionName
+    action: Annotated[CanonicalMediaBuyActionName, Field(description='A buyer change right. Operational issue reporting is not a commercial amendment and cannot be negotiated here.')]
     service_mode: CanonicalMediaBuyActionMode
     allowed_statuses: Annotated[list[Item] | None, Field(description='Non-terminal MediaBuy statuses in which this negotiated right may be exercised. When absent, the right applies in every non-terminal status where the canonical action itself is meaningful. This field describes contractual lifecycle scope; available_actions[] remains authoritative for the current instant.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     processing_sla: Annotated[SLAWindow | None, Field(description='Binding elapsed-time acknowledgement and completion commitment. Sellers account for weekends and non-working periods when declaring the maximum.')] = None

@@ -8,23 +8,26 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, StrMaxLen2000
+from adcp.types.constraints import HostedWireUrl, StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.account import Account
 from ..core.context import ContextObject
 from ..core.creative_localization_readback import CreativeLocalizationReadback
 from ..core.creative_revision_id import CreativeRevisionID
+from ..core.creative_staged_update import CreativeStagedUpdate
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.macro_resolution_result import MacroResolutionResult
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
+from ..core.task_id import TaskID
+from ..core.task_submitted import TaskSubmitted
 from ..enums.creative_action import CreativeAction
+from ..enums.creative_approval_status import CreativeApprovalStatus
 from ..enums.creative_status import CreativeStatus
 
 
-class SyncCreativesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncCreativesResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response from creative sync operation. Exactly one of three shapes: (1) synchronous success — per-creative results in the creatives array (best-effort processing with per-item status/failures); (2) terminal failure — errors array with no creatives processed; (3) submitted task envelope — status 'submitted' with task_id when the whole operation is queued (batch ingestion, async review that must settle before per-item results can be issued). The submitted branch MAY carry advisory errors for non-blocking warnings; terminal failures belong in the error branch. Final per-item results land on the task completion artifact, not this envelope. These three shapes are mutually exclusive — a response has exactly one.
     """
@@ -39,6 +42,7 @@ class SyncCreativesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEn
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'title': 'SyncCreativesSuccess', 'description': 'Success response - sync operation processed creatives (may include per-item failures)', 'type': 'object', 'properties': {'dry_run': {'type': 'boolean', 'description': 'Whether this was a dry run (no actual changes made)'}, 'creatives': {'type': 'array', 'description': "Results for each creative processed. Items with action='failed' indicate per-item validation/processing failures, not operation-level failures.", 'items': {'type': 'object', 'properties': {'creative_id': {'type': 'string', 'description': 'Creative ID from the request', 'x-entity': 'creative'}, 'revision_id': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/creative-revision-id.json', 'description': 'Exact revision_id from the matching request creative. When the agent advertises creative.supports_revisions, required for accepted created, updated, or unchanged items whose request supplied revision_id. A peer without that capability may ignore the request field. Forbidden on failed or deleted items.'}, 'account': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/account.json', 'description': 'Account that owns this creative'}, 'action': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/enums/creative-action.json', 'description': 'Action taken for this creative during this sync operation (lifecycle operation, not approval state).'}, 'status': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/enums/creative-status.json', 'description': 'Advisory review-lifecycle state of the creative after this sync — a UI hint and polling-scheduling signal, NOT a spend-authorization gate. Orthogonal to action — action says what the sync did (created, updated, ...); status says where the creative sits in review. Values come from CreativeStatus only (processing, pending_review, approved, suspended, rejected, archived) — never from CreativeAction. Sellers with async review return processing or pending_review; sellers with synchronous review MAY return a terminal value (approved, rejected) or suspended when a recoverable dependency/authorization gate prevents serving. Buyers MUST NOT gate downstream spend or package activation on status: approved from this response — a compromised or buggy seller could declare approved while bypassing content-policy review. Reconcile via list_creatives or a signed review webhook before committing spend. Authoritative state is always via list_creatives. MUST be omitted when action is failed or deleted (the creative has no meaningful review state — failure details belong in the errors array; deleted creatives are gone from the library). Omit entirely when the seller has no review lifecycle at all.'}, 'staged_update': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/creative-staged-update.json', 'description': 'Present when this item changed a live creative and the seller accepted the change in staged mode. action is updated, and status describes the version that keeps serving (normally approved), not the staged content. Track the staged update on list_creatives or by subscribing to creative.staged_update_changed. Omitted on failed and deleted items, and when no staged update is pending after this sync.', 'x-status': 'experimental', 'x-added-in': '3.3.0'}, 'platform_id': {'type': 'string', 'description': "The seller's identifier for this creative in its source of truth. Also returned on list_creatives.", '$comment': "x-entity deliberately omitted: seller-opaque identifier in the seller's own namespace; buyers echo creative_id, never platform_id, on AdCP requests."}, 'localization': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/creative-localization-readback.json', 'description': 'Exact materialized locale-variant state. Required for every accepted creative whose request included a non-null localization object; omitted for unlocalized, failed, or deleted items. The enclosing creative status is the single review lifecycle for all variants.', 'x-adcp-validation': {'verifier_constraints': {'lifecycle_source': 'enclosing_creative.status', 'source_assets': 'must_equal_request_creative.assets', 'accepted_localized_request': {'actions': ['created', 'updated', 'unchanged'], 'required_response_fields': ['status', 'localization'], 'source_equal_properties': ['locale_variant_id', 'locale'], 'target_match_key': 'locale_variant_id', 'target_set': 'exact', 'target_equal_properties': ['locale'], 'localization_equal_properties': ['default_locale_variant_id', 'unmatched_locale_action', 'locale_fallbacks']}, 'forbidden_actions': ['failed', 'deleted']}, 'spec': 'docs/creative/task-reference/sync_creatives.mdx#response'}}, 'changes': {'type': 'array', 'description': "Field names that were modified (only present when action='updated')", 'items': {'type': 'string'}}, 'errors': {'type': 'array', 'description': "Validation or processing errors (only present when action='failed')", 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'warnings': {'type': 'array', 'description': 'Non-fatal warnings about this creative', 'items': {'type': 'string'}}, 'macro_resolution_results': {'type': 'array', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/macro-resolution-result.json'}, 'description': "Per-token result for declared macros. Sellers include this on accepted items when macro declarations were evaluated, and may include it alongside a failed item's structured errors."}, 'preview_url': {'type': 'string', 'format': 'uri', 'description': 'Preview URL for generative creatives (only present for generative formats)'}, 'expires_at': {'type': 'string', 'format': 'date-time', 'description': 'ISO 8601 timestamp when preview link expires (only present when preview_url exists)'}, 'assigned_to': {'type': 'array', 'description': 'Package IDs this creative was successfully assigned to (only present when assignments were requested)', 'items': {'type': 'string'}}, 'assignment_errors': {'type': 'object', 'description': 'Assignment errors by package ID (only present when assignment failures occurred)', 'patternProperties': {'^[a-zA-Z0-9_-]+$': {'type': 'string', 'description': 'Error message for this package assignment'}}, 'additionalProperties': True}}, 'required': ['creative_id', 'action'], 'additionalProperties': True, 'allOf': [{'if': {'properties': {'action': {'enum': ['failed', 'deleted']}}, 'required': ['action']}, 'then': {'not': {'anyOf': [{'required': ['status']}, {'required': ['localization']}, {'required': ['revision_id']}]}}}, {'if': {'required': ['localization']}, 'then': {'required': ['status']}}, {'x-adcp-validation': {'verifier_constraints': {'revision_echo': {'required_capability': 'creative.supports_revisions', 'request_match_key': 'creative_id', 'request_field': 'revision_id', 'accepted_actions': ['created', 'updated', 'unchanged'], 'required_when_request_field_present': True, 'must_equal_request': True, 'forbidden_actions': ['failed', 'deleted']}}, 'spec': 'docs/creative/task-reference/sync_creatives.mdx#creative-revisions'}}]}}, 'merges': {'type': 'array', 'maxItems': 100, 'x-added-in': '3.3.0', 'description': "One entry per merge assignment operation the seller applied, in request order (under dry_run, one per merge that would be applied). Present exactly when the request contained merge operations and succeeded. A merge that fails verification fails the whole request with CREATIVE_MERGE_REJECTED, whose details list every rejected merge and its reason; a merge awaiting a person's confirmation is reported on the submitted task's completion artifact, never as a partial result here.", 'items': {'type': 'object', 'properties': {'creative_id': {'type': 'string', 'maxLength': 255, 'minLength': 1, 'description': "Buyer's creative that now holds the assignment.", 'x-entity': 'creative'}, 'package_id': {'type': 'string', 'maxLength': 255, 'minLength': 1, 'x-entity': 'package'}, 'merged_creative_id': {'type': 'string', 'maxLength': 255, 'minLength': 1, 'description': 'Seller-assigned creative whose assignment on package_id was merged into creative_id.', 'x-entity': 'creative'}, 'approval_status': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/enums/creative-approval-status.json', 'description': 'Approval state the merged assignment inherited from merged_creative_id.'}}, 'required': ['creative_id', 'package_id', 'merged_creative_id', 'approval_status'], 'additionalProperties': True}}, 'sandbox': {'type': 'boolean', 'description': 'When true, this response contains simulated data from sandbox mode.'}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['creatives'], 'additionalProperties': True, 'not': {'anyOf': [{'required': ['errors']}, {'required': ['task_id']}, {'required': ['warnings']}, {'properties': {'status': {'const': 'submitted'}}, 'required': ['status']}]}, 'allOf': [{'properties': {'status': {'type': 'string', 'const': 'completed'}}}]}, {'title': 'SyncCreativesError', 'description': 'Error response - operation failed completely, no creatives were processed', 'type': 'object', 'properties': {'errors': {'type': 'array', 'description': 'Operation-level errors that prevented processing any creatives (e.g., authentication failure, service unavailable, invalid request format)', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}, 'minItems': 1}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'required': ['errors'], 'additionalProperties': True, 'not': {'anyOf': [{'required': ['creatives']}, {'required': ['merges']}, {'required': ['dry_run']}, {'required': ['sandbox']}, {'required': ['task_id']}, {'required': ['warnings']}, {'properties': {'status': {'const': 'submitted'}}, 'required': ['status']}]}, 'allOf': [{'properties': {'status': {'type': 'string', 'const': 'failed'}}}]}, {'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/task-submitted.json'}], 'title': 'SyncCreativesSubmitted', 'description': 'Async task envelope returned when the whole sync operation cannot be confirmed before the response is emitted — for example, when the seller batches ingestion, when async review must settle before per-item results can be issued, or when governance review gates the sync. The buyer invokes get_task_status with task_id or receives a webhook when the task completes; the creatives array with per-item action/status lands in the terminal result, not this envelope. Per-item async review (an item in pending_review while the rest of the sync resolves synchronously) belongs on the SyncCreativesSuccess branch with status: pending_review, not here.', 'type': 'object', 'properties': {'errors': {'type': 'array', 'description': 'Optional advisory errors accompanying the submitted envelope. Use only for non-blocking warnings (e.g., throttled_severity advisories, governance observations). Terminal failures belong in the error branch, not here.', 'items': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/error.json'}}, 'context': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/context.json'}, 'ext': {'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/core/ext.json'}}, 'additionalProperties': True}), reason='the-union-cannot-count-its-branches'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/preview_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -49,7 +53,7 @@ class SyncCreativesResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEn
 AssignmentErrorsValue = Annotated[str, Field(description='Error message for this package assignment')]
 
 
-class Item(AdCPBaseModel):
+class CreativesItem(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -69,7 +73,8 @@ class Item(AdCPBaseModel):
     account: Annotated[Account | None, Field(description='Account that owns this creative')] = None
     action: Annotated[CreativeAction, Field(description='Action taken for this creative during this sync operation (lifecycle operation, not approval state).')]
     status: Annotated[CreativeStatus | None, Field(description='Advisory review-lifecycle state of the creative after this sync — a UI hint and polling-scheduling signal, NOT a spend-authorization gate. Orthogonal to action — action says what the sync did (created, updated, ...); status says where the creative sits in review. Values come from CreativeStatus only (processing, pending_review, approved, suspended, rejected, archived) — never from CreativeAction. Sellers with async review return processing or pending_review; sellers with synchronous review MAY return a terminal value (approved, rejected) or suspended when a recoverable dependency/authorization gate prevents serving. Buyers MUST NOT gate downstream spend or package activation on status: approved from this response — a compromised or buggy seller could declare approved while bypassing content-policy review. Reconcile via list_creatives or a signed review webhook before committing spend. Authoritative state is always via list_creatives. MUST be omitted when action is failed or deleted (the creative has no meaningful review state — failure details belong in the errors array; deleted creatives are gone from the library). Omit entirely when the seller has no review lifecycle at all.')] = None
-    platform_id: Annotated[str | None, Field(description='Platform-specific ID assigned to the creative')] = None
+    staged_update: Annotated[CreativeStagedUpdate | None, Field(description='Present when this item changed a live creative and the seller accepted the change in staged mode. action is updated, and status describes the version that keeps serving (normally approved), not the staged content. Track the staged update on list_creatives or by subscribing to creative.staged_update_changed. Omitted on failed and deleted items, and when no staged update is pending after this sync.')] = None
+    platform_id: Annotated[str | None, Field(description="The seller's identifier for this creative in its source of truth. Also returned on list_creatives.")] = None
     localization: Annotated[CreativeLocalizationReadback | None, Field(description='Exact materialized locale-variant state. Required for every accepted creative whose request included a non-null localization object; omitted for unlocalized, failed, or deleted items. The enclosing creative status is the single review lifecycle for all variants.')] = None
     changes: Annotated[list[str] | None, Field(description="Field names that were modified (only present when action='updated')")] = None
     errors: Annotated[list[Error] | None, Field(description="Validation or processing errors (only present when action='failed')")] = None
@@ -79,6 +84,17 @@ class Item(AdCPBaseModel):
     expires_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp when preview link expires (only present when preview_url exists)')] = None
     assigned_to: Annotated[list[str] | None, Field(description='Package IDs this creative was successfully assigned to (only present when assignments were requested)')] = None
     assignment_errors: Annotated[dict[str, AssignmentErrorsValue] | None, Field(description='Assignment errors by package ID (only present when assignment failures occurred)')] = None
+
+
+class MergesItem(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/merges/items')
+    creative_id: Annotated[StrMinLen1MaxLen255, Field(description="Buyer's creative that now holds the assignment.")]
+    package_id: StrMinLen1MaxLen255
+    merged_creative_id: Annotated[StrMinLen1MaxLen255, Field(description='Seller-assigned creative whose assignment on package_id was merged into creative_id.')]
+    approval_status: Annotated[CreativeApprovalStatus, Field(description='Approval state the merged assignment inherited from merged_creative_id.')]
 
 
 class SyncCreativesSuccess(SyncCreativesResponse):
@@ -99,7 +115,8 @@ class SyncCreativesSuccess(SyncCreativesResponse):
         Approximation(document='creative/sync-creatives-response.json', pointer='#/oneOf/0/properties/creatives/items/properties/assignment_errors', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
     )
     dry_run: Annotated[StrictBool | None, Field(description='Whether this was a dry run (no actual changes made)')] = None
-    creatives: Annotated[list[Item], Field(description="Results for each creative processed. Items with action='failed' indicate per-item validation/processing failures, not operation-level failures.")]
+    creatives: Annotated[list[CreativesItem], Field(description="Results for each creative processed. Items with action='failed' indicate per-item validation/processing failures, not operation-level failures.")]
+    merges: Annotated[list[MergesItem] | None, Field(description="One entry per merge assignment operation the seller applied, in request order (under dry_run, one per merge that would be applied). Present exactly when the request contained merge operations and succeeded. A merge that fails verification fails the whole request with CREATIVE_MERGE_REJECTED, whose details list every rejected merge and its reason; a merge awaiting a person's confirmation is reported on the submitted task's completion artifact, never as a partial result here.", max_length=100)] = None
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
@@ -115,7 +132,7 @@ class SyncCreativesError(SyncCreativesResponse, FailedResponse):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-response.json', pointer='#/oneOf/1')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('creatives',), ('dry_run',), ('sandbox',), ('task_id',), ('warnings',))),
+        ForbiddenGroups((('creatives',), ('merges',), ('dry_run',), ('sandbox',), ('task_id',), ('warnings',))),
     )
     errors: Annotated[list[Error], Field(description='Operation-level errors that prevented processing any creatives (e.g., authentication failure, service unavailable, invalid request format)', min_length=1)]
     context: ContextObject | None = None
@@ -123,7 +140,7 @@ class SyncCreativesError(SyncCreativesResponse, FailedResponse):
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
-class SyncCreativesResponseSubmitted(SyncCreativesResponse):
+class SyncCreativesResponseAsync(SyncCreativesResponse, TaskSubmitted):
     """
     Async task envelope returned when the whole sync operation cannot be confirmed before the response is emitted — for example, when the seller batches ingestion, when async review must settle before per-item results can be issued, or when governance review gates the sync. The buyer invokes get_task_status with task_id or receives a webhook when the task completes; the creatives array with per-item action/status lands in the terminal result, not this envelope. Per-item async review (an item in pending_review while the rest of the sync resolves synchronously) belongs on the SyncCreativesSuccess branch with status: pending_review, not here.
     """
@@ -131,22 +148,14 @@ class SyncCreativesResponseSubmitted(SyncCreativesResponse):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-response.json', pointer='#/oneOf/2')
-    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
-        ForbiddenGroups((('creatives',), ('warnings',))),
-    )
-    status: Annotated[Literal['submitted'], Field(description='Task-level status literal. Discriminates this async envelope from the synchronous success shape, whose creatives array carries per-item approval state via CreativeStatus. See task-status.json for the full task-status enum.'), PinnedDefault]
-    task_id: Annotated[str, Field(description='Unique identifier for tracking asynchronous operations. Present when a task requires extended processing time. Used to query task status and retrieve results when complete.')]
-    message: Annotated[StrMaxLen2000 | None, Field(description="Optional human-readable explanation of why the task is submitted — e.g., 'Batch ingestion queued; typical turnaround 15-30 minutes.' Plain text only. Buyers MUST treat this as untrusted seller input: escape before rendering to HTML UIs, and sanitize or isolate before passing to an LLM prompt context — a hostile seller may inject prompt-injection payloads aimed at the buyer's agent.")] = None
     errors: Annotated[list[Error] | None, Field(description='Optional advisory errors accompanying the submitted envelope. Use only for non-blocking warnings (e.g., throttled_severity advisories, governance observations). Terminal failures belong in the error branch, not here.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
+    task_id: TaskID
 
 
-SyncCreativesResponse._branch_models = (SyncCreativesSuccess, SyncCreativesError, SyncCreativesResponseSubmitted,)
+SyncCreativesResponse._branch_models = (SyncCreativesSuccess, SyncCreativesError, SyncCreativesResponseAsync,)
 SyncCreativesResponse.model_rebuild(force=True)
-
-
-Creative = Item
 
 
 SyncCreativesResponse1 = SyncCreativesSuccess
@@ -155,7 +164,7 @@ SyncCreativesResponse1 = SyncCreativesSuccess
 SyncCreativesResponse2 = SyncCreativesError
 
 
-SyncCreativesResponse3 = SyncCreativesResponseSubmitted
+SyncCreativesResponse3 = SyncCreativesResponseAsync
 
 
 __all__ = ["SyncCreativesResponse"]

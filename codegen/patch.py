@@ -94,6 +94,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import os
 import shutil
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
@@ -609,7 +610,45 @@ def bases(bundle_dir: Path) -> Base:
             "its own, so a new reference has no spelling to take"
         )
     total = sum(len(one) for one in found.values())
-    prefix, agreeing = max(found.items(), key=lambda kv: (len(kv[1]), kv[0]))
+    # **A PRE-RELEASE SUFFIX IS THE SAME PUBLICATION LINE, NOT A SECOND BASE**, so the
+    # agreement is tested over RELEASE LINES and not over raw prefixes.
+    #
+    # :data:`BASE_URI_AGREEMENT`'s question is "does this bundle have ONE publication base,
+    # with the disagreements being defects in individual references".
+    # ``.../schemas/3.3.0-beta.0/`` and ``.../schemas/3.3.0/`` are one base at two points of
+    # one release, so a reference spelling the earlier one is a STALE LITERAL and not a claim
+    # about another publication -- counting them apart answered the wrong question and put a
+    # bundle that does agree with itself below the line.
+    #
+    # MEASURED on upstream adcp 10.2.1's bundle 3.3 (4,266 resolving references over 1,770
+    # documents), which is what forced this:
+    #
+    #     raw           4204 .../3.3.0/   61 .../3.3.0-beta.0/   1 .../3.2.1/  -> 98.547% REFUSED
+    #     release line  4265 .../3.3.0/                          1 .../3.2.1/  -> 99.977% agrees
+    #
+    # The 61 are ten documents of upstream's own source still naming the beta they were
+    # authored against (``media-buy/package-forecast-input.json`` alone states 34), and the
+    # single ``3.2.1`` is the very literal this constant was calibrated on when 3.3 was a
+    # 1,141-document beta snapshot. The constant's reasoning was right and its POPULATION
+    # grew: 0.99 allows 42 dissents where the raw reading needed 62.
+    #
+    # **NOTHING IS HIDDEN.** The chosen prefix is still a RAW spelling the bundle publishes
+    # under, and :attr:`Base.dissenting` still names every reference whose own prefix differs
+    # from it -- all 62 here, the 61 stale betas included -- because ``codegen.__main__``
+    # prints one line per dissent and a stale literal is worth a reader's eye even when it
+    # does not refuse the bundle.
+    def _release_line(one: str) -> str:
+        """``one`` with any pre-release suffix taken off its version segment."""
+        return re.sub(r"(/\d+\.\d+\.\d+)-[0-9A-Za-z.-]+/$", r"\1/", one)
+
+    lines: dict[str, list[str]] = {}
+    for one in found:
+        lines.setdefault(_release_line(one), []).append(one)
+    line = max(lines, key=lambda k: (sum(len(found[o]) for o in lines[k]), k))
+    agreeing = [d for one in lines[line] for d in found[one]]
+    # The PREFIX is the most-stated raw spelling within the agreeing line, never the
+    # normalised key: a new reference has to be a string the bundle actually publishes under.
+    prefix = max(lines[line], key=lambda o: (len(found[o]), o))
     if len(agreeing) < BASE_URI_AGREEMENT * total:
         shares = ", ".join(
             f"{one} ({len(found[one])}/{total})" for one in sorted(found, key=lambda p: -len(found[p]))
@@ -1653,6 +1692,70 @@ def rewritten(
     }
 
 
+def _absolute_prefixes(node: object, documents: Collection[str]) -> set[str]:
+    """Every PUBLICATION BASE the ``$ref``/``$id`` literals under ``node`` spell.
+
+    A prefix is counted only where what follows it names a document of the bundle, which
+    is :func:`bases`' own reading -- so an external reference to another authority is not
+    mistaken for this bundle's base.
+    """
+    found: set[str] = set()
+    if isinstance(node, Mapping):
+        for key, value in node.items():
+            if key in ("$ref", "$id") and isinstance(value, str):
+                head, _ = bundle.split_ref(value)
+                named = bundle.document_for(head, documents) if head else None
+                if named is not None and head.endswith(named):
+                    found.add(head[: len(head) - len(named)])
+            else:
+                found |= _absolute_prefixes(value, documents)
+    elif isinstance(node, list):
+        for value in node:
+            found |= _absolute_prefixes(value, documents)
+    return found
+
+
+def rebased(text: str, carried: Path, published: Path) -> str:
+    """``text`` with every publication base it spells replaced by ``published``'s own.
+
+    **A PATCH SET'S DOCUMENT IS AUTHORED AGAINST ONE BUNDLE AND APPLIED TO ANOTHER, AND AN
+    ABSOLUTE ``$ref`` CANNOT BE RIGHT FOR BOTH.**  The seven sets of :data:`BUILD` were
+    written against 3.2 and spell ``https://adcontextprotocol.org/schemas/3.2.7/``; copied
+    unchanged into a 3.3 bundle they inject that literal into a bundle published under
+    ``.../3.3.0/``, and :func:`bases` then reports a bundle that does not agree with itself.
+
+    **MEASURED, and it is the whole of the remaining disagreement.**  Over
+    ``for_build(schemas/cache/3.3)``: 4,485 references spell ``.../3.3.0/``, 61 the beta of
+    the same release line, **67 spell ``.../3.2.7/`` and all 67 are in the four documents
+    this BUILD REPLACES** -- ``media-buy/get-reporting-status-response.json`` (26),
+    ``core/assets/asset-union.json`` (25), ``media-buy/get-products-response.json`` (13),
+    ``core/app-item.json`` (3).  Not one is upstream's.  With them re-based the agreement is
+    4,613 of 4,614 and the single dissent left is upstream's own stale ``.../3.2.1/`` in
+    ``extensions/adcp.json``.
+
+    **ACCEPTANCE CANNOT MOVE, which is what makes this a spelling and not a patch.**
+    ``bundle.document_for`` resolves an absolute head by the document path it ENDS WITH, so
+    both spellings already named the same document and every reader of either resolved it
+    identically.  What changes is which base the bundle is seen to publish under.
+
+    **A TEXT EDIT AND NOT A ROUND TRIP**, for :func:`apply`'s own measured reason: the
+    prefixes are COLLECTED from the parsed document and then substituted in the file's
+    bytes, so nothing else about the file moves.  ``json.dumps`` here would re-serialise the
+    document and drag its source identity -- and every referrer's -- with it.
+
+    A prefix is replaced only where it already resolves to a document of ``published``;
+    an external reference to another authority is left alone.
+    """
+    target = bases(published).prefix
+    documents = set(bundle.portable(published))
+    for prefix in sorted(
+        _absolute_prefixes(json.loads(carried.read_text()), documents), key=len, reverse=True
+    ):
+        if prefix != target:
+            text = text.replace(prefix, target)
+    return text
+
+
 def sites(published: Path, extractions: Sequence[Extraction]) -> list[tuple[str, str, str]]:
     """Every ``(document, pointer, uri)`` the patch turns into a reference, sorted.
 
@@ -1823,7 +1926,11 @@ def apply(published: Path, patch_set: Path, out: Path) -> tuple[Extraction, ...]
     for held in extractions:
         destination = out / held.document
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(patch_set / DOCUMENTS / held.document, destination)
+        carried = patch_set / DOCUMENTS / held.document
+        # **RE-BASED ONTO THE TARGET BUNDLE'S PUBLICATION BASE** (:func:`rebased`): the set
+        # was authored against one bundle and an absolute ``$ref`` cannot be right for two.
+        # A text edit over the bytes, so the copy is still the diff a reviewer reads.
+        destination.write_text(rebased(carried.read_text(), carried, published))
     #: **AFTER the rewrite and the additions, and the file is COPIED rather than
     #: re-serialised** -- the same two decisions an extraction's write makes, for the same
     #: two reasons.  Last, because a replacement states the document whole: an addition
@@ -1835,7 +1942,8 @@ def apply(published: Path, patch_set: Path, out: Path) -> tuple[Extraction, ...]
     for swap in swapped:
         destination = out / swap.document
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(patch_set / DOCUMENTS / swap.document, destination)
+        carried = patch_set / DOCUMENTS / swap.document
+        destination.write_text(rebased(carried.read_text(), carried, published))
     record_path(out).write_text(
         json.dumps(
             _a_patched_record(_ground_of(published), [*(done or ()), str(patch_set)]),

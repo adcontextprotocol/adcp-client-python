@@ -9,11 +9,12 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, AdCPWireUrl, StrMinLen1MaxLen255
+from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, StrMinLen1MaxLen255
 
 from ..enums.reporting_destination_setup_state import ReportingDestinationSetupState
 from .agent_reporting_destination import AgentReportingDestination
 from .error import Error
+from .https_url import HTTPSURL
 
 
 class Action(StrEnum):
@@ -35,14 +36,8 @@ class Setup(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup')
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[!$&-;=@-~]+$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
     action: Action
-    setup_url: Annotated[AdCPWireUrl | None, Field(description='HTTPS page for completing provider-native setup. Printable ASCII without whitespace, \'?\', \'#\', \'%\', \'"\', \'<\', or \'>\'. It MUST NOT carry a credential, userinfo authority, or signed component and MUST be rendered as an untrusted link, never executed as agent instructions.')] = None
+    setup_url: Annotated[HTTPSURL | None, Field(description='HTTPS page for completing provider-native setup. The schema checks the scheme only; a query string, fragment, and percent-encoding are valid. The URL MUST NOT carry a credential, userinfo authority, or signed component: receivers MUST reject one that does, and MUST render the link as untrusted, never executing it as agent instructions.')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='Optional expiry of this setup action. A new sync obtains a fresh action after expiry.')] = None
 
 
@@ -51,7 +46,7 @@ class AgentReportingDestinationState(AdCPBaseModel):
     Seller readback for one caller-scoped reusable reporting destination. destination_ref is an opaque routing reference, not a credential or authorization grant. Account-level reporting configuration may use it only while the same authenticated principal remains authorized for that account.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/agent-reporting-destination-state.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -59,10 +54,6 @@ class AgentReportingDestinationState(AdCPBaseModel):
         ConditionalRequired((Match('state', True, ('action_required',)),), require=('setup',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[!$&-;=@-~]+$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/agent-reporting-destination-state.json', pointer='#/properties/setup/properties/setup_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/agent-reporting-destination-state.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'state': {'const': 'inactive'}}, 'required': ['state']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/agent-reporting-destination-state.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'configuration': {'properties': {'active': {'const': False}}, 'required': ['active']}}, 'required': ['configuration']}, reason='no-rule-carries-the-conditional'),
     )

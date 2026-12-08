@@ -14,10 +14,9 @@ from ..core.deployment import Deployment
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ActivateSignalResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ActivateSignalResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Response payload for activate_signal task. Returns either complete success data OR error information, never both. This enforces atomic operation semantics - the signal is either fully activated or not activated at all.
     """

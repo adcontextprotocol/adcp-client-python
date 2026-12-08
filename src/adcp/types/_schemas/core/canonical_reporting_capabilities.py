@@ -9,6 +9,7 @@ from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 
 from ..enums.available_metric import AvailableMetric
+from ..enums.installment_status import InstallmentStatus
 from ..enums.reporting_frequency import ReportingFrequency
 from .brand_key import BrandKey
 from .demographic_reporting_capability import DemographicReportingCapability
@@ -22,7 +23,7 @@ from .vendor_metric_id import VendorMetricID
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-reporting-capabilities.json', pointer='#/properties/vendor_metrics/items')
     vendor: BrandKey
@@ -34,13 +35,14 @@ class CanonicalReportingCapabilities(AdCPBaseModel):
     Compact product reporting contract. Vendor metrics use identity-only BrandKey references and do not inline brand or creative assets.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-reporting-capabilities.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('available_reporting_frequencies'),
         UniqueItems('reporting_delivery_offering_ids'),
         UniqueItems('available_metrics'),
+        UniqueItems('available_installment_statuses'),
         UniqueItems('windowed_pull_granularities'),
         UniqueItems('measurement_windows'),
     )
@@ -63,6 +65,7 @@ class CanonicalReportingCapabilities(AdCPBaseModel):
     supports_property_breakdown: StrictBool | None = None
     supports_collection_breakdown: StrictBool | None = None
     supports_installment_breakdown: StrictBool | None = None
+    available_installment_statuses: Annotated[list[InstallmentStatus] | None, Field(description="Installment lifecycle statuses this product reports in by_installment. Meaningful only with supports_installment_breakdown: true. Absent, or an empty array, means by_installment carries delivery rows only, with no installment_status, as in AdCP 3.2. When present, a status that is not listed is not reported, so the absence of such rows proves nothing and a buyer MUST NOT read it as nothing scheduled, postponed, or cancelled. 'published', 'aired', and 'live' are delivery statuses and need not be listed. Sellers MUST NOT emit this field to callers pinned below AdCP 3.3, or to callers with no declared pin.", json_schema_extra={'uniqueItems': True}, max_length=32)] = None
     supports_collection_property_breakdown: StrictBool | None = None
     supports_installment_property_breakdown: StrictBool | None = None
     supports_placement_property_breakdown: StrictBool | None = None

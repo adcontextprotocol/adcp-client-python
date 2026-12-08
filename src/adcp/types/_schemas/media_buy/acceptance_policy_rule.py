@@ -52,7 +52,7 @@ class AcceptancePolicyRule(AdCPBaseModel):
     A coarse, discoverable seller rule for one policy subject. Discovery is advisory; the seller response to an exact request remains authoritative.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-rule.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

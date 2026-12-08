@@ -57,6 +57,8 @@ class AssetType(StrEnum):
     webhook = MemberAlias('WEBHOOK')
     BRIEF = 'brief'
     brief = MemberAlias('BRIEF')
+    VIDEO_BRIEF = 'video_brief'
+    video_brief = MemberAlias('VIDEO_BRIEF')
     CATALOG = 'catalog'
     catalog = MemberAlias('CATALOG')
     PUBLISHED_POST = 'published_post'
@@ -90,7 +92,7 @@ class Item(AdCPBaseModel):
         ConditionalRequired((Match('asset_group_id', None, None, forbidden=('logo',)),), require=(), forbid=('logo_slots', 'required_logo_slots')),
         NegatedConditional((Match('asset_type', True, ('image', 'card')),), require=(), forbid=('pixel_ratios', 'required_pixel_ratios')),
         ConditionalRequired((Match('required_pixel_ratios', True, None),), require=('pixel_ratios',), forbid=()),
-        ConditionalRequired((Match('asset_type', True, ('url', 'catalog', 'published_post', 'html', 'css', 'javascript', 'webhook', 'daast', 'vast', 'display_tag', 'card', 'object', 'pixel_tracker', 'vast_tracker', 'daast_tracker')),), require=(), forbid=('max_chars', 'max_size_kb')),
+        ConditionalRequired((Match('asset_type', True, ('url', 'catalog', 'published_post', 'html', 'css', 'javascript', 'webhook', 'daast', 'vast', 'display_tag', 'card', 'video_brief', 'object', 'pixel_tracker', 'vast_tracker', 'daast_tracker')),), require=(), forbid=('max_chars', 'max_size_kb')),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='formats/canonical/_base.json', pointer='#/properties/slots/items/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['required_pixel_ratios']}, reason='no-rule-carries-the-conditional'),

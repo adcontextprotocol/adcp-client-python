@@ -75,7 +75,7 @@ class Transform(StrEnum):
 
 class ParameterMappingsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v2/properties/parameter_mappings/items')
     source_field: Annotated[StrMinLen1, Field(description='Field read from the matched v1 format_id object.')]

@@ -18,10 +18,12 @@
     },
     "message": {
       "description": "Human-readable error description for debugging",
+      "maxLength": 2000,
       "type": "string"
     },
     "request_id": {
       "description": "Echoed request identifier from the original request",
+      "maxLength": 255,
       "type": "string"
     },
     "type": {

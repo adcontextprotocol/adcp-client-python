@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, Schema
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     ListAccountChangesRequestResourceTypesItem,
     StrMaxLen255,
     StrMinLen1MaxLen100,
@@ -39,19 +39,19 @@ class AccountChangeRecordedWebhook(AdCPBaseModel):
     Compact account-anchored invalidation fired after a material account change and its authoritative snapshot are readable. The payload is not current state and through_cursor is only a drain target; receivers continue from their own persisted list_account_changes cursor. Experimental in 3.2 (RFC #6810): sellers emitting this webhook MUST list account.change_feed in experimental_features.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change-recorded-webhook.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/account-change-recorded-webhook.json', pointer='#/properties/ext', keyword='maxProperties', kind='WIDENED', rung='KEYWORD', fact=20, reason='the-count-is-over-a-different-key-set'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated delivery key stable across retries of one fire. Deliberate re-emission uses a new key.')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Logical notification identifier. Always equals change_id; retries and deliberate re-emissions of the same change retain it.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Logical notification identifier. Always equals change_id; retries and deliberate re-emissions of the same change retain it.')]
     notification_type: Annotated[Literal['account.change_recorded'], PinnedDefault]
     fired_at: WireDatetime
     subscriber_id: AccountChangeRecordedWebhookSubscriberId
     account_id: StrMinLen1MaxLen255
-    change_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId
+    change_id: ComplyTestControllerRequestParamsOpportunityId
     recorded_at: WireDatetime
     resource: Annotated[Resource, Field(description='Resource identity copied from the corresponding account change record.')]
     action: StrMinLen1MaxLen100

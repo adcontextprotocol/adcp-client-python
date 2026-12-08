@@ -16,7 +16,7 @@ from .context import ContextObject
 from .ext import ExtensionObject
 from .pagination_response import PaginationResponse
 from .protocol_envelope import ProtocolEnvelope
-from .version_envelope import AdCPVersionEnvelope
+from .task_id import TaskID
 
 
 class ObjMediaBuySignalsCreative(AdCPBaseModel):
@@ -77,7 +77,7 @@ class Item(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tasks-list-response.json', pointer='#/properties/tasks/items')
-    task_id: Annotated[str, Field(description='Unique identifier for this task')]
+    task_id: Annotated[TaskID, Field(description='Unique identifier for this task')]
     task_type: Annotated[TaskType, Field(description='Type of AdCP operation')]
     domain: Annotated[Domain, Field(description='AdCP domain this task belongs to')]
     status: Annotated[TaskStatus, Field(description='Current task status')]
@@ -87,7 +87,7 @@ class Item(AdCPBaseModel):
     has_webhook: Annotated[StrictBool | None, Field(description='Whether this task has webhook configuration')] = None
 
 
-class TasksListResponse(AdCPVersionEnvelope, ProtocolEnvelope):
+class TasksListResponse(ProtocolEnvelope):
     """
     Response from task listing query with filtered results and state reconciliation data across all AdCP domains
     """

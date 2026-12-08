@@ -25,7 +25,6 @@ class PropertyDeliveryMetrics(DeliveryMetrics):
     identifier: Annotated[Identifier, Field(description='Primary operational identifier of the property that delivered. Required even when catalog enrichment is unavailable.')]
     property_ref: Annotated[PropertyReference | None, Field(description="Canonical publisher-scoped catalog identity when the delivered property resolves to adagents.json. Its publisher_domain MUST equal the row's publisher_domain.")] = None
     property_name: Annotated[str | None, Field(description='Current human-readable property name. Convenience metadata only; property_ref is stable identity.')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

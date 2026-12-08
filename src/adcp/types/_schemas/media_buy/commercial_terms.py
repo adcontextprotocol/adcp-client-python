@@ -21,7 +21,7 @@ from ..enums.advertiser_industry import AdvertiserIndustry
 from ..enums.pacing import Pacing
 from .change_term import MediaBuyChangeTerm
 from .change_term_constraints import Money
-from .product_purchase import EndTime, ProductPurchase, StartTime
+from .product_purchase import ProductPurchase, ProductPurchaseEndTime, ProductPurchaseStartTime
 
 
 class PurchasesItem(ProductPurchase):
@@ -32,9 +32,9 @@ class PurchasesItem(ProductPurchase):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/commercial-terms.json', pointer='#/properties/purchases/items')
-    end_time: Annotated[EndTime, Field(description='Resolved package flight end. On direct-purchase input, omission inherits the MediaBuy end; accepted proposal snapshots carry the resolved timestamp.')]
+    end_time: Annotated[ProductPurchaseEndTime, Field(description='Resolved package flight end. On direct-purchase input, omission inherits the MediaBuy end; accepted proposal snapshots carry the resolved timestamp.')]
     pricing: Annotated[CanonicalPricingOption, Field(description='Resolved selected pricing terms. Optional on buy_products input, where pricing_option_id plus the versioned feed identifies the offer; required inside accepted commercial_terms. Its pricing_option_id MUST match the sibling field.')]
-    start_time: Annotated[StartTime, Field(description='Resolved package flight start. On direct-purchase input, omission inherits the MediaBuy start; accepted proposal snapshots carry the resolved timestamp.')]
+    start_time: Annotated[ProductPurchaseStartTime, Field(description='Resolved package flight start. On direct-purchase input, omission inherits the MediaBuy start; accepted proposal snapshots carry the resolved timestamp.')]
 
 
 class ReportingCommitmentsItem(AdCPBaseModel):
@@ -58,7 +58,7 @@ class CancellationTerms(AdCPBaseModel):
 
 class CommercialTerms(AdCPBaseModel):
     """
-    Complete typed commercial envelope for a compact-lifecycle proposal. This is the authoritative audit and refinement snapshot; allocations and narrative fields are explanatory views rather than substitutes for these terms.
+    Complete typed commercial envelope for a compact-lifecycle proposal. This is the authoritative audit and refinement snapshot; allocations and narrative fields are explanatory views rather than substitutes for these terms. terms_digest covers this entire JSON value: every member at every depth, including ext and members a party does not recognize. Accepting the terms binds the accepting party to every member, so a party that cannot interpret every member MUST NOT accept them: a buyer declines the proposal with decline_proposals reason unrecognized_terms, a seller rejects the request that carries them (such as buy_products purchases) with error code UNRECOGNIZED_TERMS, and a governance agent denies through its existing deny path. A member whose schema defines it as opaque, such as context, is interpreted by that definition. A party computes or verifies terms_digest over the JSON value as received, never over a re-serialized parsed model, which can drop members the model does not declare.
     """
     model_config = ConfigDict(
         extra='forbid',
@@ -77,7 +77,7 @@ class CommercialTerms(AdCPBaseModel):
     budget_cap_timezone: Annotated[StrMinLen1 | None, Field(description='Shared IANA calendar-day boundary for aggregate and purchase daily caps in these terms.')] = None
     budget_allocation: CanonicalBudgetAllocation | None = None
     pacing: Pacing | None = None
-    bidding: Annotated[BiddingPolicy | None, Field(description="Media-buy bidding policy. A proposal answering criteria.outcome_target.cost_per states here the cost the seller can plan to, which the buyer adopts on acceptance: the requested strength, and an amount greater than or equal to the ask (the ask when the seller can forecast goal volume under it within the buyer's budget, otherwise the lowest such amount), denominated in the purchases' pricing currency, which equals cost_per.currency. It is an execution control, not an expected price; when the planned spend at that amount is below total_budget, forecast points carry metrics.spend. See outcome-target.json for goal binding.")] = None
+    bidding: Annotated[BiddingPolicy | None, Field(description="Media-buy bidding policy. A proposal answering criteria.outcome_target.cost_per states here the cost the seller can plan to, which the buyer adopts on acceptance: the requested strength, and an amount greater than or equal to the ask (the ask when the seller can forecast goal volume under it within the buyer's budget, otherwise the lowest such amount), denominated in the purchases' pricing currency, which equals cost_per.currency. It is an execution control, not an expected price; when the planned spend at that amount is below total_budget (always, for a vendor_metric goal), forecast points carry metrics.spend. See outcome-target.json for goal binding, including vendor_metric goals, which bind by vendor and metric_id.")] = None
     invoice_recipient: BusinessEntity | None = None
     purchase_order_ref: StrMinLen1MaxLen255 | None = None
     agency_estimate_number: StrMaxLen100 | None = None

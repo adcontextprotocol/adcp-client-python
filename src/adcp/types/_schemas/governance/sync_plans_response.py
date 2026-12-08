@@ -7,13 +7,12 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, StrictInt
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
-from adcp.types.constraints import SchemaIntegral
+from adcp.types.constraints import SchemaIntegral, StrMaxLen255, StrMaxLen2000
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.policy_enforcement import PolicyEnforcementLevel
 
 
@@ -39,10 +38,10 @@ class CategoriesItemStatus(StrEnum):
 
 class CategoriesItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-response.json', pointer='#/properties/plans/items/properties/categories/items')
-    category_id: Annotated[str, Field(description='Validation category identifier.')]
+    category_id: Annotated[StrMaxLen255, Field(description='Validation category identifier.')]
     status: Annotated[CategoriesItemStatus, Field(description='Whether this category is active for this plan.')]
 
 
@@ -58,28 +57,28 @@ class Source(StrEnum):
 
 class ResolvedPoliciesItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-response.json', pointer='#/properties/plans/items/properties/resolved_policies/items')
-    policy_id: Annotated[str, Field(description='Registry policy ID.')]
+    policy_id: Annotated[StrMaxLen255, Field(description='Registry policy ID.')]
     source: Annotated[Source, Field(description="How this policy was included. 'explicit': referenced in the brand compliance configuration. 'auto_applied': matched automatically by jurisdiction or policy category.")]
     enforcement: Annotated[PolicyEnforcementLevel, Field(description='Enforcement level for this policy.')]
-    reason: Annotated[str | None, Field(description="Why this policy was included (e.g., 'Matched jurisdiction US and policy category pharmaceutical_advertising').")] = None
+    reason: Annotated[StrMaxLen2000 | None, Field(description="Why this policy was included (e.g., 'Matched jurisdiction US and policy category pharmaceutical_advertising').")] = None
 
 
 class PlansItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-response.json', pointer='#/properties/plans/items')
-    plan_id: Annotated[str, Field(description='Plan identifier.')]
+    plan_id: Annotated[StrMaxLen255, Field(description='Plan identifier.')]
     status: Annotated[PlansItemStatus, Field(description="Sync result status. 'active' means sync succeeded; 'error' means sync failed.")]
     version: Annotated[StrictInt, Field(description='Plan version (increments on each sync).'), SchemaIntegral]
-    categories: Annotated[list[CategoriesItem] | None, Field(description='Validation categories active for this plan.')] = None
-    resolved_policies: Annotated[list[ResolvedPoliciesItem] | None, Field(description='Policies the governance agent will enforce for this plan. Includes explicitly referenced policies from the brand compliance configuration and auto-applied policies matched by jurisdiction or policy category. Present when the governance agent supports policy resolution.')] = None
+    categories: Annotated[list[CategoriesItem] | None, Field(description='Validation categories active for this plan.', max_length=32)] = None
+    resolved_policies: Annotated[list[ResolvedPoliciesItem] | None, Field(description='Policies the governance agent will enforce for this plan. Includes explicitly referenced policies from the brand compliance configuration and auto-applied policies matched by jurisdiction or policy category. Present when the governance agent supports policy resolution.', max_length=100)] = None
 
 
-class SyncPlansResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class SyncPlansResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response from syncing campaign plans. Returns status and active validation categories for each plan.
     """
@@ -87,7 +86,7 @@ class SyncPlansResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/sync-plans-response.json', pointer='#')
-    plans: Annotated[list[PlansItem], Field(description='Status for each synced plan.')]
+    plans: Annotated[list[PlansItem], Field(description='Status for each synced plan.', max_length=100)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

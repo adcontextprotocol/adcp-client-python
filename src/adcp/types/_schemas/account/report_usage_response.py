@@ -12,10 +12,9 @@ from ..core.context import ContextObject
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 
 
-class ReportUsageResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class ReportUsageResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response from report_usage. Partial acceptance is valid — records that pass validation are stored even when others fail.
     """

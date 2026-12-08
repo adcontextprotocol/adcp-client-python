@@ -16,7 +16,7 @@ class ProductDiscoveryTargetingResolution(AdCPBaseModel):
     Confirmation of hard targeting the seller inferred from natural-language discovery instructions. This is emitted once for the result set or refinement it governs; product-specific differences from an explicit structured overlay remain on Product.targeting_resolution.modifications. The filename remains stable for get_products compatibility.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-targeting-resolution.json', pointer='#')
     brief_targeting: Annotated[TargetingOverlay, Field(description="Structured delivery constraints the seller resolved from explicit hard targeting in the brief. This is the seller's literal interpretation, not a counteroffer: products that cannot honor it are omitted. Sellers MUST emit this confirmation when the interpretation materially affects product eligibility, pricing, or forecasting; otherwise it is a best practice. Unchanged structured targeting_overlay values are not repeated.")]

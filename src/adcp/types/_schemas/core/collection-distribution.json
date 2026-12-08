@@ -15,10 +15,58 @@
   ],
   "description": "A collection's presence on a specific publisher platform. For a channel collection, this is a carriage assertion: property_ids identify the host surfaces carrying the channel, while identifiers identify the channel in the host's catalog or an independent metadata system. This publisher-authored assertion supports discovery and cross-seller matching but does not authorize a sale; authorization remains rooted in the host publisher's collection-scoped authorized_agents entry.",
   "properties": {
+    "followers": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Experimental in AdCP 3.3. Platform-reported number of follower or subscriber accounts for this collection on publisher_domain (the audience-size wording about people does not apply). Counts accounts, not de-duplicated people, so buyers MUST NOT sum it across distribution entries or read it as reach. Use precision 'approximate' when the platform rounds publicly (for example, public subscriber counts); as_of is when the count last changed, not when it was last read: a refresh that leaves lower_bound, upper_bound and precision unchanged is not a change: it keeps the earlier as_of, moves no version token, and fires no webhook. Display and comparison only: this is not a targeting predicate and does not size a buyable audience. A seller serving or relaying it MUST list media_buy.collection_cards in experimental_features on get_adcp_capabilities.",
+      "properties": {
+        "as_of": {
+          "description": "ISO 8601 timestamp of when the seller or its platform computed this size. Omitted when the seller does not know. Sizes drift as membership and matching change, so buyers comparing two reads should compare as_of first.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "lower_bound": {
+          "description": "Lowest number of people the size can be. Equals upper_bound when precision is 'exact'.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "precision": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "description": "How precisely lower_bound and upper_bound are reported.",
+          "enum": [
+            "exact",
+            "approximate",
+            "bucketed"
+          ],
+          "enumDescriptions": {
+            "approximate": "The seller reports an approximation, or an interval it computed or was given for privacy or freshness reasons. The true size is expected to fall within lower_bound and upper_bound, but the seller does not commit to exact values.",
+            "bucketed": "The seller reports a coarse size bucket. lower_bound and upper_bound are the bucket edges and carry no information beyond the bucket the audience falls in.",
+            "exact": "The seller reports a single exact value. lower_bound MUST equal upper_bound."
+          },
+          "title": "Audience Size Precision",
+          "type": "string",
+          "x-added-in": "3.3.0"
+        },
+        "upper_bound": {
+          "description": "Highest number of people the size can be. MUST be greater than or equal to lower_bound.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "lower_bound",
+        "upper_bound",
+        "precision"
+      ],
+      "title": "Audience Size",
+      "type": "object",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "identifiers": {
       "description": "Identifiers for the collection on this publisher, including publisher-scoped channel/EPG identifiers and platform-independent metadata identifiers",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "type": {
             "$schema": "http://json-schema.org/draft-07/schema#",
@@ -43,6 +91,14 @@
               "peacock_id",
               "tiktok_id",
               "twitch_channel",
+              "instagram_account_id",
+              "instagram_handle",
+              "facebook_page_id",
+              "facebook_page_handle",
+              "snapchat_profile_id",
+              "snapchat_handle",
+              "x_user_id",
+              "x_handle",
               "imdb_id",
               "gracenote_id",
               "eidr_id",
@@ -55,9 +111,13 @@
               "apple_podcast_id": "Apple Podcasts collection ID",
               "domain": "Show's own website domain",
               "eidr_id": "EIDR (Entertainment Identifier Registry) \u2014 ISO 10528 for audiovisual content",
+              "facebook_page_handle": "Facebook Page username (vanity name) such as @example. Useful as a discovery alias; the Page ID is preferred for canonical matching.",
+              "facebook_page_id": "Facebook Page ID. Preferred canonical identifier for Facebook Pages; handles are discovery aliases that should resolve to this when possible.",
               "gracenote_id": "Gracenote TMS ID \u2014 industry standard for TV metadata",
               "iheart_id": "iHeartRadio collection ID",
               "imdb_id": "IMDb title ID \u2014 platform-independent cross-reference",
+              "instagram_account_id": "Instagram account ID: the stable numeric user ID the platform's APIs return. Preferred canonical identifier for Instagram accounts; handles are discovery aliases that should resolve to this when possible.",
+              "instagram_handle": "Instagram username such as @example. Useful as a discovery alias; the account ID is preferred for canonical matching.",
               "peacock_id": "Peacock content ID",
               "platform_channel_id": "Stable channel identifier assigned by the platform named in the enclosing distribution's publisher_domain. Use as the portable fallback when no platform-specific identifier type exists; identity is the tuple (publisher_domain, value), so this type is only meaningful inside a distribution entry and MUST NOT appear in bare {type, value} contexts (distribution_ids sources, exclude filters). Use the platform's stable catalog identifier, not an EPG position number \u2014 hosts renumber lineups.",
               "pluto_channel_id": "Pluto TV channel ID",
@@ -65,11 +125,15 @@
               "podcast_index_id": "PodcastIndex.org ID",
               "roku_channel_id": "Roku Channel ID",
               "rss_url": "Canonical RSS feed URL",
+              "snapchat_handle": "Snapchat username such as @example. Useful as a discovery alias; the profile ID is preferred for canonical matching.",
+              "snapchat_profile_id": "Snapchat Public Profile ID. Preferred canonical identifier for Snapchat Public Profiles; handles are discovery aliases that should resolve to this when possible.",
               "spotify_collection_id": "Spotify collection URI",
               "substack_id": "Substack publication identifier",
               "tiktok_id": "TikTok account ID",
               "tubi_id": "Tubi content ID",
               "twitch_channel": "Twitch channel name",
+              "x_handle": "X (formerly Twitter) username such as @example. Useful as a discovery alias; the user ID is preferred for canonical matching.",
+              "x_user_id": "X (formerly Twitter) numeric user ID. Preferred canonical identifier for X accounts; handles are discovery aliases that should resolve to this when possible.",
               "youtube_channel_handle": "YouTube channel handle such as @example. Useful as a discovery alias; channel ID is preferred for canonical matching.",
               "youtube_channel_id": "YouTube channel ID. Preferred canonical identifier for YouTube channels; handles and URLs are discovery aliases that should resolve to this when possible.",
               "youtube_channel_url": "YouTube channel URL such as https://www.youtube.com/@example or https://www.youtube.com/channel/UC.... Useful as a discovery alias; channel ID is preferred for canonical matching.",

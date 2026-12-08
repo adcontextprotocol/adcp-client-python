@@ -60,6 +60,8 @@ class Item(StrEnum):
     collections = MemberAlias('COLLECTIONS')
     COLLECTION_TARGETING_ALLOWED = 'collection_targeting_allowed'
     collection_targeting_allowed = MemberAlias('COLLECTION_TARGETING_ALLOWED')
+    INSTALLMENTS = 'installments'
+    installments = MemberAlias('INSTALLMENTS')
     MEDIA_BUY_SUPPORT = 'media_buy_support'
     media_buy_support = MemberAlias('MEDIA_BUY_SUPPORT')
     AUDIENCE_EVIDENCE = 'audience_evidence'
@@ -86,18 +88,17 @@ class Item(StrEnum):
     expires_at = MemberAlias('EXPIRES_AT')
     ALLOWED_ACTIONS = 'allowed_actions'
     allowed_actions = MemberAlias('ALLOWED_ACTIONS')
+    CREATIVE_POLICY = 'creative_policy'
+    creative_policy = MemberAlias('CREATIVE_POLICY')
 
 
 class ProductResponseFields(AdCPRootModel):
-    """Canonical product fields a buyer requests from list_products. Required product_id and name fields are always returned. list_applications also overrides projection whenever a property or collection list is in the effective targeting because it is the decision receipt for seller-specific list matching. targeting_resolution and expires_at override projection whenever the seller returns modifications, as does collection_targeting_allowed whenever returned overlay_support declares collection_list. Legacy named-format fields remain available only through get_products."""
+    """Canonical product fields a buyer requests from list_products. Required product_id and name fields are always returned. list_applications also overrides projection whenever a property or collection list is in the effective targeting because it is the decision receipt for seller-specific list matching. targeting_resolution and expires_at override projection whenever the seller returns modifications, as does collection_targeting_allowed whenever returned overlay_support declares collection_list or collection_lists. Legacy named-format fields remain available only through get_products. A projection that omits collections also omits the response-level collections array. On the canonical list_products path, requesting installments also returns collections, because a canonical installment names its collection and canonical-product.json requires the product to declare it. Legacy get_products shares this enum but not that rule: its installment keeps the deprecated single-namespace shorthand, so it can be returned without collections."""
     root: Annotated[list[Item], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-fields.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('root'),
     )
-
-
-ProductResponseField = Item
 
 
 __all__ = ["Item", "ProductResponseFields"]

@@ -26,7 +26,7 @@ class GeographicPlaceResolver(AdCPBaseModel):
     Machine-readable HTTP resolver for converting unresolved place names into seller-accepted stable identifiers or refreshing an existing identifier. Clients send an HTTPS GET to url using the query parameters in get-geo-place-resolution-request.json and validate a 200 application/json response against get-geo-place-resolution-response.json. Non-200 responses are errors, not empty results. Clients MUST apply SSRF protections. seller_credentials may be used only when url has the same origin as the seller's AdCP endpoint.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/geo-place-resolver.json', pointer='#')
     url: Annotated[HTTPSURL, Field(description='HTTPS endpoint accepting the standard geo-place resolution query parameters.')]

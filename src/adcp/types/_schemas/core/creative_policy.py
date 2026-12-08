@@ -10,6 +10,7 @@ from adcp.types._runtime import Rule, UniqueItems
 
 from ..enums.co_branding_requirement import CoBrandingRequirement
 from ..enums.landing_page_requirement import LandingPageRequirement
+from .creative_review_sla import CreativeReviewSLA
 from .https_url import HTTPSURL
 
 
@@ -29,7 +30,7 @@ class ProvenanceRequirements(AdCPBaseModel):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-policy.json', pointer='#/properties/accepted_verifiers/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -48,6 +49,7 @@ class CreativePolicy(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-policy.json', pointer='#')
+    review_sla: Annotated[CreativeReviewSLA | None, Field(description='Product-scoped time to an approved or rejected decision for accepted formats. Separate from the sync_creatives action SLA, which covers ingestion. Current buy actions resolve review_sla for applicable packages; absence means no review commitment.')] = None
     co_branding: Annotated[CoBrandingRequirement, Field(description='Co-branding requirement')]
     landing_page: Annotated[LandingPageRequirement, Field(description='Landing page requirements')]
     templates_available: Annotated[StrictBool, Field(description='Whether creative templates are provided')]

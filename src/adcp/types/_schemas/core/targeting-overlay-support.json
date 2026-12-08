@@ -13,7 +13,7 @@
         },
         {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Country- and value-aware support for selecting canonical ISO 3166-2 subdivisions. all_values is exhaustive for the values active in the seller's support snapshot when the declaration is issued; it does not automatically include values introduced by a later catalog revision. values is an exact finite subset. In seller-wide capabilities, each declared value is individually supported within the response scope, but the declaration does not promise that values are jointly composable or available through the same execution route or account. In Product.overlay_support, the declared values form the binding set of executable targeting permissions for that Product, subject to its declared limits; support does not itself guarantee inventory for every selection.",
           "properties": {
             "as_of": {
@@ -24,13 +24,19 @@
             "catalog_version": {
               "description": "Optional opaque ISO subdivision catalog or seller-mapping version that identifies the support snapshot. It is provenance, not part of subdivision identity.",
               "minLength": 1,
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 32
             },
             "countries": {
               "additionalProperties": {
                 "anyOf": [
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
+                    "not": {
+                      "required": [
+                        "values"
+                      ]
+                    },
                     "properties": {
                       "all_values": {
                         "const": true,
@@ -44,7 +50,12 @@
                     "type": "object"
                   },
                   {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
+                    "not": {
+                      "required": [
+                        "all_values"
+                      ]
+                    },
                     "properties": {
                       "values": {
                         "description": "Exact finite selectable subset of ISO 3166-2 identifiers for this country.",
@@ -54,7 +65,8 @@
                         },
                         "minItems": 1,
                         "type": "array",
-                        "uniqueItems": true
+                        "uniqueItems": true,
+                        "x-max-items-4.0": 512
                       }
                     },
                     "required": [
@@ -62,17 +74,19 @@
                     ],
                     "type": "object"
                   }
-                ]
+                ],
+                "description": "`all_values` and `values` exclude each other."
               },
               "description": "Selectable ISO subdivision values keyed by ISO 3166-1 alpha-2 country.",
               "minProperties": 1,
               "propertyNames": {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared6"
               },
-              "type": "object"
+              "type": "object",
+              "x-max-properties-4.0": 256
             },
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "max_packages": {
               "description": "Optional maximum number of independently region-targeted packages created from this configured product.",
@@ -103,19 +117,15 @@
       ]
     },
     "Shared10": {
-      "const": true
+      "deprecated": true,
+      "type": "boolean"
     },
     "Shared11": {
-      "items": {
-        "$ref": "#/definitions/Shared4"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
+      "const": true
     },
     "Shared12": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Exact supported intervals for one duration unit, declared as either an exhaustive preset list or an inclusive integer range. The two forms are mutually exclusive.",
       "if": {
         "properties": {
@@ -161,16 +171,22 @@
       ],
       "properties": {
         "allowed_intervals": {
-          "$ref": "#/definitions/Shared11"
+          "items": {
+            "$ref": "#/definitions/Shared5"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true,
+          "x-max-items-4.0": 64
         },
         "ext": {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         "maximum_interval": {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared5"
         },
         "minimum_interval": {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared5"
         },
         "unit": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -238,7 +254,7 @@
               "description": "Declares supported postal area systems. Native support is keyed by ISO 3166-1 alpha-2 country with arrays of country-local postal systems. Deprecated country-fused boolean aliases may be included during migration.",
               "properties": {
                 "AT": {
-                  "$ref": "#/definitions/Shared8"
+                  "$ref": "#/definitions/Shared9"
                 },
                 "AU": {
                   "items": {
@@ -268,10 +284,10 @@
                   "uniqueItems": true
                 },
                 "CH": {
-                  "$ref": "#/definitions/Shared8"
+                  "$ref": "#/definitions/Shared9"
                 },
                 "DE": {
-                  "$ref": "#/definitions/Shared8"
+                  "$ref": "#/definitions/Shared9"
                 },
                 "FR": {
                   "items": {
@@ -320,43 +336,43 @@
                   "uniqueItems": true
                 },
                 "at_plz": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "au_postcode": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "ca_fsa": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "ca_full": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "ch_plz": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "de_plz": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "fr_code_postal": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "gb_full": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "gb_outward": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "us_zip": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 },
                 "us_zip_plus_four": {
-                  "$ref": "#/definitions/Shared9"
+                  "$ref": "#/definitions/Shared10"
                 }
               },
               "propertyNames": {
                 "anyOf": [
                   {
-                    "$ref": "#/definitions/Shared5"
+                    "$ref": "#/definitions/Shared6"
                   },
                   {
                     "$schema": "http://json-schema.org/draft-07/schema#",
@@ -381,43 +397,44 @@
                 ]
               },
               "title": "Postal Area Support",
-              "type": "object"
+              "type": "object",
+              "x-max-properties-4.0": 256
             },
             {
               "minProperties": 1,
               "properties": {
                 "at_plz": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "au_postcode": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "ca_fsa": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "ca_full": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "ch_plz": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "de_plz": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "fr_code_postal": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "gb_full": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "gb_outward": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "us_zip": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 },
                 "us_zip_plus_four": {
-                  "$ref": "#/definitions/Shared10"
+                  "$ref": "#/definitions/Shared11"
                 }
               },
               "type": "object"
@@ -429,20 +446,24 @@
       ]
     },
     "Shared3": {
+      "$ref": "#/definitions/collectionListsSupport",
+      "x-added-in": "3.3.0"
+    },
+    "Shared4": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
-    "Shared4": {
+    "Shared5": {
       "minimum": 1,
       "type": "integer"
     },
-    "Shared5": {
+    "Shared6": {
       "pattern": "^[A-Z]{2}$"
     },
-    "Shared6": {
+    "Shared7": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
       "format": "uri",
@@ -450,12 +471,12 @@
       "title": "HTTPS URL",
       "type": "string"
     },
-    "Shared7": {
+    "Shared8": {
       "required": [
         "iana_timezones"
       ]
     },
-    "Shared8": {
+    "Shared9": {
       "items": {
         "const": "plz"
       },
@@ -463,21 +484,17 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared9": {
-      "deprecated": true,
-      "type": "boolean"
-    },
     "browserSupport": {
       "anyOf": [
         {
           "$ref": "#/definitions/supported"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Canonical browser families that may be selected on packages later. This is executable targeting capability, not a guarantee of inventory for every family.",
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "families": {
               "items": {
@@ -509,17 +526,43 @@
         }
       ]
     },
+    "collectionListsSupport": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/supported"
+        },
+        {
+          "additionalProperties": true,
+          "properties": {
+            "ext": {
+              "$ref": "#/definitions/Shared4"
+            },
+            "max_references": {
+              "description": "Maximum number of list references accepted in this targeting field on one package.",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "max_references"
+          ],
+          "type": "object"
+        }
+      ],
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "countrySupport": {
       "anyOf": [
         {
           "$ref": "#/definitions/supported"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Binding support for protocol-valid ISO 3166-1 alpha-2 country values, subject to the declared per-package cardinality limit. This object does not enumerate or restrict individual country codes.",
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "max_values_per_package": {
               "description": "Maximum number of country values accepted in this targeting field on one package.",
@@ -538,16 +581,16 @@
       "anyOf": [
         {
           "const": true,
-          "description": "Backward-compatible declaration of inventory_local daypart support. Use the structured form to opt in to concrete IANA timezone execution.",
+          "description": "Backward-compatible declaration of inventory_local, whole-hour daypart support. Use the structured form to opt in to concrete IANA timezone execution or finer time granularity.",
           "type": "boolean"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "else": {
                 "not": {
-                  "$ref": "#/definitions/Shared7"
+                  "$ref": "#/definitions/Shared8"
                 }
               },
               "if": {
@@ -563,14 +606,14 @@
                 ]
               },
               "then": {
-                "$ref": "#/definitions/Shared7"
+                "$ref": "#/definitions/Shared8"
               }
             }
           ],
-          "description": "Binding timezone modes this product can apply to package-level daypart targeting. 'inventory_local' covers the default seller-assigned local clock for each inventory unit. 'iana' opts the product into concrete IANA timezone execution and requires iana_timezones to declare whether every valid identifier or an exact subset is supported.",
+          "description": "Binding timezone modes and time granularity this product can apply to package-level daypart targeting. 'inventory_local' covers the default seller-assigned local clock for each inventory unit. 'iana' opts the product into concrete IANA timezone execution and requires iana_timezones to declare whether every valid identifier or an exact subset is supported.",
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "iana_timezones": {
               "anyOf": [
@@ -600,6 +643,19 @@
                 }
               ],
               "description": "Concrete IANA timezone identifiers accepted by this product. true means every identifier valid in the seller's supported IANA TZDB; an array is the exact supported subset. Required when timezone_modes includes iana and forbidden otherwise."
+            },
+            "time_granularity": {
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "description": "Experimental in AdCP 3.3. Finest time-of-day resolution this product honors. Omission, and the legacy daypart_targets: true form, mean hour: whole-hour windows only. quarter_hour also honors start_time/end_time on HH:00, HH:15, HH:30, and HH:45; minute honors any HH:MM. A declared granularity includes every coarser one. A daypart entry whose start_time or end_time is finer than this value MUST be rejected with UNSUPPORTED_FEATURE at create or update time; a seller MUST NOT round it to a coarser boundary.",
+              "enum": [
+                "hour",
+                "quarter_hour",
+                "minute"
+              ],
+              "title": "Daypart Time Granularity",
+              "type": "string",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             },
             "timezone_modes": {
               "items": {
@@ -631,10 +687,10 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "supported_match_types": {
               "items": {
@@ -671,10 +727,10 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "max_packages": {
               "description": "Optional maximum number of independently targeted packages the seller will create from this configured product.",
@@ -682,7 +738,7 @@
               "type": "integer"
             },
             "max_values_per_package": {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             },
             "systems": {
               "items": {
@@ -711,7 +767,7 @@
       ]
     },
     "placeCatalogSupport": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Selectable country/type pairs and catalog versions for one identifier system.",
       "properties": {
         "countries": {
@@ -741,7 +797,7 @@
                   "type": "string"
                 },
                 {
-                  "$ref": "#/definitions/Shared6"
+                  "$ref": "#/definitions/Shared7"
                 }
               ],
               "description": "Canonical place classification. Registered tokens have protocol-defined meanings. Catalog-specific classifications without a registered mapping MUST use an absolute HTTPS URI controlled by the vocabulary owner; consumers compare URI types as exact opaque strings.",
@@ -763,7 +819,7 @@
           },
           "minProperties": 1,
           "propertyNames": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared6"
           },
           "type": "object"
         },
@@ -773,7 +829,7 @@
           "type": "string"
         },
         "ext": {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         "system_versions": {
           "description": "Exact catalog versions selectable on later package overlays.",
@@ -801,11 +857,11 @@
       }
     },
     "placeSupport": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Binding permission to select named-place values later, keyed first by identifier system and then by country to avoid namespace and place-type collisions.",
       "properties": {
         "ext": {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         "max_packages": {
           "description": "Optional maximum number of independently place-targeted packages the seller will create from this configured product.",
@@ -813,7 +869,7 @@
           "type": "integer"
         },
         "max_values_per_package": {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared5"
         },
         "systems": {
           "additionalProperties": {
@@ -832,7 +888,7 @@
                 "type": "string"
               },
               {
-                "$ref": "#/definitions/Shared6"
+                "$ref": "#/definitions/Shared7"
               }
             ],
             "description": "Collision-safe identifier namespace for geographic places. Registered tokens have protocol-defined semantics. Unregistered systems MUST use an absolute HTTPS URI controlled by the catalog owner; consumers compare URI systems as exact opaque strings.",
@@ -856,7 +912,7 @@
       "$ref": "#/definitions/Shared0"
     }
   },
-  "description": "Product-scoped package targeting dimensions that may be supplied or changed after discovery. This is the seller response shape and may disclose seller limits such as max_values_per_package and max_packages. Product.overlay_support is the binding selectable-targeting contract: presence means the seller can apply protocol-valid values within the declared systems, countries, values, types, versions, and limits. Inherent product coverage alone does not satisfy a future-support requirement. Support does not guarantee inventory or a value-specific forecast before values are supplied; fixed prices and floors remain binding for supported selections. geo_regions and geo_regions_exclude are independent: structured support either exhaustively declares every value active in the seller's support snapshot for a country or lists the exact finite selectable subset. Buyer minimums use targeting-overlay-requirements.json. A requirement value of true matches true or any valid support object; an object requirement matches true or a containing support object. The daypart_targets boolean is the backward-compatible exception: true promises inventory_local only, and structured support opts into IANA zones. Every valid structured support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Unrequested object fields and numeric seller limits do not participate in matching. A product declares at most one of frequency_cap: true and frequency_cap_support. Legacy frequency_cap: true keeps its broad meaning within seller-wide limits, including update support. A constrained or create-only product instead advertises frequency_cap_support, so older buyers safely treat it as unsupported.",
+  "description": "Product-scoped package targeting dimensions that may be supplied or changed after discovery. This is the seller response shape and may disclose seller limits such as max_values_per_package, max_packages, and max_references. Product.overlay_support is the binding selectable-targeting contract: presence means the seller can apply protocol-valid values within the declared systems, countries, values, types, versions, and limits. Inherent product coverage alone does not satisfy a future-support requirement. Support does not guarantee inventory or a value-specific forecast before values are supplied; fixed prices and floors remain binding for supported selections. geo_regions and geo_regions_exclude are independent: structured support either exhaustively declares every value active in the seller's support snapshot for a country or lists the exact finite selectable subset. Buyer minimums use targeting-overlay-requirements.json. A requirement value of true matches true or any valid support object; an object requirement matches true or a containing support object. The daypart_targets boolean is the backward-compatible exception: true promises inventory_local and whole-hour granularity only, and structured support opts into IANA zones and finer time_granularity. Every valid structured support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Unrequested object fields and numeric seller limits do not participate in matching. A product declares at most one of frequency_cap: true and frequency_cap_support. Legacy frequency_cap: true keeps its broad meaning within seller-wide limits, including update support. A constrained or create-only product instead advertises frequency_cap_support, so older buyers safely treat it as unsupported.",
   "minProperties": 1,
   "not": {
     "required": [
@@ -886,27 +942,52 @@
     "collection_list_exclude": {
       "$ref": "#/definitions/supported"
     },
+    "collection_lists": {
+      "$ref": "#/definitions/Shared3"
+    },
+    "collection_lists_exclude": {
+      "$ref": "#/definitions/Shared3"
+    },
     "daypart_targets": {
       "$ref": "#/definitions/daypartSupport"
     },
     "demographics": {
       "anyOf": [
         {
-          "$ref": "#/definitions/supported"
+          "$ref": "#/definitions/supported",
+          "deprecated": true,
+          "description": "Deprecated in 3.3. The 3.2 shorthand for { age: true }. Senders MUST send the object; receivers MUST accept true.",
+          "x-deprecated-in": "3.3.0",
+          "x-removed-in": "4.0.0"
         },
         {
           "additionalProperties": true,
+          "anyOf": [
+            {
+              "required": [
+                "age"
+              ]
+            },
+            {
+              "required": [
+                "gender"
+              ]
+            }
+          ],
           "properties": {
             "age": {
               "$ref": "#/definitions/supported"
             },
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
+            },
+            "gender": {
+              "$ref": "#/definitions/supported",
+              "description": "Experimental in AdCP 3.3 (media_buy.gender_targeting).",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
             }
           },
-          "required": [
-            "age"
-          ],
           "type": "object"
         }
       ]
@@ -924,7 +1005,7 @@
       "$ref": "#/definitions/supported"
     },
     "ext": {
-      "$ref": "#/definitions/Shared3"
+      "$ref": "#/definitions/Shared4"
     },
     "frequency_cap": {
       "$ref": "#/definitions/supported"
@@ -933,7 +1014,7 @@
       "allOf": [
         {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "anyOf": [
             {
               "required": [
@@ -969,11 +1050,11 @@
           "description": "Structured frequency-cap constraints. Count and duration declarations are exact: each uses either an exhaustive preset list or an inclusive range, never a unit-only promise. At product scope, omitted fields inherit the applicable seller-wide capability and never broaden it. Product mutability describes implementation capability; MediaBuy.available_actions remains authoritative for a live buy.",
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "max_impressions_constraints": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
+              "additionalProperties": true,
               "description": "Exact supported max_impressions presets or range.",
               "oneOf": [
                 {
@@ -1009,16 +1090,22 @@
               ],
               "properties": {
                 "allowed_values": {
-                  "$ref": "#/definitions/Shared11"
+                  "items": {
+                    "$ref": "#/definitions/Shared5"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true,
+                  "x-max-items-4.0": 128
                 },
                 "ext": {
-                  "$ref": "#/definitions/Shared3"
+                  "$ref": "#/definitions/Shared4"
                 },
                 "maximum": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared5"
                 },
                 "minimum": {
-                  "$ref": "#/definitions/Shared4"
+                  "$ref": "#/definitions/Shared5"
                 }
               },
               "title": "Frequency Cap Impression Constraints",
@@ -1096,7 +1183,8 @@
               },
               "minItems": 1,
               "type": "array",
-              "uniqueItems": true
+              "uniqueItems": true,
+              "x-max-items-4.0": 32
             },
             "window_constraints": {
               "description": "Exact supported max_impressions.window intervals, one entry per duration unit.",
@@ -1105,7 +1193,8 @@
               },
               "minItems": 1,
               "type": "array",
-              "uniqueItems": true
+              "uniqueItems": true,
+              "x-max-items-4.0": 32
             }
           },
           "title": "Frequency Cap Constraints",
@@ -1149,7 +1238,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "anyOf": [
             {
               "required": [
@@ -1174,7 +1263,7 @@
           ],
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "geometry": {
               "$ref": "#/definitions/supported"
@@ -1239,17 +1328,17 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "minProperties": 1,
           "properties": {
             "ext": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "max_packages": {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             },
             "max_values_per_package": {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             }
           },
           "type": "object"

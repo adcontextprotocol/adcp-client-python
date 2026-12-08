@@ -10,9 +10,9 @@ from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     IntMin1,
-    StrMinLen1,
+    StrMinLen1MaxLen255,
 )
 
 from ..enums.reporting_health import ReportingHealth
@@ -26,7 +26,7 @@ class ReportingStatusChangedWebhook(AdCPBaseModel):
     Account-anchored invalidation fired when a reporting obligation or configuration health state transitions in either direction — including purely clock-driven waiting-to-delayed and delayed-to-action_required transitions that no positive doorbell announces, and recovery back to healthy or complete. Valid in every reporting tier including Core: it names no destination or materialization. The payload is an invalidation signal carrying identifiers, the new health, and stable issue ids — never report rows or credentials. Receivers repair every fire, missed fire, and duplicate through get_reporting_status; push is optional in every tier and polling remains the authoritative recovery path.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-status-changed-webhook.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -37,18 +37,18 @@ class ReportingStatusChangedWebhook(AdCPBaseModel):
         Approximation(document='core/reporting-status-changed-webhook.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['delayed', 'action_required']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same fire. Sellers MUST generate a cryptographically random value (UUID v4 recommended) per distinct fire and reuse it on every retry. Receivers MUST dedupe by this key, scoped to the authenticated sender identity.')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable per logical health transition; re-emissions reuse it, and a later distinct transition receives a new id.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable per logical health transition; re-emissions reuse it, and a later distinct transition receives a new id.')]
     notification_type: Annotated[Literal['reporting.status_changed'], PinnedDefault]
     fired_at: WireDatetime
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Identifies which account-level notification_configs[] entry is receiving this fire.')]
-    account_id: StrMinLen1
+    account_id: StrMinLen1MaxLen255
     delivery_config_id: AccountChangeRecordedWebhookSubscriberId
     delivery_config_version: IntMin1
     feed_purpose: ReportingFeedPurpose
-    reporting_obligation_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId | None, Field(description='Present when the transition is obligation-scoped; absent for configuration-level transitions.')] = None
+    reporting_obligation_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description='Present when the transition is obligation-scoped; absent for configuration-level transitions.')] = None
     health: Annotated[ReportingHealth, Field(description='The health state after this transition.')]
     previous_health: ReportingHealth | None = None
-    issue_ids: Annotated[list[ComplyTestControllerRequestParamsReceivedReportingRevisionId] | None, Field(description='Stable identifiers of the open issues that caused or survived this transition, matching issues[].issue_id on get_reporting_status, so consumers can project AdCP reporting issues into durable work items. Empty or absent on recovery transitions.', json_schema_extra={'uniqueItems': True}, max_length=16)] = None
+    issue_ids: Annotated[list[ComplyTestControllerRequestParamsOpportunityId] | None, Field(description='Stable identifiers of the open issues that caused or survived this transition, matching issues[].issue_id on get_reporting_status, so consumers can project AdCP reporting issues into durable work items. Empty or absent on recovery transitions.', json_schema_extra={'uniqueItems': True}, max_length=16)] = None
     ext: ExtensionObject | None = None
 
 

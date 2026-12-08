@@ -13,6 +13,7 @@ from adcp.types.constraints import (
     CanonicalProposalTermsDigest,
     IntMin1,
     MediaBuyName,
+    StrMaxLen255,
     StrMaxLen500,
     StrMinLen1,
     StrMinLen1MaxLen255,
@@ -20,10 +21,13 @@ from adcp.types.constraints import (
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.account import Account
+from ..core.account_change import Origin
+from ..core.assignment_tracker import AssignmentTracker
 from ..core.bidding_policy import BiddingPolicy
 from ..core.budget_allocation import BudgetAllocation
 from ..core.business_entity import BusinessEntity
 from ..core.canonical_format_kind import CanonicalFormatKind
+from ..core.canonical_installment_ref import CanonicalInstallmentReference
 from ..core.canonical_media_buy_action import CanonicalMediaBuyAction
 from ..core.canonical_proposal import CanonicalProposal
 from ..core.context import ContextObject
@@ -37,7 +41,8 @@ from ..core.impairment import Impairment
 from ..core.indicator import Indicator
 from ..core.indicator_bearing import IndicatorBearingResourceState
 from ..core.indicator_scope import IndicatorScope
-from ..core.media_buy import ObjCanceledAtCanceledByReason
+from ..core.macro_bearing_url import MacroBearingURL
+from ..core.media_buy import ObjCanceledAtCanceledByReason, ObjRecordedAtStartTimeStopTime
 from ..core.media_buy_available_action import MediaBuyAvailableAction
 from ..core.media_buy_frequency_cap import MediaBuyFrequencyCap
 from ..core.optimization_goal import OptimizationGoal
@@ -45,13 +50,14 @@ from ..core.package_format_snapshot import PackageFormatSnapshot
 from ..core.package_targeting_resolution import PackageTargetingResolution
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.reporting_delivery_offering_id import ReportingDeliveryOfferingID
 from ..core.targeting import TargetingOverlay
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..core.webhook_activity_record import WebhookActivityRecord
 from ..creative.list_creatives_response import AssignmentIndicatorType, ObjType
 from ..enums.creative_approval_status import CreativeApprovalStatus
 from ..enums.delivery_status import DeliveryStatus
 from ..enums.media_buy_health import MediaBuyHealth
+from ..enums.media_buy_lineage_reason import MediaBuyLineageReason
 from ..enums.media_buy_status import MediaBuyStatus
 from ..enums.media_buy_valid_action import MediaBuyValidAction
 from ..enums.pacing import Pacing
@@ -63,7 +69,7 @@ class AcceptedProposal(CanonicalProposal):
     Current accepted compact proposal, including the complete digested commercial envelope. Required whenever accepted_proposal_id is present so restarted SDKs can recover control-versus-refinement routing without reconstructing historical offers.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buys-response.json', pointer='#/properties/media_buys/items/properties/accepted_proposal')
     proposal_status: Annotated[Literal['accepted'], Field(description='draft is indicative and unreserved; committed has firm terms with inventory reserved until expires_at; accepted is the historical snapshot attached to a MediaBuy.'), PinnedDefault]
@@ -78,7 +84,8 @@ class HistoryItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buys-response.json', pointer='#/properties/media_buys/items/properties/history/items')
     revision: Annotated[IntMin1, Field(description='Revision number after this change was applied.')]
     timestamp: Annotated[WireDatetime, Field(description='When this change occurred.')]
-    actor: Annotated[str | None, Field(description='Identity of who made the change — derived from authentication context, not caller-provided. Format is seller-defined (e.g., agent URL, user email, API key label).')] = None
+    actor: Annotated[str | None, Field(description='Identity of who made the change — derived from authentication context, not caller-provided. Format is seller-defined (e.g., agent URL, user email, API key label). For a change not made through an AdCP task, identify the seller operator, seller system, or connected platform at the granularity the caller is authorized to see, and classify it in origin. Sellers SHOULD omit direct personal identifiers for these changes unless the authenticated caller is authorized for them.')] = None
+    origin: Annotated[Origin | None, Field(description='Server-derived origin classification of the change, using the same kind vocabulary as account.change.origin (adcp, seller_operator, seller_system, connected_platform, unknown). A seller MUST include it on every entry for a change that did not arrive through an AdCP task, using unknown when it cannot classify the origin or the caller is not authorized to see it, and SHOULD include kind adcp on entries for AdCP task changes. The seller MUST NOT trust a caller-supplied origin. Entries recorded before the seller adopted it omit it.')] = None
     action: Annotated[str, Field(description='What happened. Standard actions: created, activated, paused, resumed, canceled, rejected, completed, updated_budget, updated_dates, updated_packages, package_canceled, package_paused, package_resumed. Sellers MAY use additional platform-specific actions (e.g., creative_approved, targeting_updated) — use ext on the history entry for structured metadata about custom actions.')]
     summary: Annotated[StrMaxLen500 | None, Field(description="Human-readable summary of the change (e.g., 'Budget increased from $5,000 to $7,500 on pkg_abc').")] = None
     package_id: Annotated[str | None, Field(description='Package affected, when the change targeted a specific package.')] = None
@@ -101,6 +108,7 @@ class CreativeApprovalsItem(IndicatorBearingResourceState):
         Dependencies('indicators', ('indicator_types_evaluated', 'indicators_as_of')),
         Dependencies('indicators_as_of', ('indicators', 'indicator_types_evaluated')),
         Dependencies('indicators_evaluated_scope', ('indicators', 'indicator_types_evaluated', 'indicators_as_of')),
+        UniqueItems('installment_refs'),
         UniqueItems('approval_scopes'),
         UniqueItems('indicators'),
         UniqueItems('indicator_types_evaluated'),
@@ -113,9 +121,13 @@ class CreativeApprovalsItem(IndicatorBearingResourceState):
         Approximation(document='media-buy/get-media-buys-response.json', pointer='#/properties/media_buys/items/properties/packages/items/properties/creative_approvals/items/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['approval_scopes']}, reason='no-rule-carries-the-conditional'),
     )
     creative_id: Annotated[str, Field(description='Creative identifier')]
+    trackers: Annotated[list[AssignmentTracker] | None, Field(description="The complete assignment-scoped tracker list for this creative on this package, retaining the accepted URL templates, events, multiplicity, and order. Sellers supporting creative.supports_assignment_trackers MUST return this array, using [] when no assignment trackers exist. Excludes the creative's own trackers, which remain in its assets and also fire for this placement; this is not a combined effective tracker list.", max_length=100)] = None
+    landing_page_url: Annotated[MacroBearingURL | None, Field(description="The landing page actually served for this creative on this package: the assignment override when present, otherwise the creative's own click-through destination when unique. Sellers supporting creative.supports_assignment_landing_page MUST return that effective destination when it is unique. Omit when no destination exists or an unoverridden creative has multiple destinations; those remain available in the creative's assets. MUST NOT select one destination arbitrarily. Macro-bearing readback retains the effective URL template under the same rules as the creative's own click-through.")] = None
+    installment_refs: Annotated[list[CanonicalInstallmentReference] | None, Field(description='Experimental (media_buy.installment_creative_assignment). The installments this assignment is limited to, as accepted from a sync_creatives assign or replace. Sellers that list the feature MUST return it on every assignment with an installment scope and omit it when the assignment applies to every installment of the package, so absent means every installment.', json_schema_extra={'uniqueItems': True}, max_length=500, min_length=1)] = None
     approval_status: CreativeApprovalStatus
     rejection_reason: Annotated[str | None, Field(description="Human-readable explanation of why the creative was rejected. Present only when approval_status is 'rejected'.")] = None
     approval_scopes: Annotated[list[ScopedCreativeApproval] | None, Field(description='Complete, disjoint publisher/placement approval partition when approval_status is partially_approved. A normalized scope appears once. For one publisher, use either one publisher-wide row or placement-specific rows, never both. Omit when one approval_status applies uniformly to the whole assignment. The same scoped outcomes are mirrored on list_creatives.', json_schema_extra={'uniqueItems': True}, min_length=2)] = None
+    approval_status_as_of: Annotated[WireDatetime | None, Field(description="When the seller last refreshed approval_status, rejection_reason, and approval_scopes for this package–creative relationship from its source of truth. MUST NOT be later than the oldest upstream observation that could affect them. Accepting an AdCP write MUST NOT by itself advance this value; it advances only when the seller observes the resulting state in its source of truth (at commit time when the seller's AdCP store is that source). A value earlier than the buyer's last accepted write for this relationship means the seller has not yet confirmed that write. Sellers SHOULD include it when approval state is served from a cache or from a source that confirms asynchronously. When list_creatives also carries it for the same relationship, the values MUST agree, like the approval fields they describe. Omit to make no freshness assertion; buyers MUST NOT infer that the state is live. A change that only advances this value MUST NOT fire creative.assignment_changed and MUST NOT write an account change record.")] = None
     indicators: Annotated[list[ObjType] | None, Field(description='Current seller indicators that are true for this creative in this package. The enclosing media buy, package, and creative approval supply the default delivery scope; an indicator may narrow further with scope. Omitted means unknown or not evaluated. A present empty array means the seller completed the evaluation identified by indicators_evaluated_scope at indicators_as_of and asserts no current indicator in that evaluated scope.', json_schema_extra={'uniqueItems': True})] = None
     indicator_types_evaluated: Annotated[list[CreativeApprovalsItemIndicatorTypesEvaluatedItem] | None, Field(description='Indicator types covered by this assignment snapshot. Required whenever indicators is present; omitted types remain unknown.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     indicators_as_of: Annotated[WireDatetime | None, Field(description='When the seller last completed the evaluation represented by indicators for this relationship. Required whenever indicators is present, including an empty array.')] = None
@@ -155,6 +167,10 @@ class PackagesItemIndicatorTypesEvaluatedItem(StrEnum):
     pacing_risk = MemberAlias('PACING_RISK')
     BUDGET_CONSTRAINED = 'budget_constrained'
     budget_constrained = MemberAlias('BUDGET_CONSTRAINED')
+    FLIGHT_EXTENSION_OPPORTUNITY = 'flight_extension_opportunity'
+    flight_extension_opportunity = MemberAlias('FLIGHT_EXTENSION_OPPORTUNITY')
+    SCALE_BUDGET_OPPORTUNITY = 'scale_budget_opportunity'
+    scale_budget_opportunity = MemberAlias('SCALE_BUDGET_OPPORTUNITY')
 
 
 PackagesItemIndicatorsItemType = PackagesItemIndicatorTypesEvaluatedItem
@@ -173,7 +189,7 @@ class PackagesItemIndicatorsItem(Indicator):
 
 class PackagesItem(IndicatorBearingResourceState):
     """
-    Current status of a package within a media buy — includes creative approval state and optional delivery snapshot. For the creation input shape, see PackageRequest. For the creation output shape, see Package.
+    Current status of a package within a media buy — includes creative approval state and optional delivery snapshot. For the creation input shape, see PackageRequest. For the creation output shape, see Package. Beginning with AdCP 3.3, the containing buy's canceled or completed status makes all retained packages terminal for serving. Preserve actual package cancellation metadata and previously recorded terminal outcomes; do not relabel an already completed package as canceled solely because the buy was canceled. Preserve any available terminal snapshot outcome without inventing a snapshot. Released creative assignments MUST NOT be restored from a persisted package record, and retaining a package does not assert snapshot availability or zero delivery.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -181,6 +197,7 @@ class PackagesItem(IndicatorBearingResourceState):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-media-buys-response.json', pointer='#/properties/media_buys/items/properties/packages/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         Dependencies('params', ('format_kind',)),
+        UniqueItems('reporting_delivery_offering_ids'),
         ForbiddenGroups((('bidding', 'bid_price'),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -209,11 +226,15 @@ class PackagesItem(IndicatorBearingResourceState):
     targeting_resolution: Annotated[PackageTargetingResolution | None, Field(description='Execution details for accepted package targeting. Sellers MUST include targeting_resolution.demographics whenever demographic targeting was requested or applied; its applied predicate and execution fields report the effective booked state.')] = None
     start_time: Annotated[WireDatetime | None, Field(description='ISO 8601 flight start time for this package. Use to determine whether the package is within its scheduled flight before interpreting delivery status.')] = None
     end_time: Annotated[WireDatetime | None, Field(description='ISO 8601 flight end time for this package')] = None
+    reporting_delivery_offering_ids: Annotated[list[ReportingDeliveryOfferingID] | None, Field(description="The reporting delivery offerings this package can satisfy (media_buy.reporting_subscriptions): its product's reporting_capabilities.reporting_delivery_offering_ids after account-level narrowing, fixed when the package is confirmed (for a package added to a confirmed buy, at its added_at). A later product or catalog change does not alter it, so a buyer resolves a subscription selector per package from this list and each offering's available_from and withdrawn_at. An offering in it stops being a candidate at its withdrawn_at. Sellers advertising media_buy.reporting_subscriptions MUST include it on every package, [] when none applies.", json_schema_extra={'uniqueItems': True}, max_length=64)] = None
+    added_at: Annotated[WireDatetime | None, Field(description="When this package was added to the buy, for a package added after the buy's confirmed_at (media_buy.reporting_subscriptions). It is the package's own confirmed_at for reporting-subscription coverage: the package is owed the periods that end after the later of the buy's confirmed_at and added_at, so the period containing added_at is owed in full, and it resolves subscription selectors at the later of the subscription version's accepted_at and that instant. Absent means the package was part of the buy when it was confirmed. A value at or before confirmed_at, such as for a package added while the buy awaited confirmation, has the same effect as absence. Sellers advertising media_buy.reporting_subscriptions MUST include it on every package added after the buy's confirmed_at. Immutable once set, and retained with the package record.")] = None
+    start_requires_all_creatives_approved: Annotated[StrictBool | None, Field(description='AdCP 3.3 initial-start policy. False (default) serves eligible approved assignments. True MUST retain booking and inventory commitment but block first enablement for serving until every current assignment is approved in all applicable package scopes; an empty set or library approval alone is insufficient. Retain pending-review/rejected assignments; same-creative_id resubmission needs no reassignment. Flight, pause, format-coverage and commitment constraints still apply. After first enablement, ordinary serving and impairment rules apply. Opt-in requires media_buy.features.creative_start_policy: true; otherwise buyers MUST NOT send true and sellers MUST reject true with UNSUPPORTED_FEATURE before mutation. Stage the full initial set atomically or while paused; the gate cannot anticipate future assignments. Sellers MUST echo the effective value on package readback, including false when defaulted.')] = False
     paused: Annotated[StrictBool | None, Field(description='Whether this package is currently paused by the buyer')] = None
-    canceled: Annotated[StrictBool | None, Field(description='Whether this package has been canceled. Canceled packages stop delivery and cannot be reactivated.')] = None
+    canceled: Annotated[StrictBool | None, Field(description="Whether this package has been canceled independently of the buy's status. Canceled packages stop delivery and cannot be reactivated. The containing buy's terminal status also ends package serving; whole-buy cancellation MAY leave package cancellation fields unchanged rather than synthesizing per-package flags or metadata. Beginning with AdCP 3.3, preserve original flags and metadata for previously canceled packages and do not relabel previously completed packages as canceled. Package cancellation MUST NOT remove the package from readback.")] = None
     cancellation: Annotated[ObjCanceledAtCanceledByReason | None, Field(description='Cancellation metadata. Present only when canceled is true.')] = None
     creative_deadline: Annotated[WireDatetime | None, Field(description="ISO 8601 timestamp for creative upload or change deadline for this package. After this deadline, creative changes are rejected. When absent, the media buy's creative_deadline applies.")] = None
     context: Annotated[ContextObject | None, Field(description='Opaque package-level correlation data echoed unchanged from the create_media_buy package request. Sellers MUST include persisted package context on read surfaces when the package was created through AdCP with context, so buyers can reconcile seller-assigned package_id values with their own line items; this is the legacy-safe fallback when an older seller did not echo product_id on the create response. Sellers MAY omit context for packages created outside AdCP or created without context. Sellers MUST NOT parse this object for business logic.')] = None
+    creative_assignments_as_of: Annotated[WireDatetime | None, Field(description="When the seller last refreshed this package's creative assignment set (which creatives appear in creative_approvals) from its source of truth. Lets a buyer interpret a creative's absence: the set is asserted complete only as of this time. MUST NOT be later than the oldest upstream observation that could affect the set. Accepting an AdCP assignment write MUST NOT by itself advance this value; it advances only when the seller observes the resulting assignment in its source of truth (at commit time when the seller's AdCP store is that source). A value earlier than the buyer's last accepted assignment write for this package means the seller has not yet confirmed that write. Sellers SHOULD include it when assignments are served from a cache or from a source that confirms asynchronously. Omit to make no freshness assertion; buyers MUST NOT infer that the set is live. A change that only advances this value MUST NOT fire creative.assignment_changed and MUST NOT write an account change record.")] = None
     creative_approvals: Annotated[list[CreativeApprovalsItem] | None, Field(description='Approval status for each creative assigned to this package. Absent when no creatives have been assigned.')] = None
     formats_to_provide: Annotated[list[PackageFormatSnapshot] | None, Field(description='The immutable PackageFormatSnapshot checklist established for this package at booking time. Contract-bearing snapshots remain present after creative coverage is complete so readback, assignment, and serving never fall back to a mutable live Product declaration.', min_length=1)] = None
     formats_pending: Annotated[list[PackageFormatSnapshot] | None, Field(description='PackageFormatSnapshot entries from formats_to_provide that do not yet have creative coverage. Each entry MUST be canonically equal to the corresponding checklist snapshot and, when product_snapshot_digest is present, carry the identical digest. An empty emitted array means all requirements are covered; absence means readiness was not reported.')] = None
@@ -232,6 +253,10 @@ class MediaBuysItemIndicatorTypesEvaluatedItem(StrEnum):
     """
     BUDGET_CONSTRAINED = 'budget_constrained'
     budget_constrained = MemberAlias('BUDGET_CONSTRAINED')
+    FLIGHT_EXTENSION_OPPORTUNITY = 'flight_extension_opportunity'
+    flight_extension_opportunity = MemberAlias('FLIGHT_EXTENSION_OPPORTUNITY')
+    SCALE_BUDGET_OPPORTUNITY = 'scale_budget_opportunity'
+    scale_budget_opportunity = MemberAlias('SCALE_BUDGET_OPPORTUNITY')
 
 
 MediaBuysItemIndicatorsItemType = MediaBuysItemIndicatorTypesEvaluatedItem
@@ -260,6 +285,8 @@ class MediaBuysItem(IndicatorBearingResourceState):
         Dependencies('accepted_proposal', ('accepted_proposal_id', 'accepted_proposal_terms_digest')),
         Dependencies('accepted_proposal_id', ('accepted_proposal_terms_digest', 'accepted_proposal')),
         Dependencies('accepted_proposal_terms_digest', ('accepted_proposal_id', 'accepted_proposal')),
+        Dependencies('lineage_reason', ('predecessor_media_buy_id',)),
+        Dependencies('predecessor_media_buy_id', ('lineage_reason',)),
         UniqueItems('available_actions'),
         ConditionalRequired((Match('accepted_proposal', True, None),), require=('available_actions',), forbid=()),
     )
@@ -278,6 +305,8 @@ class MediaBuysItem(IndicatorBearingResourceState):
     accepted_proposal_terms_digest: Annotated[CanonicalProposalTermsDigest | None, Field(description='Digest of the current accepted proposal commercial_terms.')] = None
     accepted_proposal: Annotated[AcceptedProposal | None, Field(description='Current accepted compact proposal, including the complete digested commercial envelope. Required whenever accepted_proposal_id is present so restarted SDKs can recover control-versus-refinement routing without reconstructing historical offers.')] = None
     account: Annotated[Account | None, Field(description='Account billed for this media buy')] = None
+    predecessor_media_buy_id: Annotated[StrMaxLen255 | None, Field(description='Media buy this one succeeds, as set at creation. Same seller and account; the predecessor carries no reverse link and may no longer be retrievable. Sellers MUST echo it for buys created with it. Experimental in AdCP 3.3 (`media_buy.lineage`).')] = None
+    lineage_reason: Annotated[MediaBuyLineageReason | None, Field(description='Why this buy succeeds its predecessor. Present whenever `predecessor_media_buy_id` is.')] = None
     invoice_recipient: Annotated[BusinessEntity | None, Field(description='Per-buy invoice recipient when provided at creation. Confirms the seller accepted the billing override. Bank details are omitted (write-only).')] = None
     status: MediaBuyStatus
     status_as_of: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp indicating when the seller last refreshed the returned media-buy-level `status` from its source of truth. Use this to interpret cached or rolled-up list statuses, especially for curator/storefront aggregators where one buyer-facing buy maps to multiple upstream legs. For rolled-up statuses, this timestamp MUST NOT be later than the oldest upstream status observation that could affect the returned roll-up, so it never overstates freshness. Omit or return null to make no freshness assertion; buyers MUST NOT infer that an omitted or null value means the status is live. This is distinct from `updated_at`, which records when the media buy was last modified.'), OmittedWhenNone] = None
@@ -296,8 +325,12 @@ class MediaBuysItem(IndicatorBearingResourceState):
     end_time: Annotated[WireDatetime | None, Field(description='ISO 8601 flight end time for this media buy (latest package end_time). Avoids requiring buyers to compute max(packages[].end_time).')] = None
     creative_deadline: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp for creative upload deadline')] = None
     confirmed_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp when the seller committed to this media buy. May be null until seller commitment occurs in deferred/manual approval flows. Once populated, remains stable through later pause, resume, activation, completion, cancellation, and reporting transitions.')]
+    expected_confirmation_at: Annotated[WireDatetime | None, Field(description='Optional, informational estimate of when the seller expects to confirm this provisional buy (`confirmed_at: null`). A seller MAY set it when it knows a booking round, review window, or ad-server read-back that confirmation waits on. Absent once `confirmed_at` is set. It is not an SLA or an expiry, no behavior depends on it, and a passed timestamp is not a failure. Buyers MUST key commitment off `confirmed_at`, never off this field.')] = None
     cancellation: Annotated[ObjCanceledAtCanceledByReason | None, Field(description="Cancellation metadata. Present only when status is 'canceled'.")] = None
-    revision: Annotated[IntMin1, Field(description='Current optimistic concurrency token. Pass this in update_media_buy requests intended to change state. Sellers increment it on mutating state changes/updates and reject stale tokens with CONFLICT when a revision token is provided.')]
+    cancellation_effective_at: Annotated[WireDatetime | None, Field(description="Present only when status is canceled: when delivery stops under the cancellation. It equals cancellation.canceled_at when delivery stops at once, and is later when the seller keeps delivering through a notice period (the product's cancellation_policy.notice_period) or to the end of a committed unit. Not later than end_time. Sellers advertising media_buy.reporting_subscriptions MUST populate it, because subscription reporting is owed through the period containing this instant, not the instant the cancellation was recorded. Buyers use cancellation.canceled_at when it is absent.")] = None
+    completed_at: Annotated[WireDatetime | None, Field(description='When the seller moved the buy to completed; present when status is completed. Sellers advertising media_buy.reporting_subscriptions MUST populate it for completed buys, because a buy that completes before end_time stops being owed reporting at this instant.')] = None
+    flight_history: Annotated[list[ObjRecordedAtStartTimeStopTime] | None, Field(description="Retroactive flight edits, oldest first, so a buyer can recompute which periods a reporting subscription owed (media_buy.reporting_subscriptions). The buy's flight runs from start_time to its stop time, as the reporting-subscription.json coverage rule defines it. An edit is retroactive when the start_time or stop time before or after it is earlier than the instant the seller recorded it. Each entry carries the flight in force before that edit. The flight in force at an instant X is the one in the earliest entry recorded after X, or the current flight when no entry is. Edits whose before and after values all lie after recorded_at change no elapsed period, so they are not listed. Sellers advertising media_buy.reporting_subscriptions MUST list every retroactive edit recorded within the last status_retention_days; an older entry MAY be dropped, because it governs only periods that ended before it was recorded. At most 64 entries are retained: a seller MUST refuse a retroactive edit that would exceed that with INVALID_STATE, and an edit it cannot refuse, such as one observed on a connected platform, it applies from the instant it records it (no start_time or stop time earlier than recorded_at), which needs no entry.", max_length=64)] = None
+    revision: Annotated[IntMin1, Field(description='Current optimistic concurrency token. Pass this in update_media_buy requests intended to change state. Sellers advance it on every committed change to state this read reports, whatever its origin (AdCP task, seller operator, seller automation, another authorized principal, or a connected platform), and reject stale tokens with CONFLICT when a revision token is provided.')]
     created_at: Annotated[WireDatetime | None, Field(description='Creation timestamp')] = None
     updated_at: Annotated[WireDatetime | None, Field(description='Last update timestamp')] = None
     context: Annotated[ContextObject | None, Field(description='Opaque media-buy-level correlation data echoed unchanged from the create_media_buy request. Sellers MUST include persisted context on read surfaces when the media buy was created through AdCP with context, so buyers can reconcile seller-assigned media_buy_id values with their own tracking state. Sellers MAY omit context for media buys created outside AdCP or created without context. Sellers MUST NOT parse this object for business logic.')] = None
@@ -305,13 +338,13 @@ class MediaBuysItem(IndicatorBearingResourceState):
     available_actions: Annotated[list[CanonicalMediaBuyAction | MediaBuyAvailableAction] | None, Field(description="Structured per-buy resolution of the actions buyer can perform right now. Authoritative — divergence from product `allowed_actions[]` is expected because accepted proposal terms, current state, authorization, and governance delegation are buy-specific. Each entry carries the resolved mode, optional SLA commitment, and in 3.2 an optional change_term_id linking the accepted proposal right. Deprecated 3.1 terms_ref remains readable as an opaque compatibility pointer. Predicate queries via #4425's `requires` grammar address fields by dotted path, e.g. `available_actions.extend_flight.sla.response_max`. Absent SLA means no commitment, not zero commitment — callers composing duration predicates MUST also compose with `present: true` to avoid silently matching sellers who never declared one.", json_schema_extra={'uniqueItems': True})] = None
     webhook_activity: Annotated[list[WebhookActivityRecord] | None, Field(description='Recent webhook fires relevant to this buy for the calling principal, most-recent first. Includes per-buy delivery/health fires and account-anchored indicators.changed or creative.assignment_changed invalidations whose payload names this media_buy_id. Present only when include_webhook_activity was true and the seller surfaces this debug capability. Account-anchored records MUST include subscriber_id. Three-state presence and the 30-day retention floor follow snapshot-and-log.mdx § Webhook activity log pattern.', max_length=200)] = None
     history: Annotated[list[HistoryItem] | None, Field(description='Revision history entries, most recent first. Only present when include_history > 0 in the request. Each entry represents a state change or update to the media buy. Entries are append-only: sellers MUST NOT modify or delete previously emitted history entries. Callers MAY cache entries by revision number. Returns min(N, available entries) when include_history exceeds the total.')] = None
-    packages: Annotated[list[PackagesItem], Field(description='Packages within this media buy, augmented with creative approval status and optional delivery snapshots')]
+    packages: Annotated[list[PackagesItem], Field(description='Packages within this media buy, augmented with creative approval status and optional delivery snapshots. Beginning with AdCP 3.3, sellers MUST retain all known package records for a returned canceled or completed buy, including individually canceled packages. On adopting 3.3, preserve records already held and durably record packages subsequently created through AdCP (including added packages), imported, discovered, or returned from the native platform. Preserve package_id, recorded product_id, persisted context, previously exposed platform identity mappings, and the underlying package-to-platform association needed to attribute historical delivery. If the platform no longer exposes packages, return persisted records reflecting the latest recorded committed configuration, including accepted AdCP updates and ingested changes from any other origin. Irrecoverable pre-adoption or never-observed external history need not be reconstructed, but incomplete history MUST be disclosed in a nonfatal errors[] entry using a seller-defined X_{VENDOR}_{CODE}, recovery: terminal, field: media_buys[N].packages, and details containing media_buy_id; the message explains the gap. This exception never permits dropping records held at or after adoption. Without this disclosure, an empty terminal list asserts no packages existed. Retention lasts as long as the seller returns the buy; no buy-retention period is established. Responses served as AdCP 3.2 permit empty terminal arrays and make no retention guarantee. Buyers use the echoed served adcp_version, not the requested pin or build version; absence gives no 3.3 assurance.')]
     ext: ExtensionObject | None = None
     indicator_types_evaluated: Annotated[list[MediaBuysItemIndicatorTypesEvaluatedItem] | None, Field(description='Indicator types covered by this snapshot. Required whenever indicators is present. Types omitted from this list remain unknown even when indicators is empty. Every returned indicator.type MUST appear in this list.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     indicators: Annotated[list[MediaBuysItemIndicatorsItem] | None, Field(description='Current seller assertions for the indicator types and publisher/placement coverage named by the sibling evaluation fields. Omitted means unknown or not evaluated. A present empty array means evaluated with no current assertion for indicator_types_evaluated in the evaluated scope.', json_schema_extra={'uniqueItems': True})] = None
 
 
-class GetMediaBuysResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetMediaBuysResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for get_media_buys task. Returns media buy configuration, creative approval state, current seller indicators at buy/package/assignment scope, and optional delivery snapshots.
     """
@@ -334,15 +367,6 @@ class GetMediaBuysResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
-
-
-CreativeApproval = CreativeApprovalsItem
-
-
-MediaBuy = MediaBuysItem
-
-
-Package = PackagesItem
 
 
 __all__ = ["GetMediaBuysResponse"]

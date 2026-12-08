@@ -16,7 +16,7 @@ class CreativeRevisionContentMismatchDetails(AdCPBaseModel):
     Typed details for CREATIVE_REVISION_CONTENT_MISMATCH. Identifies the scoped revision without echoing creative content or seller-side fingerprints.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='error-details/creative-revision-content-mismatch.json', pointer='#')
     creative_id: StrMinLen1

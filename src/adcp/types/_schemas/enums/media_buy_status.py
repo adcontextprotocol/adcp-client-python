@@ -9,20 +9,20 @@ __adcp_schema__ = SchemaRef(document='enums/media-buy-status.json', pointer='#')
 
 class MediaBuyStatus(StrEnum):
     """
-    Status of a media buy.
+    Status of a media buy. Status is the buyer-actionable readiness axis; seller commitment is the independent `confirmed_at` field. A buy with `confirmed_at: null` is never `active`.
     """
     PENDING_CREATIVES = 'pending_creatives'
-    """**Buyer-side action required.** The media buy is approved by the seller and has no creatives assigned — the buyer must attach creatives via `sync_creatives` before the buy can serve. Not to be confused with a publisher-side or governance-side approval queue: the seller has already accepted the buy; only the buyer's creative submission is missing. Naming convention: `pending_X` names the lifecycle phase that is next required (here, `creatives`), not a state of waiting on seller/operator approval — consistent with `pending_start` (waiting for the flight date to begin)."""
+    """**Buyer-side action required.** No package can begin delivery because required creative coverage is missing or a blocking rejection requires correction or replacement. A rejected assignment does not block an otherwise eligible approved subset when start_requires_all_creatives_approved is false. Seller review of already assigned creatives alone is pending_start, not pending_creatives. Seller commitment is the independent confirmed_at axis; neither pending status means the seller has accepted the buy."""
 
 
     pending_creatives = MemberAlias('PENDING_CREATIVES')
     PENDING_START = 'pending_start'
-    """Media buy is ready to serve and waiting for its flight date to begin."""
+    """The buy has not started and is waiting for its flight date, seller confirmation (confirmed_at: null), or seller review of already assigned creatives needed for delivery. This includes the initial package gate start_requires_all_creatives_approved: true while all required assignments await approval. Review completion may allow automatic start only when commitment, flight, pause, and creative-readiness conditions permit it; rejection may instead require buyer correction and pending_creatives. Inspect package creative_approvals and, for library sellers, list_creatives for review state. A provisional buy never becomes active until the seller commits."""
 
 
     pending_start = MemberAlias('PENDING_START')
     ACTIVE = 'active'
-    """Media buy is currently running"""
+    """Media buy is currently running. Reported only for a committed buy: a buy whose `confirmed_at` is null MUST NOT be `active`."""
 
 
     active = MemberAlias('ACTIVE')

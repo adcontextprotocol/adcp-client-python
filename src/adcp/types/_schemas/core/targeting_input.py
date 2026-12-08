@@ -28,6 +28,8 @@ from .targeting import (
     AxeIncludeSegment,
     Browser,
     BrowserExclude,
+    CollectionLists,
+    CollectionListsExclude,
     DaypartTargets,
     DevicePlatformExclude,
     DeviceTypeExclude,
@@ -40,6 +42,7 @@ from .targeting import (
     GeoPostalAreasExclude,
     GeoRegions,
     GeoRegionsExclude,
+    GeoValueLabels,
     StoreCatchments,
     TargetingOverlayDevicePlatform,
     TargetingOverlayDeviceType,
@@ -59,6 +62,7 @@ class TargetingOverlayInput(AdCPBaseModel):
     geo_countries_exclude: Annotated[GeoCountriesExclude | None, OmittedWhenNone] = None
     geo_regions: Annotated[GeoRegions | None, OmittedWhenNone] = None
     geo_regions_exclude: Annotated[GeoRegionsExclude | None, OmittedWhenNone] = None
+    geo_value_labels: Annotated[GeoValueLabels | None, OmittedWhenNone] = None
     geo_metros: Annotated[NonEmptyList[GeoMetro] | None, Field(description='Restrict delivery to specific metro areas. Each entry specifies the classification system and target values. Seller must declare supported systems in get_adcp_capabilities.'), OmittedWhenNone] = None
     geo_metros_exclude: Annotated[GeoMetrosExclude | None, OmittedWhenNone] = None
     geo_postal_areas: Annotated[GeoPostalAreas | None, OmittedWhenNone] = None
@@ -72,12 +76,14 @@ class TargetingOverlayInput(AdCPBaseModel):
     audience_exclude: Annotated[AudienceExclude | None, OmittedWhenNone] = None
     signal_targeting_groups: Annotated[PackageSignalTargetingGroups | None, OmittedWhenNone] = None
     signal_targeting: Annotated[NonEmptyList[SignalTargeting] | None, Field(deprecated=True, description='DEPRECATED. Use signal_targeting_groups for package-level signal targeting. Legacy flat signal_targeting remains accepted during the SignalRef migration window but cannot express grouped include/exclude composition or product-scoped pricing.'), OmittedWhenNone] = None
-    demographics: Annotated[DemographicTargetingIntent | None, OmittedWhenNone] = None
+    demographics: Annotated[DemographicTargetingIntent | None, Field(description='Whole demographics dimension mutation: omit to inherit on create or preserve on update; null suppresses or clears both age and gender; a non-null object replaces the complete age-and-gender selection. To remove gender while retaining age, submit demographics containing age only. Nested age:null or gender:null are invalid. Apply atomically and omit cleared dimensions from strict readback.'), OmittedWhenNone] = None
     frequency_cap: Annotated[FrequencyCap | None, OmittedWhenNone] = None
     property_list: Annotated[PropertyListReference | None, OmittedWhenNone] = None
     property_list_exclude: Annotated[PropertyListReference | None, OmittedWhenNone] = None
     collection_list: Annotated[CollectionListReference | None, OmittedWhenNone] = None
     collection_list_exclude: Annotated[CollectionListReference | None, OmittedWhenNone] = None
+    collection_lists: Annotated[CollectionLists | None, OmittedWhenNone] = None
+    collection_lists_exclude: Annotated[CollectionListsExclude | None, OmittedWhenNone] = None
     placement_selection: Annotated[PlacementSelection | None, OmittedWhenNone] = None
     collection_selection: Annotated[CollectionSelection | None, OmittedWhenNone] = None
     age_restriction: Annotated[AgeRestriction | None, OmittedWhenNone] = None

@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import FloatMin0Max1, HostedWireUrl
+from adcp.types.constraints import FloatMin0Max1, HostedWireUrl, StrMaxLen255, StrMaxLen500, StrMaxLen2000
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.context import ContextObject
@@ -15,13 +15,12 @@ from ..core.country_code import CountryCode
 from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from ..enums.right_type import RightType
 from ..enums.right_use import RightUse
 from .rights_pricing_option import RightsPricingOption
 
 
-class GetRightsResponse(BranchDispatchMixin, AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class GetRightsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     """
     Licensable rights matching the search criteria, with pricing options. Each result is a complete snapshot of current availability (stateless, DDEX PIE pattern). Excluded results explain why they were filtered out.
     """
@@ -51,7 +50,7 @@ class ExclusivityStatus(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/exclusivity_status')
     available: Annotated[StrictBool | None, Field(description='Whether exclusivity is available')] = None
-    existing_exclusives: Annotated[list[str] | None, Field(description="Active exclusivity commitments that may affect availability. Implementers should use vague descriptions ('exclusive commitment in this category') rather than specific deal terms to protect confidential business relationships.")] = None
+    existing_exclusives: Annotated[list[StrMaxLen500] | None, Field(description="Active exclusivity commitments that may affect availability. Implementers should use vague descriptions ('exclusive commitment in this category') rather than specific deal terms to protect confidential business relationships.", max_length=100)] = None
 
 
 class PreviewAssetsItem(AdCPBaseModel):
@@ -65,7 +64,7 @@ class PreviewAssetsItem(AdCPBaseModel):
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     url: HostedWireUrl
-    usage: str | None = None
+    usage: StrMaxLen2000 | None = None
 
 
 class RightsItem(AdCPBaseModel):
@@ -78,20 +77,20 @@ class RightsItem(AdCPBaseModel):
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    rights_id: Annotated[str, Field(description='Identifier for this rights offering. Referenced in acquire_rights.')]
-    brand_id: Annotated[str, Field(description="Brand identifier from the agent's roster")]
-    name: Annotated[str, Field(description='Display name of the rights subject')]
-    description: Annotated[str | None, Field(description='Description of the rights subject')] = None
+    rights_id: Annotated[StrMaxLen255, Field(description='Identifier for this rights offering. Referenced in acquire_rights.')]
+    brand_id: Annotated[StrMaxLen255, Field(description="Brand identifier from the agent's roster")]
+    name: Annotated[StrMaxLen255, Field(description='Display name of the rights subject')]
+    description: Annotated[StrMaxLen2000 | None, Field(description='Description of the rights subject')] = None
     right_type: RightType | None = None
     match_score: Annotated[FloatMin0Max1 | None, Field(description='Relevance score from 0 to 1')] = None
-    match_reasons: Annotated[list[str] | None, Field(description='Human-readable reasons for the match')] = None
-    available_uses: Annotated[list[RightUse], Field(description='Rights uses available for licensing')]
-    countries: Annotated[list[CountryCode] | None, Field(description='Countries where rights are available (ISO 3166-1 alpha-2). When both countries and excluded_countries are present, the effective set is countries minus excluded_countries. If neither is present, all countries are available.')] = None
-    excluded_countries: Annotated[list[CountryCode] | None, Field(description='Countries excluded from availability')] = None
+    match_reasons: Annotated[list[StrMaxLen2000] | None, Field(description='Human-readable reasons for the match', max_length=100)] = None
+    available_uses: Annotated[list[RightUse], Field(description='Rights uses available for licensing', max_length=32)]
+    countries: Annotated[list[CountryCode] | None, Field(description='Countries where rights are available (ISO 3166-1 alpha-2). When both countries and excluded_countries are present, the effective set is countries minus excluded_countries. If neither is present, all countries are available.', max_length=256)] = None
+    excluded_countries: Annotated[list[CountryCode] | None, Field(description='Countries excluded from availability', max_length=256)] = None
     exclusivity_status: Annotated[ExclusivityStatus | None, Field(description='Current exclusivity availability')] = None
-    pricing_options: Annotated[list[RightsPricingOption], Field(description='Available pricing options for these rights', min_length=1)]
-    content_restrictions: Annotated[list[str] | None, Field(description='Content restrictions or approval requirements')] = None
-    preview_assets: Annotated[list[PreviewAssetsItem] | None, Field(description='Preview-only assets for evaluation')] = None
+    pricing_options: Annotated[list[RightsPricingOption], Field(description='Available pricing options for these rights', max_length=100, min_length=1)]
+    content_restrictions: Annotated[list[StrMaxLen500] | None, Field(description='Content restrictions or approval requirements', max_length=100)] = None
+    preview_assets: Annotated[list[PreviewAssetsItem] | None, Field(description='Preview-only assets for evaluation', max_length=100)] = None
 
 
 class ExcludedItem(AdCPBaseModel):
@@ -99,10 +98,10 @@ class ExcludedItem(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/excluded/items')
-    brand_id: str
-    name: str | None = None
-    reason: Annotated[str, Field(description='Why this result was excluded. May be sanitized to protect confidential brand rules.')]
-    suggestions: Annotated[list[str] | None, Field(description="Actionable alternatives if the exclusion is fixable (e.g., 'Available in BE and DE markets'). Absent if the exclusion is final.")] = None
+    brand_id: StrMaxLen255
+    name: StrMaxLen255 | None = None
+    reason: Annotated[StrMaxLen2000, Field(description='Why this result was excluded. May be sanitized to protect confidential brand rules.')]
+    suggestions: Annotated[list[StrMaxLen2000] | None, Field(description="Actionable alternatives if the exclusion is fixable (e.g., 'Available in BE and DE markets'). Absent if the exclusion is final.", max_length=100)] = None
 
 
 class GetRightsSuccess(GetRightsResponse):
@@ -118,8 +117,8 @@ class GetRightsSuccess(GetRightsResponse):
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    rights: Annotated[list[RightsItem], Field(description='Matching rights with pricing options, ranked by relevance')]
-    excluded: Annotated[list[ExcludedItem] | None, Field(description='Results that matched but were filtered out, with reasons')] = None
+    rights: Annotated[list[RightsItem], Field(description='Matching rights with pricing options, ranked by relevance', max_length=100)]
+    excluded: Annotated[list[ExcludedItem] | None, Field(description='Results that matched but were filtered out, with reasons', max_length=100)] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 
@@ -132,7 +131,7 @@ class GetRightsError(GetRightsResponse, FailedResponse):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('rights',),)),
     )
-    errors: Annotated[list[Error], Field(min_length=1)]
+    errors: Annotated[list[Error], Field(max_length=100, min_length=1)]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
     status: Annotated[Literal['failed'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]

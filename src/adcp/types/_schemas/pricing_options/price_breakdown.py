@@ -25,19 +25,19 @@ class Item(AdCPBaseModel):
     rate: Annotated[FloatGt0Lt1 | None, Field(description='Adjustment as a decimal proportion (e.g., 0.15 for 15%). Always positive — kind determines the economic effect. Mutually exclusive with amount.')] = None
     amount: Annotated[FloatGt0 | None, Field(description="Adjustment as a fixed monetary amount in the pricing option's currency. Always positive — kind determines the economic effect. Mutually exclusive with rate.")] = None
     description: Annotated[StrMaxLen256 | None, Field(description="Human-readable description of this adjustment (e.g., 'Malstaffel 12x', '2% Skonto 10 Tage')")] = None
-    beneficiary: Annotated[StrMaxLen256 | None, Field(description="Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency.")] = None
+    beneficiary: Annotated[StrMaxLen256 | None, Field(description="Identifies who receives this adjustment's value. For commissions, the intermediary (e.g., a sellers.json domain, an AdCP account ID, or a human-readable party name). Optional but recommended for multi-intermediary transparency. For operator_fee, defaults to the account's operator; set it only when another party, such as the buying platform, receives the fee.")] = None
 
 
 class PriceBreakdown(AdCPBaseModel):
     """
-    Breaks down the composition of fixed_price from a list (rate card) price through adjustments. Adjustments fall into four kinds: fees (increase buyer price), discounts (reduce buyer price), commissions (revenue splits that don't affect buyer price), and settlement terms (applied at invoicing). The invariant is: list_price with all fee and discount adjustments applied sequentially equals fixed_price. Fees increase the running price; discounts reduce it. This invariant applies only when fixed_price is present on the parent object; on auction-based packages the breakdown is informational only. All monetary values are rounded to currency precision at each step. Budgets are always denominated at the fixed_price level, inclusive of commissions.
+    Breaks down how the buyer's effective price is composed from list_price. Adjustment kinds: fee and operator_fee increase the price, discount reduces it, and commission and settlement are disclosed without changing it. Invariant: list_price with fee, discount, and operator_fee adjustments applied in array order, rounded to currency precision at each step, equals fixed_price when the parent object carries it; on auction-based packages the breakdown is informational. Sellers never emit operator_fee. The operator's buying platform adds it after every fee and discount; the running price before the first operator_fee is the seller's price, to which commission and settlement apply. Budgets are denominated at fixed_price, inclusive of commissions; a buying platform's budget toward the advertiser also includes operator fees.
     """
     model_config = ConfigDict(
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='pricing-options/price-breakdown.json', pointer='#')
-    list_price: Annotated[FloatGt0, Field(description='Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee and discount adjustments sequentially.')]
-    adjustments: Annotated[list[Item], Field(description="Ordered list of price adjustments. Fee and discount adjustments walk list_price to fixed_price — fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.", max_length=20, min_length=1)]
+    list_price: Annotated[FloatGt0, Field(description='Rate card or base price before any adjustments. The starting point from which fixed_price is derived by applying fee, discount, and operator_fee adjustments sequentially.')]
+    adjustments: Annotated[list[Item], Field(description="Ordered list of price adjustments. Fee, discount, and operator_fee adjustments walk list_price to the buyer's effective price — fees and operator fees increase the running price, discounts reduce it. Commission and settlement adjustments are disclosed for transparency but do not affect the buyer's committed price.", max_length=20, min_length=1)]
 
 
 Adjustment = Item

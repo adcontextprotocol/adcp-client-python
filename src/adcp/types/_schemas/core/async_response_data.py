@@ -8,8 +8,11 @@ from pydantic import ConfigDict
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, SchemaRef
 
 from ..creative.get_creative_features_async_response_submitted import GetCreativeFeaturesSubmitted
-from ..creative.get_creative_features_response import GetCreativeFeaturesError, GetCreativeFeaturesResponseSubmitted
-from ..creative.get_creative_features_response import Completed as _Completed_get_creative_features_response
+from ..creative.get_creative_features_response import (
+    Completed,
+    GetCreativeFeaturesError,
+    GetCreativeFeaturesResponseAsync,
+)
 from ..creative.preview_creative_response import (
     PreviewCreativeBatchResponse,
     PreviewCreativeSingleResponse,
@@ -19,7 +22,7 @@ from ..creative.preview_creative_response import (
 from ..creative.sync_creatives_async_response_input_required import SyncCreativesInputRequired
 from ..creative.sync_creatives_async_response_submitted import SyncCreativesSubmitted
 from ..creative.sync_creatives_async_response_working import SyncCreativesWorking
-from ..creative.sync_creatives_response import SyncCreativesError, SyncCreativesResponseSubmitted, SyncCreativesSuccess
+from ..creative.sync_creatives_response import SyncCreativesError, SyncCreativesResponseAsync, SyncCreativesSuccess
 from ..media_buy.build_creative_async_response_input_required import BuildCreativeInputRequired
 from ..media_buy.build_creative_async_response_submitted import BuildCreativeSubmitted
 from ..media_buy.build_creative_async_response_working import BuildCreativeWorking
@@ -27,7 +30,7 @@ from ..media_buy.build_creative_response import (
     BuildCreativeError,
     BuildCreativeEstimate,
     BuildCreativeMultiSuccess,
-    BuildCreativeResponseSubmitted,
+    BuildCreativeResponseAsync,
     BuildCreativeSuccess,
     BuildCreativeVariantSuccess,
 )
@@ -37,10 +40,10 @@ from ..media_buy.create_media_buy_async_response_submitted import CreateMediaBuy
 from ..media_buy.create_media_buy_async_response_working import CreateMediaBuyWorking
 from ..media_buy.create_media_buy_response import (
     CreateMediaBuyError,
-    CreateMediaBuyResponseSubmitted,
+    CreateMediaBuyResponseAsync,
     CreateMediaBuySuccess,
 )
-from ..media_buy.decline_proposals_response import DeclineProposalsResponseSubmitted, Results
+from ..media_buy.decline_proposals_response import DeclineProposalsResponseCompleted, DeclineProposalsResponseSubmitted
 from ..media_buy.get_products_async_response_input_required import GetProductsInputRequired
 from ..media_buy.get_products_async_response_submitted import GetProductsSubmitted
 from ..media_buy.get_products_async_response_working import GetProductsWorking
@@ -56,7 +59,7 @@ from ..media_buy.get_products_response import (
 from ..media_buy.media_buy_commitment_response import CommitmentError, CommitmentSubmitted, CommittedMediaBuy
 from ..media_buy.media_buy_delivery_webhook_result import MediaBuyDeliveryWebhookResult
 from ..media_buy.refine_proposals_async_response_submitted import RefineProposalsSubmitted
-from ..media_buy.refine_proposals_response import Completed, RefineProposalsResponseSubmitted
+from ..media_buy.refine_proposals_response import RefineProposalsResponseCompleted, RefineProposalsResponseSubmitted
 from ..media_buy.request_proposals_async_response_submitted import RequestProposalsSubmitted
 from ..media_buy.request_proposals_response import (
     ProductsAvailableCompleted,
@@ -67,13 +70,13 @@ from ..media_buy.request_proposals_response import (
 from ..media_buy.sync_catalogs_async_response_input_required import SyncCatalogsInputRequired
 from ..media_buy.sync_catalogs_async_response_submitted import SyncCatalogsSubmitted
 from ..media_buy.sync_catalogs_async_response_working import SyncCatalogsWorking
-from ..media_buy.sync_catalogs_response import SyncCatalogsError, SyncCatalogsResponseSubmitted, SyncCatalogsSuccess
+from ..media_buy.sync_catalogs_response import SyncCatalogsError, SyncCatalogsResponseAsync, SyncCatalogsSuccess
 from ..media_buy.update_media_buy_async_response_input_required import UpdateMediaBuyInputRequired
 from ..media_buy.update_media_buy_async_response_submitted import UpdateMediaBuySubmitted
 from ..media_buy.update_media_buy_async_response_working import UpdateMediaBuyWorking
 from ..media_buy.update_media_buy_response import (
     UpdateMediaBuyError,
-    UpdateMediaBuyResponseSubmitted,
+    UpdateMediaBuyResponseAsync,
     UpdateMediaBuySuccess,
 )
 from ..signals.get_signals_async_response_submitted import GetSignalsSubmitted
@@ -202,7 +205,7 @@ class RequestProposalsResponseProposedCompleted(AdCPAsyncResponseData, ProposedC
     Terminal response for request_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
 
@@ -212,7 +215,7 @@ class RequestProposalsResponseProductsAvailableCompleted(AdCPAsyncResponseData, 
     Terminal response for request_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
 
@@ -222,7 +225,7 @@ class RequestProposalsResponseRejectedCompleted(AdCPAsyncResponseData, RejectedC
     Terminal response for request_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
 
@@ -232,7 +235,7 @@ class RequestProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, Reques
     Terminal response for request_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
 
@@ -247,12 +250,12 @@ class RequestProposalsAsyncSubmitted(AdCPAsyncResponseData, RequestProposalsSubm
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/6')
 
 
-class RefineProposalsResponseCompleted(AdCPAsyncResponseData, Completed):
+class ProductsResults(AdCPAsyncResponseData, RefineProposalsResponseCompleted):
     """
     Terminal response for refine_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/7')
 
@@ -262,7 +265,7 @@ class RefineProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, RefineP
     Terminal response for refine_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/7')
 
@@ -277,12 +280,12 @@ class RefineProposalsAsyncSubmitted(AdCPAsyncResponseData, RefineProposalsSubmit
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/8')
 
 
-class DeclineProposalsResponseResults(AdCPAsyncResponseData, Results):
+class Results(AdCPAsyncResponseData, DeclineProposalsResponseCompleted):
     """
     Terminal response for decline_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/9')
 
@@ -292,7 +295,7 @@ class DeclineProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, Declin
     Terminal response for decline_proposals
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/9')
 
@@ -302,7 +305,7 @@ class MediaBuyCommitmentResponseCompleted(AdCPAsyncResponseData, CommittedMediaB
     Shared terminal response for buy_products and accept_proposal; originating task identity is carried by the task envelope and manifest resolver.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10')
 
@@ -312,7 +315,7 @@ class MediaBuyCommitmentResponseFailed(AdCPAsyncResponseData, CommitmentError):
     Shared terminal response for buy_products and accept_proposal; originating task identity is carried by the task envelope and manifest resolver.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10')
 
@@ -322,7 +325,7 @@ class MediaBuyCommitmentResponseSubmitted(AdCPAsyncResponseData, CommitmentSubmi
     Shared terminal response for buy_products and accept_proposal; originating task identity is carried by the task envelope and manifest resolver.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10')
 
@@ -332,7 +335,7 @@ class ControlMediaBuyResponseCompleted(AdCPAsyncResponseData, ControlApplied):
     Terminal response for control_media_buy
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11')
 
@@ -342,7 +345,7 @@ class ControlMediaBuyResponseFailed(AdCPAsyncResponseData, ControlError):
     Terminal response for control_media_buy
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11')
 
@@ -352,7 +355,7 @@ class ControlMediaBuyResponseSubmitted(AdCPAsyncResponseData, ControlSubmitted):
     Terminal response for control_media_buy
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11')
 
@@ -367,7 +370,7 @@ class AdCPAsyncResponseDataSubmitted(AdCPAsyncResponseData, CompactTaskSubmitted
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/12')
 
 
-class AdCPAsyncResponseDataCompactTaskWorking(AdCPAsyncResponseData, CompactTaskWorking):
+class Working(AdCPAsyncResponseData, CompactTaskWorking):
     """
     Working progress for any compact lifecycle task.
     """
@@ -377,7 +380,7 @@ class AdCPAsyncResponseDataCompactTaskWorking(AdCPAsyncResponseData, CompactTask
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/13')
 
 
-class AdCPAsyncResponseDataCompactTaskInputRequired(AdCPAsyncResponseData, CompactTaskInputRequired):
+class InputRequired(AdCPAsyncResponseData, CompactTaskInputRequired):
     """
     Input-required payload for any compact lifecycle task.
     """
@@ -437,7 +440,7 @@ class CreateMediaBuyResponseError(AdCPAsyncResponseData, CreateMediaBuyError):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18')
 
 
-class CreateMediaBuyResponseStatusTaskId(AdCPAsyncResponseData, CreateMediaBuyResponseSubmitted):
+class CreateMediaBuyResponseSubmitted(AdCPAsyncResponseData, CreateMediaBuyResponseAsync):
     """
     Response for completed or failed create_media_buy
     """
@@ -497,7 +500,7 @@ class UpdateMediaBuyResponseError(AdCPAsyncResponseData, UpdateMediaBuyError):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22')
 
 
-class UpdateMediaBuyResponseStatusTaskId(AdCPAsyncResponseData, UpdateMediaBuyResponseSubmitted):
+class UpdateMediaBuyResponseSubmitted(AdCPAsyncResponseData, UpdateMediaBuyResponseAsync):
     """
     Response for completed or failed update_media_buy
     """
@@ -597,7 +600,7 @@ class BuildCreativeResponseError(AdCPAsyncResponseData, BuildCreativeError):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
 
 
-class BuildCreativeResponseStatusTaskId(AdCPAsyncResponseData, BuildCreativeResponseSubmitted):
+class BuildCreativeResponseSubmitted(AdCPAsyncResponseData, BuildCreativeResponseAsync):
     """
     Response for completed or failed build_creative
     """
@@ -637,7 +640,7 @@ class Variant(AdCPAsyncResponseData, PreviewCreativeVariantResponse):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28')
 
 
-class SubmittedSubmitted(AdCPAsyncResponseData, PreviewCreativeSubmitted):
+class PreviewCreativeResponseSubmitted(AdCPAsyncResponseData, PreviewCreativeSubmitted):
     """
     Terminal response for completed preview_creative
     """
@@ -677,7 +680,7 @@ class BuildCreativeAsyncSubmitted(AdCPAsyncResponseData, BuildCreativeSubmitted)
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/31')
 
 
-class GetCreativeFeaturesResponseCompleted(AdCPAsyncResponseData, _Completed_get_creative_features_response):
+class GetCreativeFeaturesResponseCompleted(AdCPAsyncResponseData, Completed):
     """
     Terminal response for completed or failed get_creative_features
     """
@@ -697,7 +700,7 @@ class GetCreativeFeaturesResponseError(AdCPAsyncResponseData, GetCreativeFeature
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32')
 
 
-class GetCreativeFeaturesResponseStatusTaskId(AdCPAsyncResponseData, GetCreativeFeaturesResponseSubmitted):
+class GetCreativeFeaturesResponseSubmitted(AdCPAsyncResponseData, GetCreativeFeaturesResponseAsync):
     """
     Terminal response for completed or failed get_creative_features
     """
@@ -737,7 +740,7 @@ class SyncCreativesResponseError(AdCPAsyncResponseData, SyncCreativesError):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34')
 
 
-class SyncCreativesResponseStatusTaskId(AdCPAsyncResponseData, SyncCreativesResponseSubmitted):
+class SyncCreativesResponseSubmitted(AdCPAsyncResponseData, SyncCreativesResponseAsync):
     """
     Response for completed or failed sync_creatives
     """
@@ -797,7 +800,7 @@ class SyncCatalogsResponseError(AdCPAsyncResponseData, SyncCatalogsError):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38')
 
 
-class SyncCatalogsResponseStatusTaskId(AdCPAsyncResponseData, SyncCatalogsResponseSubmitted):
+class SyncCatalogsResponseSubmitted(AdCPAsyncResponseData, SyncCatalogsResponseAsync):
     """
     Response for completed or failed sync_catalogs
     """
@@ -837,7 +840,7 @@ class SyncCatalogsAsyncSubmitted(AdCPAsyncResponseData, SyncCatalogsSubmitted):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/41')
 
 
-AdCPAsyncResponseData._branch_models = (Unchanged, GetProductsResponseRejected, GetProductsResponseFailed, GetProductsResponseCompleted, SubmittedResponse, InFlight, AdCPAsyncResponseDataRejected, GetProductsAsyncWorking, GetProductsAsyncInputRequired, GetProductsAsyncSubmitted, RequestProposalsResponseProposedCompleted, RequestProposalsResponseProductsAvailableCompleted, RequestProposalsResponseRejectedCompleted, RequestProposalsResponseCompactTaskSubmitted, RequestProposalsAsyncSubmitted, RefineProposalsResponseCompleted, RefineProposalsResponseCompactTaskSubmitted, RefineProposalsAsyncSubmitted, DeclineProposalsResponseResults, DeclineProposalsResponseCompactTaskSubmitted, MediaBuyCommitmentResponseCompleted, MediaBuyCommitmentResponseFailed, MediaBuyCommitmentResponseSubmitted, ControlMediaBuyResponseCompleted, ControlMediaBuyResponseFailed, ControlMediaBuyResponseSubmitted, AdCPAsyncResponseDataSubmitted, AdCPAsyncResponseDataCompactTaskWorking, AdCPAsyncResponseDataCompactTaskInputRequired, AdCPAsyncResponseDataGetSignalsResponse, GetSignalsAsyncWorking, GetSignalsAsyncSubmitted, CreateMediaBuyResponseSuccess, CreateMediaBuyResponseError, CreateMediaBuyResponseStatusTaskId, CreateMediaBuyAsyncWorking, CreateMediaBuyAsyncInputRequired, CreateMediaBuyAsyncSubmitted, UpdateMediaBuyResponseSuccess, UpdateMediaBuyResponseError, UpdateMediaBuyResponseStatusTaskId, UpdateMediaBuyAsyncWorking, UpdateMediaBuyAsyncInputRequired, UpdateMediaBuyAsyncSubmitted, AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult, BuildCreativeResponseSuccess, MultiSuccess, VariantSuccess, Estimate, BuildCreativeResponseError, BuildCreativeResponseStatusTaskId, Single, Batch, Variant, SubmittedSubmitted, BuildCreativeAsyncWorking, BuildCreativeAsyncInputRequired, BuildCreativeAsyncSubmitted, GetCreativeFeaturesResponseCompleted, GetCreativeFeaturesResponseError, GetCreativeFeaturesResponseStatusTaskId, GetCreativeFeaturesAsyncSubmitted, SyncCreativesResponseSuccess, SyncCreativesResponseError, SyncCreativesResponseStatusTaskId, SyncCreativesAsyncWorking, SyncCreativesAsyncInputRequired, SyncCreativesAsyncSubmitted, SyncCatalogsResponseCompleted, SyncCatalogsResponseError, SyncCatalogsResponseStatusTaskId, SyncCatalogsAsyncWorking, SyncCatalogsAsyncInputRequired, SyncCatalogsAsyncSubmitted,)
+AdCPAsyncResponseData._branch_models = (Unchanged, GetProductsResponseRejected, GetProductsResponseFailed, GetProductsResponseCompleted, SubmittedResponse, InFlight, AdCPAsyncResponseDataRejected, GetProductsAsyncWorking, GetProductsAsyncInputRequired, GetProductsAsyncSubmitted, RequestProposalsResponseProposedCompleted, RequestProposalsResponseProductsAvailableCompleted, RequestProposalsResponseRejectedCompleted, RequestProposalsResponseCompactTaskSubmitted, RequestProposalsAsyncSubmitted, ProductsResults, RefineProposalsResponseCompactTaskSubmitted, RefineProposalsAsyncSubmitted, Results, DeclineProposalsResponseCompactTaskSubmitted, MediaBuyCommitmentResponseCompleted, MediaBuyCommitmentResponseFailed, MediaBuyCommitmentResponseSubmitted, ControlMediaBuyResponseCompleted, ControlMediaBuyResponseFailed, ControlMediaBuyResponseSubmitted, AdCPAsyncResponseDataSubmitted, Working, InputRequired, AdCPAsyncResponseDataGetSignalsResponse, GetSignalsAsyncWorking, GetSignalsAsyncSubmitted, CreateMediaBuyResponseSuccess, CreateMediaBuyResponseError, CreateMediaBuyResponseSubmitted, CreateMediaBuyAsyncWorking, CreateMediaBuyAsyncInputRequired, CreateMediaBuyAsyncSubmitted, UpdateMediaBuyResponseSuccess, UpdateMediaBuyResponseError, UpdateMediaBuyResponseSubmitted, UpdateMediaBuyAsyncWorking, UpdateMediaBuyAsyncInputRequired, UpdateMediaBuyAsyncSubmitted, AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult, BuildCreativeResponseSuccess, MultiSuccess, VariantSuccess, Estimate, BuildCreativeResponseError, BuildCreativeResponseSubmitted, Single, Batch, Variant, PreviewCreativeResponseSubmitted, BuildCreativeAsyncWorking, BuildCreativeAsyncInputRequired, BuildCreativeAsyncSubmitted, GetCreativeFeaturesResponseCompleted, GetCreativeFeaturesResponseError, GetCreativeFeaturesResponseSubmitted, GetCreativeFeaturesAsyncSubmitted, SyncCreativesResponseSuccess, SyncCreativesResponseError, SyncCreativesResponseSubmitted, SyncCreativesAsyncWorking, SyncCreativesAsyncInputRequired, SyncCreativesAsyncSubmitted, SyncCatalogsResponseCompleted, SyncCatalogsResponseError, SyncCatalogsResponseSubmitted, SyncCatalogsAsyncWorking, SyncCatalogsAsyncInputRequired, SyncCatalogsAsyncSubmitted,)
 AdCPAsyncResponseData.model_rebuild(force=True)
 
 

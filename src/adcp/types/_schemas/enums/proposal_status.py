@@ -17,7 +17,7 @@ class ProposalStatus(StrEnum):
 
     draft = MemberAlias('DRAFT')
     COMMITTED = 'committed'
-    """Firm pricing with inventory reserved. The buyer can accept this proposal via accept_proposal before expires_at. After expires_at, the hold lapses and the buyer must request or finalize a fresh proposal."""
+    """Firm pricing with inventory reserved. The buyer can accept this proposal via accept_proposal before expires_at. After expires_at, the hold lapses and the buyer must request or finalize a fresh proposal. Under terms_only hold semantics (get_adcp_capabilities media_buy.proposal_refinement.hold_semantics, or a proposal hold_policy with available false) no inventory is reserved: committed means commercial terms are locked, and expires_at is the acceptance window. Under an experimental ranked hold (hold_policy rankable true, media_buy.hold_ranking), the reservation is a position in the seller's queue of holds, reported in hold_rank; only a hold at first position carries the acceptance guarantee. Where the seller declares media_buy.proposal_refinement.hold_extension, extend_hold before expires_at creates a new committed successor with a later expires_at; the source is then superseded and no longer acceptable."""
 
 
     committed = MemberAlias('COMMITTED')

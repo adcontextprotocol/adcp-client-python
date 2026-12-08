@@ -28,7 +28,7 @@ class MissingMetric(BranchDispatchMixin, AdCPBaseModel):
 
 class ObjScopeMetricIdQualifier(MissingMetric):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/missing-metric.json', pointer='#/oneOf/0')
     scope: Annotated[Literal['standard'], PinnedDefault]
@@ -38,7 +38,7 @@ class ObjScopeMetricIdQualifier(MissingMetric):
 
 class MissingMetricVendor(MissingMetric):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/missing-metric.json', pointer='#/oneOf/1')
     scope: Annotated[Literal['vendor'], PinnedDefault]

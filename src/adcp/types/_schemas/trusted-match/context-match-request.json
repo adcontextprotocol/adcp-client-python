@@ -3,9 +3,6 @@
   "additionalProperties": false,
   "definitions": {
     "Shared0": {
-      "type": "string"
-    },
-    "Shared1": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "IPTC-aligned classification of AI involvement in producing this content",
       "enum": [
@@ -33,84 +30,11 @@
       "title": "Digital Source Type",
       "type": "string"
     },
-    "Shared10": {
-      "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
-      "items": {
-        "properties": {
-          "c2pa_action": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "C2PA action classification for this watermark",
-            "enum": [
-              "c2pa.watermarked.bound",
-              "c2pa.watermarked.unbound"
-            ],
-            "enumDescriptions": {
-              "c2pa.watermarked.bound": "Watermark linked to a C2PA manifest for this asset. The watermark and manifest are mutually reinforcing: the manifest references the watermark, and the watermark can be used to locate the manifest.",
-              "c2pa.watermarked.unbound": "Watermark independent of any C2PA manifest. Applied before any provenance signing event (e.g., by the AI generator at creation time) or in pipelines where no manifest is present."
-            },
-            "title": "C2PA Watermark Action",
-            "type": "string"
-          },
-          "embedded_at": {
-            "description": "When the watermark was applied (ISO 8601)",
-            "format": "date-time",
-            "type": "string"
-          },
-          "media_type": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "description": "Media category of the watermarked content",
-            "enum": [
-              "audio",
-              "image",
-              "video",
-              "text"
-            ],
-            "enumDescriptions": {
-              "audio": "Watermark applied to audio content (e.g., spread-spectrum, echo hiding)",
-              "image": "Watermark applied to image content (e.g., spatial domain, frequency domain)",
-              "text": "Watermark applied to text content (e.g., synonym substitution, structural modification)",
-              "video": "Watermark applied to video content (e.g., per-frame image watermarking, temporal watermarking)"
-            },
-            "title": "Watermark Media Type",
-            "type": "string"
-          },
-          "provider": {
-            "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
-          },
-          "verify_agent": {
-            "additionalProperties": false,
-            "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
-            "properties": {
-              "agent_url": {
-                "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "URL of the governance agent the buyer represents was used to apply/detect this watermark. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
-                "format": "uri",
-                "pattern": "^https://",
-                "title": "HTTPS URL",
-                "type": "string"
-              },
-              "feature_id": {
-                "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "agent_url"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "media_type",
-          "provider"
-        ],
-        "type": "object"
-      },
-      "minItems": 1,
-      "type": "array"
+    "Shared1": {
+      "description": "Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.",
+      "type": "boolean"
     },
-    "Shared11": {
+    "Shared10": {
       "description": "Regulatory disclosure requirements for this content. Indicates whether AI disclosure is required and under which jurisdictions.",
       "properties": {
         "jurisdictions": {
@@ -119,26 +43,30 @@
             "properties": {
               "country": {
                 "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "label_text": {
                 "description": "Required disclosure label text for this jurisdiction, in the local language",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 256
               },
               "region": {
                 "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "regulation": {
                 "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               },
               "render_guidance": {
                 "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
                 "minProperties": 1,
                 "properties": {
                   "ext": {
-                    "$ref": "#/definitions/Shared13"
+                    "$ref": "#/definitions/Shared12"
                   },
                   "min_duration_ms": {
                     "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
@@ -194,7 +122,8 @@
             "type": "object"
           },
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 8
         },
         "required": {
           "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -206,7 +135,7 @@
       ],
       "type": "object"
     },
-    "Shared12": {
+    "Shared11": {
       "description": "Third-party verification or detection results for this content. Multiple services may independently evaluate the same content. Provenance is a claim \u2014 verification results attached by the declaring party are supplementary. The enforcing party (e.g., seller/publisher) should run its own verification via get_creative_features or calibrate_content.",
       "items": {
         "properties": {
@@ -233,7 +162,8 @@
           },
           "verified_by": {
             "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verified_time": {
             "description": "When the verification was performed (ISO 8601)",
@@ -248,16 +178,17 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
     },
-    "Shared13": {
+    "Shared12": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
-    "Shared14": {
+    "Shared13": {
       "description": "Short-lived bearer-token access for origins that cannot use signed URLs or pre-configured workload identity. The token is a live secret and must be scoped to the asset. Consumers MUST send it only to the HTTPS origin authorized for that asset and MUST NOT forward the Authorization header across redirects.",
       "properties": {
         "method": {
@@ -275,7 +206,7 @@
       ],
       "type": "object"
     },
-    "Shared15": {
+    "Shared14": {
       "description": "Credential-free workload-identity access. The asset origin authorizes an identity already controlled by the component that performs the asset fetch, such as a GCP service account or AWS IAM role, through authenticated out-of-band onboarding. The consumer MUST use workload credentials only for the pre-authorized HTTPS origin and resource prefix; the payload's method, provider, and URL are not authorization. No provider key or access secret crosses the AdCP payload.",
       "properties": {
         "credentials": {
@@ -303,7 +234,7 @@
       ],
       "type": "object"
     },
-    "Shared16": {
+    "Shared15": {
       "description": "Recommended default for one-off access. The asset `url` is a time-limited bearer capability and requires no additional authentication. Producers SHOULD scope it to one asset and the shortest practical access window under their documented maximum TTL. Consumers MUST redact the complete URL from logs, traces, errors, metrics, analytics, model context, and durable storage, and MUST NOT forward it outside the intended recipient trust boundary.",
       "properties": {
         "method": {
@@ -316,25 +247,25 @@
       ],
       "type": "object"
     },
-    "Shared17": {
+    "Shared16": {
       "description": "Authentication for secured URLs",
       "discriminator": {
         "propertyName": "method"
       },
       "oneOf": [
         {
+          "$ref": "#/definitions/Shared13"
+        },
+        {
           "$ref": "#/definitions/Shared14"
         },
         {
           "$ref": "#/definitions/Shared15"
-        },
-        {
-          "$ref": "#/definitions/Shared16"
         }
       ],
       "type": "object"
     },
-    "Shared18": {
+    "Shared17": {
       "default": "text/plain",
       "description": "MIME type indicating how to parse the transcript field. Default: text/plain.",
       "enum": [
@@ -345,23 +276,22 @@
       "type": "string"
     },
     "Shared2": {
-      "description": "Assessed declaration of whether the content synthetically depicts a real or fictional person performing or appearing in a way that was generated or materially manipulated rather than captured as depicted. `true` covers both a fully synthetic performer and material manipulation of a real performer; `false` is an assessed declaration that the content does not contain such a depiction. Absence means the content has not been assessed for synthetic depiction. This field does not claim consent, legality, or independent verification, and receivers MUST NOT derive it solely from `digital_source_type`.",
-      "type": "boolean"
-    },
-    "Shared3": {
       "description": "AI system used to generate or modify this content. Aligns with IPTC 2025.1 AI metadata fields and C2PA claim_generator.",
       "properties": {
         "name": {
           "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "provider": {
           "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 128
         },
         "version": {
           "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 32
         }
       },
       "required": [
@@ -369,7 +299,7 @@
       ],
       "type": "object"
     },
-    "Shared4": {
+    "Shared3": {
       "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
       "enum": [
         "none",
@@ -387,7 +317,7 @@
       },
       "type": "string"
     },
-    "Shared5": {
+    "Shared4": {
       "description": "Party declaring this provenance. Identifies who attached the provenance claim, enabling receiving parties to assess trust.",
       "properties": {
         "agent_url": {
@@ -419,17 +349,17 @@
       ],
       "type": "object"
     },
-    "Shared6": {
+    "Shared5": {
       "description": "When this provenance claim was made (ISO 8601). Distinct from created_time, which records when the content itself was produced. A provenance claim may be attached well after content creation, for example when retroactively declaring AI involvement for regulatory compliance.",
       "format": "date-time",
       "type": "string"
     },
-    "Shared7": {
+    "Shared6": {
       "description": "When this content was created or generated (ISO 8601)",
       "format": "date-time",
       "type": "string"
     },
-    "Shared8": {
+    "Shared7": {
       "description": "C2PA sidecar manifest reference. Links to a detached cryptographic provenance manifest for this content. Note: file-level C2PA bindings break when ad servers transcode, resize, or re-encode assets. For pipelines with intermediaries, consider embedded_provenance as the primary provenance mechanism.",
       "properties": {
         "manifest_url": {
@@ -443,7 +373,7 @@
       ],
       "type": "object"
     },
-    "Shared9": {
+    "Shared8": {
       "description": "Provenance metadata embedded within the content stream. Each entry declares one embedding layer: structured provenance data carried inside the content itself, as distinct from sidecar references (c2pa.manifest_url). Embedded provenance survives operations that break sidecar and file-level bindings: ad-server transcoding, CMS ingestion, copy-paste, reformatting, and CDN re-encoding. For ad-tech pipelines where content passes through multiple intermediaries, embedded provenance is the reliable path for provenance that persists from declaration through delivery. This is a declaration by the embedding party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
       "items": {
         "properties": {
@@ -468,14 +398,16 @@
           },
           "provider": {
             "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "standard": {
             "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "verify_agent": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
             "properties": {
               "agent_url": {
@@ -488,7 +420,8 @@
               },
               "feature_id": {
                 "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                "type": "string"
+                "type": "string",
+                "x-max-length-4.0": 128
               }
             },
             "required": [
@@ -504,7 +437,88 @@
         "type": "object"
       },
       "minItems": 1,
-      "type": "array"
+      "type": "array",
+      "x-max-items-4.0": 4
+    },
+    "Shared9": {
+      "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
+      "items": {
+        "properties": {
+          "c2pa_action": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "C2PA action classification for this watermark",
+            "enum": [
+              "c2pa.watermarked.bound",
+              "c2pa.watermarked.unbound"
+            ],
+            "enumDescriptions": {
+              "c2pa.watermarked.bound": "Watermark linked to a C2PA manifest for this asset. The watermark and manifest are mutually reinforcing: the manifest references the watermark, and the watermark can be used to locate the manifest.",
+              "c2pa.watermarked.unbound": "Watermark independent of any C2PA manifest. Applied before any provenance signing event (e.g., by the AI generator at creation time) or in pipelines where no manifest is present."
+            },
+            "title": "C2PA Watermark Action",
+            "type": "string"
+          },
+          "embedded_at": {
+            "description": "When the watermark was applied (ISO 8601)",
+            "format": "date-time",
+            "type": "string"
+          },
+          "media_type": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Media category of the watermarked content",
+            "enum": [
+              "audio",
+              "image",
+              "video",
+              "text"
+            ],
+            "enumDescriptions": {
+              "audio": "Watermark applied to audio content (e.g., spread-spectrum, echo hiding)",
+              "image": "Watermark applied to image content (e.g., spatial domain, frequency domain)",
+              "text": "Watermark applied to text content (e.g., synonym substitution, structural modification)",
+              "video": "Watermark applied to video content (e.g., per-frame image watermarking, temporal watermarking)"
+            },
+            "title": "Watermark Media Type",
+            "type": "string"
+          },
+          "provider": {
+            "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
+            "type": "string",
+            "x-max-length-4.0": 128
+          },
+          "verify_agent": {
+            "additionalProperties": true,
+            "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
+            "properties": {
+              "agent_url": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "URL of the governance agent the buyer represents was used to apply/detect this watermark. MUST use the `https://` scheme and MUST appear in the seller's `creative_policy.accepted_verifiers[].agent_url` list (canonicalized per /docs/reference/url-canonicalization: lowercase scheme and host, strip default port, normalize path dot-segments). Sellers MUST NOT call this URL until the canonicalized match is confirmed.",
+                "format": "uri",
+                "pattern": "^https://",
+                "title": "HTTPS URL",
+                "type": "string"
+              },
+              "feature_id": {
+                "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
+                "type": "string",
+                "x-max-length-4.0": 128
+              }
+            },
+            "required": [
+              "agent_url"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "media_type",
+          "provider"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array",
+      "x-max-items-4.0": 4
     }
   },
   "description": "Sent by publisher to router or provider to evaluate packages against contextual signals. The provider uses its synced package set for the placement. MUST NOT contain user identity. The request_id MUST NOT correlate with any identity match request_id. Extension fields (ext, context) are intentionally omitted \u2014 extension data in the context path could inadvertently carry or correlate user identity signals.",
@@ -524,6 +538,7 @@
     },
     "adcp_version": {
       "description": "Release-precision AdCP version (VERSION.RELEASE, e.g. \"3.0\", \"3.1\", \"3.1-beta\"). On a request: the buyer's release pin. Inlined here (rather than via core/version-envelope.json allOf) so this schema can keep `additionalProperties: false` \u2014 the privacy boundary on this endpoint is contract-bearing.",
+      "maxLength": 64,
       "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
       "type": "string"
     },
@@ -536,13 +551,13 @@
           },
           "oneOf": [
             {
+              "$ref": "#/definitions/Shared13"
+            },
+            {
               "$ref": "#/definitions/Shared14"
             },
             {
               "$ref": "#/definitions/Shared15"
-            },
-            {
-              "$ref": "#/definitions/Shared16"
             }
           ],
           "type": "object"
@@ -597,43 +612,43 @@
                     "description": "Provenance for this text block, overrides artifact-level provenance",
                     "properties": {
                       "ai_tool": {
-                        "$ref": "#/definitions/Shared3"
-                      },
-                      "c2pa": {
-                        "$ref": "#/definitions/Shared8"
-                      },
-                      "created_time": {
-                        "$ref": "#/definitions/Shared7"
-                      },
-                      "declared_at": {
-                        "$ref": "#/definitions/Shared6"
-                      },
-                      "declared_by": {
-                        "$ref": "#/definitions/Shared5"
-                      },
-                      "digital_source_type": {
-                        "$ref": "#/definitions/Shared1"
-                      },
-                      "disclosure": {
-                        "$ref": "#/definitions/Shared11"
-                      },
-                      "embedded_provenance": {
-                        "$ref": "#/definitions/Shared9"
-                      },
-                      "ext": {
-                        "$ref": "#/definitions/Shared13"
-                      },
-                      "human_oversight": {
-                        "$ref": "#/definitions/Shared4"
-                      },
-                      "synthetic_depiction": {
                         "$ref": "#/definitions/Shared2"
                       },
-                      "verification": {
+                      "c2pa": {
+                        "$ref": "#/definitions/Shared7"
+                      },
+                      "created_time": {
+                        "$ref": "#/definitions/Shared6"
+                      },
+                      "declared_at": {
+                        "$ref": "#/definitions/Shared5"
+                      },
+                      "declared_by": {
+                        "$ref": "#/definitions/Shared4"
+                      },
+                      "digital_source_type": {
+                        "$ref": "#/definitions/Shared0"
+                      },
+                      "disclosure": {
+                        "$ref": "#/definitions/Shared10"
+                      },
+                      "embedded_provenance": {
+                        "$ref": "#/definitions/Shared8"
+                      },
+                      "ext": {
                         "$ref": "#/definitions/Shared12"
                       },
+                      "human_oversight": {
+                        "$ref": "#/definitions/Shared3"
+                      },
+                      "synthetic_depiction": {
+                        "$ref": "#/definitions/Shared1"
+                      },
+                      "verification": {
+                        "$ref": "#/definitions/Shared11"
+                      },
                       "watermarks": {
-                        "$ref": "#/definitions/Shared10"
+                        "$ref": "#/definitions/Shared9"
                       }
                     },
                     "title": "Provenance",
@@ -667,7 +682,7 @@
                 "description": "Image asset",
                 "properties": {
                   "access": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared16"
                   },
                   "alt_text": {
                     "description": "Alt text or image description",
@@ -686,43 +701,43 @@
                     "description": "Provenance for this image, overrides artifact-level provenance",
                     "properties": {
                       "ai_tool": {
-                        "$ref": "#/definitions/Shared3"
-                      },
-                      "c2pa": {
-                        "$ref": "#/definitions/Shared8"
-                      },
-                      "created_time": {
-                        "$ref": "#/definitions/Shared7"
-                      },
-                      "declared_at": {
-                        "$ref": "#/definitions/Shared6"
-                      },
-                      "declared_by": {
-                        "$ref": "#/definitions/Shared5"
-                      },
-                      "digital_source_type": {
-                        "$ref": "#/definitions/Shared1"
-                      },
-                      "disclosure": {
-                        "$ref": "#/definitions/Shared11"
-                      },
-                      "embedded_provenance": {
-                        "$ref": "#/definitions/Shared9"
-                      },
-                      "ext": {
-                        "$ref": "#/definitions/Shared13"
-                      },
-                      "human_oversight": {
-                        "$ref": "#/definitions/Shared4"
-                      },
-                      "synthetic_depiction": {
                         "$ref": "#/definitions/Shared2"
                       },
-                      "verification": {
+                      "c2pa": {
+                        "$ref": "#/definitions/Shared7"
+                      },
+                      "created_time": {
+                        "$ref": "#/definitions/Shared6"
+                      },
+                      "declared_at": {
+                        "$ref": "#/definitions/Shared5"
+                      },
+                      "declared_by": {
+                        "$ref": "#/definitions/Shared4"
+                      },
+                      "digital_source_type": {
+                        "$ref": "#/definitions/Shared0"
+                      },
+                      "disclosure": {
+                        "$ref": "#/definitions/Shared10"
+                      },
+                      "embedded_provenance": {
+                        "$ref": "#/definitions/Shared8"
+                      },
+                      "ext": {
                         "$ref": "#/definitions/Shared12"
                       },
+                      "human_oversight": {
+                        "$ref": "#/definitions/Shared3"
+                      },
+                      "synthetic_depiction": {
+                        "$ref": "#/definitions/Shared1"
+                      },
+                      "verification": {
+                        "$ref": "#/definitions/Shared11"
+                      },
                       "watermarks": {
-                        "$ref": "#/definitions/Shared10"
+                        "$ref": "#/definitions/Shared9"
                       }
                     },
                     "title": "Provenance",
@@ -752,7 +767,7 @@
                 "description": "Video asset",
                 "properties": {
                   "access": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared16"
                   },
                   "duration_ms": {
                     "description": "Video duration in milliseconds",
@@ -763,43 +778,43 @@
                     "description": "Provenance for this video, overrides artifact-level provenance",
                     "properties": {
                       "ai_tool": {
-                        "$ref": "#/definitions/Shared3"
-                      },
-                      "c2pa": {
-                        "$ref": "#/definitions/Shared8"
-                      },
-                      "created_time": {
-                        "$ref": "#/definitions/Shared7"
-                      },
-                      "declared_at": {
-                        "$ref": "#/definitions/Shared6"
-                      },
-                      "declared_by": {
-                        "$ref": "#/definitions/Shared5"
-                      },
-                      "digital_source_type": {
-                        "$ref": "#/definitions/Shared1"
-                      },
-                      "disclosure": {
-                        "$ref": "#/definitions/Shared11"
-                      },
-                      "embedded_provenance": {
-                        "$ref": "#/definitions/Shared9"
-                      },
-                      "ext": {
-                        "$ref": "#/definitions/Shared13"
-                      },
-                      "human_oversight": {
-                        "$ref": "#/definitions/Shared4"
-                      },
-                      "synthetic_depiction": {
                         "$ref": "#/definitions/Shared2"
                       },
-                      "verification": {
+                      "c2pa": {
+                        "$ref": "#/definitions/Shared7"
+                      },
+                      "created_time": {
+                        "$ref": "#/definitions/Shared6"
+                      },
+                      "declared_at": {
+                        "$ref": "#/definitions/Shared5"
+                      },
+                      "declared_by": {
+                        "$ref": "#/definitions/Shared4"
+                      },
+                      "digital_source_type": {
+                        "$ref": "#/definitions/Shared0"
+                      },
+                      "disclosure": {
+                        "$ref": "#/definitions/Shared10"
+                      },
+                      "embedded_provenance": {
+                        "$ref": "#/definitions/Shared8"
+                      },
+                      "ext": {
                         "$ref": "#/definitions/Shared12"
                       },
+                      "human_oversight": {
+                        "$ref": "#/definitions/Shared3"
+                      },
+                      "synthetic_depiction": {
+                        "$ref": "#/definitions/Shared1"
+                      },
+                      "verification": {
+                        "$ref": "#/definitions/Shared11"
+                      },
                       "watermarks": {
-                        "$ref": "#/definitions/Shared10"
+                        "$ref": "#/definitions/Shared9"
                       }
                     },
                     "title": "Provenance",
@@ -816,7 +831,7 @@
                     "type": "string"
                   },
                   "transcript_format": {
-                    "$ref": "#/definitions/Shared18"
+                    "$ref": "#/definitions/Shared17"
                   },
                   "transcript_source": {
                     "description": "How the transcript was generated",
@@ -849,7 +864,7 @@
                 "description": "Audio asset",
                 "properties": {
                   "access": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared16"
                   },
                   "duration_ms": {
                     "description": "Audio duration in milliseconds",
@@ -860,43 +875,43 @@
                     "description": "Provenance for this audio, overrides artifact-level provenance",
                     "properties": {
                       "ai_tool": {
-                        "$ref": "#/definitions/Shared3"
-                      },
-                      "c2pa": {
-                        "$ref": "#/definitions/Shared8"
-                      },
-                      "created_time": {
-                        "$ref": "#/definitions/Shared7"
-                      },
-                      "declared_at": {
-                        "$ref": "#/definitions/Shared6"
-                      },
-                      "declared_by": {
-                        "$ref": "#/definitions/Shared5"
-                      },
-                      "digital_source_type": {
-                        "$ref": "#/definitions/Shared1"
-                      },
-                      "disclosure": {
-                        "$ref": "#/definitions/Shared11"
-                      },
-                      "embedded_provenance": {
-                        "$ref": "#/definitions/Shared9"
-                      },
-                      "ext": {
-                        "$ref": "#/definitions/Shared13"
-                      },
-                      "human_oversight": {
-                        "$ref": "#/definitions/Shared4"
-                      },
-                      "synthetic_depiction": {
                         "$ref": "#/definitions/Shared2"
                       },
-                      "verification": {
+                      "c2pa": {
+                        "$ref": "#/definitions/Shared7"
+                      },
+                      "created_time": {
+                        "$ref": "#/definitions/Shared6"
+                      },
+                      "declared_at": {
+                        "$ref": "#/definitions/Shared5"
+                      },
+                      "declared_by": {
+                        "$ref": "#/definitions/Shared4"
+                      },
+                      "digital_source_type": {
+                        "$ref": "#/definitions/Shared0"
+                      },
+                      "disclosure": {
+                        "$ref": "#/definitions/Shared10"
+                      },
+                      "embedded_provenance": {
+                        "$ref": "#/definitions/Shared8"
+                      },
+                      "ext": {
                         "$ref": "#/definitions/Shared12"
                       },
+                      "human_oversight": {
+                        "$ref": "#/definitions/Shared3"
+                      },
+                      "synthetic_depiction": {
+                        "$ref": "#/definitions/Shared1"
+                      },
+                      "verification": {
+                        "$ref": "#/definitions/Shared11"
+                      },
                       "watermarks": {
-                        "$ref": "#/definitions/Shared10"
+                        "$ref": "#/definitions/Shared9"
                       }
                     },
                     "title": "Provenance",
@@ -908,7 +923,7 @@
                     "type": "string"
                   },
                   "transcript_format": {
-                    "$ref": "#/definitions/Shared18"
+                    "$ref": "#/definitions/Shared17"
                   },
                   "transcript_source": {
                     "description": "How the transcript was generated",
@@ -976,7 +991,8 @@
             "id": {
               "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
               "pattern": "^[a-zA-Z0-9_-]+$",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "pixel_ratio": {
               "description": "Required intrinsic-pixel density for a parameterized visual format, expressed as intrinsic pixels per logical pixel. Requires `width` and `height`. Example: `{id: \"display_image\", width: 300, height: 250, pixel_ratio: 2}` identifies a 300\u00d7250 logical render supplied by a 600\u00d7500 image. Omit for the backward-compatible 1x variant.",
@@ -1100,43 +1116,43 @@
           "description": "Provenance metadata for this artifact. Serves as the default provenance for all assets within this artifact \u2014 individual assets can override with their own provenance.",
           "properties": {
             "ai_tool": {
-              "$ref": "#/definitions/Shared3"
-            },
-            "c2pa": {
-              "$ref": "#/definitions/Shared8"
-            },
-            "created_time": {
-              "$ref": "#/definitions/Shared7"
-            },
-            "declared_at": {
-              "$ref": "#/definitions/Shared6"
-            },
-            "declared_by": {
-              "$ref": "#/definitions/Shared5"
-            },
-            "digital_source_type": {
-              "$ref": "#/definitions/Shared1"
-            },
-            "disclosure": {
-              "$ref": "#/definitions/Shared11"
-            },
-            "embedded_provenance": {
-              "$ref": "#/definitions/Shared9"
-            },
-            "ext": {
-              "$ref": "#/definitions/Shared13"
-            },
-            "human_oversight": {
-              "$ref": "#/definitions/Shared4"
-            },
-            "synthetic_depiction": {
               "$ref": "#/definitions/Shared2"
             },
-            "verification": {
+            "c2pa": {
+              "$ref": "#/definitions/Shared7"
+            },
+            "created_time": {
+              "$ref": "#/definitions/Shared6"
+            },
+            "declared_at": {
+              "$ref": "#/definitions/Shared5"
+            },
+            "declared_by": {
+              "$ref": "#/definitions/Shared4"
+            },
+            "digital_source_type": {
+              "$ref": "#/definitions/Shared0"
+            },
+            "disclosure": {
+              "$ref": "#/definitions/Shared10"
+            },
+            "embedded_provenance": {
+              "$ref": "#/definitions/Shared8"
+            },
+            "ext": {
               "$ref": "#/definitions/Shared12"
             },
+            "human_oversight": {
+              "$ref": "#/definitions/Shared3"
+            },
+            "synthetic_depiction": {
+              "$ref": "#/definitions/Shared1"
+            },
+            "verification": {
+              "$ref": "#/definitions/Shared11"
+            },
             "watermarks": {
-              "$ref": "#/definitions/Shared10"
+              "$ref": "#/definitions/Shared9"
             }
           },
           "title": "Provenance",
@@ -1187,6 +1203,7 @@
           },
           "value": {
             "description": "The identifier value. For 'url': the canonical content URL \u2014 MUST NOT contain user-specific path segments, query parameters, or fragments; use 'url_hash' when the publisher prefers not to reveal the URL. For 'url_hash': Blake3 hash of the canonicalized URL, base64-encoded (canonicalization: strip scheme, strip www./m./amp. prefixes, lowercase, strip trailing slash, strip query params and fragments). For 'eidr': the EIDR DOI (e.g., '10.5240/xxxx'). For 'gracenote': the Gracenote TMS ID (e.g., 'SH032541890000'). For 'isrc': the ISRC code (e.g., 'USRC17607839'). For 'gtin': the GTIN (e.g., '00012345678905'). For 'rss_guid': the episode GUID from the RSS feed. For 'isbn': the ISBN (e.g., '978-0-123456-78-9'). For 'custom': a publisher-defined identifier.",
+            "maxLength": 255,
             "type": "string"
           }
         },
@@ -1207,13 +1224,15 @@
         "content_policies": {
           "description": "Policy IDs from the AdCP policy registry that this content satisfies (e.g., 'csbs' for Common Sense Brand Standards). Buyers filter on policies they require. An empty array means no policies have been evaluated.",
           "items": {
-            "$ref": "#/definitions/Shared0"
+            "maxLength": 2000,
+            "type": "string"
           },
           "maxItems": 20,
           "type": "array"
         },
         "embedding": {
           "description": "Content embedding as base64-encoded int8 vector. Captures semantic content beyond what topics and keywords express. MUST NOT be computed directly or indirectly from non-public content authored by or attributable to a single user or session, including conversation turns, prompts, and individual search queries. MAY represent public content or a shared content environment that is not attributable to one user's activity. Publishers declare the model used. For standardized matching, use the protocol-recommended model (nomic-embed-text-v1.5, 256 dims, int8 quantized = 256 bytes).",
+          "maxLength": 65536,
           "type": "string"
         },
         "embedding_dims": {
@@ -1224,6 +1243,7 @@
         },
         "embedding_model": {
           "description": "Embedding model identifier (e.g., 'nomic-embed-text-v1.5'). Required when embedding is present.",
+          "maxLength": 500,
           "type": "string"
         },
         "keywords": {
@@ -1263,12 +1283,14 @@
         "taxonomy_source": {
           "default": "iab",
           "description": "Organization that defines the topic taxonomy. Use 'iab' for IAB Content Taxonomy. Publishers may use other values for custom taxonomies.",
+          "maxLength": 255,
           "type": "string"
         },
         "topics": {
           "description": "Content topic identifiers. Use IAB Content Taxonomy 3.0 IDs (e.g., '632' for Food & Drink) when taxonomy_id is 7, or bounded human-readable category labels (e.g., 'cooking.pasta') for custom taxonomies. For non-public content attributable to a single user or session, publishers MUST use standardized taxonomy identifiers or bounded custom category labels; custom topic strings MUST NOT reproduce distinctive verbatim phrasing and MUST NOT include PII or uniquely identifying details.",
           "items": {
-            "$ref": "#/definitions/Shared0"
+            "maxLength": 500,
+            "type": "string"
           },
           "maxItems": 50,
           "type": "array"
@@ -1306,6 +1328,7 @@
             },
             "value": {
               "description": "Metro code within the system (e.g., '501' for New York DMA).",
+              "maxLength": 255,
               "type": "string"
             }
           },
@@ -1326,7 +1349,8 @@
     "package_ids": {
       "description": "Restrict evaluation to specific packages. When omitted, the provider evaluates all eligible packages for this placement (the common case). MUST NOT vary by user \u2014 the same package_ids must be sent for every user on a given placement. User-dependent filtering leaks identity into the context path.",
       "items": {
-        "$ref": "#/definitions/Shared0"
+        "maxLength": 255,
+        "type": "string"
       },
       "maxItems": 500,
       "minItems": 1,
@@ -1334,6 +1358,7 @@
     },
     "placement_id": {
       "description": "Placement identifier from the publisher's placement registry in adagents.json. Identifies where on the property this ad opportunity exists. One placement per request.",
+      "maxLength": 255,
       "type": "string"
     },
     "property_id": {
@@ -1388,10 +1413,12 @@
     "protocol_version": {
       "default": "1.0",
       "description": "TMP protocol version. Allows receivers to handle semantic differences across versions.",
+      "maxLength": 64,
       "type": "string"
     },
     "request_id": {
       "description": "Unique request identifier. MUST NOT correlate with any identity match request_id.",
+      "maxLength": 255,
       "type": "string"
     },
     "seller_agent_url": {

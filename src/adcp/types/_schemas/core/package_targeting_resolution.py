@@ -16,7 +16,7 @@ class PackageTargetingResolution(AdCPBaseModel):
     Execution details for targeting accepted on a booked Package. Product discovery modifications and response-level brief interpretation are not valid here. Additional execution dimensions may be added in future minor versions.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-targeting-resolution.json', pointer='#')
     demographics: Annotated[DemographicTargetingResolution, Field(description='Canonical demographic predicate and exact seller execution details. Include whenever demographic targeting was requested or applied.')]

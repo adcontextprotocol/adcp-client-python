@@ -5,15 +5,17 @@ from typing import ClassVar
 
 from pydantic import ConfigDict
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types.constraints import StrMaxLen2000, StrMinLen1MaxLen200
+from adcp.types._base import SchemaRef
+from adcp.types.constraints import StrMinLen1MaxLen200
 
 from .context import ContextObject
 from .error import Error
 from .ext import ExtensionObject
+from .protocol_envelope import ProtocolEnvelope
+from .task_input_required import TaskInputRequired
 
 
-class CompactTaskInputRequired(AdCPBaseModel):
+class CompactTaskInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Bounded payload for a compact lifecycle task paused for buyer input or approval.
     """
@@ -22,7 +24,6 @@ class CompactTaskInputRequired(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/compact-task-input-required.json', pointer='#')
     reason: StrMinLen1MaxLen200 | None = None
-    message: StrMaxLen2000 | None = None
     errors: list[Error] | None = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

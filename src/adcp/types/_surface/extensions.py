@@ -18,10 +18,12 @@ every name here.
 
 from __future__ import annotations
 
+from .._schemas.extensions.adcp import AdCPOwnedExtensions as AdCPOwnedExtensions
 from .._schemas.extensions.extension_meta import AdCPExtensionFileSchema as AdCPExtensionFileSchema
 from .._schemas.extensions.index import AdCPExtensionRegistry as AdCPExtensionRegistry
 
 __all__ = [
     'AdCPExtensionFileSchema',
     'AdCPExtensionRegistry',
+    'AdCPOwnedExtensions',
 ]

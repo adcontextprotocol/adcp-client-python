@@ -9,15 +9,17 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, RequiredGroups, Rule
 from adcp.types._wire import WireDatetime, WireUuid
-from adcp.types.constraints import FloatMin0Max100, IntMin1, StrMinLen1
+from adcp.types.constraints import FloatMin0Max100, IntMin1, StrMaxLen255, StrMinLen1
 
 from ..enums.signal_catalog_type import SignalAvailabilityType
 from ..enums.signal_value_type import SignalValueType
 from .canonical_pricing_option import CanonicalPricingOption
 from .canonical_product import CanonicalProduct
 from .deployment import Deployment
+from .domain_name import DomainName
 from .pricing_option import PricingOption
 from .product import Product
+from .response_collection import ResponseCollection
 from .signal_coverage_forecast import SignalCoverageForecast
 from .signal_id import SignalID
 from .signal_listing import SignalListing
@@ -25,7 +27,7 @@ from .signal_ref import SignalRef
 from .vendor_pricing_option import VendorPricingOption
 
 
-class WholesaleFeedEventType(StrEnum):
+class WholesaleFeedEventEventType(StrEnum):
     """
     Discriminator. Determines the shape of `payload`.
     """
@@ -47,23 +49,31 @@ class WholesaleFeedEventType(StrEnum):
     signal_removed = MemberAlias('SIGNAL_REMOVED')
     WHOLESALE_FEED_BULK_CHANGE = 'wholesale_feed.bulk_change'
     wholesale_feed_bulk_change = MemberAlias('WHOLESALE_FEED_BULK_CHANGE')
+    COLLECTION_CARD_UPDATED = 'collection_card.updated'
+    collection_card_updated = MemberAlias('COLLECTION_CARD_UPDATED')
+    COLLECTION_CARD_REMOVED = 'collection_card.removed'
+    collection_card_removed = MemberAlias('COLLECTION_CARD_REMOVED')
+    COLLECTION_CATALOG_BULK_CHANGE = 'collection_catalog.bulk_change'
+    collection_catalog_bulk_change = MemberAlias('COLLECTION_CATALOG_BULK_CHANGE')
 
 
 class EntityType(StrEnum):
     """
-    Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change.
+    Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change.
     """
     PRODUCT = 'product'
     product = MemberAlias('PRODUCT')
     SIGNAL = 'signal'
     signal = MemberAlias('SIGNAL')
+    COLLECTION = 'collection'
+    collection = MemberAlias('COLLECTION')
     FEED = 'feed'
     feed = MemberAlias('FEED')
 
 
 class WholesaleFeedEvent(BranchDispatchMixin, AdCPBaseModel):
     """
-    A single change event emitted by an AdCP agent's wholesale product feed or wholesale signals feed and delivered inside wholesale-feed-webhook payloads. Events are denormalized so consumers can update local state without polling list_products / get_signals. This is distinct from buyer-provided feeds managed by sync_catalogs. The discriminator is event_type; each branch defines the payload shape.
+    A single change event emitted by an AdCP agent's wholesale product feed, wholesale signals feed, or (experimental, media_buy.collection_catalog) collection card catalog, and delivered inside wholesale-feed-webhook payloads. Events are denormalized so consumers can update local state without polling list_products / get_signals / list_collections. This is distinct from buyer-provided feeds managed by sync_catalogs. The discriminator is event_type; each branch defines the payload shape.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -77,10 +87,10 @@ class WholesaleFeedEvent(BranchDispatchMixin, AdCPBaseModel):
         Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
         Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
-    event_id: Annotated[WireUuid, Field(description='Stable logical event identifier for this wholesale feed change. MUST equal the enclosing webhook notification_id. UUID v7 is RECOMMENDED so receivers can detect obvious out-of-order delivery; missed or distrusted pushes are repaired through list_products / get_signals.')]
-    event_type: Annotated[WholesaleFeedEventType, Field(description='Discriminator. Determines the shape of `payload`.')]
-    entity_type: Annotated[EntityType, Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change.")]
-    entity_id: Annotated[str, Field(description='Entity identifier. For product.* events, the product_id. For signal.* events, the signal_agent_segment_id. For wholesale_feed.bulk_change, an agent-defined operation id.')]
+    event_id: Annotated[WireUuid, Field(description='Stable logical event identifier for this wholesale feed change. MUST equal the enclosing webhook notification_id. UUID v7 is RECOMMENDED so receivers can detect obvious out-of-order delivery; missed or distrusted pushes are repaired through list_products / get_signals / list_collections.')]
+    event_type: Annotated[WholesaleFeedEventEventType, Field(description='Discriminator. Determines the shape of `payload`.')]
+    entity_type: Annotated[EntityType, Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change.")]
+    entity_id: Annotated[str, Field(description="Entity identifier. For product.* events, the product_id. For signal.* events, the signal_agent_segment_id. For collection_card.* events, an opaque seller-defined card id: receivers key the card mirror on the payload's (publisher_domain, collection_id), never on entity_id. For wholesale_feed.bulk_change and collection_catalog.bulk_change, an agent-defined operation id.")]
     created_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the agent emitted the event. Advisory — consumers MUST order by event_id (UUID v7), not by created_at, to avoid clock-skew artifacts.')]
     payload: Annotated[dict[str, Any], Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
@@ -103,7 +113,7 @@ class Public(AppliesTo):
     Public layer — invalidate the public-layer cache for the entity; all account overlays referencing that public version are also stale.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/$defs/appliesTo/oneOf/0')
     scope: Annotated[Literal['public'], PinnedDefault]
@@ -114,7 +124,7 @@ class AppliesToAccount(AppliesTo):
     Account overlay — invalidate the named account overlays only; public layer unaffected. The seller MAY omit account_ids when the affected set is competitively sensitive, but MUST ensure account-scoped webhook fan-out only delivers changes to subscribers authorized for the affected account overlays.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/$defs/appliesTo/oneOf/1')
     scope: Annotated[Literal['account'], PinnedDefault]
@@ -148,8 +158,8 @@ class ProductCreatedProduct(WholesaleFeedEvent):
     product.created — a new product was added to the agent's wholesale product feed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/0')
-    event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_CREATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.PRODUCT_CREATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[ProductCreatedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
@@ -177,8 +187,8 @@ class ProductUpdatedProduct(WholesaleFeedEvent):
     product.updated — product metadata changed (name, description, formats, properties, targeting capabilities, measurement terms). Use changed_fields for fine-grained re-render, but be prepared to handle a full replacement.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/1')
-    event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.PRODUCT_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[ProductUpdatedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
@@ -214,14 +224,14 @@ class ProductPricedProduct(WholesaleFeedEvent):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/2/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
-    event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.PRODUCT_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[ProductPricedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
 class RemovalReason(StrEnum):
     """
-    Why the entity was removed. 'withdrawn': seller-initiated, no resubmit path. 'cancellation': resource cancelled, may return. 'expired': time-bounded availability ended (flight ended, seasonal product retired). 'depublication': underlying property depublished (see publisher.adagents_changed in the registry feed). 'policy_takedown': governance-driven removal (AdCP governance agent OR external regulator/legal takedown). In-flight buys honor existing cancellation policy regardless of reason; storefront UX differs.
+    Why the entity was removed. For collection_card.removed the reason describes why this seller stopped offering the card, not a change to the publisher's declaration. 'withdrawn': seller-initiated, no resubmit path. 'cancellation': resource cancelled, may return. 'expired': time-bounded availability ended (flight ended, seasonal product retired). 'depublication': underlying property depublished (see publisher.adagents_changed in the registry feed). 'policy_takedown': governance-driven removal (AdCP governance agent OR external regulator/legal takedown). In-flight buys honor existing cancellation policy regardless of reason; storefront UX differs.
     """
     WITHDRAWN = 'withdrawn'
     withdrawn = MemberAlias('WITHDRAWN')
@@ -253,8 +263,8 @@ class ProductRemovedProduct(WholesaleFeedEvent):
     product.removed — product no longer available. In-flight buys honor existing cancellation policy regardless of removal_reason; storefront UX differs by reason.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/3')
-    event_type: Annotated[Literal[WholesaleFeedEventType.PRODUCT_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.PRODUCT_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.PRODUCT], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[ProductRemovedProductPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
@@ -302,8 +312,8 @@ class SignalCreatedSignal(WholesaleFeedEvent):
     signal.created — a new signal was added to the agent's wholesale signals feed.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/4')
-    event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_CREATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.SIGNAL_CREATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[SignalCreatedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
@@ -327,8 +337,8 @@ class SignalUpdatedSignal(WholesaleFeedEvent):
     signal.updated — signal metadata changed (description, coverage, deployments).
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/5')
-    event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.SIGNAL_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[SignalUpdatedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
@@ -360,8 +370,8 @@ class SignalPricedSignal(WholesaleFeedEvent):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/wholesale-feed-event.json', pointer='#/oneOf/6/properties/payload/properties/retracts_event_id', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
-    event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.SIGNAL_PRICED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[SignalPricedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
@@ -384,16 +394,21 @@ class SignalRemovedSignal(WholesaleFeedEvent):
     signal.removed — signal no longer available.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/7')
-    event_type: Annotated[Literal[WholesaleFeedEventType.SIGNAL_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.SIGNAL_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.SIGNAL], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[SignalRemovedSignalPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-class Recommendation(StrEnum):
+_VALUES_WHOLESALE_RESYNC: tuple[str, ...] = (
+    'wholesale_resync',
+)
+
+
+class WholesaleFeedBulkChangeFeedPayloadRecommendation(StrEnum):
     """
     Advisory recommendation. Consumers SHOULD repair by re-reading the affected feed named by affected_entity_type; the recommendation is not a synchronized trigger. Modeled as a single-value enum (not a boolean) so future minor versions can extend the recommendation vocabulary without a breaking shape change. Consumers MUST be prepared to ignore unknown recommendation values.
     """
-    WHOLESALE_RESYNC = 'wholesale_resync'
+    WHOLESALE_RESYNC = _VALUES_WHOLESALE_RESYNC[0]
     wholesale_resync = MemberAlias('WHOLESALE_RESYNC')
 
 
@@ -417,7 +432,7 @@ class WholesaleFeedBulkChangeFeedPayload(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/8/properties/payload')
     summary: Annotated[str, Field(description="Human-readable description of the bulk operation (e.g., 'Q3 2026 rate card refresh').")]
     affected_count: Annotated[IntMin1, Field(description='Approximate count of affected entities.')]
-    recommendation: Annotated[Recommendation | None, Field(description='Advisory recommendation. Consumers SHOULD repair by re-reading the affected feed named by affected_entity_type; the recommendation is not a synchronized trigger. Modeled as a single-value enum (not a boolean) so future minor versions can extend the recommendation vocabulary without a breaking shape change. Consumers MUST be prepared to ignore unknown recommendation values.')] = None
+    recommendation: Annotated[WholesaleFeedBulkChangeFeedPayloadRecommendation | None, Field(description='Advisory recommendation. Consumers SHOULD repair by re-reading the affected feed named by affected_entity_type; the recommendation is not a synchronized trigger. Modeled as a single-value enum (not a boolean) so future minor versions can extend the recommendation vocabulary without a breaking shape change. Consumers MUST be prepared to ignore unknown recommendation values.')] = None
     applies_to: AppliesTo
     affected_entity_type: Annotated[AffectedEntityType, Field(description='Which wholesale feed this bulk operation touched. A bulk operation that changes both products and signals MUST emit one webhook per feed so each envelope carries the correct post-change wholesale_feed_version.')]
 
@@ -427,12 +442,97 @@ class WholesaleFeedBulkChangeFeed(WholesaleFeedEvent):
     wholesale_feed.bulk_change — fast-forward event emitted when a single operation affects many entities in one feed. Consumers SHOULD repair products through list_products and signals through get_signals.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/8')
-    event_type: Annotated[Literal[WholesaleFeedEventType.WHOLESALE_FEED_BULK_CHANGE], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
-    entity_type: Annotated[Literal[EntityType.FEED], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'feed' for wholesale_feed.bulk_change."), PinnedDefault]
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.WHOLESALE_FEED_BULK_CHANGE], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.FEED], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
     payload: Annotated[WholesaleFeedBulkChangeFeedPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
 
 
-WholesaleFeedEvent._branch_models = (ProductCreatedProduct, ProductUpdatedProduct, ProductPricedProduct, ProductRemovedProduct, SignalCreatedSignal, SignalUpdatedSignal, SignalPricedSignal, SignalRemovedSignal, WholesaleFeedBulkChangeFeed,)
+class CollectionCardUpdatedCollectionPayload(AdCPBaseModel):
+    """
+    Event-type-specific payload. Shape is determined by event_type per the oneOf below.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/9/properties/payload')
+    collection: Annotated[ResponseCollection, Field(description='Full post-change card, the same copy list_collections returns for this key. Consumers replace the mirror entry for its (publisher_domain, collection_id) with this object.')]
+    changed_fields: Annotated[list[str] | None, Field(description="Advisory list of changed top-level collection field names (e.g., ['sample_content']). Consumers MAY use it for fine-grained re-render, but the collection object is the source of truth for this webhook payload.")] = None
+    applies_to: Annotated[AppliesTo, Field(description="REQUIRED. Copy content never varies by account, so a content change to a public card is a public event; an account-scoped event only moves a card into an account's visible set.")]
+
+
+class CollectionCardUpdatedCollection(WholesaleFeedEvent):
+    """
+    collection_card.updated — experimental (media_buy.collection_catalog). Upsert: a collection card entered the seller's catalog for the applies_to scope, or any field of its copy changed. There is no separate created event. The payload carries the full post-change card, which replaces the mirror entry keyed by (publisher_domain, collection_id). The card is a response copy under the core/response-collection.json authority rules: it wins over adagents.json only on the closed list of display fields and is never authorization evidence. A follower refresh that leaves a count's bounds and precision unchanged is not a change and fires nothing.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/9')
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.COLLECTION_CARD_UPDATED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
+    payload: Annotated[CollectionCardUpdatedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+
+
+class CollectionCardRemovedCollectionPayload(AdCPBaseModel):
+    """
+    Event-type-specific payload. Shape is determined by event_type per the oneOf below.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/10/properties/payload')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('collection',),)),
+    )
+    publisher_domain: Annotated[DomainName, Field(description="Domain where the adagents.json declaring these collections is hosted (e.g., 'mrbeast.com'). The collections array in that file contains the authoritative collection definitions.")]
+    collection_id: StrMaxLen255
+    removal_reason: RemovalReason | None = None
+    applies_to: AppliesTo
+
+
+class CollectionCardRemovedCollection(WholesaleFeedEvent):
+    """
+    collection_card.removed — experimental (media_buy.collection_catalog). The seller no longer offers this card in the applies_to scope. It says only that this seller stopped offering the card: it does not mean the collection was retired or that authorization changed, which arrive as registry collection.removed and authorization.revoked events. Carries the key, never a card.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/10')
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.COLLECTION_CARD_REMOVED], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.COLLECTION], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
+    payload: Annotated[CollectionCardRemovedCollectionPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+
+
+class CollectionCatalogBulkChangeFeedPayloadRecommendation(StrEnum):
+    """
+    Advisory recommendation, the same vocabulary as wholesale_feed.bulk_change: replace the card mirror from a complete unfiltered list_collections read. Consumers MUST be prepared to ignore unknown recommendation values.
+    """
+    WHOLESALE_RESYNC = _VALUES_WHOLESALE_RESYNC[0]
+    wholesale_resync = MemberAlias('WHOLESALE_RESYNC')
+
+
+class CollectionCatalogBulkChangeFeedPayload(AdCPBaseModel):
+    """
+    Event-type-specific payload. Shape is determined by event_type per the oneOf below.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/11/properties/payload')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('affected_entity_type',), ('collection',), ('collections',))),
+    )
+    summary: Annotated[str, Field(description="Human-readable description of the bulk operation (e.g., 'Nightly follower count refresh').")]
+    affected_count: Annotated[IntMin1, Field(description='Approximate count of affected cards.')]
+    recommendation: Annotated[CollectionCatalogBulkChangeFeedPayloadRecommendation | None, Field(description='Advisory recommendation, the same vocabulary as wholesale_feed.bulk_change: replace the card mirror from a complete unfiltered list_collections read. Consumers MUST be prepared to ignore unknown recommendation values.')] = None
+    applies_to: AppliesTo
+
+
+class CollectionCatalogBulkChangeFeed(WholesaleFeedEvent):
+    """
+    collection_catalog.bulk_change — experimental (media_buy.collection_catalog). Fast-forward event when one operation touches more collection cards than per-card events can usefully carry (the wholesale feed threshold: more than 5% of the catalog or more than 100 cards, whichever is smaller), such as a scheduled follower-count sweep. Carries no cards. Consumers drop their stored collections_version and replace the mirror from a complete unfiltered list_collections read.
+    """
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/wholesale-feed-event.json', pointer='#/oneOf/11')
+    event_type: Annotated[Literal[WholesaleFeedEventEventType.COLLECTION_CATALOG_BULK_CHANGE], Field(description='Discriminator. Determines the shape of `payload`.'), PinnedDefault]
+    entity_type: Annotated[Literal[EntityType.FEED], Field(description="Entity class. 'product' for product.* events, 'signal' for signal.* events, 'collection' for collection_card.* events, 'feed' for wholesale_feed.bulk_change and collection_catalog.bulk_change."), PinnedDefault]
+    payload: Annotated[CollectionCatalogBulkChangeFeedPayload, Field(description='Event-type-specific payload. Shape is determined by event_type per the oneOf below.')]
+
+
+WholesaleFeedEvent._branch_models = (ProductCreatedProduct, ProductUpdatedProduct, ProductPricedProduct, ProductRemovedProduct, SignalCreatedSignal, SignalUpdatedSignal, SignalPricedSignal, SignalRemovedSignal, WholesaleFeedBulkChangeFeed, CollectionCardUpdatedCollection, CollectionCardRemovedCollection, CollectionCatalogBulkChangeFeed,)
 WholesaleFeedEvent.model_rebuild(force=True)
 
 
@@ -440,9 +540,6 @@ AppliesTo1 = Public
 
 
 AppliesTo2 = AppliesToAccount
-
-
-EventType = WholesaleFeedEventType
 
 
 Payload = ProductPricedProductPayload

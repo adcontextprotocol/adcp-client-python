@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
@@ -42,7 +42,7 @@
       "if": {
         "properties": {
           "format_kind": {
-            "$ref": "#/definitions/Shared12"
+            "$ref": "#/definitions/Shared13"
           }
         },
         "required": [
@@ -68,15 +68,28 @@
       "type": "boolean"
     },
     "Shared10": {
+      "if": {
+        "properties": {
+          "dialect": {
+            "const": "unknown"
+          }
+        },
+        "required": [
+          "dialect"
+        ]
+      },
+      "then": false
+    },
+    "Shared11": {
       "else": {
         "not": {
-          "$ref": "#/definitions/Shared14"
+          "$ref": "#/definitions/Shared15"
         }
       },
       "if": {
         "properties": {
           "mapping_status": {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared28"
           }
         },
         "required": [
@@ -84,10 +97,10 @@
         ]
       },
       "then": {
-        "$ref": "#/definitions/Shared14"
+        "$ref": "#/definitions/Shared15"
       }
     },
-    "Shared11": {
+    "Shared12": {
       "if": {
         "properties": {
           "dialect": {
@@ -101,10 +114,10 @@
       "then": {
         "properties": {
           "dialect_semantic": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared6"
           },
           "mapping_status": {
-            "$ref": "#/definitions/Shared27"
+            "$ref": "#/definitions/Shared28"
           }
         },
         "required": [
@@ -112,12 +125,12 @@
         ]
       }
     },
-    "Shared12": {
+    "Shared13": {
       "const": "custom"
     },
-    "Shared13": {
+    "Shared14": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -142,7 +155,7 @@
           "if": {
             "properties": {
               "kind": {
-                "$ref": "#/definitions/Shared36"
+                "$ref": "#/definitions/Shared37"
               }
             },
             "required": [
@@ -171,7 +184,7 @@
           "then": {
             "properties": {
               "depth": {
-                "$ref": "#/definitions/Shared37"
+                "$ref": "#/definitions/Shared38"
               }
             }
           }
@@ -199,12 +212,12 @@
       "title": "Macro Encoding",
       "type": "object"
     },
-    "Shared14": {
+    "Shared15": {
       "required": [
         "universal_semantic"
       ]
     },
-    "Shared15": {
+    "Shared16": {
       "properties": {
         "universal_semantic": {
           "enum": [
@@ -232,20 +245,20 @@
         "universal_semantic"
       ]
     },
-    "Shared16": {
+    "Shared17": {
       "properties": {
         "performed_by": {
           "const": "request_executor"
         }
       }
     },
-    "Shared17": {
+    "Shared18": {
       "description": "Stable identifier unique within the materialized execution contract.",
       "minLength": 1,
       "type": "string",
       "x-entity": "tracker_execution_selector"
     },
-    "Shared18": {
+    "Shared19": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Actor responsible for initiating a buyer-supplied tracker under a seller-authored execution contract. This v1 vocabulary is intentionally narrower than the macro resolver actor vocabulary.",
       "enum": [
@@ -255,7 +268,12 @@
       "title": "Tracker Execution Actor",
       "type": "string"
     },
-    "Shared19": {
+    "Shared2": {
+      "required": [
+        "format_option_id"
+      ]
+    },
+    "Shared20": {
       "description": "Complete set of permitted initiation environments. Exactly one path is selected for each logical event occurrence.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -271,12 +289,7 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared2": {
-      "required": [
-        "format_option_id"
-      ]
-    },
-    "Shared20": {
+    "Shared21": {
       "items": {
         "$comment": "VAST 4.3 ships no XSD of its own: IAB's `vast_4.2.xsd` remains the authoritative schema for 4.3 documents, so a validator MUST NOT reject a tag declaring `version=\"4.3\"` for want of a 4.3 schema. VAST 4.4 is deliberately absent because `vast_4.4.xsd` is annotated 'DRAFT for working group discussion' and is not a published specification; add it once IAB publishes it, not before. This file is the single source of truth for the roster, per the Enum Consolidation rule in docs/spec-guidelines.md, and other schemas `$ref` it rather than restating the list.",
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -296,7 +309,7 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared21": {
+    "Shared22": {
       "enum": [
         "creativeView",
         "loaded",
@@ -328,7 +341,7 @@
       ],
       "type": "string"
     },
-    "Shared22": {
+    "Shared23": {
       "default": "linear",
       "enum": [
         "linear",
@@ -337,11 +350,11 @@
       ],
       "type": "string"
     },
-    "Shared23": {
+    "Shared24": {
       "pattern": "^(\\d{2}:[0-5]\\d:[0-5]\\d(\\.\\d{3})?|(100|\\d{1,2})%)$",
       "type": "string"
     },
-    "Shared24": {
+    "Shared25": {
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "description": "Supported DAAST (Digital Audio Ad Serving Template) specification versions",
@@ -356,7 +369,7 @@
       "type": "array",
       "uniqueItems": true
     },
-    "Shared25": {
+    "Shared26": {
       "enum": [
         "creativeView",
         "start",
@@ -375,7 +388,7 @@
       ],
       "type": "string"
     },
-    "Shared26": {
+    "Shared27": {
       "default": "linear",
       "enum": [
         "linear",
@@ -383,14 +396,11 @@
       ],
       "type": "string"
     },
-    "Shared27": {
+    "Shared28": {
       "const": "verified_universal"
     },
-    "Shared28": {
-      "const": "resolve_value"
-    },
     "Shared29": {
-      "const": "seller"
+      "const": "resolve_value"
     },
     "Shared3": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -413,17 +423,20 @@
       "type": "string"
     },
     "Shared30": {
+      "const": "seller"
+    },
+    "Shared31": {
       "enum": [
         "iab_vast",
         "iab_daast"
       ]
     },
-    "Shared31": {
+    "Shared32": {
       "required": [
         "custom_event_name"
       ]
     },
-    "Shared32": {
+    "Shared33": {
       "anyOf": [
         {
           "not": {
@@ -444,7 +457,7 @@
         }
       ]
     },
-    "Shared33": {
+    "Shared34": {
       "properties": {
         "target": {
           "const": "companion"
@@ -454,113 +467,128 @@
         "target"
       ]
     },
-    "Shared34": {
+    "Shared35": {
       "required": [
         "offset"
       ]
     },
-    "Shared35": {
+    "Shared36": {
       "not": {
-        "$ref": "#/definitions/Shared34"
+        "$ref": "#/definitions/Shared35"
       }
     },
-    "Shared36": {
+    "Shared37": {
       "const": "rfc3986"
     },
-    "Shared37": {
+    "Shared38": {
       "const": 1
     },
-    "Shared38": {
-      "const": "creativeView"
-    },
     "Shared39": {
-      "const": "progress"
+      "const": "creativeView"
     },
     "Shared4": {
       "format": "uri",
       "type": "string"
     },
+    "Shared40": {
+      "const": "progress"
+    },
     "Shared5": {
+      "minLength": 1,
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared6": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Standardized macro placeholders for dynamic value substitution in creative tracking URLs. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
-      "enum": [
-        "MEDIA_BUY_ID",
-        "PACKAGE_ID",
-        "CREATIVE_ID",
-        "CACHEBUSTER",
-        "TIMESTAMP",
-        "CLICK_URL",
-        "GDPR",
-        "GDPR_CONSENT",
-        "US_PRIVACY",
-        "GPP_STRING",
-        "GPP_SID",
-        "IP_ADDRESS",
-        "LIMIT_AD_TRACKING",
-        "DEVICE_TYPE",
-        "OS",
-        "OS_VERSION",
-        "DEVICE_MAKE",
-        "DEVICE_MODEL",
-        "USER_AGENT",
-        "APP_BUNDLE",
-        "APP_NAME",
-        "COUNTRY",
-        "REGION",
-        "CITY",
-        "ZIP",
-        "DMA",
-        "LAT",
-        "LONG",
-        "DEVICE_ID",
-        "DEVICE_ID_TYPE",
-        "DOMAIN",
-        "PAGE_URL",
-        "REFERRER",
-        "KEYWORDS",
-        "PLACEMENT_ID",
-        "FOLD_POSITION",
-        "AD_WIDTH",
-        "AD_HEIGHT",
-        "VIDEO_ID",
-        "VIDEO_TITLE",
-        "VIDEO_DURATION",
-        "VIDEO_CATEGORY",
-        "CONTENT_GENRE",
-        "CONTENT_RATING",
-        "PLAYER_WIDTH",
-        "PLAYER_HEIGHT",
-        "POD_POSITION",
-        "POD_SIZE",
-        "AD_BREAK_ID",
-        "STATION_ID",
-        "COLLECTION_NAME",
-        "INSTALLMENT_ID",
-        "AUDIO_DURATION",
-        "TMPX",
-        "IMPRESSION_ID",
-        "AXEM",
-        "CATALOG_ID",
-        "SKU",
-        "GTIN",
-        "OFFERING_ID",
-        "JOB_ID",
-        "HOTEL_ID",
-        "FLIGHT_ID",
-        "VEHICLE_ID",
-        "LISTING_ID",
-        "STORE_ID",
-        "PROGRAM_ID",
-        "DESTINATION_ID",
-        "CREATIVE_VARIANT_ID",
-        "APP_ITEM_ID",
-        "ITEM_NAME",
-        "ITEM_DESCRIPTION",
-        "ITEM_TAGLINE",
-        "ITEM_PRICE",
-        "ITEM_PRICE_CURRENCY"
+      "anyOf": [
+        {
+          "enum": [
+            "MEDIA_BUY_ID",
+            "PACKAGE_ID",
+            "CREATIVE_ID",
+            "CACHEBUSTER",
+            "TIMESTAMP",
+            "CLICK_URL",
+            "GDPR",
+            "GDPR_CONSENT",
+            "ADDTL_CONSENT",
+            "US_PRIVACY",
+            "GPP_STRING",
+            "GPP_SID",
+            "IP_ADDRESS",
+            "LIMIT_AD_TRACKING",
+            "DEVICE_TYPE",
+            "OS",
+            "OS_VERSION",
+            "DEVICE_MAKE",
+            "DEVICE_MODEL",
+            "USER_AGENT",
+            "APP_BUNDLE",
+            "APP_NAME",
+            "COUNTRY",
+            "REGION",
+            "CITY",
+            "ZIP",
+            "DMA",
+            "LAT",
+            "LONG",
+            "DEVICE_ID",
+            "DEVICE_ID_TYPE",
+            "DOMAIN",
+            "PAGE_URL",
+            "REFERRER",
+            "KEYWORDS",
+            "PLACEMENT_ID",
+            "FOLD_POSITION",
+            "AD_WIDTH",
+            "AD_HEIGHT",
+            "VIDEO_ID",
+            "VIDEO_TITLE",
+            "VIDEO_DURATION",
+            "VIDEO_CATEGORY",
+            "CONTENT_GENRE",
+            "CONTENT_RATING",
+            "PLAYER_WIDTH",
+            "PLAYER_HEIGHT",
+            "POD_POSITION",
+            "POD_SIZE",
+            "AD_BREAK_ID",
+            "STATION_ID",
+            "COLLECTION_NAME",
+            "INSTALLMENT_ID",
+            "AUDIO_DURATION",
+            "TMPX",
+            "IMPRESSION_ID",
+            "AXEM",
+            "CATALOG_ID",
+            "SKU",
+            "GTIN",
+            "OFFERING_ID",
+            "JOB_ID",
+            "HOTEL_ID",
+            "FLIGHT_ID",
+            "VEHICLE_ID",
+            "LISTING_ID",
+            "STORE_ID",
+            "PROGRAM_ID",
+            "DESTINATION_ID",
+            "CREATIVE_VARIANT_ID",
+            "APP_ITEM_ID",
+            "ITEM_NAME",
+            "ITEM_DESCRIPTION",
+            "ITEM_TAGLINE",
+            "ITEM_PRICE",
+            "ITEM_PRICE_CURRENCY"
+          ]
+        },
+        {
+          "description": "IAB TCF consent string scoped to the receiving vendor. The suffix is its positive decimal IAB Global Vendor List ID, without leading zeros. Preserve this ID in tokens, declarations, capabilities, and translation targets; never collapse to GDPR_CONSENT or invent a vendor ID.",
+          "pattern": "^GDPR_CONSENT_[1-9][0-9]*$"
+        }
       ],
+      "description": "Standardized macro names for dynamic value substitution in creative tracking URLs, including the parameterized GDPR_CONSENT_<gvl_id> family. Names omit token delimiters. Macros are replaced with actual values at impression time. See docs/creative/universal-macros.mdx for detailed documentation.",
       "enumDescriptions": {
+        "ADDTL_CONSENT": "CMP-provided Google Additional Consent string for consented and/or disclosed ad technology providers outside the IAB Global Vendor List. An opaque companion to the TCF consent string, using Google provider IDs; preserve it without generating or modifying provider lists.",
         "AD_BREAK_ID": "Unique ad break identifier",
         "AD_HEIGHT": "Ad slot height in pixels",
         "AD_WIDTH": "Ad slot width in pixels",
@@ -590,7 +618,7 @@
         "FLIGHT_ID": "Flight route identifier for the catalog item being rendered",
         "FOLD_POSITION": "Position relative to fold (above_fold, below_fold)",
         "GDPR": "GDPR applicability flag (1=applies, 0=doesn't apply)",
-        "GDPR_CONSENT": "IAB TCF 2.0 consent string",
+        "GDPR_CONSENT": "IAB TCF consent string for resolvers that do not require a receiving vendor ID; use GDPR_CONSENT_<gvl_id> for vendor-scoped resolution",
         "GPP_SID": "GPP Section ID(s) indicating applicable privacy framework sections",
         "GPP_STRING": "Global Privacy Platform consent string",
         "GTIN": "Global Trade Item Number for the catalog item being rendered",
@@ -638,9 +666,10 @@
         "ZIP": "Postal code"
       },
       "title": "Universal Macro",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 128
     },
-    "Shared6": {
+    "Shared7": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Protocol role authorized to translate the token or bind its concrete value.",
       "enum": [
@@ -660,7 +689,7 @@
       "title": "Macro Processing Actor",
       "type": "string"
     },
-    "Shared7": {
+    "Shared8": {
       "if": {
         "properties": {
           "dialect": {
@@ -682,7 +711,7 @@
         ]
       }
     },
-    "Shared8": {
+    "Shared9": {
       "if": {
         "properties": {
           "dialect": {
@@ -712,22 +741,14 @@
           ]
         }
       }
-    },
-    "Shared9": {
-      "if": {
-        "properties": {
-          "dialect": {
-            "const": "unknown"
-          }
-        },
-        "required": [
-          "dialect"
-        ]
-      },
-      "then": false
     }
   },
-  "description": "Compact canonical creative-format declaration. Legacy named-format links are intentionally absent; params are validated against the canonical schema selected by format_kind without inlining every format union into product discovery. Format-option processing metadata such as macro_resolution_capabilities stays at this object's top level and is not part of canonical params.",
+  "description": "Compact canonical creative-format declaration. Legacy named-format links are intentionally absent; params are validated against the canonical schema selected by format_kind without inlining every format union into product discovery. Format-option processing metadata such as macro_resolution_capabilities stays at this object's top level and is not part of canonical params. Rejects `v1_format_ref`, the legacy named-format link of product-format-declaration.",
+  "not": {
+    "required": [
+      "v1_format_ref"
+    ]
+  },
   "properties": {
     "applies_to_channels": {
       "items": {
@@ -794,6 +815,7 @@
       "$ref": "#/definitions/Shared1"
     },
     "format_kind": {
+      "$comment": "Keep this enum inline for SDK code generation; tracker-execution-package-integration.test.cjs checks exact parity with canonical-format-kind.json.",
       "enum": [
         "image",
         "html5",
@@ -808,6 +830,8 @@
         "native_in_feed",
         "responsive_creative",
         "agent_placement",
+        "seller_rendered_stateful_display",
+        "coordinated_placements",
         "custom"
       ],
       "type": "string"
@@ -833,7 +857,7 @@
         },
         "uri": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+          "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
           "format": "uri",
           "pattern": "^https://",
           "title": "HTTPS URL",
@@ -912,11 +936,8 @@
       "description": "Binding format-option processing capabilities for exact macro dialect identities, semantics, operations, actors, contexts, and encodings. Absence means undeclared, not supported on the opt-in declared-token path. Seller-wide capabilities are only a ceiling. This field does not claim that a buyer tracker asset is honored or fired.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "allOf": [
-          {
-            "$ref": "#/definitions/Shared7"
-          },
           {
             "$ref": "#/definitions/Shared8"
           },
@@ -930,16 +951,19 @@
             "$ref": "#/definitions/Shared11"
           },
           {
+            "$ref": "#/definitions/Shared12"
+          },
+          {
             "if": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared16"
             },
             "then": {
               "properties": {
                 "operation": {
-                  "$ref": "#/definitions/Shared28"
+                  "$ref": "#/definitions/Shared29"
                 },
                 "performed_by": {
-                  "$ref": "#/definitions/Shared29"
+                  "$ref": "#/definitions/Shared30"
                 },
                 "supported_contexts": {
                   "items": {
@@ -953,10 +977,10 @@
                   "items": {
                     "properties": {
                       "depth": {
-                        "$ref": "#/definitions/Shared37"
+                        "$ref": "#/definitions/Shared38"
                       },
                       "kind": {
-                        "$ref": "#/definitions/Shared36"
+                        "$ref": "#/definitions/Shared37"
                       }
                     },
                     "required": [
@@ -972,7 +996,7 @@
             "if": {
               "properties": {
                 "operation": {
-                  "$ref": "#/definitions/Shared28"
+                  "$ref": "#/definitions/Shared29"
                 }
               },
               "required": [
@@ -994,10 +1018,10 @@
             "if": {
               "properties": {
                 "dialect": {
-                  "$ref": "#/definitions/Shared30"
+                  "$ref": "#/definitions/Shared31"
                 },
                 "operation": {
-                  "$ref": "#/definitions/Shared28"
+                  "$ref": "#/definitions/Shared29"
                 }
               },
               "required": [
@@ -1006,7 +1030,7 @@
               ]
             },
             "then": {
-              "$ref": "#/definitions/Shared16"
+              "$ref": "#/definitions/Shared17"
             }
           },
           {
@@ -1041,10 +1065,10 @@
             "$ref": "#/definitions/Shared4"
           },
           "dialect_revision": {
-            "$ref": "#/definitions/Shared0"
+            "$ref": "#/definitions/Shared5"
           },
           "dialect_semantic": {
-            "$ref": "#/definitions/Shared0"
+            "$ref": "#/definitions/Shared5"
           },
           "mapping_status": {
             "enum": [
@@ -1061,7 +1085,7 @@
             "type": "string"
           },
           "performed_by": {
-            "$ref": "#/definitions/Shared6"
+            "$ref": "#/definitions/Shared7"
           },
           "supported_contexts": {
             "items": {
@@ -1086,24 +1110,23 @@
             },
             "minItems": 1,
             "type": "array",
-            "uniqueItems": true
+            "uniqueItems": true,
+            "x-max-items-4.0": 32
           },
           "supported_encodings": {
             "description": "Exact supported encoding profiles, not a maximum depth. Required for value resolution.",
             "items": {
-              "$ref": "#/definitions/Shared13"
+              "$ref": "#/definitions/Shared14"
             },
             "minItems": 1,
             "type": "array",
-            "uniqueItems": true
+            "uniqueItems": true,
+            "x-max-items-4.0": 32
           },
           "translation_target": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
-              {
-                "$ref": "#/definitions/Shared7"
-              },
               {
                 "$ref": "#/definitions/Shared8"
               },
@@ -1114,10 +1137,13 @@
                 "$ref": "#/definitions/Shared10"
               },
               {
+                "$ref": "#/definitions/Shared11"
+              },
+              {
                 "if": {
                   "properties": {
                     "dialect": {
-                      "$ref": "#/definitions/Shared30"
+                      "$ref": "#/definitions/Shared31"
                     }
                   },
                   "required": [
@@ -1125,30 +1151,30 @@
                   ]
                 },
                 "then": {
-                  "$ref": "#/definitions/Shared16"
+                  "$ref": "#/definitions/Shared17"
                 }
               },
               {
-                "$ref": "#/definitions/Shared11"
+                "$ref": "#/definitions/Shared12"
               },
               {
                 "if": {
-                  "$ref": "#/definitions/Shared15"
+                  "$ref": "#/definitions/Shared16"
                 },
                 "then": {
                   "properties": {
                     "encoding": {
                       "properties": {
                         "depth": {
-                          "$ref": "#/definitions/Shared37"
+                          "$ref": "#/definitions/Shared38"
                         },
                         "kind": {
-                          "$ref": "#/definitions/Shared36"
+                          "$ref": "#/definitions/Shared37"
                         }
                       }
                     },
                     "performed_by": {
-                      "$ref": "#/definitions/Shared29"
+                      "$ref": "#/definitions/Shared30"
                     }
                   }
                 }
@@ -1163,13 +1189,13 @@
                 "$ref": "#/definitions/Shared4"
               },
               "dialect_revision": {
-                "$ref": "#/definitions/Shared0"
+                "$ref": "#/definitions/Shared5"
               },
               "dialect_semantic": {
-                "$ref": "#/definitions/Shared0"
+                "$ref": "#/definitions/Shared5"
               },
               "encoding": {
-                "$ref": "#/definitions/Shared13"
+                "$ref": "#/definitions/Shared14"
               },
               "mapping_status": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1192,13 +1218,13 @@
                 "type": "string"
               },
               "performed_by": {
-                "$ref": "#/definitions/Shared6"
+                "$ref": "#/definitions/Shared7"
               },
               "token": {
-                "$ref": "#/definitions/Shared0"
+                "$ref": "#/definitions/Shared5"
               },
               "universal_semantic": {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared6"
               }
             },
             "required": [
@@ -1214,7 +1240,7 @@
             "type": "object"
           },
           "universal_semantic": {
-            "$ref": "#/definitions/Shared5"
+            "$ref": "#/definitions/Shared6"
           }
         },
         "required": [
@@ -1276,7 +1302,7 @@
     },
     "tracker_execution_contract": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Seller- or publisher-authored production commitment for first-class manifest tracker execution. Presence requires a stable format_option_id. Creative-agent projections MUST strip this authority-bearing field.",
       "properties": {
         "complete": {
@@ -1293,18 +1319,18 @@
             },
             "oneOf": [
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "else": {
                       "not": {
-                        "$ref": "#/definitions/Shared31"
+                        "$ref": "#/definitions/Shared32"
                       }
                     },
                     "if": {
                       "properties": {
                         "event": {
-                          "$ref": "#/definitions/Shared12"
+                          "$ref": "#/definitions/Shared13"
                         }
                       },
                       "required": [
@@ -1312,7 +1338,7 @@
                       ]
                     },
                     "then": {
-                      "$ref": "#/definitions/Shared31"
+                      "$ref": "#/definitions/Shared32"
                     }
                   }
                 ],
@@ -1328,24 +1354,43 @@
                   },
                   "event": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Closed AdCP event vocabulary for renderer-fired pixel trackers. Impression and viewability values through `viewable_video_50` map to IAB OpenRTB Native event tracker types 1-4. `audible_video_complete` is an AdCP-defined first-class event, not an assigned IAB Native event type; Native reserves 500+ for exchange-specific use. `click` represents Native click trackers and `custom` is the explicit adopter-defined extension point.",
+                    "description": "Closed AdCP event vocabulary for renderer-fired pixel trackers. Impression and viewability values through `viewable_video_50` map to IAB OpenRTB Native event tracker types 1-4. `audible_video_complete` is an AdCP-defined first-class event, not an assigned IAB Native event type; Native reserves 500+ for exchange-specific use. `start`, `first_quartile`, `midpoint`, `third_quartile` and `complete` (added in 3.3.0) are AdCP-defined playback events with the same meaning as the VAST events of the same name, spelled in snake_case to match this enum; they apply to formats with a playback timeline (`video_hosted`, `audio_hosted`) and are ignored on formats without one, like `viewable_video_50`. `click` represents Native click trackers and `custom` is the explicit adopter-defined extension point.",
                     "enum": [
                       "impression",
                       "viewable_mrc_50",
                       "viewable_mrc_100",
                       "viewable_video_50",
                       "audible_video_complete",
+                      "start",
+                      "first_quartile",
+                      "midpoint",
+                      "third_quartile",
+                      "complete",
                       "click",
                       "custom"
                     ],
+                    "enumDescriptions": {
+                      "audible_video_complete": "AdCP-defined: the creative played to 100% completion with audio on. The audio-on variant of `complete`.",
+                      "click": "Fires when the user clicks the creative (IAB Native click trackers).",
+                      "complete": "The creative played to the end, whether or not audio was on. Same meaning as VAST `complete`; `audible_video_complete` is the audio-on variant. Added in 3.3.0.",
+                      "custom": "Adopter-defined event; MUST also set `custom_event_name`.",
+                      "first_quartile": "25% of the creative's duration has played. Same meaning as VAST `firstQuartile`. Added in 3.3.0.",
+                      "impression": "Fires when the ad is served (IAB Native event type 1).",
+                      "midpoint": "50% of the creative's duration has played. Same meaning as VAST `midpoint`. Added in 3.3.0.",
+                      "start": "Playback of the creative begins. Same meaning as VAST `start`. Added in 3.3.0.",
+                      "third_quartile": "75% of the creative's duration has played. Same meaning as VAST `thirdQuartile`. Added in 3.3.0.",
+                      "viewable_mrc_100": "IAB MRC viewable: 100% of pixels in view for at least 1 second (IAB Native event type 3).",
+                      "viewable_mrc_50": "IAB MRC viewable: 50% of pixels in view for at least 1 second (IAB Native event type 2).",
+                      "viewable_video_50": "Video viewable: 50% of pixels in view for at least 2 seconds; audio not required (IAB Native event type 4). Ignored on formats with no playback timeline."
+                    },
                     "title": "Pixel Tracking Event",
                     "type": "string"
                   },
                   "execution_actor": {
-                    "$ref": "#/definitions/Shared18"
+                    "$ref": "#/definitions/Shared19"
                   },
                   "firing_paths": {
-                    "$ref": "#/definitions/Shared19"
+                    "$ref": "#/definitions/Shared20"
                   },
                   "method": {
                     "const": "img",
@@ -1353,7 +1398,7 @@
                     "type": "string"
                   },
                   "selector_id": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared18"
                   }
                 },
                 "required": [
@@ -1367,14 +1412,14 @@
                 "type": "object"
               },
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "$schema": "http://json-schema.org/draft-07/schema#",
                     "allOf": [
                       {
                         "if": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared33"
                         },
                         "then": {
                           "properties": {
@@ -1436,24 +1481,24 @@
                       },
                       {
                         "if": {
-                          "$ref": "#/definitions/Shared33"
+                          "$ref": "#/definitions/Shared34"
                         },
                         "then": {
                           "properties": {
                             "vast_event": {
-                              "$ref": "#/definitions/Shared38"
+                              "$ref": "#/definitions/Shared39"
                             }
                           }
                         }
                       },
                       {
                         "else": {
-                          "$ref": "#/definitions/Shared35"
+                          "$ref": "#/definitions/Shared36"
                         },
                         "if": {
                           "properties": {
                             "vast_event": {
-                              "$ref": "#/definitions/Shared39"
+                              "$ref": "#/definitions/Shared40"
                             }
                           },
                           "required": [
@@ -1461,7 +1506,7 @@
                           ]
                         },
                         "then": {
-                          "$ref": "#/definitions/Shared34"
+                          "$ref": "#/definitions/Shared35"
                         }
                       },
                       {
@@ -1652,31 +1697,31 @@
                     ],
                     "definitions": {
                       "vast_event": {
-                        "$ref": "#/definitions/Shared21"
-                      },
-                      "vast_offset": {
-                        "$ref": "#/definitions/Shared23"
-                      },
-                      "vast_target": {
                         "$ref": "#/definitions/Shared22"
                       },
+                      "vast_offset": {
+                        "$ref": "#/definitions/Shared24"
+                      },
+                      "vast_target": {
+                        "$ref": "#/definitions/Shared23"
+                      },
                       "vast_versions": {
-                        "$ref": "#/definitions/Shared20"
+                        "$ref": "#/definitions/Shared21"
                       }
                     },
                     "description": "Shared VAST TrackingEvents constraints used by tracker assets and production execution selectors. The target/event matrix is closed, progress alone carries offset, and selector version arrays may contain only versions in which the event exists.",
                     "properties": {
                       "offset": {
-                        "$ref": "#/definitions/Shared23"
+                        "$ref": "#/definitions/Shared24"
                       },
                       "target": {
-                        "$ref": "#/definitions/Shared22"
+                        "$ref": "#/definitions/Shared23"
                       },
                       "vast_event": {
-                        "$ref": "#/definitions/Shared21"
+                        "$ref": "#/definitions/Shared22"
                       },
                       "vast_versions": {
-                        "$ref": "#/definitions/Shared20"
+                        "$ref": "#/definitions/Shared21"
                       }
                     },
                     "title": "VAST Tracker Constraints",
@@ -1689,25 +1734,25 @@
                     "type": "string"
                   },
                   "execution_actor": {
-                    "$ref": "#/definitions/Shared18"
-                  },
-                  "firing_paths": {
                     "$ref": "#/definitions/Shared19"
                   },
+                  "firing_paths": {
+                    "$ref": "#/definitions/Shared20"
+                  },
                   "offset": {
-                    "$ref": "#/definitions/Shared23"
+                    "$ref": "#/definitions/Shared24"
                   },
                   "selector_id": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared18"
                   },
                   "target": {
-                    "$ref": "#/definitions/Shared22"
+                    "$ref": "#/definitions/Shared23"
                   },
                   "vast_event": {
-                    "$ref": "#/definitions/Shared21"
+                    "$ref": "#/definitions/Shared22"
                   },
                   "vast_versions": {
-                    "$ref": "#/definitions/Shared20"
+                    "$ref": "#/definitions/Shared21"
                   }
                 },
                 "required": [
@@ -1722,14 +1767,14 @@
                 "type": "object"
               },
               {
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "$schema": "http://json-schema.org/draft-07/schema#",
                     "allOf": [
                       {
                         "if": {
-                          "$ref": "#/definitions/Shared32"
+                          "$ref": "#/definitions/Shared33"
                         },
                         "then": {
                           "properties": {
@@ -1755,24 +1800,24 @@
                       },
                       {
                         "if": {
-                          "$ref": "#/definitions/Shared33"
+                          "$ref": "#/definitions/Shared34"
                         },
                         "then": {
                           "properties": {
                             "daast_event": {
-                              "$ref": "#/definitions/Shared38"
+                              "$ref": "#/definitions/Shared39"
                             }
                           }
                         }
                       },
                       {
                         "else": {
-                          "$ref": "#/definitions/Shared35"
+                          "$ref": "#/definitions/Shared36"
                         },
                         "if": {
                           "properties": {
                             "daast_event": {
-                              "$ref": "#/definitions/Shared39"
+                              "$ref": "#/definitions/Shared40"
                             }
                           },
                           "required": [
@@ -1780,37 +1825,37 @@
                           ]
                         },
                         "then": {
-                          "$ref": "#/definitions/Shared34"
+                          "$ref": "#/definitions/Shared35"
                         }
                       }
                     ],
                     "definitions": {
                       "daast_event": {
-                        "$ref": "#/definitions/Shared25"
-                      },
-                      "daast_offset": {
-                        "$ref": "#/definitions/Shared23"
-                      },
-                      "daast_target": {
                         "$ref": "#/definitions/Shared26"
                       },
-                      "daast_versions": {
+                      "daast_offset": {
                         "$ref": "#/definitions/Shared24"
+                      },
+                      "daast_target": {
+                        "$ref": "#/definitions/Shared27"
+                      },
+                      "daast_versions": {
+                        "$ref": "#/definitions/Shared25"
                       }
                     },
                     "description": "Shared DAAST tracker vocabulary and execution-selector constraints. The legacy asset vocabulary retains AdCP's historical close extension, while the closed standards selector matrix excludes it. Progress alone carries offset in selectors.",
                     "properties": {
                       "daast_event": {
-                        "$ref": "#/definitions/Shared25"
+                        "$ref": "#/definitions/Shared26"
                       },
                       "daast_versions": {
-                        "$ref": "#/definitions/Shared24"
+                        "$ref": "#/definitions/Shared25"
                       },
                       "offset": {
-                        "$ref": "#/definitions/Shared23"
+                        "$ref": "#/definitions/Shared24"
                       },
                       "target": {
-                        "$ref": "#/definitions/Shared26"
+                        "$ref": "#/definitions/Shared27"
                       }
                     },
                     "title": "DAAST Tracker Constraints",
@@ -1823,25 +1868,25 @@
                     "type": "string"
                   },
                   "daast_event": {
-                    "$ref": "#/definitions/Shared25"
+                    "$ref": "#/definitions/Shared26"
                   },
                   "daast_versions": {
-                    "$ref": "#/definitions/Shared24"
+                    "$ref": "#/definitions/Shared25"
                   },
                   "execution_actor": {
-                    "$ref": "#/definitions/Shared18"
-                  },
-                  "firing_paths": {
                     "$ref": "#/definitions/Shared19"
                   },
+                  "firing_paths": {
+                    "$ref": "#/definitions/Shared20"
+                  },
                   "offset": {
-                    "$ref": "#/definitions/Shared23"
+                    "$ref": "#/definitions/Shared24"
                   },
                   "selector_id": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared18"
                   },
                   "target": {
-                    "$ref": "#/definitions/Shared26"
+                    "$ref": "#/definitions/Shared27"
                   }
                 },
                 "required": [

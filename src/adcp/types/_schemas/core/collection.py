@@ -6,34 +6,44 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._runtime import ForbiddenGroups, Rule
 
 from ..enums.collection_cadence import CollectionCadence
 from ..enums.collection_kind import CollectionKind
 from ..enums.collection_relationship import CollectionRelationship
 from ..enums.collection_status import CollectionStatus
 from ..enums.production_quality import ProductionQuality
+from .assets.image_asset import ImageAsset
+from .assets.published_post_asset import PublishedPostAsset
 from .collection_distribution import CollectionDistribution
 from .content_rating import ContentRating
 from .deadline_policy import DeadlinePolicy
 from .domain_name import DomainName
 from .ext import ExtensionObject
+from .https_url import HTTPSURL
 from .limited_series import LimitedSeries
 from .special import Special
 from .talent import Talent
 
 
 class Item(AdCPBaseModel):
+    """
+    Rejects `publisher_domain`: a related collection is a local reference, not a cross-publisher declaration.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection.json', pointer='#/properties/related_collections/items')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('publisher_domain',),)),
+    )
     collection_id: Annotated[str, Field(description="The related collection's collection_id within this seller's response")]
     relationship: Annotated[CollectionRelationship, Field(description='How the collections are related')]
 
 
 class Collection(AdCPBaseModel):
     """
-    A recurring inventory container — a named program, publication, event series, rotation, or programmed channel that produces bookable installments on a defined cadence. The kind field indicates how to interpret this collection: 'series' for TV/podcast programs, 'publication' for print/newsletter titles, 'event_series' for live events, 'rotation' for DOOH scheduling, and 'channel' for continuously programmed audio or video streams regardless of carriage or monetization model. Declared in the publisher's adagents.json and referenced by products via collection selectors.
+    A recurring inventory container — a named program, publication, event series, rotation, or programmed channel that produces bookable installments on a defined cadence. The kind field indicates how to interpret this collection: 'series' for TV/podcast programs, 'publication' for print/newsletter titles, 'event_series' for live events, 'rotation' for DOOH scheduling, and 'channel' for continuously programmed audio or video streams regardless of carriage or monetization model. Declared in the publisher's adagents.json and referenced by products via collection selectors. Selling agents may also return copies in product and proposal responses (core/response-collection.json); adagents.json remains the authorization source.
     """
     model_config = ConfigDict(
         extra='allow',
@@ -52,7 +62,10 @@ class Collection(AdCPBaseModel):
     season: Annotated[str | None, Field(description="Current or most recent season identifier (e.g., '3', '2026', 'spring_2026'). A lightweight label — not a full season object.")] = None
     status: Annotated[CollectionStatus | None, Field(description='Lifecycle status of the collection')] = None
     production_quality: Annotated[ProductionQuality | None, Field(description='Production quality tier. Seller-declared. Maps to OpenRTB content.prodq (professional=1, prosumer=2, ugc=3).')] = None
-    talent: Annotated[list[Talent] | None, Field(description='Hosts, recurring cast, creators associated with the collection. Each talent entry may include a brand_url linking to their brand.json identity.')] = None
+    talent: Annotated[list[Talent] | None, Field(description="Hosts, recurring cast, creators associated with the collection. Each talent entry may link to the person's brand.json identity through brand_ref (typed) or brand_url.")] = None
+    images: Annotated[list[ImageAsset] | None, Field(description='Experimental (media_buy.collection_cards). Pictures for a collection card (cover art, show poster, creator avatar). The first entry is the primary thumbnail. Display only, and excluded from publisher_collection definition pins.', max_length=10, min_length=1)] = None
+    sample_content: Annotated[list[PublishedPostAsset] | None, Field(description='Experimental (media_buy.collection_cards). Representative past installments or a sizzle reel, as published-post references. The platform URL implies the kind. Display only: not a creative, and not authorization to reuse the content; reference_authorization and identity_ref are not authorization here. Consumers skip entries without post_url. Excluded from publisher_collection definition pins.', max_length=10, min_length=1)] = None
+    url: Annotated[HTTPSURL | None, Field(description="Experimental (media_buy.collection_cards). Canonical HTTPS page about this collection, operated by the publisher or selling agent, for example a creator profile with full analytics. Buyers link out to it for depth beyond the card, and MAY suppress the link-out when its host is neither the publisher's nor the selling agent's domain. Display only: not authorization evidence, and excluded from publisher_collection definition pins.")] = None
     special: Annotated[Special | None, Field(description='When present, this collection is a special — content anchored to a real-world event or occasion. Individual installments may override with their own event context.')] = None
     limited_series: Annotated[LimitedSeries | None, Field(description='When present, this collection is a limited series — a bounded run with a defined arc, installment count, and end date.')] = None
     distribution: Annotated[list[CollectionDistribution] | None, Field(description="Where this collection is distributed. Each entry maps the collection to a publisher platform using host property IDs, identifiers, or both. For channel collections this is the carriage map. It is a publisher assertion for discovery, not sales authorization; buyers validate owner-sold carriage against the host publisher's collection-scoped authorized_agents declaration. Collections SHOULD include at least one platform-independent identifier (imdb_id, gracenote_id, eidr_id) when available.")] = None
@@ -64,4 +77,4 @@ class Collection(AdCPBaseModel):
 RelatedCollection = Item
 
 
-__all__ = ["Collection"]
+__all__ = ["Collection", "Item"]

@@ -4,16 +4,18 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
+from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 
 from .canonical_media_buy_action_fields import CanonicalMediaBuyActionFields
+from .sla_window import SLAWindow
 
 
 class CanonicalMediaBuyAction(BranchDispatchMixin, AdCPBaseModel):
     """
-    A currently available MediaBuy action with the compact-lifecycle task an SDK calls to exercise it. Deprecated coarse action values are absent.
+    A currently available MediaBuy action with the compact-lifecycle task an SDK calls to exercise it. Deprecated coarse action values are absent. In AdCP 3.3, update_creative_start_policy is an operational package control with an explicit eligible package scope, independent of commercial change terms.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -22,6 +24,31 @@ class CanonicalMediaBuyAction(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/canonical-media-buy-action.json', pointer='#/oneOf/1/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'action': {'type': 'string', 'const': 'update_creative_start_policy'}}, 'required': ['action']}, reason='no-rule-carries-the-conditional'),
+    )
+
+
+class ReportMediaBuyIssueSellerManagedAction(StrEnum):
+    REPORT_MEDIA_BUY_ISSUE = 'report_media_buy_issue'
+    report_media_buy_issue = MemberAlias('REPORT_MEDIA_BUY_ISSUE')
+
+
+class ReportMediaBuyIssueSellerManaged(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
+    """
+    Shared field set for task-discriminated canonical MediaBuy actions.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('change_term_id',), ('terms_ref',))),
+    )
+    task: Annotated[Literal['report_media_buy_issue'], PinnedDefault]
+    action: ReportMediaBuyIssueSellerManagedAction
+    mode: Annotated[Literal['seller_managed'], Field(description='How a seller honors a routed compact-lifecycle action.'), PinnedDefault]
+    sla: SLAWindow | None = None
 
 
 class ControlMediaBuyAction(StrEnum):
@@ -33,6 +60,8 @@ class ControlMediaBuyAction(StrEnum):
     cancel = MemberAlias('CANCEL')
     UPDATE_NAME = 'update_name'
     update_name = MemberAlias('UPDATE_NAME')
+    UPDATE_CREATIVE_START_POLICY = 'update_creative_start_policy'
+    update_creative_start_policy = MemberAlias('UPDATE_CREATIVE_START_POLICY')
     INCREASE_BUDGET = 'increase_budget'
     increase_budget = MemberAlias('INCREASE_BUDGET')
     DECREASE_BUDGET = 'decrease_budget'
@@ -69,12 +98,18 @@ class ControlMediaBuyAction(StrEnum):
 
 class ControlMediaBuy(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     """
-    Shared closed field set for task-discriminated canonical MediaBuy actions.
+    Shared field set for task-discriminated canonical MediaBuy actions.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ConditionalRequired((Match('action', True, ('update_creative_start_policy',)),), require=('applicable_package_ids',), forbid=()),
+    )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/canonical-media-buy-action.json', pointer='#/oneOf/1/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'action': {'type': 'string', 'const': 'update_creative_start_policy'}}, 'required': ['action']}, reason='no-rule-carries-the-conditional'),
+    )
     task: Annotated[Literal['control_media_buy'], PinnedDefault]
     action: ControlMediaBuyAction
 
@@ -114,12 +149,12 @@ class RefineProposalsAction(StrEnum):
 
 class RefineProposals(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     """
-    Shared closed field set for task-discriminated canonical MediaBuy actions.
+    Shared field set for task-discriminated canonical MediaBuy actions.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/1')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/2')
     task: Annotated[Literal['refine_proposals'], PinnedDefault]
     action: RefineProposalsAction
 
@@ -135,21 +170,18 @@ class SyncCreativesAction(StrEnum):
 
 class SyncCreatives(CanonicalMediaBuyAction, CanonicalMediaBuyActionFields):
     """
-    Shared closed field set for task-discriminated canonical MediaBuy actions.
+    Shared field set for task-discriminated canonical MediaBuy actions.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/2')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-media-buy-action.json', pointer='#/oneOf/3')
     task: Annotated[Literal['sync_creatives'], PinnedDefault]
     action: SyncCreativesAction
 
 
-CanonicalMediaBuyAction._branch_models = (ControlMediaBuy, RefineProposals, SyncCreatives,)
+CanonicalMediaBuyAction._branch_models = (ReportMediaBuyIssueSellerManaged, ControlMediaBuy, RefineProposals, SyncCreatives,)
 CanonicalMediaBuyAction.model_rebuild(force=True)
-
-
-Action = ControlMediaBuyAction
 
 
 Action3 = RefineProposalsAction

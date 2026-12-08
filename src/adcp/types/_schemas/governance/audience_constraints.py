@@ -16,7 +16,7 @@ class AudienceConstraints(AdCPBaseModel):
     Buyer-defined audience targeting constraints for a campaign plan. Specifies who the campaign should and should not reach. The governance agent evaluates seller targeting against these constraints during check_governance.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/audience-constraints.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -17,7 +17,7 @@ class Range(AdCPBaseModel):
     Inclusive numeric interval. For dimension `age`, values are completed years and MUST be non-negative integers, and min MUST be less than or equal to max. JSON Schema enforces the age value and bound types; implementations enforce the relational min <= max constraint.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-characteristic.json', pointer='#/properties/range')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -32,7 +32,7 @@ class Taxonomy(AdCPBaseModel):
     External system that defines the dimension or value. Taxonomy metadata is descriptive and does not create exact demographic targeting semantics.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-characteristic.json', pointer='#/properties/taxonomy')
     system: HTTPSURL
@@ -45,7 +45,7 @@ class AudienceCharacteristic(AdCPBaseModel):
     A machine-comparable audience dimension and value or numeric range used in population-level audience evidence. The built-in `age` dimension uses completed years: scalar and set values and range bounds MUST be non-negative integers, and a range's min MUST be less than or equal to its max. Provider-defined dimensions SHOULD use an HTTPS URI and SHOULD identify their taxonomy so two similarly named dimensions are not assumed equivalent.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/audience-characteristic.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

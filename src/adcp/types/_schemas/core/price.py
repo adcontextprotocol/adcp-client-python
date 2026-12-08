@@ -30,7 +30,7 @@ class Price(AdCPBaseModel):
     A monetary amount with currency and optional billing period. Used across catalog item types for product prices, nightly hotel rates, salary ranges, rental costs, and similar monetary values.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/price.json', pointer='#')
     amount: Annotated[NonNegativeFloat, Field(description='Monetary amount in the specified currency.')]

@@ -17,6 +17,7 @@ from adcp.types.constraints import (
 
 from .attestation_issuer import AttestationIssuer
 from .ext import ExtensionObject
+from .https_url import HTTPSURL
 
 
 class SupportedDeliveryMethodsItem(StrEnum):
@@ -40,23 +41,17 @@ class Authentication(StrEnum):
 
 class ResolversItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items')
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
     resolver_id: AttestationCapabilitiesAcceptedIssuersItemResolversItemResolverId
-    url: Annotated[AdCPWireUrl, Field(description='Evaluator-configured HTTPS resolver endpoint. Calls use POST with Content-Type application/json and a body containing only credential_id; query-string and path interpolation are forbidden. The evaluator still applies the attestation fetch contract before every call.')]
+    url: Annotated[HTTPSURL, Field(description="Evaluator-configured HTTPS resolver endpoint. Calls use POST with Content-Type application/json and a body containing only credential_id; query-string and path interpolation are forbidden. It never carries userinfo; resolver credentials stay in the evaluator's own secret store. The evaluator still applies the attestation fetch contract before every call.")]
     authentication: Annotated[Authentication, Field(description='Whether the resolver is public or uses credentials managed outside AdCP task payloads. Presenter-supplied credentials are never accepted.')]
 
 
 class AcceptedIssuersItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -75,10 +70,6 @@ class AcceptedIssuersItem(AdCPBaseModel):
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     issuer: AttestationIssuer
     claim_types: Annotated[list[HostedWireUrl] | None, Field(description='Optional subset of accepted_claim_types this issuer may assert. Omit to allow any globally accepted claim type for this issuer.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
@@ -90,7 +81,7 @@ class AcceptedIssuersItem(AdCPBaseModel):
 
 class AcceptedVerifiersItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -98,10 +89,6 @@ class AcceptedVerifiersItem(AdCPBaseModel):
         UniqueItems('proof_formats'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/claim_types/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/claim_types/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
@@ -109,7 +96,7 @@ class AcceptedVerifiersItem(AdCPBaseModel):
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/proof_formats/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/proof_formats/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: AdCPWireUrl
+    agent_url: HTTPSURL
     claim_types: Annotated[list[HostedWireUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     proof_formats: Annotated[list[HostedWireUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     ext: ExtensionObject | None = None
@@ -120,7 +107,7 @@ class AttestationCapabilities(AdCPBaseModel):
     Trust and delivery capabilities published by an agent that evaluates portable attestations. This is an allowlist declaration, not a claim that every listed credential will verify. Presenters use it to select compatible claim, issuer, resolver, verifier, proof, and delivery paths; the evaluator still applies current authorization, signature, subject, scope, validity, revocation, and local policy checks to each credential.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-capabilities.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -145,14 +132,6 @@ class AttestationCapabilities(AdCPBaseModel):
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/resolvers/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/claim_types/items', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/claim_types/items', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),

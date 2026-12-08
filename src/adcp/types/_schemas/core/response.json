@@ -11,7 +11,10 @@
       "description": "AdCP task-specific response data (see individual task response schemas)"
     },
     "message": {
-      "description": "Human-readable summary",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Human-readable summary. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json.",
+      "maxLength": 2000,
+      "title": "Task Message",
       "type": "string"
     }
   },

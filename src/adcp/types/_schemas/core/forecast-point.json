@@ -7,41 +7,58 @@
       "additionalProperties": true,
       "anyOf": [
         {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared5"
         },
         {
-          "$ref": "#/definitions/Shared5"
+          "$ref": "#/definitions/Shared6"
         }
       ],
       "description": "A forecast value with optional confidence bounds. Either mid (point estimate) or both low and high (range) must be provided. mid represents the most likely outcome. low and high represent conservative and optimistic estimates. All three can be provided together.",
       "properties": {
         "high": {
-          "$ref": "#/definitions/Shared3"
+          "$ref": "#/definitions/Shared4"
         },
         "low": {
-          "$ref": "#/definitions/Shared1"
+          "$ref": "#/definitions/Shared2"
         },
         "mid": {
-          "$ref": "#/definitions/Shared2"
+          "$ref": "#/definitions/Shared3"
         }
       },
       "title": "Forecast Range",
       "type": "object"
     },
     "Shared1": {
-      "description": "Conservative (low-end) forecast value",
-      "minimum": 0,
-      "type": "number"
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
+      "title": "Extension Object",
+      "type": "object"
     },
     "Shared10": {
-      "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
+      "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
       "items": {
-        "$ref": "#/definitions/Shared14"
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+        "pattern": "^[A-Z]{2}$",
+        "title": "Country Code",
+        "type": "string"
       },
-      "type": "array"
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true,
+      "x-max-items-4.0": 256
     },
     "Shared11": {
-      "additionalProperties": false,
+      "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
+      "items": {
+        "$ref": "#/definitions/Shared15"
+      },
+      "type": "array",
+      "x-max-items-4.0": 32
+    },
+    "Shared12": {
+      "additionalProperties": true,
       "anyOf": [
         {
           "required": [
@@ -62,9 +79,10 @@
         },
         "languages": {
           "items": {
-            "$ref": "#/definitions/Shared14"
+            "$ref": "#/definitions/Shared15"
           },
-          "type": "array"
+          "type": "array",
+          "x-max-items-4.0": 32
         },
         "url": {
           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -77,22 +95,22 @@
       },
       "type": "object"
     },
-    "Shared12": {
+    "Shared13": {
       "additionalProperties": true,
-      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+      "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
       "properties": {
         "colors": {
           "additionalProperties": true,
           "description": "Override brand colors (hex strings).",
           "properties": {
             "accent": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared16"
             },
             "primary": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared16"
             },
             "secondary": {
-              "$ref": "#/definitions/Shared15"
+              "$ref": "#/definitions/Shared16"
             }
           },
           "type": "object"
@@ -105,7 +123,8 @@
             "alt_text": {
               "description": "Alternative text for accessibility",
               "type": "string",
-              "x-accessibility": true
+              "x-accessibility": true,
+              "x-max-length-4.0": 512
             },
             "asset_type": {
               "const": "image",
@@ -114,7 +133,8 @@
             },
             "breakpoint_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "file_size_bytes": {
               "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -134,7 +154,8 @@
             },
             "format": {
               "description": "Image file format (jpg, png, gif, webp, etc.)",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "height": {
               "description": "Height in pixels",
@@ -155,15 +176,18 @@
                   "properties": {
                     "name": {
                       "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "provider": {
                       "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 128
                     },
                     "version": {
                       "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                      "type": "string"
+                      "type": "string",
+                      "x-max-length-4.0": 32
                     }
                   },
                   "required": [
@@ -264,26 +288,30 @@
                         "properties": {
                           "country": {
                             "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "label_text": {
                             "description": "Required disclosure label text for this jurisdiction, in the local language",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 256
                           },
                           "region": {
                             "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "regulation": {
                             "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "render_guidance": {
                             "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
                             "minProperties": 1,
                             "properties": {
                               "ext": {
-                                "$ref": "#/definitions/Shared19"
+                                "$ref": "#/definitions/Shared1"
                               },
                               "min_duration_ms": {
                                 "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
@@ -339,7 +367,8 @@
                         "type": "object"
                       },
                       "minItems": 1,
-                      "type": "array"
+                      "type": "array",
+                      "x-max-items-4.0": 8
                     },
                     "required": {
                       "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -376,14 +405,16 @@
                       },
                       "provider": {
                         "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "standard": {
                         "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                         "properties": {
                           "agent_url": {
@@ -396,7 +427,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -412,10 +444,11 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "ext": {
-                  "$ref": "#/definitions/Shared19"
+                  "$ref": "#/definitions/Shared1"
                 },
                 "human_oversight": {
                   "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
@@ -466,7 +499,8 @@
                       },
                       "verified_by": {
                         "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verified_time": {
                         "description": "When the verification was performed (ISO 8601)",
@@ -481,7 +515,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 },
                 "watermarks": {
                   "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -526,10 +561,11 @@
                       },
                       "provider": {
                         "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 128
                       },
                       "verify_agent": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                         "properties": {
                           "agent_url": {
@@ -542,7 +578,8 @@
                           },
                           "feature_id": {
                             "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           }
                         },
                         "required": [
@@ -558,7 +595,8 @@
                     "type": "object"
                   },
                   "minItems": 1,
-                  "type": "array"
+                  "type": "array",
+                  "x-max-items-4.0": 4
                 }
               },
               "title": "Provenance",
@@ -566,7 +604,8 @@
             },
             "state_id": {
               "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-              "type": "string"
+              "type": "string",
+              "x-max-length-4.0": 128
             },
             "url": {
               "description": "URL to the image asset",
@@ -590,33 +629,36 @@
         },
         "tagline": {
           "description": "Override tagline.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 256
         },
         "voice": {
           "description": "Override brand-voice description for surface-composed text/audio output.",
-          "type": "string"
+          "type": "string",
+          "x-max-length-4.0": 512
         }
       },
       "type": "object"
     },
-    "Shared13": {
+    "Shared14": {
       "maximum": 1
     },
-    "Shared14": {
-      "type": "string"
-    },
     "Shared15": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared16": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
     },
-    "Shared16": {
+    "Shared17": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "ISO 3166-1 alpha-2 country code.",
       "pattern": "^[A-Z]{2}$",
       "title": "Country Code",
       "type": "string"
     },
-    "Shared17": {
+    "Shared18": {
       "anyOf": [
         {
           "required": [
@@ -624,24 +666,17 @@
           ]
         },
         {
-          "$ref": "#/definitions/Shared18"
+          "$ref": "#/definitions/Shared19"
         }
       ]
     },
-    "Shared18": {
+    "Shared19": {
       "required": [
         "country"
       ]
     },
-    "Shared19": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
-      "title": "Extension Object",
-      "type": "object"
-    },
     "Shared2": {
-      "description": "Expected (most likely) forecast value",
+      "description": "Conservative (low-end) forecast value",
       "minimum": 0,
       "type": "number"
     },
@@ -671,44 +706,50 @@
       ]
     },
     "Shared3": {
-      "description": "Optimistic (high-end) forecast value",
+      "description": "Expected (most likely) forecast value",
       "minimum": 0,
       "type": "number"
     },
     "Shared4": {
+      "description": "Optimistic (high-end) forecast value",
+      "minimum": 0,
+      "type": "number"
+    },
+    "Shared5": {
       "required": [
         "mid"
       ]
     },
-    "Shared5": {
+    "Shared6": {
       "required": [
         "low",
         "high"
       ]
     },
-    "Shared6": {
+    "Shared7": {
       "properties": {
         "high": {
-          "$ref": "#/definitions/Shared13"
+          "$ref": "#/definitions/Shared14"
         },
         "low": {
-          "$ref": "#/definitions/Shared13"
+          "$ref": "#/definitions/Shared14"
         },
         "mid": {
-          "$ref": "#/definitions/Shared13"
+          "$ref": "#/definitions/Shared14"
         }
       }
     },
-    "Shared7": {
+    "Shared8": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
       "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
       "title": "Domain Name",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 253
     },
-    "Shared8": {
+    "Shared9": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+      "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
       "examples": [
         "tide",
         "cheerios",
@@ -719,24 +760,28 @@
       "pattern": "^[a-z0-9_]+$",
       "title": "Brand ID",
       "type": "string",
-      "x-entity": "advertiser_brand"
-    },
-    "Shared9": {
-      "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
-      "items": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
-        "pattern": "^[A-Z]{2}$",
-        "title": "Country Code",
-        "type": "string"
-      },
-      "minItems": 1,
-      "type": "array",
-      "uniqueItems": true
+      "x-entity": "advertiser_brand",
+      "x-max-length-4.0": 64
+    }
+  },
+  "dependencies": {
+    "impression_basis_breakdown": {
+      "not": {
+        "required": [
+          "impression_basis"
+        ]
+      }
     }
   },
   "description": "A forecast data point. When budget is present, the point pairs a spend level with expected delivery \u2014 multiple points at ascending budgets form a curve. When budget is omitted, the point represents total available inventory for the requested targeting and dates, independent of spend.",
   "properties": {
+    "audience_multiplier": {
+      "description": "Experimental (media_buy.dooh_impression_basis). The planning multiplier of a single-tier DOOH point: `metrics.impressions.mid / metrics.plays.mid`, rounded. The impressions are authoritative: a receiver MUST NOT reject a multiplier that differs from that ratio only by rounding. A point that reports `impression_basis_breakdown` SHOULD omit it and give each entry's planning multiplier instead: a multiplier blended across tiers mixes different units and misleads. A declaration, not a forecastable metric, so it sits outside `metrics`.",
+      "minimum": 0,
+      "type": "number",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "availability_status": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Bookability of the inventory this row describes, as of the forecast's generated_at. Most meaningful on rows with a time dimension in an availability forecast (forecast_range_unit 'availability'). This is a snapshot, not a hold: valid_until bounds freshness, and proposal finalization or purchase remains the commitment boundary. When omitted, the row makes no bookability claim. 'unavailable' rows may carry empty metrics.",
@@ -778,11 +823,11 @@
                 },
                 "then": {
                   "not": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared18"
                   },
                   "properties": {
                     "geo_code": {
-                      "$ref": "#/definitions/Shared16"
+                      "$ref": "#/definitions/Shared17"
                     }
                   }
                 }
@@ -800,7 +845,7 @@
                 },
                 "then": {
                   "not": {
-                    "$ref": "#/definitions/Shared17"
+                    "$ref": "#/definitions/Shared18"
                   },
                   "properties": {
                     "geo_code": {
@@ -824,7 +869,7 @@
                 },
                 "then": {
                   "not": {
-                    "$ref": "#/definitions/Shared18"
+                    "$ref": "#/definitions/Shared19"
                   },
                   "properties": {
                     "system": {
@@ -996,7 +1041,7 @@
                       "description": "Valid country-local postal system pairing. Registered countries only accept their registered local systems; countries without a registered local system use postal_code or custom.",
                       "properties": {
                         "country": {
-                          "$ref": "#/definitions/Shared16"
+                          "$ref": "#/definitions/Shared17"
                         },
                         "system": {
                           "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1039,7 +1084,7 @@
                     },
                     {
                       "not": {
-                        "$ref": "#/definitions/Shared18"
+                        "$ref": "#/definitions/Shared19"
                       },
                       "properties": {
                         "system": {
@@ -1565,6 +1610,102 @@
         ]
       }
     },
+    "impression_basis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Experimental (media_buy.dooh_impression_basis). On a DOOH point that forecasts `impressions` from `plays`, the methodology tier the forecast uses, when it is the same for every expected play. When the point covers plays expected on different tiers, including the fallback plays a sensor-equipped screen is expected to estimate on `seller_modeled` while its sensor is not reporting, sellers MUST omit it, never substituting `hybrid` or the majority tier, and report `impression_basis_breakdown`; a point never carries both. Lets forecast and delivery reconcile on the same declaration. Sellers that emit it MUST list `media_buy.dooh_impression_basis` in `experimental_features`.",
+      "enum": [
+        "currency_measured",
+        "seller_modeled",
+        "sensor_measured",
+        "hybrid"
+      ],
+      "enumDescriptions": {
+        "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+        "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+        "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+        "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+      },
+      "title": "Impression Estimation Basis",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
+    "impression_basis_breakdown": {
+      "description": "Experimental (media_buy.dooh_impression_basis). For a DOOH point covering plays expected on different tiers, one entry per tier with the expected plays and impressions behind the point's midpoints: at least two entries, whose tiers MUST be distinct and whose `plays` and `impressions` MUST sum exactly to `metrics.plays.mid` and `metrics.impressions.mid`, which a point carrying a breakdown therefore carries. It SHOULD include the fallback the seller expects: the plays sensor-equipped screens are expected to estimate on `seller_modeled` while their sensor is not reporting. A point never carries both this and `impression_basis`. Tiers are different units with no exchange rate, so compare impressions within a tier (and for `sensor_measured`, within the same metric), and plays and spend across tiers.",
+      "items": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": true,
+        "description": "Experimental (media_buy.dooh_impression_basis). The plays of a DOOH row, or of a forecast point, whose audience was estimated on one tier, and the impressions they produced. A row that aggregates plays estimated on different tiers (sensor-equipped screens and screens without a sensor, or one screen whose sensor stopped reporting for part of the flight) lists one entry per tier instead of a row-level `impression_basis`: at least two entries, at most one per tier. In a delivery row the entries' `plays` and `impressions` sum exactly to the row's `plays` and `impressions`; in a forecast point they are the expected values behind the point's midpoints. Entries of different tiers are different units with no exchange rate.",
+        "examples": [
+          {
+            "audience_multiplier": 18.64,
+            "impression_basis": "sensor_measured",
+            "impressions": 397808,
+            "plays": 21340
+          },
+          {
+            "audience_multiplier": 14.7,
+            "impression_basis": "seller_modeled",
+            "impressions": 951545,
+            "plays": 64732
+          }
+        ],
+        "properties": {
+          "audience_multiplier": {
+            "description": "`impressions / plays` of these plays, rounded. A receiver MUST NOT reject a multiplier that differs from `impressions / plays` only by rounding. Optional on `currency_measured` entries.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "ext": {
+            "$ref": "#/definitions/Shared1"
+          },
+          "impression_basis": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "description": "Tier the audience of these plays was estimated on.",
+            "enum": [
+              "currency_measured",
+              "seller_modeled",
+              "sensor_measured",
+              "hybrid"
+            ],
+            "enumDescriptions": {
+              "currency_measured": "The published estimate of an audience-measurement currency for the unit and period, named by `measurement_source`. Applies whether or not the currency calibrates its own model with sensors.",
+              "hybrid": "A seller-owned model calibrated by sensors on the seller's own screens, whoever supplies them, for example sensor counts on some screens scaling a seller traffic study across a network. Never a published currency figure, and never a mere mix of plays estimated on different tiers, which `impression_basis_breakdown` reports. Rows on this tier SHOULD carry `calculation_notes`.",
+              "seller_modeled": "The seller's own model: a traffic study, a venue-attendance factor, historical footfall, or an audience figure the seller declares per screen or per hour. Also the tier of the plays a sensor-equipped screen estimates while its sensor is not reporting.",
+              "sensor_measured": "Audience observed at play time by an on-site sensor (presence detection, people counting, WiFi or BLE presence, turnstile, ticketing). Measured, not modeled, though the sensor has its own error. The sensor's figure SHOULD be reported as the vendor metric `basis_metric` points to."
+            },
+            "title": "Impression Estimation Basis",
+            "type": "string",
+            "x-added-in": "3.3.0",
+            "x-status": "experimental"
+          },
+          "impressions": {
+            "description": "Impressions those plays produced. Authoritative: `audience_multiplier` is derived from it, not the other way round.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "plays": {
+            "description": "Plays whose audience was estimated on this tier. A number like the row's `plays`, so that a forecast's fractional expected values can sum exactly.",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "impression_basis",
+          "plays",
+          "impressions"
+        ],
+        "title": "Impression Basis Breakdown Entry",
+        "type": "object",
+        "x-added-in": "3.3.0",
+        "x-status": "experimental"
+      },
+      "maxItems": 100,
+      "minItems": 2,
+      "type": "array",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "label": {
       "description": "Human-readable name for this forecast point. Required when forecast_range_unit is 'package' so buyer agents can identify and reference individual packages. Optional for other forecast types.",
       "examples": [
@@ -1579,7 +1720,7 @@
       "additionalProperties": {
         "$ref": "#/definitions/Shared0"
       },
-      "description": "Forecasted metric values. Keys are forecastable-metric enum values for delivery/engagement or event-type enum values for outcomes. Values are ForecastRange objects (low/mid/high). Use { \"mid\": value } for point estimates. When budget is present, these are the expected metrics at that spend level. When budget is omitted, these represent total available inventory \u2014 use spend to express the estimated cost. Additional keys beyond the documented properties are allowed for event-type values (purchase, lead, app_install, etc.).",
+      "description": "Forecasted metric values. Keys are forecastable-metric enum values for delivery/engagement or event-type enum values for outcomes; vendor metrics use vendor_metric_values. Values are ForecastRange objects (low/mid/high). Use { \"mid\": value } for point estimates. When budget is present, these are the expected metrics at that spend level. When budget is omitted, these represent total available inventory \u2014 use spend to express the estimated cost. Additional keys beyond the documented properties are allowed for event-type values (purchase, lead, app_install, etc.).",
       "properties": {
         "audience_size": {
           "$ref": "#/definitions/Shared0"
@@ -1596,7 +1737,7 @@
               "$ref": "#/definitions/Shared0"
             },
             {
-              "$ref": "#/definitions/Shared6"
+              "$ref": "#/definitions/Shared7"
             }
           ],
           "description": "Share of the declared forecast scope represented by this point. For signal coverage forecasts, this is the point's count divided by the coverage_forecast.scope denominator. Range 0.0 to 1.0."
@@ -1649,10 +1790,10 @@
       "x-entity": "product"
     },
     "vendor_metric_values": {
-      "description": "Forecasted values for vendor-defined metrics that the product's reporting_capabilities.vendor_metrics declared. Mirrors delivery-metrics.vendor_metric_values, but value and measurable_impressions use ForecastRange. These forecasted measurement values are independent of pricing_options.",
+      "description": "Forecasted values for vendor-defined metrics that the product's reporting_capabilities.vendor_metrics or vendor_metric_optimization declared. For an outcome_target vendor_metric goal, value is the flight total at this point's budget. Mirrors delivery-metrics.vendor_metric_values, but value and measurable_impressions use ForecastRange. These forecasted measurement values are independent of pricing_options.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "A forecasted value for a vendor-defined metric, emitted on ForecastPoint.vendor_metric_values parallel to delivery-metrics vendor_metric_values. The envelope mirrors VendorMetricValue but uses ForecastRange for value and the coverage denominators (measurable_impressions, measurable_plays, measurable_play_seconds) because forecasts may carry low/mid/high bounds instead of actual delivered values.",
         "examples": [
           {
@@ -1682,22 +1823,22 @@
             "additionalProperties": true,
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared4"
+                "$ref": "#/definitions/Shared5"
               },
               {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared6"
               }
             ],
             "description": "Forecasted number of impressions the vendor expects to be able to measure. Coverage denominator for the vendor metric; buyers compute estimated coverage as measurable_impressions / impressions when both are present. For play-based channels (DOOH, cinema, place-based) forecast measurable_plays or measurable_play_seconds instead.",
             "properties": {
               "high": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "low": {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared2"
               },
               "mid": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               }
             },
             "title": "Forecast Range",
@@ -1708,22 +1849,22 @@
             "additionalProperties": true,
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared4"
+                "$ref": "#/definitions/Shared5"
               },
               {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared6"
               }
             ],
             "description": "Forecasted play-seconds (creative playout seconds summed across endpoints \u2014 screens, speakers, players) the vendor expects to be able to measure. Coverage denominator when the vendor meters exposure duration rather than discrete plays.",
             "properties": {
               "high": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "low": {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared2"
               },
               "mid": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               }
             },
             "title": "Forecast Range",
@@ -1734,22 +1875,22 @@
             "additionalProperties": true,
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared4"
+                "$ref": "#/definitions/Shared5"
               },
               {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared6"
               }
             ],
             "description": "Forecasted number of plays the vendor expects to be able to measure. Coverage denominator for channels where a play, not an impression, is the atomic observation unit; buyers compute estimated coverage as measurable_plays / plays when both are present.",
             "properties": {
               "high": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "low": {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared2"
               },
               "mid": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               }
             },
             "title": "Forecast Range",
@@ -1790,22 +1931,22 @@
             "additionalProperties": true,
             "anyOf": [
               {
-                "$ref": "#/definitions/Shared4"
+                "$ref": "#/definitions/Shared5"
               },
               {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared6"
               }
             ],
             "description": "Forecasted vendor metric value. Unit semantics are vendor-defined; see unit and the vendor's measurement-agent metric definition.",
             "properties": {
               "high": {
-                "$ref": "#/definitions/Shared3"
+                "$ref": "#/definitions/Shared4"
               },
               "low": {
-                "$ref": "#/definitions/Shared1"
+                "$ref": "#/definitions/Shared2"
               },
               "mid": {
-                "$ref": "#/definitions/Shared2"
+                "$ref": "#/definitions/Shared3"
               }
             },
             "title": "Forecast Range",
@@ -1813,7 +1954,7 @@
           },
           "vendor": {
             "$schema": "http://json-schema.org/draft-07/schema#",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Vendor that defines and forecasts this metric. Matches a reporting_capabilities.vendor_metrics declaration on the product.",
             "examples": [
               {
@@ -1836,22 +1977,22 @@
             ],
             "properties": {
               "brand_id": {
-                "$ref": "#/definitions/Shared8"
-              },
-              "brand_kit_override": {
-                "$ref": "#/definitions/Shared12"
-              },
-              "countries": {
                 "$ref": "#/definitions/Shared9"
               },
+              "brand_kit_override": {
+                "$ref": "#/definitions/Shared13"
+              },
+              "countries": {
+                "$ref": "#/definitions/Shared10"
+              },
               "data_subject_contestation": {
-                "$ref": "#/definitions/Shared11"
+                "$ref": "#/definitions/Shared12"
               },
               "domain": {
-                "$ref": "#/definitions/Shared7"
+                "$ref": "#/definitions/Shared8"
               },
               "industries": {
-                "$ref": "#/definitions/Shared10"
+                "$ref": "#/definitions/Shared11"
               }
             },
             "required": [
@@ -1913,22 +2054,22 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             },
             {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             }
           ],
           "description": "Forecasted impressions where viewability can be measured. Coverage denominator for viewable_rate and viewed_seconds.",
           "properties": {
             "high": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "low": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared2"
             },
             "mid": {
-              "$ref": "#/definitions/Shared2"
+              "$ref": "#/definitions/Shared3"
             }
           },
           "title": "Forecast Range",
@@ -1950,7 +2091,7 @@
         },
         "vendor": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Vendor expected to produce or verify these viewability values.",
           "examples": [
             {
@@ -1973,22 +2114,22 @@
           ],
           "properties": {
             "brand_id": {
-              "$ref": "#/definitions/Shared8"
-            },
-            "brand_kit_override": {
-              "$ref": "#/definitions/Shared12"
-            },
-            "countries": {
               "$ref": "#/definitions/Shared9"
             },
+            "brand_kit_override": {
+              "$ref": "#/definitions/Shared13"
+            },
+            "countries": {
+              "$ref": "#/definitions/Shared10"
+            },
             "data_subject_contestation": {
-              "$ref": "#/definitions/Shared11"
+              "$ref": "#/definitions/Shared12"
             },
             "domain": {
-              "$ref": "#/definitions/Shared7"
+              "$ref": "#/definitions/Shared8"
             },
             "industries": {
-              "$ref": "#/definitions/Shared10"
+              "$ref": "#/definitions/Shared11"
             }
           },
           "required": [
@@ -2002,22 +2143,22 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             },
             {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             }
           ],
           "description": "Forecasted impressions expected to meet the viewability threshold defined by standard.",
           "properties": {
             "high": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "low": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared2"
             },
             "mid": {
-              "$ref": "#/definitions/Shared2"
+              "$ref": "#/definitions/Shared3"
             }
           },
           "title": "Forecast Range",
@@ -2029,7 +2170,7 @@
               "$ref": "#/definitions/Shared0"
             },
             {
-              "$ref": "#/definitions/Shared6"
+              "$ref": "#/definitions/Shared7"
             }
           ],
           "description": "Forecasted viewable impression rate (viewable_impressions / measurable_impressions). Range 0.0 to 1.0."
@@ -2039,22 +2180,22 @@
           "additionalProperties": true,
           "anyOf": [
             {
-              "$ref": "#/definitions/Shared4"
+              "$ref": "#/definitions/Shared5"
             },
             {
-              "$ref": "#/definitions/Shared5"
+              "$ref": "#/definitions/Shared6"
             }
           ],
           "description": "Forecasted average in-view duration per measurable impression, in seconds.",
           "properties": {
             "high": {
-              "$ref": "#/definitions/Shared3"
+              "$ref": "#/definitions/Shared4"
             },
             "low": {
-              "$ref": "#/definitions/Shared1"
+              "$ref": "#/definitions/Shared2"
             },
             "mid": {
-              "$ref": "#/definitions/Shared2"
+              "$ref": "#/definitions/Shared3"
             }
           },
           "title": "Forecast Range",

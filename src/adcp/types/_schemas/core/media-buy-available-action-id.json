@@ -2,6 +2,16 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "anyOf": [
     {
+      "const": "update_creative_start_policy",
+      "type": "string",
+      "x-added-in": "3.3.0"
+    },
+    {
+      "const": "report_media_buy_issue",
+      "type": "string",
+      "x-added-in": "3.3.0"
+    },
+    {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Actions the buyer can perform on a media buy. Used as the action identifier in both the legacy flat `valid_actions[]` field (string array) and the structured `available_actions[]` field on buy responses, and in `allowed_actions[]` on Product. The coarse values (`update_budget`, `update_dates`, `update_packages`, `sync_creatives`) predate the finer-grained vocabulary and are retained for backwards compatibility \u2014 see `x-deprecated-enum-values`. Sellers SHOULD declare the finer-grained values where their platform distinguishes them; the coarse values roll up to the finer set per `enumMetadata[<value>].rollup`. See action-to-field mapping table in docs/media-buy/task-reference/update_media_buy.mdx for the normative binding between each action and the fields it covers on update_media_buy.",
       "enum": [
@@ -243,6 +253,12 @@
   ],
   "description": "An action identifier for the structured available_actions surface. It contains every legacy valid_actions value plus structured-only actions introduced after that deprecated flat surface.",
   "enumMetadata": {
+    "update_creative_start_policy": {
+      "description": "Operational package initial-start control routed to control_media_buy, independent of sync_creatives assignment mutation and accepted commercial terms. Available before this package is first enabled for serving when media_buy.features.creative_start_policy is true.",
+      "update_fields": [
+        "packages[].start_requires_all_creatives_approved"
+      ]
+    },
     "update_media_buy_frequency_cap": {
       "update_fields": [
         "frequency_cap"

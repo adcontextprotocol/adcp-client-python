@@ -20,7 +20,7 @@ class GenerationContextArtifact(AdCPBaseModel):
     Reference to the content-standards artifact that provided the generation context. Links this variant to the specific piece of content (article, video, podcast segment, etc.) where the ad was placed.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-variant.json', pointer='#/allOf/1/properties/generation_context/properties/artifact')
     property_id: Annotated[Identifier, Field(description='Property where the artifact appears')]
@@ -42,7 +42,7 @@ class GenerationContext(AdCPBaseModel):
 
 class CreativeVariant(DeliveryMetrics):
     """
-    A revision- and locale-homogeneous execution-variant breakdown row with delivery metrics. For catalog-driven packages, each catalog item rendered as a distinct ad execution is a variant — the variant's manifest includes the catalog reference with the specific item rendered. For asset group optimization, represents one combination of assets the platform selected. For generative creative, represents a platform-generated variant. For standard creatives, maps 1:1 with the creative within one source revision and locale. Existing agents retain the published scope in which variant_id is unique within the agent and creative. An agent advertising creative.supports_revisions additionally mints a distinct agent-unique AdCP variant_id for every source revision, locale, or rendered execution so historical attribution and variant preview remain unambiguous.
+    A revision- and locale-homogeneous execution-variant breakdown row with delivery metrics. For catalog-driven packages, each catalog item rendered as a distinct ad execution is a variant — the variant's manifest includes the catalog reference with the specific item rendered. For asset group optimization, represents one combination of assets the platform selected. For generative creative, represents a platform-generated variant. A fixed, single-size standard creative maps 1:1 within one source revision and locale; a multi-size source can produce distinct rendered-size executions in that same revision and locale. Each resolved manifest records its actual rendered dimensions rather than the source's selectable size list. Existing agents retain the published scope in which variant_id is unique within the agent and creative. An agent advertising creative.supports_revisions additionally mints a distinct agent-unique AdCP variant_id for every source revision, locale, or rendered execution so historical attribution and variant preview remain unambiguous.
     """
     model_config = ConfigDict(
         extra='allow',

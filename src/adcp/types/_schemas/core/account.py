@@ -23,6 +23,8 @@ from ..enums.account_status import AccountStatus
 from ..enums.billing_party import BillingParty
 from ..enums.cloud_storage_protocol import CloudStorageProtocol
 from ..enums.payment_terms import PaymentTerms
+from ..enums.pending_action_kind import PendingActionKind
+from ..enums.pending_action_party import PendingActionParty
 from .account_identity_change import AccountIdentityChange
 from .brand_ref import BrandReference
 from .business_entity import BusinessEntity
@@ -46,7 +48,7 @@ class CreditLimit(AdCPBaseModel):
     currency: CurrencyCode
 
 
-class ObjUrlMessageExpiresAt(AdCPBaseModel):
+class Setup(AdCPBaseModel):
     """
     Present when status is 'pending_approval'. Contains next steps for completing account activation.
     """
@@ -62,11 +64,13 @@ class ObjUrlMessageExpiresAt(AdCPBaseModel):
     url: Annotated[HostedWireUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds).')] = None
     message: Annotated[str, Field(description="Human-readable description of what's needed.")]
     expires_at: Annotated[WireDatetime | None, Field(description='When this setup link expires.')] = None
+    waiting_on: Annotated[PendingActionParty | None, Field(description='Whose turn it is.')] = None
+    kind: Annotated[PendingActionKind | None, Field(description='What is needed.')] = None
 
 
 class ObjUrl(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account.json', pointer='#/properties/governance_agents/items')
     url: Annotated[HTTPSURL, Field(description='Governance agent endpoint URL. Must use HTTPS.')]
@@ -87,7 +91,7 @@ class ReportingBucket(AdCPBaseModel):
     Cloud storage bucket where the seller delivers offline reporting files for this account. Seller provisions a dedicated bucket or a per-account prefix within a shared bucket, and grants the buyer read access out-of-band. Access MUST be scoped at the IAM layer so each account can only read its own prefix — bucket-wide grants are non-compliant even with per-account prefixes. Seller MUST revoke access when the account's status transitions to inactive, suspended, or closed. See security considerations for offline delivery in docs/media-buy/media-buys/optimization-reporting. Only present when the seller supports offline delivery (reporting_delivery_methods includes 'offline' in capabilities).
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account.json', pointer='#/properties/reporting_bucket')
     protocol: Annotated[CloudStorageProtocol, Field(description='Cloud storage protocol')]
@@ -117,28 +121,28 @@ class Account(AdCPBaseModel):
         Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    account_id: Annotated[str, Field(description='Unique identifier for this account')]
+    account_id: Annotated[str, Field(description="Seller-assigned identifier and the account's identity; it never changes.")]
     name: Annotated[str, Field(description="Human-readable account name (e.g., 'Acme', 'Acme c/o Pinnacle')")]
     advertiser: Annotated[str | None, Field(description='The advertiser whose rates apply to this account')] = None
     billing_proxy: Annotated[str | None, Field(description='Optional intermediary who receives invoices on behalf of the advertiser (e.g., agency)')] = None
     status: Annotated[AccountStatus, Field(description='Account lifecycle status. See the Accounts Protocol overview for the operations matrix showing which tasks are permitted in each state.')]
     brand: Annotated[BrandReference | None, Field(description='Brand reference identifying the advertiser')] = None
     operator: Annotated[DomainName | None, Field(description="Domain of the entity operating this account. When the brand operates directly, this is the brand's domain.")] = None
-    operator_unit: Annotated[OperatorUnit | None, Field(description='Operator-owned business unit, agency seat, or platform account associated with this advertiser account. The id round-trips from the natural key; name is mutable display metadata. This is distinct from account_id, which belongs to the seller/storefront namespace.')] = None
-    revision: Annotated[IntMin1 | None, Field(description='Monotonically increasing optimistic-concurrency token for this account. Incremented on every persisted settings change, identity-change request, and identity-change disposition; reads, dry runs, validation failures, and exact idempotency replays do not increment it. Pass the latest observed value in a sync_accounts settings-update entry to prevent lost updates.')] = None
-    identity_change: Annotated[AccountIdentityChange | None, Field(description='Pending or rejected operator-identity transition. While present, the top-level operator and operator_unit remain the current canonical identity. Re-read list_accounts until the request is applied (canonical fields change and this object disappears) or rejected.')] = None
-    currency: Annotated[CurrencyCode | None, Field(description="Immutable transaction currency when the seller's advertiser object is currency-bound. Media buys on this account MUST use this currency. Omit when the account selects currency independently per media buy.")] = None
-    timezone: Annotated[StrMinLen1 | None, Field(description='Immutable operational timezone for this account, expressed as UTC or an IANA timezone identifier. AdCP 3.2 sellers return it on every account. It is the default calendar-day boundary for account-scoped behavior unless a feature explicitly declares another timezone basis. For buyer-selected account_fixed provisioning it participates in the natural account key.')] = None
+    operator_unit: Annotated[OperatorUnit | None, Field(description='Operator-owned business unit, agency seat, or platform account associated with this advertiser account. An account attribute; name is display metadata. This is distinct from account_id, which belongs to the seller/storefront namespace.')] = None
+    revision: Annotated[IntMin1 | None, Field(description='Monotonically increasing optimistic-concurrency token for this account. Incremented on every persisted settings change, identity-change request, and identity-change disposition; reads, dry runs, validation failures, and exact idempotency replays do not increment it. Pass the latest observed value in a sync_accounts settings-update entry, or a request_account change, to prevent lost updates. A timezone change shows here as a new revision with the new timezone. Reporting subscription writes through sync_principal, including replace_account_configs deactivations, are caller configuration and do not increment it.')] = None
+    identity_change: Annotated[AccountIdentityChange | None, Field(deprecated=True, description='Deprecated in 3.3. Pending or rejected operator-identity transition. While present, the top-level operator and operator_unit remain the current canonical identity. Re-read list_accounts until the request is applied (canonical fields change and this object disappears) or rejected.')] = None
+    currency: Annotated[CurrencyCode | None, Field(description="Transaction currency when the seller's advertiser object is currency-bound. An account attribute set when the account opens. Media buys on this account MUST use this currency. Omit when the account selects currency independently per media buy.")] = None
+    timezone: Annotated[StrMinLen1 | None, Field(description='Operational timezone for this account, expressed as UTC or an IANA timezone identifier. An account attribute set when the account opens. AdCP 3.2 sellers return it on every account. It is the default calendar-day boundary for account-scoped behavior unless a feature explicitly declares another timezone basis.')] = None
     billing: Annotated[BillingParty | None, Field(description="Who is invoiced on this account. See billing_entity for the invoiced party's business details.")] = None
     billing_entity: Annotated[BusinessEntity | None, Field(description='Current canonical business entity for the party responsible for payment. Contains the legal name, tax IDs, and address needed for formal B2B invoicing. Corresponds to whoever billing points to (operator, agent, or advertiser). When this account appears in a response, bank details MUST be omitted and the request-only destination_billing_entity MUST NOT be exposed.')] = None
     rate_card: Annotated[str | None, Field(description='Identifier for the rate card applied to this account')] = None
     payment_terms: Annotated[PaymentTerms | None, Field(description='Payment terms agreed for this account. Binding for all invoices when the account is active.')] = None
     credit_limit: Annotated[CreditLimit | None, Field(description='Maximum outstanding balance allowed')] = None
-    setup: Annotated[ObjUrlMessageExpiresAt | None, Field(description="Present when status is 'pending_approval'. Contains next steps for completing account activation.")] = None
+    setup: Annotated[Setup | None, Field(description="Present when status is 'pending_approval'. Contains next steps for completing account activation.")] = None
     account_scope: AccountScope | None = None
     governance_agents: Annotated[list[ObjUrl] | None, Field(description="Governance agent endpoint registered on this account. Exactly one entry per sync_governance's one-agent-per-account invariant. The array shape is preserved for wire compatibility with 3.0; `maxItems: 1` is load-bearing and mirrors the singular `governance_context` on the protocol envelope. Authentication credentials are write-only and not included in responses — use sync_governance to set or update credentials.", max_length=1, min_length=1)] = None
     reporting_bucket: Annotated[ReportingBucket | None, Field(description="Cloud storage bucket where the seller delivers offline reporting files for this account. Seller provisions a dedicated bucket or a per-account prefix within a shared bucket, and grants the buyer read access out-of-band. Access MUST be scoped at the IAM layer so each account can only read its own prefix — bucket-wide grants are non-compliant even with per-account prefixes. Seller MUST revoke access when the account's status transitions to inactive, suspended, or closed. See security considerations for offline delivery in docs/media-buy/media-buys/optimization-reporting. Only present when the seller supports offline delivery (reporting_delivery_methods includes 'offline' in capabilities).")] = None
-    sandbox: Annotated[StrictBool | None, Field(description='When true, this is a sandbox account — no real platform calls, no real spend. For account-id namespaces, sandbox accounts are pre-existing test accounts on the platform discovered via list_accounts or supplied out-of-band. For buyer-declared accounts, sandbox is part of the natural key: the same brand/operator pair can have both a production and sandbox account.')] = None
+    sandbox: Annotated[StrictBool | None, Field(description='When true, this is a sandbox account — no real platform calls, no real spend. For account-id namespaces, sandbox accounts are pre-existing test accounts on the platform discovered via list_accounts or supplied out-of-band. For buyer-declared accounts, sandbox is an account attribute set when the account opens and never changed: the same brand/operator pair can have a production and a sandbox account.')] = None
     notification_configs: Annotated[list[NotificationConfig] | None, Field(description='Account-level webhook subscriptions for creative lifecycle/assignment changes, indicators.changed, account status, durable account-change wake-ups, wholesale feed changes, and reporting.delivery_ready. Buyers manage entries via sync_accounts and verify persisted state on list_accounts. account.change_recorded wakes receivers to drain list_account_changes; reporting.delivery_ready is repaired through get_reporting_status; indicator and assignment payloads are invalidations repaired completely through get_media_buys; list_creatives may provide a bounded reverse projection. Distinct from per-resource push_notification_config. Entries are keyed by account-scoped subscriber_id; credentials are write-only.', max_length=16)] = None
     reporting_delivery_configs: Annotated[list[ReportingDeliveryConfigurationState] | None, Field(description="Resolved durable reporting delivery configurations owned by the authenticated caller for this account. list_accounts MUST expose only the calling principal's set. State and seller-issued destination_ref are returned; credentials and bearer profiles MUST NOT appear. Any setup URL is a secret-free authenticated entry point, not a bearer credential.", max_length=16)] = None
     webhook_activity: Annotated[list[WebhookActivityRecord] | None, Field(description='Recent webhook delivery attempts scoped to this account when the caller requested webhook activity on list_accounts and the seller surfaces the log. Includes account-anchored notifications such as account.status_changed and MAY include other account-level fires relevant to this account. Three-state presence follows the shared webhook_activity[] contract: omitted means unsupported or not requested, [] means supported but no retained fires, non-empty lists recent attempts most-recent-first.', max_length=200)] = None
@@ -148,7 +152,4 @@ class Account(AdCPBaseModel):
 GovernanceAgent = ObjUrl
 
 
-Setup = ObjUrlMessageExpiresAt
-
-
-__all__ = ["Account", "CreditLimit", "ObjUrl", "ObjUrlMessageExpiresAt", "ReportingBucket"]
+__all__ = ["Account", "CreditLimit", "ObjUrl", "ReportingBucket", "Setup"]

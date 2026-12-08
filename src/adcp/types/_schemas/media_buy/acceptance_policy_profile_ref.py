@@ -14,7 +14,7 @@ class RegistryAcceptancePolicyProfileReference(AdCPBaseModel):
     Exact reference to a reusable acceptance profile embedded in a version-pinned shared policy-registry entry. Sellers add separate local profiles to narrow it; they do not copy and mutate a registry profile under the same identity.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/acceptance-policy-profile-ref.json', pointer='#')
     policy_id: StrMinLen1

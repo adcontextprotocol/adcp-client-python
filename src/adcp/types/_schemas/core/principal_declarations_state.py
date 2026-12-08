@@ -27,7 +27,7 @@ class Axis(StrEnum):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/principal-declarations-state.json', pointer='#/properties/exclusions/items')
     axis: Axis
@@ -40,7 +40,7 @@ class PrincipalDeclarationsState(AdCPBaseModel):
     Seller readback of the caller's declarations: the declared facts echoed verbatim, the seller-computed accepted intersection that governs asynchronous interactions, the seller's selected async payload version, and the reason for anything declared but not accepted. accepted never contains a value absent from declared, and never contains a value the seller does not objectively support.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/principal-declarations-state.json', pointer='#')
     declared: Annotated[AgentDeclarations, Field(description="The caller's current declared set, echoed verbatim.")]

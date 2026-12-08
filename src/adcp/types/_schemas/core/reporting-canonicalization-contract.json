@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "ReportingPrimaryKey": {
       "maxLength": 128,
@@ -17,6 +17,7 @@
     },
     "Shared1": {
       "description": "Base64 of the exact expected canonical UTF-8 bytes.",
+      "maxLength": 1048576,
       "minLength": 1,
       "type": "string"
     },
@@ -39,12 +40,12 @@
       "type": "string"
     },
     "golden_vectors": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Named cross-language conformance cases: exactly one empty_report vector, exactly one ordering_encoding vector, and an optional list of additional vectors.",
       "properties": {
         "additional": {
           "items": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "canonical_utf8_base64": {
                 "$ref": "#/definitions/Shared1"
@@ -53,6 +54,7 @@
                 "items": {
                   "$ref": "#/definitions/Shared3"
                 },
+                "maxItems": 10000,
                 "type": "array"
               },
               "name": {
@@ -76,10 +78,11 @@
             "title": "AdditionalGoldenVector",
             "type": "object"
           },
+          "maxItems": 100,
           "type": "array"
         },
         "empty_report": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "canonical_utf8_base64": {
               "const": "W10=",
@@ -113,7 +116,7 @@
           "type": "object"
         },
         "ordering_encoding": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "properties": {
             "canonical_utf8_base64": {
               "$ref": "#/definitions/Shared1"
@@ -122,6 +125,7 @@
               "items": {
                 "$ref": "#/definitions/Shared3"
               },
+              "maxItems": 10000,
               "minItems": 2,
               "type": "array"
             },
@@ -162,6 +166,7 @@
       "items": {
         "$ref": "#/definitions/ReportingPrimaryKey"
       },
+      "maxItems": 32,
       "minItems": 1,
       "type": "array",
       "uniqueItems": true

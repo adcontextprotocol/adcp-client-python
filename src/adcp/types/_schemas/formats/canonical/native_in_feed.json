@@ -55,7 +55,7 @@
               },
               "uri": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. Example: 'https://creative.adcontextprotocol.org/translated/meta/extensions/meta_pixel'. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape regardless of whether the field is named `format_schema` (load-bearing for validation) or `platform_extensions` (informational); the *transport* rules are identical, only the *consumption* semantics differ.",
+                "description": "HTTPS URL identifying the extension. `https://` is mandatory \u2014 `http://`, `file://`, `data:`, and other schemes are rejected at the schema layer (defense-in-depth on top of the fetch-contract normative rules). The URI base is the owning agent's URL; the path identifies the extension within that agent. The full fetch contract \u2014 SSRF allowlist, response-size cap, $ref sandbox, schema-compile bounds \u2014 is documented on `product-format-declaration.json#format_schema` and applies to ALL fetches of this reference shape. Referenced platform extensions carry acceptance narrowing and MUST NOT be discarded as informational metadata. Without a verified cached, bundled, or fetched body, the affected declaration remains unresolved; buyers MUST NOT claim compatibility against a weakened contract with that narrowing removed. Other independently resolved declarations remain usable, or buyers may obtain authoritative seller validation of the complete effective contract, including the unresolved extension.",
                 "format": "uri",
                 "pattern": "^https://",
                 "title": "HTTPS URL",
@@ -416,6 +416,7 @@
                         "vast",
                         "display_tag",
                         "card",
+                        "video_brief",
                         "object",
                         "pixel_tracker",
                         "vast_tracker",
@@ -463,6 +464,7 @@
                   "display_tag",
                   "webhook",
                   "brief",
+                  "video_brief",
                   "catalog",
                   "published_post",
                   "zip",
@@ -725,7 +727,7 @@
       "type": "integer"
     },
     "cta_values": {
-      "description": "Permitted CTA values for this product (e.g., ['LEARN_MORE', 'SHOP_NOW', 'SIGN_UP', 'DOWNLOAD']). When set, narrows the cta slot to a closed enum.",
+      "description": "Permitted CTA values for this product (e.g., ['LEARN_MORE', 'SHOP_NOW', 'SIGN_UP', 'DOWNLOAD']). When set, narrows the cta slot to a closed enum. When absent, the cta slot takes free text within any declared `cta_max_chars`, and a seller does not refuse a CTA value as `CREATIVE_VALUE_NOT_ALLOWED`.",
       "items": {
         "type": "string"
       },
@@ -760,7 +762,7 @@
       "type": "string"
     },
     "icon_size": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x.",
       "properties": {
         "height": {
@@ -793,7 +795,7 @@
     "main_image_sizes": {
       "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x.",
       "items": {
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "height": {
             "$ref": "#/definitions/Shared0"

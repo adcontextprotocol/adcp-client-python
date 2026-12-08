@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, OmittedWhenNone, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
+from adcp.types.constraints import StrMaxLen500
 
 from ..core.macro_resolution_result import MacroResolutionResult
 
@@ -65,9 +66,9 @@ class WarningsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/validate-input-result.json', pointer='#/properties/warnings/items')
     rule: str
+    field: Annotated[StrMaxLen500, Field(description="Path to the field the warning concerns, in the same form as `violations[].field` (e.g., 'assets.video_main.duration_ms').")]
     expected: Annotated[Any | None, OmittedWhenNone] = None
     predicted: Annotated[Any | None, OmittedWhenNone] = None
-    field: Any
 
 
 class ValidateInputResult(AdCPBaseModel):
@@ -96,7 +97,7 @@ class ValidateInputResult(AdCPBaseModel):
     target: Target
     result_kind: Annotated[ResultKind, Field(description="Discriminator for the validation outcome. See schema description for the three states. Replaces the earlier boolean `ok` to distinguish 'failed validation' from 'platform is nondeterministic, can't pre-validate'.")]
     violations: Annotated[list[ViolationsItem] | None, Field(description="When `result_kind` is `validated_fail`, the specific constraints the manifest fails to meet. MUST be absent (or empty) for `validated_pass` and `unvalidatable_nondeterministic` — neither has constraint violations to enumerate (`unvalidatable_nondeterministic` doesn't validate at all; `validated_pass` has nothing to fail).")] = None
-    warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations (e.g. LEAN policy advisories such as hover-triggered expansion or non-user-initiated entry into overlay anchoring) that do not affect `result_kind`. MAY be present alongside `validated_pass`, `validated_fail`, or `unvalidatable_nondeterministic`. Same item shape as `violations`.')] = None
+    warnings: Annotated[list[WarningsItem] | None, Field(description='Non-blocking observations (e.g. LEAN policy advisories such as hover-triggered expansion or non-user-initiated entry into overlay anchoring) that do not affect `result_kind`. MAY be present alongside `validated_pass`, `validated_fail`, or `unvalidatable_nondeterministic`. Each item carries `rule` and `field` (both required) and optional `expected` and `predicted`, with the same meanings as on `violations`. Warnings do not define `retry_with`.')] = None
     macro_resolution_results: Annotated[list[MacroResolutionResult] | None, Field(description='Per-token compatibility against the selected target. Required or unsafe `unsupported`/`ambiguous` results make the target `validated_fail`; deliberate preservation for the declared downstream resolver may still pass.')] = None
 
 

@@ -6,10 +6,12 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, SchemaRef
+from adcp.types._base import SchemaRef
 
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
+from ..core.protocol_envelope import ProtocolEnvelope
+from ..core.task_input_required import TaskInputRequired
 
 
 class SyncCatalogsInputRequiredReason(StrEnum):
@@ -22,7 +24,7 @@ class SyncCatalogsInputRequiredReason(StrEnum):
     FEED_ACCESS = 'FEED_ACCESS'
 
 
-class SyncCatalogsInputRequired(AdCPBaseModel):
+class SyncCatalogsInputRequired(ProtocolEnvelope, TaskInputRequired):
     """
     Payload when sync_catalogs task is paused waiting for buyer clarification or approval.
     """

@@ -3,8 +3,30 @@
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "review_sla"
+            ]
+          },
+          "then": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "replace_creative",
+                  "update_creative_assignments"
+                ]
+              },
+              "task": {
+                "$ref": "#/definitions/Shared1"
+              }
+            }
+          }
+        }
+      ],
+      "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
       "properties": {
         "action": {
           "type": "string"
@@ -49,40 +71,105 @@
           "title": "Canonical Media Buy Action Mode",
           "type": "string"
         },
-        "sla": {
+        "review_sla": {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
-          "description": "Service-level commitment a seller declares for a given action. Optional throughout: absence means no commitment, not zero commitment \u2014 buyers querying SLA fields via #4425's `requires` predicate grammar MUST compose with `present` to avoid silently matching sellers who never declared one. Durations are ISO 8601 duration strings (e.g., `PT4H`, `PT24H`, `P1D`). Predicate evaluators that compare durations MUST normalize before comparison; `P1D` and `PT24H` are equal.",
+          "additionalProperties": true,
+          "allOf": [
+            {
+              "else": {
+                "not": {
+                  "required": [
+                    "business_calendar_id"
+                  ]
+                }
+              },
+              "if": {
+                "properties": {
+                  "clock": {
+                    "const": "business"
+                  }
+                },
+                "required": [
+                  "clock"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "completion_max": {
+                    "$ref": "#/definitions/Shared3"
+                  },
+                  "response_max": {
+                    "$ref": "#/definitions/Shared3"
+                  }
+                },
+                "required": [
+                  "business_calendar_id"
+                ]
+              }
+            }
+          ],
+          "description": "Product review commitment resolved for applicable packages, independent of negotiated change rights.",
           "properties": {
+            "business_calendar_id": {
+              "description": "Immutable seller-local ID in get_adcp_capabilities.business_calendars; required only for business time.",
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string",
+              "x-entity": "business_calendar"
+            },
+            "clock": {
+              "default": "elapsed",
+              "description": "Business time starts at seller receipt, advancing to the next working period when outside working time.",
+              "enum": [
+                "elapsed",
+                "business"
+              ],
+              "type": "string"
+            },
             "completion_max": {
-              "description": "Maximum elapsed time from buyer issuing the action to the seller completing it (mutation applied, proposal finalized, or seller-managed decision resolved). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
+              "description": "ISO 8601 bound from seller receipt of the review submission to an approved or rejected decision.",
               "examples": [
-                "PT1H",
                 "PT24H",
+                "P1D",
                 "P2D"
               ],
+              "maxLength": 255,
               "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
               "type": "string"
             },
             "response_max": {
-              "description": "Maximum elapsed time from when the buyer issues the action to when the seller acknowledges receipt (mode-appropriate: synchronous response for self_serve, tolerance decision for conditional_self_serve, or queue acknowledgement for seller_managed and legacy requires_approval). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
+              "description": "ISO 8601 bound from seller receipt of the review submission to the seller acknowledging it for review.",
               "examples": [
                 "PT5M",
-                "PT4H",
-                "P1D"
+                "PT4H"
               ],
+              "maxLength": 255,
               "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
               "type": "string"
             }
           },
-          "title": "SLA Window",
-          "type": "object"
+          "required": [
+            "completion_max"
+          ],
+          "title": "Creative Review SLA",
+          "type": "object",
+          "x-adcp-validation": {
+            "verifier_constraints": {
+              "calendar_reference": "A business_calendar_id resolves to exactly one immutable get_adcp_capabilities.business_calendars declaration whose coverage includes receipt and the computed deadline. Invalid or unresolved calendars never fall back to elapsed time.",
+              "request_snapshot": "Pending reviews retain the SLA and calendar resolved at receipt. Maxima are independent upper bounds; a completion maximum shorter than the response maximum does not invalidate either commitment."
+            }
+          },
+          "x-added-in": "3.3.0"
+        },
+        "sla": {
+          "$ref": "#/definitions/Shared2"
         },
         "task": {
           "enum": [
             "control_media_buy",
             "refine_proposals",
-            "sync_creatives"
+            "sync_creatives",
+            "report_media_buy_issue"
           ],
           "type": "string"
         },
@@ -103,9 +190,44 @@
       ],
       "title": "Canonical Media Buy Action Fields",
       "type": "object"
+    },
+    "Shared1": {
+      "const": "sync_creatives"
+    },
+    "Shared2": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "description": "Service-level commitment a seller declares for a given action. Optional throughout: absence means no commitment, not zero commitment \u2014 buyers querying SLA fields via #4425's `requires` predicate grammar MUST compose with `present` to avoid silently matching sellers who never declared one. Durations are ISO 8601 duration strings (e.g., `PT4H`, `PT24H`, `P1D`). Predicate evaluators that compare durations MUST normalize before comparison; `P1D` and `PT24H` are equal.",
+      "properties": {
+        "completion_max": {
+          "description": "Maximum elapsed time from buyer issuing the action to the seller completing it (mutation applied, proposal finalized, or seller-managed decision resolved). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
+          "examples": [
+            "PT1H",
+            "PT24H",
+            "P2D"
+          ],
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "type": "string"
+        },
+        "response_max": {
+          "description": "Maximum elapsed time from when the buyer issues the action to when the seller acknowledges receipt (mode-appropriate: synchronous response for self_serve, tolerance decision for conditional_self_serve, or queue acknowledgement for seller_managed and legacy requires_approval). Sellers include weekends and non-working periods in the maximum. ISO 8601 duration.",
+          "examples": [
+            "PT5M",
+            "PT4H",
+            "P1D"
+          ],
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+D)?(T(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "type": "string"
+        }
+      },
+      "title": "SLA Window",
+      "type": "object"
+    },
+    "Shared3": {
+      "pattern": "^P(?!$)(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$"
     }
   },
-  "description": "A currently available MediaBuy action with the compact-lifecycle task an SDK calls to exercise it. Deprecated coarse action values are absent.",
+  "description": "A currently available MediaBuy action with the compact-lifecycle task an SDK calls to exercise it. Deprecated coarse action values are absent. In AdCP 3.3, update_creative_start_policy is an operational package control with an explicit eligible package scope, independent of commercial change terms.",
   "discriminator": {
     "propertyName": "task"
   },
@@ -119,10 +241,82 @@
       "properties": {
         "action": {
           "enum": [
+            "report_media_buy_issue"
+          ],
+          "type": "string"
+        },
+        "change_term_id": false,
+        "mode": {
+          "const": "seller_managed",
+          "type": "string"
+        },
+        "sla": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Shared2"
+            }
+          ],
+          "description": "Critical-report commitment. response_max is the maximum elapsed time from seller receipt to human acknowledgement. Business time and resolution-time commitments are outside this contract.",
+          "properties": {
+            "completion_max": false,
+            "response_max": {
+              "description": "Maximum elapsed time from seller receipt of the report to human acknowledgement, including weekends and non-working periods.",
+              "pattern": "^P(?!$)(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$"
+            }
+          },
+          "required": [
+            "response_max"
+          ],
+          "title": "Escalation SLA",
+          "x-added-in": "3.3.0"
+        },
+        "task": {
+          "const": "report_media_buy_issue",
+          "type": "string"
+        },
+        "terms_ref": false
+      },
+      "required": [
+        "task"
+      ]
+    },
+    {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Shared0"
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "update_creative_start_policy",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "change_term_id": false,
+              "terms_ref": false
+            },
+            "required": [
+              "applicable_package_ids"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "action": {
+          "enum": [
             "pause",
             "resume",
             "cancel",
             "update_name",
+            "update_creative_start_policy",
             "increase_budget",
             "decrease_budget",
             "reallocate_budget",
@@ -198,7 +392,7 @@
           ]
         },
         "task": {
-          "const": "sync_creatives"
+          "$ref": "#/definitions/Shared1"
         }
       },
       "required": [
@@ -210,7 +404,7 @@
   "type": "object",
   "x-adcp-validation": {
     "verifier_constraints": {
-      "change_term_link": "When change_term_id is present, it resolves to the accepted proposal change term governing this action.",
+      "change_term_link": "When change_term_id is present, it resolves to the accepted proposal change term governing this action. The projected sla agrees with processing_sla. Issue reporting is an operational capability, not a negotiated change right.",
       "legacy_alias_agreement": "When both change_term_id and deprecated terms_ref are emitted as proposal-term links, their values are identical."
     }
   }

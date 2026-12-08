@@ -11,8 +11,8 @@ from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, 
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
-    StrMinLen1,
+    ComplyTestControllerRequestParamsOpportunityId,
+    StrMinLen1MaxLen255,
 )
 
 from ..enums.reporting_finality import ReportingFinality
@@ -32,7 +32,7 @@ class ReportingLedgerChangedWebhook(AdCPBaseModel):
     Optional account-anchored invalidation fired for every newly committed reporting revision or post-official adjustment, whether or not health changes. Valid in every reporting tier. Receivers repair from their own durable changes_after checkpoint through get_reporting_status; this event is never the source of truth.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-ledger-changed-webhook.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -40,17 +40,17 @@ class ReportingLedgerChangedWebhook(AdCPBaseModel):
         NegatedConditional((Match('change_kind', True, ('revision_published',)),), require=('reporting_adjustment_id', 'adjusts_reporting_revision_id'), forbid=('reporting_revision_id', 'supersedes_reporting_revision_id', 'finality')),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Random per distinct fire and stable across transport retries, scoped to the authenticated sender.')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable per committed ledger record; re-emissions reuse it.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable per committed ledger record; re-emissions reuse it.')]
     notification_type: Annotated[Literal['reporting.ledger_changed'], PinnedDefault]
     fired_at: WireDatetime
     subscriber_id: AccountChangeRecordedWebhookSubscriberId
-    account_id: StrMinLen1
+    account_id: StrMinLen1MaxLen255
     change_kind: ChangeKind
-    reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
-    supersedes_reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
+    reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId | None = None
+    supersedes_reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId | None = None
     finality: ReportingFinality | None = None
-    reporting_adjustment_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
-    adjusts_reporting_revision_id: ComplyTestControllerRequestParamsReceivedReportingRevisionId | None = None
+    reporting_adjustment_id: ComplyTestControllerRequestParamsOpportunityId | None = None
+    adjusts_reporting_revision_id: ComplyTestControllerRequestParamsOpportunityId | None = None
     ext: ExtensionObject | None = None
 
 

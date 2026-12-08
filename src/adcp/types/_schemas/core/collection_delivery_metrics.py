@@ -21,7 +21,6 @@ class CollectionDeliveryMetrics(DeliveryMetrics):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/collection-delivery-metrics.json', pointer='#')
     collection_ref: CollectionReference
     collection_name: Annotated[str | None, Field(description='Current human-readable collection name. Convenience metadata only; collection_ref is stable identity.')] = None
-    impressions: Annotated[NonNegativeFloat, Field(description='Impressions delivered')]
     spend: Annotated[NonNegativeFloat, Field(description='Amount spent')]
 
 

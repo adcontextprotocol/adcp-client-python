@@ -6,11 +6,12 @@ from typing import Annotated, ClassVar
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
-from adcp.types._runtime import Rule, UniqueItems
+from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
+from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 
 from ..enums.media_buy_action_mode import MediaBuyActionMode
 from .applicable_package_id import ApplicablePackageID
+from .creative_review_sla import CreativeReviewSLA
 from .media_buy_available_action_id import MediaBuyAvailableActionID
 from .media_buy_change_term_id import MediaBuyChangeTermID
 from .media_buy_legacy_terms_ref import MediaBuyTermsReference
@@ -19,7 +20,7 @@ from .sla_window import SLAWindow
 
 class Task(StrEnum):
     """
-    Compact-lifecycle task for this resolved action: operational control, commercial refinement, or creative lifecycle mutation.
+    Task for this resolved action: operational control, commercial refinement, creative lifecycle mutation, or seller-side issue reporting.
     """
     CONTROL_MEDIA_BUY = 'control_media_buy'
     control_media_buy = MemberAlias('CONTROL_MEDIA_BUY')
@@ -27,23 +28,34 @@ class Task(StrEnum):
     refine_proposals = MemberAlias('REFINE_PROPOSALS')
     SYNC_CREATIVES = 'sync_creatives'
     sync_creatives = MemberAlias('SYNC_CREATIVES')
+    REPORT_MEDIA_BUY_ISSUE = 'report_media_buy_issue'
+    report_media_buy_issue = MemberAlias('REPORT_MEDIA_BUY_ISSUE')
 
 
 class MediaBuyAvailableAction(AdCPBaseModel):
     """
-    An action currently available on a media buy, resolved against the buy's current status, accepted commercial_terms.change_terms, account authorization, and applicable governance delegation. Authoritative for current availability, but not a replacement for negotiated rights: when explicit change_terms exist, this projection may temporarily omit an action because state changed, but MUST NOT silently replace its negotiated service mode, SLA, constraints, conditions, or contract reference. The containing array is uniquely keyed by action.
+    An action currently available on a media buy, resolved against the buy's current status, account authorization, and applicable governance delegation. Buy changes also resolve accepted commercial_terms.change_terms: this projection MUST NOT replace negotiated rights. Issue reporting is an independent operational capability and requires no negotiated change term. The containing array is uniquely keyed by action.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy-available-action.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('applicable_package_ids'),
+        ConditionalRequired((Match('action', True, ('update_creative_start_policy',)),), require=('task', 'applicable_package_ids'), forbid=()),
+        ConditionalRequired((Match('action', True, ('report_media_buy_issue',)),), require=('task',), forbid=()),
+    )
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='core/media-buy-available-action.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'action': {'type': 'string', 'const': 'update_creative_start_policy'}}, 'required': ['action']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/media-buy-available-action.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'task': {'const': 'report_media_buy_issue'}}, 'required': ['task']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/media-buy-available-action.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'action': {'const': 'report_media_buy_issue'}}, 'required': ['action']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/media-buy-available-action.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['review_sla']}, reason='no-rule-carries-the-conditional'),
     )
     action: Annotated[MediaBuyAvailableActionID, Field(description='The action identifier.')]
     mode: Annotated[MediaBuyActionMode, Field(description='The single mode that applies right now on this buy for this action. Singular because the buy has a concrete state, exactly one mode applies. Buyer SDKs branch on this to decide whether to expect a synchronous response, conditional handling, or an asynchronous approval callback.')]
-    task: Annotated[Task | None, Field(description='Compact-lifecycle task for this resolved action: operational control, commercial refinement, or creative lifecycle mutation.')] = None
+    task: Annotated[Task | None, Field(description='Task for this resolved action: operational control, commercial refinement, creative lifecycle mutation, or seller-side issue reporting.')] = None
     sla: Annotated[SLAWindow | None, Field(description='Optional SLA commitment for this action on this buy. Absence means no commitment, not zero commitment.')] = None
+    review_sla: Annotated[CreativeReviewSLA | None, Field(description='Product review commitment resolved for applicable packages. Separate from the SLA for applying the creative mutation; not a negotiated change term.')] = None
     change_term_id: MediaBuyChangeTermID | None = None
     terms_ref: MediaBuyTermsReference | None = None
     applicable_package_ids: Annotated[list[ApplicablePackageID] | None, Field(description='For a package-scoped action, the exact packages currently eligible. Omission means every relevant package. Root actions omit this field.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None

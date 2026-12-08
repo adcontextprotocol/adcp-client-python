@@ -1,0 +1,237 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "definitions": {
+    "Shared0": {
+      "required": [
+        "close_reason"
+      ]
+    },
+    "Shared1": {
+      "required": [
+        "close_detail"
+      ]
+    }
+  },
+  "description": "AdCP Working Group-owned extension namespace. The opportunity binding carries the published 3.2 planning-cycle object on get_products. Sellers opt in through extensions_supported; support applies to documented bindings, not arbitrary future features. Core fields take precedence where the selected task defines them.",
+  "docs_url": "https://github.com/adcontextprotocol/adcp/blob/main/docs/building/by-layer/L2/context-sessions.mdx#adcp-opportunity-extension",
+  "properties": {
+    "opportunity": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Shared0"
+                },
+                {
+                  "$ref": "#/definitions/Shared1"
+                }
+              ]
+            }
+          },
+          "if": {
+            "properties": {
+              "status": {
+                "const": "closed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "$ref": "#/definitions/Shared0"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "close_reason": {
+                "const": "other"
+              }
+            },
+            "required": [
+              "close_reason"
+            ]
+          },
+          "then": {
+            "$ref": "#/definitions/Shared1"
+          }
+        }
+      ],
+      "description": "Planning-cycle association on get_products, using the unchanged 3.2.1 OpportunityContext shape and seller/account scope. Lifecycle fields are discovery snapshots, not independent transitions. See the documented task binding for account resolution, proposal inheritance, and migration.",
+      "properties": {
+        "close_detail": {
+          "description": "Optional non-sensitive context about closure. MUST NOT identify a competitor or disclose confidential clearing terms.",
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "close_reason": {
+          "description": "Why the opportunity closed. Required when status is closed.",
+          "enum": [
+            "accepted_with_seller",
+            "purchased_elsewhere",
+            "selected_alternative",
+            "not_pursued",
+            "budget_changed",
+            "timing_changed",
+            "other"
+          ],
+          "type": "string"
+        },
+        "intent": {
+          "description": "How seriously the buyer is evaluating supply in this cycle.",
+          "enum": [
+            "test",
+            "speculative",
+            "planning",
+            "live_rfp"
+          ],
+          "type": "string"
+        },
+        "later_proposals": {
+          "additionalProperties": true,
+          "description": "Experimental (media_buy.open_opportunities) consent to later proposals; see the open-opportunities rules.",
+          "properties": {
+            "accepted": {
+              "description": "Whether the seller may create later proposals.",
+              "type": "boolean"
+            },
+            "max_count": {
+              "default": 5,
+              "description": "Defaults to 5.",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "min_interval": {
+              "allOf": [
+                {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "additionalProperties": true,
+                  "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
+                  "properties": {
+                    "interval": {
+                      "description": "Number of time units. Must be 1 when unit is 'campaign'.",
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "unit": {
+                      "description": "Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.",
+                      "enum": [
+                        "seconds",
+                        "minutes",
+                        "hours",
+                        "days",
+                        "campaign"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "interval",
+                    "unit"
+                  ],
+                  "title": "Duration",
+                  "type": "object"
+                },
+                {
+                  "not": {
+                    "properties": {
+                      "unit": {
+                        "const": "campaign"
+                      }
+                    },
+                    "required": [
+                      "unit"
+                    ]
+                  }
+                }
+              ],
+              "description": "Defaults to 1 day."
+            },
+            "until": {
+              "description": "Later-proposal window end.",
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          "required": [
+            "accepted"
+          ],
+          "type": "object",
+          "x-added-in": "3.3.0",
+          "x-status": "experimental"
+        },
+        "opportunity_id": {
+          "description": "Opaque buyer-assigned identifier for this planning cycle, scoped to the seller and account.",
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+          "type": "string",
+          "x-entity": "opportunity"
+        },
+        "phase": {
+          "description": "Current stage of buyer planning.",
+          "enum": [
+            "exploratory",
+            "planning",
+            "active_sourcing"
+          ],
+          "type": "string"
+        },
+        "planning_horizon": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "additionalProperties": true,
+          "description": "Inclusive calendar range in which the buyer expects the campaign to run.",
+          "properties": {
+            "end": {
+              "description": "End date (inclusive), ISO 8601",
+              "format": "date",
+              "type": "string"
+            },
+            "start": {
+              "description": "Start date (inclusive), ISO 8601",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "title": "Date Range",
+          "type": "object"
+        },
+        "response_deadline": {
+          "description": "Deadline by which the buyer needs a seller response.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "description": "Whether the planning cycle remains open. On calls after initial creation, omission means no status update and MUST NOT reopen or close the opportunity implicitly, except that successful create_media_buy proposal execution explicitly infers accepted closure.",
+          "enum": [
+            "open",
+            "closed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "opportunity_id"
+      ],
+      "title": "Opportunity Context",
+      "type": "object"
+    }
+  },
+  "title": "AdCP-owned extensions",
+  "type": "object",
+  "valid_from": "3.2",
+  "x-adcp-owned": true,
+  "x-added-in": "3.3.0"
+}

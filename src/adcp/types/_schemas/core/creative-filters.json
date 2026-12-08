@@ -6,13 +6,17 @@
       "type": "string"
     },
     "Shared1": {
+      "type": "string",
+      "x-max-length-4.0": 128
+    },
+    "Shared2": {
       "pattern": "^#[0-9a-fA-F]{6}$",
       "type": "string"
     },
-    "Shared2": {
+    "Shared3": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     }
@@ -23,7 +27,7 @@
       "description": "Filter creatives by owning accounts. Useful for agencies managing multiple client accounts.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "Reference to an advertiser account by seller-assigned ID or natural key. account_id is the seller/storefront handle returned by list_accounts. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox; it describes the advertiser object the seller resolves or provisions. After a capability-gated identity rekey, the former natural key is tombstoned and returns ACCOUNT_MOVED to authorized callers rather than resolving or provisioning another account. brand.countries qualifies the advertiser's geographic identity. operator_unit identifies the operator-owned buying seat or business unit and is distinct from the seller account. operator_unit.name is display metadata and does not participate in identity. Use account_id when the seller or upstream platform owns the canonical account namespace; use the natural key for buyer-declared accounts (require_operator_auth: false).",
+        "description": "Reference to an advertiser account by seller-assigned account_id or by natural key. An account's identity is its account_id, which the seller issues when the account opens and never changes. The natural key is brand + operator, the account's parties; its optional brand.countries, operator_unit.id, currency, timezone, and sandbox fields are account attributes that act as lookup filters. Each supplied attribute must equal the account's value: countries compares as a set and operator_unit compares by id. An omitted attribute does not filter, except sandbox, which defaults to false. A natural key resolves only when exactly one of the caller's accounts matches it; when several match, the seller returns ACCOUNT_AMBIGUOUS. operator_unit identifies the operator-owned buying seat or business unit and is distinct from the seller account. Sending the natural key as the reference on account-scoped tasks after the account opens is deprecated as of 3.3 and planned for removal in 4.0; it stays valid throughout 3.x, and the natural key stays valid as a list_accounts filter. After the account opens, buyers send account_id. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
         "examples": [
           {
             "account_id": "acc_acme_001"
@@ -66,10 +70,44 @@
         ],
         "oneOf": [
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "brand"
+                  ]
+                },
+                {
+                  "required": [
+                    "operator"
+                  ]
+                },
+                {
+                  "required": [
+                    "operator_unit"
+                  ]
+                },
+                {
+                  "required": [
+                    "currency"
+                  ]
+                },
+                {
+                  "required": [
+                    "timezone"
+                  ]
+                },
+                {
+                  "required": [
+                    "sandbox"
+                  ]
+                }
+              ]
+            },
             "properties": {
               "account_id": {
-                "description": "Seller-assigned account identifier. For upstream-managed account namespaces, this value comes from list_accounts; for seller-defined namespaces without a list_accounts surface, it is supplied out-of-band. Buyer-declared account sellers MAY echo account_id from sync_accounts as an internal handle, but they MUST continue accepting the account's current natural-key AccountRef on subsequent calls. Buyers of buyer-declared accounts send the natural key; a seller MAY also accept its echoed account_id, and buyers MUST NOT assume it does. A former key tombstoned by identity reconciliation returns ACCOUNT_MOVED to authorized callers.",
+                "description": "Seller-assigned account identifier and the account's identity. For upstream-managed account namespaces, this value comes from list_accounts; for seller-defined namespaces without a list_accounts surface, it is supplied out-of-band. Buyer-declared account sellers MUST return account_id from sync_accounts. Every seller MUST accept account_id for every account the caller can operate and MUST NOT change it for the life of the account. Buyers SHOULD send it on every call after the account opens. Changing an account attribute never changes its account_id.",
                 "type": "string",
                 "x-entity": "account"
               }
@@ -79,12 +117,17 @@
             ]
           },
           {
-            "additionalProperties": false,
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "account_id"
+              ]
+            },
             "properties": {
               "brand": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
-                "description": "Brand reference identifying the advertiser",
+                "additionalProperties": true,
+                "description": "Brand reference identifying the advertiser. domain and optional brand_id identify the brand; countries is an account attribute that acts as a lookup filter.",
                 "examples": [
                   {
                     "brand_id": "spark",
@@ -107,7 +150,7 @@
                 "properties": {
                   "brand_id": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
-                    "description": "Brand identifier within the house portfolio. Optional for single-brand domains.",
+                    "description": "Brand within a brand.json that lists several brands. Optional for single-brand domains.",
                     "examples": [
                       "tide",
                       "cheerios",
@@ -118,24 +161,25 @@
                     "pattern": "^[a-z0-9_]+$",
                     "title": "Brand ID",
                     "type": "string",
-                    "x-entity": "advertiser_brand"
+                    "x-entity": "advertiser_brand",
+                    "x-max-length-4.0": 64
                   },
                   "brand_kit_override": {
                     "additionalProperties": true,
-                    "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
+                    "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset. The brand-wide `prohibited_terms` list is one such field: it lives on brand.json and has no per-call override.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
                     "properties": {
                       "colors": {
                         "additionalProperties": true,
                         "description": "Override brand colors (hex strings).",
                         "properties": {
                           "accent": {
-                            "$ref": "#/definitions/Shared1"
+                            "$ref": "#/definitions/Shared2"
                           },
                           "primary": {
-                            "$ref": "#/definitions/Shared1"
+                            "$ref": "#/definitions/Shared2"
                           },
                           "secondary": {
-                            "$ref": "#/definitions/Shared1"
+                            "$ref": "#/definitions/Shared2"
                           }
                         },
                         "type": "object"
@@ -148,7 +192,8 @@
                           "alt_text": {
                             "description": "Alternative text for accessibility",
                             "type": "string",
-                            "x-accessibility": true
+                            "x-accessibility": true,
+                            "x-max-length-4.0": 512
                           },
                           "asset_type": {
                             "const": "image",
@@ -157,7 +202,8 @@
                           },
                           "breakpoint_id": {
                             "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one breakpoint declared on the selected state (semantic validators resolve it). Omit for ordinary image slots.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "file_size_bytes": {
                             "description": "Image file size in bytes. Required by agents that advertise a max_file_size_kb constraint.",
@@ -177,7 +223,8 @@
                           },
                           "format": {
                             "description": "Image file format (jpg, png, gif, webp, etc.)",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "height": {
                             "description": "Height in pixels",
@@ -198,15 +245,18 @@
                                 "properties": {
                                   "name": {
                                     "description": "Name of the AI tool or model (e.g., 'DALL-E 3', 'Stable Diffusion XL', 'Gemini')",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "provider": {
                                     "description": "Organization that provides the AI tool (e.g., 'OpenAI', 'Stability AI', 'Google')",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 128
                                   },
                                   "version": {
                                     "description": "Version identifier for the AI tool or model (e.g., '25.1', '0125', '2.1'). For generative models, use the model version rather than the API version.",
-                                    "type": "string"
+                                    "type": "string",
+                                    "x-max-length-4.0": 32
                                   }
                                 },
                                 "required": [
@@ -307,26 +357,30 @@
                                       "properties": {
                                         "country": {
                                           "description": "ISO 3166-1 alpha-2 country code (e.g., 'US', 'DE', 'CN')",
-                                          "type": "string"
+                                          "type": "string",
+                                          "x-max-length-4.0": 128
                                         },
                                         "label_text": {
                                           "description": "Required disclosure label text for this jurisdiction, in the local language",
-                                          "type": "string"
+                                          "type": "string",
+                                          "x-max-length-4.0": 256
                                         },
                                         "region": {
                                           "description": "Sub-national region code (e.g., 'CA' for California, 'BY' for Bavaria)",
-                                          "type": "string"
+                                          "type": "string",
+                                          "x-max-length-4.0": 128
                                         },
                                         "regulation": {
                                           "description": "Regulation identifier (e.g., 'eu_ai_act_article_50', 'ca_sb_942', 'cn_deep_synthesis')",
-                                          "type": "string"
+                                          "type": "string",
+                                          "x-max-length-4.0": 128
                                         },
                                         "render_guidance": {
                                           "description": "How the disclosure should be rendered for this jurisdiction. Expresses the declaring party's intent for persistence and position based on regulatory requirements. Publishers control actual rendering but governance agents can audit whether guidance was followed.",
                                           "minProperties": 1,
                                           "properties": {
                                             "ext": {
-                                              "$ref": "#/definitions/Shared2"
+                                              "$ref": "#/definitions/Shared3"
                                             },
                                             "min_duration_ms": {
                                               "description": "Minimum display duration in milliseconds for initial persistence. Recommended when persistence is initial \u2014 without it, the duration is at the publisher's discretion. At serve time the publisher reads this from provenance since the brief is not available.",
@@ -382,7 +436,8 @@
                                       "type": "object"
                                     },
                                     "minItems": 1,
-                                    "type": "array"
+                                    "type": "array",
+                                    "x-max-items-4.0": 8
                                   },
                                   "required": {
                                     "description": "The declaring party's claim that AI disclosure is required for this content under applicable regulations. This is a declared signal carried through the supply chain \u2014 useful as a routing and audit input \u2014 not a regulatory determination made by the protocol. Receiving parties remain responsible for their own jurisdictional analysis and should not treat `required: false` as compliance cover.",
@@ -419,14 +474,16 @@
                                     },
                                     "provider": {
                                       "description": "Organization that performed the embedding (e.g., 'Encypher', 'Digimarc'). Display label and audit context \u2014 not a wire identifier.",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "standard": {
                                       "description": "Standard the embedding conforms to, if any (e.g., 'c2pa' for C2PA Section A.7 text manifest embedding)",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "verify_agent": {
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "description": "Buyer's representation that this embedding can be verified by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist). MAY be omitted for self-verifiable embeddings (e.g., a C2PA text manifest with a public key the seller already trusts).",
                                       "properties": {
                                         "agent_url": {
@@ -439,7 +496,8 @@
                                         },
                                         "feature_id": {
                                           "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `encypher.markers_present_v2`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                          "type": "string"
+                                          "type": "string",
+                                          "x-max-length-4.0": 128
                                         }
                                       },
                                       "required": [
@@ -455,10 +513,11 @@
                                   "type": "object"
                                 },
                                 "minItems": 1,
-                                "type": "array"
+                                "type": "array",
+                                "x-max-items-4.0": 4
                               },
                               "ext": {
-                                "$ref": "#/definitions/Shared2"
+                                "$ref": "#/definitions/Shared3"
                               },
                               "human_oversight": {
                                 "description": "Level of human involvement in the AI-assisted creation process. Independent of `disclosure.required` \u2014 the protocol does not derive disclosure obligations from oversight level. Some regulations include carve-outs for human-edited or human-directed AI output, but those carve-outs have factual prerequisites the schema cannot evaluate. Asserting `edited` or `directed` does not by itself justify `disclosure.required: false`.",
@@ -509,7 +568,8 @@
                                     },
                                     "verified_by": {
                                       "description": "Name of the verification service (e.g., 'DoubleVerify', 'Hive Moderation', 'Reality Defender')",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "verified_time": {
                                       "description": "When the verification was performed (ISO 8601)",
@@ -524,7 +584,8 @@
                                   "type": "object"
                                 },
                                 "minItems": 1,
-                                "type": "array"
+                                "type": "array",
+                                "x-max-items-4.0": 4
                               },
                               "watermarks": {
                                 "description": "Content watermarks applied to this asset. Each entry declares one watermarking layer: a content modification that encodes an identifier or fingerprint within the asset. Watermarks differ from embedded provenance: a watermark encodes an identifier (who generated it, who owns it), while embedded provenance carries or references a structured provenance record (the full chain of custody). A single asset may carry both. Aligns with C2PA action taxonomy: c2pa.watermarked.bound (watermark linked to a C2PA manifest) and c2pa.watermarked.unbound (watermark independent of any manifest). This is a declaration by the watermarking party. The receiving party (the seller) is the verifier-of-record: it confirms the claim by calling a governance agent it trusts (typically one published in `creative_policy.accepted_verifiers`).",
@@ -569,10 +630,11 @@
                                     },
                                     "provider": {
                                       "description": "Organization that applied the watermark (e.g., 'Imatag', 'Steg.AI', 'Encypher'). Display label and audit context \u2014 not a wire identifier.",
-                                      "type": "string"
+                                      "type": "string",
+                                      "x-max-length-4.0": 128
                                     },
                                     "verify_agent": {
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "description": "Buyer's representation that this watermark can be detected by a governance agent on the seller's `creative_policy.accepted_verifiers` list. The `agent_url` MUST match (canonicalized) one of the seller's published `accepted_verifiers[].agent_url` entries; sellers reject `sync_creatives` submissions whose `verify_agent.agent_url` is off-list with `PROVENANCE_VERIFIER_NOT_ACCEPTED`. This is buyer-supplied evidence, not buyer-driven routing \u2014 the seller is the verifier-of-record and the seller controls which agent it actually calls (the seller MAY use a different on-list agent if it determines this is more appropriate; the seller does not call buyer-asserted endpoints outside its allowlist).",
                                       "properties": {
                                         "agent_url": {
@@ -585,7 +647,8 @@
                                         },
                                         "feature_id": {
                                           "description": "Optional `feature_id` the buyer represents the seller should request via `get_creative_features` (e.g., `imatag.watermark_detected`). SHOULD match the `feature_id` declared on the matching `accepted_verifiers[]` entry, or be omitted to defer the selector to the seller. When the seller's entry pins a `feature_id`, that value wins; when neither side pins, the seller selects from the agent's `governance.creative_features` catalog.",
-                                          "type": "string"
+                                          "type": "string",
+                                          "x-max-length-4.0": 128
                                         }
                                       },
                                       "required": [
@@ -601,7 +664,8 @@
                                   "type": "object"
                                 },
                                 "minItems": 1,
-                                "type": "array"
+                                "type": "array",
+                                "x-max-items-4.0": 4
                               }
                             },
                             "title": "Provenance",
@@ -609,7 +673,8 @@
                           },
                           "state_id": {
                             "description": "Binding used only when this image populates a `seller_rendered_stateful_display` `state_canvases` slot. It MUST match one declared `states[].state_id` (semantic validators resolve it). Omit for ordinary image slots.",
-                            "type": "string"
+                            "type": "string",
+                            "x-max-length-4.0": 128
                           },
                           "url": {
                             "description": "URL to the image asset",
@@ -633,17 +698,19 @@
                       },
                       "tagline": {
                         "description": "Override tagline.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 256
                       },
                       "voice": {
                         "description": "Override brand-voice description for surface-composed text/audio output.",
-                        "type": "string"
+                        "type": "string",
+                        "x-max-length-4.0": 512
                       }
                     },
                     "type": "object"
                   },
                   "countries": {
-                    "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit for a global/default identity. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account identity and is not delivery targeting.",
+                    "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
                     "items": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -653,10 +720,11 @@
                     },
                     "minItems": 1,
                     "type": "array",
-                    "uniqueItems": true
+                    "uniqueItems": true,
+                    "x-max-items-4.0": 256
                   },
                   "data_subject_contestation": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "anyOf": [
                       {
                         "required": [
@@ -677,9 +745,10 @@
                       },
                       "languages": {
                         "items": {
-                          "$ref": "#/definitions/Shared0"
+                          "$ref": "#/definitions/Shared1"
                         },
-                        "type": "array"
+                        "type": "array",
+                        "x-max-items-4.0": 32
                       },
                       "url": {
                         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -697,14 +766,16 @@
                     "description": "Domain where /.well-known/brand.json is hosted, or the brand's operating domain",
                     "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                     "title": "Domain Name",
-                    "type": "string"
+                    "type": "string",
+                    "x-max-length-4.0": 253
                   },
                   "industries": {
                     "description": "Inline override for the brand's industries. Useful when the caller cannot modify the brand's canonical brand.json but needs to declare industries for governance (e.g., Annex III vertical detection). brand.json remains the canonical source; when omitted here, governance agents SHOULD resolve from brand.json.",
                     "items": {
-                      "$ref": "#/definitions/Shared0"
+                      "$ref": "#/definitions/Shared1"
                     },
-                    "type": "array"
+                    "type": "array",
+                    "x-max-items-4.0": 32
                   }
                 },
                 "required": [
@@ -715,14 +786,14 @@
               },
               "currency": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "Immutable ISO 4217 transaction currency when the seller's advertiser object is currency-bound. When present, this is part of the natural account key and media buys on the account MUST use it. Omit when currency is selected independently per media buy.",
+                "description": "ISO 4217 transaction currency when the seller's advertiser object is currency-bound. An account attribute that acts as a lookup filter; media buys on the account MUST use it. Omit when currency is selected independently per media buy.",
                 "pattern": "^[A-Z]{3}$",
                 "title": "Currency Code",
                 "type": "string"
               },
               "operator": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "description": "Domain of the entity operating on the brand's behalf. When the brand operates directly, this is the brand's domain.",
+                "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, such as 'pinnacle-media.com', not a subdomain of it such as 'team.pinnacle-media.com'. The brand's authorized_operators and trust.json grants name organizations by registrable domain. When the brand operates directly, this is the brand's domain. A seller MAY refuse an operator that is neither a registrable domain nor the brand's domain. For this check, a name under the reserved .example TLD (RFC 2606) takes the list's default rule, so 'pinnacle-agency.example' is a registrable domain and 'team.pinnacle-agency.example' is not.",
                 "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
                 "title": "Domain Name",
                 "type": "string",
@@ -730,8 +801,8 @@
               },
               "operator_unit": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
-                "description": "Optional operator-owned business unit, agency seat, or platform account. Only id participates in the natural account key; name is mutable display metadata.",
+                "additionalProperties": true,
+                "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.",
                 "examples": [
                   {
                     "id": "234284238",
@@ -751,7 +822,7 @@
                     "type": "string"
                   },
                   "name": {
-                    "description": "Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.",
+                    "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
@@ -766,11 +837,11 @@
               },
               "sandbox": {
                 "default": false,
-                "description": "When true, references the sandbox account for this brand/operator pair. Defaults to false (production account).",
+                "description": "When true, selects the sandbox account for this brand/operator pair. Defaults to false, which selects the production account.",
                 "type": "boolean"
               },
               "timezone": {
-                "description": "Immutable account timezone. Include it in the natural key when get_adcp_capabilities.account.timezone declares account_fixed with buyer_selected; omit it for seller_fixed or seller_assigned accounts.",
+                "description": "Account timezone. An account attribute that acts as a lookup filter when get_adcp_capabilities.account.timezone declares account_fixed with buyer_selected; omit it for seller_fixed or seller_assigned accounts.",
                 "minLength": 1,
                 "type": "string"
               }
@@ -807,6 +878,7 @@
           "url",
           "webhook",
           "brief",
+          "video_brief",
           "catalog",
           "published_post"
         ],
@@ -898,7 +970,8 @@
           "id": {
             "description": "Format identifier within the agent's namespace (e.g., 'display_static', 'video_hosted', 'audio_standard'). When used alone, references a template format. When combined with dimension/duration fields, creates a parameterized format ID for a specific variant.",
             "pattern": "^[a-zA-Z0-9_-]+$",
-            "type": "string"
+            "type": "string",
+            "x-max-length-4.0": 128
           },
           "pixel_ratio": {
             "description": "Required intrinsic-pixel density for a parameterized visual format, expressed as intrinsic pixels per logical pixel. Requires `width` and `height`. Example: `{id: \"display_image\", width: 300, height: 250, pixel_ratio: 2}` identifies a 300\u00d7250 logical render supplied by a 600\u00d7500 image. Omit for the backward-compatible 1x variant.",
@@ -927,7 +1000,7 @@
       "description": "Filter by canonical format kinds. Returns creatives matching any supplied kind.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. A seller responding to a 3.1-or-earlier request MUST project away 3.2-only kinds and emit a compatible legacy declaration; a strict older schema correctly rejects an unprojected newer kind. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
+        "description": "Discriminator naming one of the 15 AdCP 3.2 canonical creative formats, plus `custom` for adopter-defined shapes. AdCP 3.2 adds `audio_vast` for VAST-tag-delivered audio (the standards-conformant profile starts at VAST 4.1, with older versions available only as seller-declared legacy interoperability) and promotes the legacy `multi_state_display` and `multi_placement_takeover` custom shapes to `seller_rendered_stateful_display` and `coordinated_placements`. When `format_kind` is `custom`, the declaration also carries `format_shape` and `format_schema`. The enum mirrors the branches in `product-format-declaration.json` and is closed for producer validation: sellers do not mint ad-hoc values. SDKs may retain unknown future values in tolerant in-memory parsers, but that does not change versioned JSON Schema validation. In a product format declaration, `format_kind` is the discriminator: each kind has its own branch in `product-format-declaration.json`, and an older release has no branch for a newer kind. A seller serving 3.1 or earlier MUST project a declaration with a 3.2-only kind to a compatible legacy declaration or omit it; a strict older schema correctly rejects an unprojected declaration. Everywhere else, a newer kind is a new enum value: it is exempt from projection ([Serving an older pin](/docs/reference/versioning#serving-an-older-pin)), and clients tolerate it under the [Enums](/docs/reference/versioning#3-x-stability-guarantees) rule. See adcp#3666 and the promotion migration contract in canonical-formats.mdx.",
         "enum": [
           "image",
           "html5",
@@ -973,16 +1046,20 @@
           "audience_saturation",
           "inventory_shortfall_forecast",
           "pacing_risk",
-          "budget_constrained"
+          "budget_constrained",
+          "flight_extension_opportunity",
+          "scale_budget_opportunity"
         ],
         "enumDescriptions": {
           "audience_saturation": "Package only. The seller currently judges that the package's reachable audience is materially saturated independent of any single creative, such that targeting, frequency, or reach strategy may need adjustment.",
-          "budget_constrained": "Media-buy or package. The seller currently judges that budget or a spend cap is materially limiting otherwise eligible delivery. Normal exhaustion at a completed flight is lifecycle/delivery state rather than this indicator.",
+          "budget_constrained": "Media-buy or package. The seller currently judges that budget or a spend cap is materially limiting otherwise eligible delivery. Normal exhaustion at a completed flight is lifecycle/delivery state rather than this indicator. May co-occur with scale_budget_opportunity when a cap-limited buy is also outperforming.",
           "creative_diversity_low": "Package only. The seller currently judges that the package has too few meaningfully distinct eligible creatives for effective rotation, learning, reach, or fatigue resistance. This is package state rather than a defect on any one creative.",
           "creative_fatigue": "Package\u2013creative assignment only. The seller currently attributes material audience saturation or objective-relevant performance degradation to repeated delivery of this creative in the enclosing package and optional publisher/placement scope, such that the buyer should consider changing it. Ordinary underperformance without an asserted repeated-exposure relationship is not creative fatigue.",
           "creative_quality_opportunity": "Package\u2013creative assignment only. The creative remains accepted and usable, but the seller currently judges that a material format, asset, composition, or quality improvement could improve delivery or objective-relevant performance. Rejected or ineligible creative remains approval state, not this indicator.",
+          "flight_extension_opportunity": "Media-buy or package. The seller currently judges that the buy or package (packages carry their own flights) is outperforming its objective or plan (performance against goal, not delivery volume alone) such that extending the flight would likely capture further value. At package level the extension applies to that package flight. This is a seller-asserted opportunity, not authorization: the buyer acts, if at all, through update_media_buy and normal governance. Rationale and any suggested end date belong in ext. Distinct from pacing_risk, which covers projected over- or under-delivery of volume, and from lifecycle state such as an approaching end date. May be emitted alone or together with scale_budget_opportunity, and at either level.",
           "inventory_shortfall_forecast": "Package only. The seller's current forecast is materially below the package's requested delivery goal, although the package remains accepted and may still deliver partially. Forecast method, horizon, requested value, and projected value belong in ext.",
-          "pacing_risk": "Package only. The seller currently projects material over- or under-delivery by the end of the package flight absent intervention. Current factual delivery remains in snapshot/reporting; this type is the seller's forward-looking interpretation."
+          "pacing_risk": "Package only. The seller currently projects material over- or under-delivery by the end of the package flight absent intervention. Current factual delivery remains in snapshot/reporting; this type is the seller's forward-looking interpretation.",
+          "scale_budget_opportunity": "Media-buy or package. The seller currently judges that the buy or package is outperforming its objective or plan (performance against goal, not delivery volume alone) and that additional budget would likely compound that performance. This is a seller-asserted opportunity, not authorization: the buyer acts, if at all, through update_media_buy and normal governance. Rationale and any suggested budget change belong in ext. Distinct from budget_constrained, where a budget or spend cap limits otherwise eligible delivery; the two are not mutually exclusive and a cap-limited, outperforming buy MAY carry both. Distinct from pacing_risk, which covers projected over- or under-delivery of volume."
         },
         "title": "Indicator Type",
         "type": "string"

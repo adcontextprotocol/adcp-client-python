@@ -15,7 +15,7 @@ class WebhookChallengeResponse(AdCPBaseModel):
     Response body a receiver returns to prove control of an account-level notification_configs[] URL. The receiver must echo the challenge value from webhook-challenge.json in exactly one of `challenge` or `token`.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/webhook-challenge-response.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

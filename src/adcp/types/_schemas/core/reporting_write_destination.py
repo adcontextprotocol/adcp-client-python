@@ -12,12 +12,12 @@ from adcp.types.constraints import (
     StrMinLen1MaxLen2048,
 )
 
-from .reporting_dataset_share_destination import ObjDomain
+from .reporting_dataset_share_destination import Provider
 
 
 class ReportingWriteDestination(BranchDispatchMixin, AdCPBaseModel):
     """
-    Storage or warehouse destination for durable reporting. The caller either references an existing seller-issued immutable destination generation or asks the seller to validate and bind a provider-native location. A destination_ref is owned by the stable authenticated principal's relationship with this seller and may be reused across accounts; each account delivery configuration separately authorizes its feed and scope. Changing proof-bound coordinates or the accepted delivery contract produces a new destination_ref. Access grants name advertised producer identities; credentials never transit AdCP.
+    Storage or warehouse destination for durable reporting. The caller either references an existing seller-issued immutable destination generation or asks the seller to validate and bind a provider-native location. A destination_ref is owned by the stable authenticated principal's relationship with this seller and may be reused across accounts; each account delivery configuration separately authorizes its feed and scope. Changing proof-bound coordinates or the accepted delivery contract produces a new destination_ref. Access grants name advertised producer identities; credentials never transit AdCP. The producer authenticates to the destination as itself, through a producer_identity it advertises: a provider principal the caller grants, or, for https_put, the seller agent's Web Bot Auth origin, which signs every write. A seller MUST NOT hold, request, or store a caller-issued secret of any kind (such as a password, API key, bearer token, OAuth client secret, private key, signed URL, or shared signing key), directly or through a processor acting for it, to write a managed destination; a seller that does is non-conformant.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-write-destination.json', pointer='#')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -43,7 +43,7 @@ class ProvisionBinding(ReportingWriteDestination):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-write-destination.json', pointer='#/oneOf/1')
     mode: Annotated[Literal['provision'], PinnedDefault]
-    provider: Annotated[ObjDomain, Field(description='Platform hosting the destination.')]
+    provider: Annotated[Provider, Field(description='Platform hosting the destination.')]
     location: Annotated[StrMinLen1MaxLen2048, Field(description='Provider-native bucket, prefix, project/dataset, catalog/schema, or equivalent locator. It MUST NOT contain an embedded credential or signed URL.')]
     access_mode: Annotated[AgentReportingDestinationFileTransferDestinationTransport | None, Field(description='Optional provider access family used for capability matching.')] = None
 

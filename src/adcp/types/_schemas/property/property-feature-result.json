@@ -1,13 +1,27 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "Shared0": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
+    },
+    "Shared1": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Identifier for a publisher property. Must be lowercase alphanumeric with underscores only.",
+      "examples": [
+        "cnn_ctv_app",
+        "homepage",
+        "mobile_ios",
+        "instagram"
+      ],
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Property ID",
+      "type": "string",
+      "x-entity": "property"
     }
   },
   "description": "Feature values for a single property from a governance agent.",
@@ -27,7 +41,7 @@
     "features": {
       "additionalProperties": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "description": "A single feature value for a property. Structure varies by feature type (binary, quantitative, categorical).",
         "properties": {
           "confidence": {
@@ -95,22 +109,14 @@
       "description": "The property these features apply to",
       "oneOf": [
         {
-          "description": "Domain string (e.g., 'example.com')",
+          "description": "Domain string (e.g., 'example.com'). A value that is also a valid property ID is the property ID.",
+          "not": {
+            "$ref": "#/definitions/Shared1"
+          },
           "type": "string"
         },
         {
-          "$schema": "http://json-schema.org/draft-07/schema#",
-          "description": "Identifier for a publisher property. Must be lowercase alphanumeric with underscores only.",
-          "examples": [
-            "cnn_ctv_app",
-            "homepage",
-            "mobile_ios",
-            "instagram"
-          ],
-          "pattern": "^[a-z0-9_]+$",
-          "title": "Property ID",
-          "type": "string",
-          "x-entity": "property"
+          "$ref": "#/definitions/Shared1"
         }
       ]
     }

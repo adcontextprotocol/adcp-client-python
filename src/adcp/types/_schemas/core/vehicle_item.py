@@ -42,7 +42,7 @@ class Mileage(AdCPBaseModel):
     Odometer reading.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vehicle-item.json', pointer='#/properties/mileage')
     value: Annotated[NonNegativeFloat, Field(description='Mileage value.')]

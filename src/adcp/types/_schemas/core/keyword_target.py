@@ -16,7 +16,7 @@ class KeywordTarget(AdCPBaseModel):
     A keyword and match-mode identity used by canonical package targeting controls.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/keyword-target.json', pointer='#')
     keyword: StrMinLen1

@@ -34,7 +34,7 @@ class Requirement(AdCPBaseModel):
     The feature requirement that was not met. MAY be present on failed features when the caller authored the requirement (e.g., feature_requirements on a property list). The buyer set these thresholds — echoing them back enables fix-and-retry loops without looking up the list definition.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/validation-result.json', pointer='#/properties/features/items/properties/requirement')
     min_value: Annotated[StrictFloat | None, Field(description='Minimum value that was required')] = None
@@ -44,7 +44,7 @@ class Requirement(AdCPBaseModel):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/validation-result.json', pointer='#/properties/features/items')
     feature_id: Annotated[str, Field(description="Which feature was evaluated. Data features come from the governance agent's feature catalog (e.g., 'mfa_score', 'carbon_score'). Record-level structural checks use reserved namespaces: 'record:list_membership', 'record:excluded', 'delivery:seller_authorization', 'delivery:click_url_presence'. Reserved prefixes: 'record:', 'delivery:'.")]
@@ -60,7 +60,7 @@ class ValidationResult(AdCPBaseModel):
     Result of validating a single delivery record against a property list.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='property/validation-result.json', pointer='#')
     identifier: Annotated[Identifier, Field(description='The identifier that was validated')]

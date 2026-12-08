@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDe
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
-    ComplyTestControllerRequestParamsReceivedReportingRevisionId,
+    ComplyTestControllerRequestParamsOpportunityId,
     HostedWireUrl,
 )
 
@@ -20,7 +20,7 @@ from .idempotency_key import IdempotencyKey
 
 class PrincipalChangedWebhookReason(StrEnum):
     """
-    Coarse reason for the invalidation. Advisory routing/debug metadata; receivers MUST re-read get_principal rather than inferring the new state from the reason.
+    Coarse reason for the invalidation. Advisory routing/debug metadata; receivers MUST re-read get_principal rather than inferring the new state from the reason. relationship_changed and relationship_expiring were added in 3.3 (experimental, with get_principal relationship). reporting_subscription_changed was added in 3.3 (experimental, media_buy.reporting_subscriptions): a subscription's accounts_unauthorized changed (an account added on revocation, removed on re-grant or retention expiry), an account's coverage exception opened or closed, or the subscription moved to action_required.
     """
     DESTINATION_STATE_CHANGED = 'destination_state_changed'
     destination_state_changed = MemberAlias('DESTINATION_STATE_CHANGED')
@@ -32,6 +32,12 @@ class PrincipalChangedWebhookReason(StrEnum):
     proof_invalidated = MemberAlias('PROOF_INVALIDATED')
     DECLARATIONS_INTERSECTION_CHANGED = 'declarations_intersection_changed'
     declarations_intersection_changed = MemberAlias('DECLARATIONS_INTERSECTION_CHANGED')
+    RELATIONSHIP_CHANGED = 'relationship_changed'
+    relationship_changed = MemberAlias('RELATIONSHIP_CHANGED')
+    RELATIONSHIP_EXPIRING = 'relationship_expiring'
+    relationship_expiring = MemberAlias('RELATIONSHIP_EXPIRING')
+    REPORTING_SUBSCRIPTION_CHANGED = 'reporting_subscription_changed'
+    reporting_subscription_changed = MemberAlias('REPORTING_SUBSCRIPTION_CHANGED')
     OTHER = 'other'
     other = MemberAlias('OTHER')
 
@@ -41,7 +47,7 @@ class PrincipalChangedWebhook(AdCPBaseModel):
     Caller-anchored webhook payload fired when the seller changes the authenticated caller's principal state through a seller-driven transition: a reporting destination moving between validating, ready, action_required, and rejected, a setup action nearing or passing its expiry, a proof invalidation, or a change to the accepted declarations intersection. It is not fired for the caller's own sync_principal mutations — the sync response already reports those. Registered through sync_principal or the specialized sync_agent_notification_configs task using event_types containing principal.changed. The payload is an invalidation signal, not principal state: receivers repair by re-reading get_principal. Sellers MUST make the post-transition state observable on that read before firing, and SHOULD coalesce bursts of transitions into one fire per settled state.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/principal-changed-webhook.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -50,13 +56,13 @@ class PrincipalChangedWebhook(AdCPBaseModel):
         Approximation(document='core/principal-changed-webhook.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same fire. Sellers MUST generate a cryptographically random value (UUID v4 recommended) per distinct fire and reuse it on every retry of the same fire. Receivers MUST dedupe by this key, scoped to the authenticated sender identity.')]
-    notification_id: Annotated[ComplyTestControllerRequestParamsReceivedReportingRevisionId, Field(description='Stable identifier for this logical principal-state transition. Re-emissions of the same transition reuse this value under a new idempotency_key; a later distinct transition receives a new id.')]
+    notification_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Stable identifier for this logical principal-state transition. Re-emissions of the same transition reuse this value under a new idempotency_key; a later distinct transition receives a new id.')]
     notification_type: Annotated[Literal['principal.changed'], Field(description="Fixed notification type discriminator. Matches the value registered on the subscriber's `event_types`."), PinnedDefault]
     fired_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller initiated this fire. Distinct from `changed_at`, which is when the seller recorded the state transition.')]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Identifies which caller-scoped notification_configs[] entry is receiving this fire. Echoed verbatim from the entry's subscriber_id.")]
     agent_url: Annotated[HostedWireUrl, Field(description='Canonical seller agent URL whose principal state changed. Receivers connected to multiple agents use this to select which principal record to re-read.')]
     changed_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller recorded the principal-state transition.')]
-    reason: Annotated[PrincipalChangedWebhookReason, Field(description='Coarse reason for the invalidation. Advisory routing/debug metadata; receivers MUST re-read get_principal rather than inferring the new state from the reason.')]
+    reason: Annotated[PrincipalChangedWebhookReason, Field(description="Coarse reason for the invalidation. Advisory routing/debug metadata; receivers MUST re-read get_principal rather than inferring the new state from the reason. relationship_changed and relationship_expiring were added in 3.3 (experimental, with get_principal relationship). reporting_subscription_changed was added in 3.3 (experimental, media_buy.reporting_subscriptions): a subscription's accounts_unauthorized changed (an account added on revocation, removed on re-grant or retention expiry), an account's coverage exception opened or closed, or the subscription moved to action_required.")]
     destination_id: Annotated[AccountChangeRecordedWebhookSubscriberId | None, Field(description='Optional advisory hint naming the affected reporting destination for destination-scoped reasons. Receivers MAY use it for selective handling but MUST still treat the get_principal read as authoritative.')] = None
     ext: ExtensionObject | None = None
 

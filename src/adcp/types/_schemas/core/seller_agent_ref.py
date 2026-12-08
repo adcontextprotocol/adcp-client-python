@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import CreativeRepresentationRepresentationId, HostedWireUrl
+from adcp.types.constraints import HostedWireUrl, SellerAgentReferenceId
 
 
 class SellerAgentReference(AdCPBaseModel):
@@ -14,7 +14,7 @@ class SellerAgentReference(AdCPBaseModel):
     Structured reference to a seller agent. The canonical identifier is the agent's URL as declared in the property publisher's adagents.json `authorized_agents[].url`. The optional `id` slot is reserved for a future registry-assigned stable identifier; it is not used today. This shape mirrors `format-id` and `ProviderEntry` — URL-first, with an ID slot for forward compatibility.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/seller-agent-ref.json', pointer='#')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -23,7 +23,7 @@ class SellerAgentReference(AdCPBaseModel):
         Approximation(document='core/seller-agent-ref.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: Annotated[HostedWireUrl, Field(description="The seller agent's API endpoint URL as declared in the property publisher's adagents.json `authorized_agents[].url`. MUST use the `https://` scheme. Receivers compare this URL against the `authorized_agents` list using the AdCP URL canonicalization rules — not byte-equality — and reject mismatches with `seller_not_authorized`. See docs/reference/url-canonicalization.")]
-    id: Annotated[CreativeRepresentationRepresentationId | None, Field(description='Reserved for a future registry-assigned stable seller identifier. Not used today — senders MUST NOT populate this field until a registry is defined. When a future release populates both `agent_url` and `id`, `agent_url` remains authoritative and `id` is advisory.')] = None
+    id: Annotated[SellerAgentReferenceId | None, Field(description='Reserved for a future registry-assigned stable seller identifier. Not used today — senders MUST NOT populate this field until a registry is defined. When a future release populates both `agent_url` and `id`, `agent_url` remains authoritative and `id` is advisory.')] = None
 
 
 __all__ = ["SellerAgentReference"]

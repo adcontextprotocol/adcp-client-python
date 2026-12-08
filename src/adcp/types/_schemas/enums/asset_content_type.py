@@ -39,6 +39,8 @@ class AssetContentType(StrEnum):
     webhook = MemberAlias('WEBHOOK')
     BRIEF = 'brief'
     brief = MemberAlias('BRIEF')
+    VIDEO_BRIEF = 'video_brief'
+    video_brief = MemberAlias('VIDEO_BRIEF')
     CATALOG = 'catalog'
     catalog = MemberAlias('CATALOG')
     PUBLISHED_POST = 'published_post'

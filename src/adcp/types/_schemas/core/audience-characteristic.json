@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "if": {
@@ -16,14 +16,14 @@
       "then": {
         "properties": {
           "range": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "minProperties": 1,
             "properties": {
               "max": {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared3"
               },
               "min": {
-                "$ref": "#/definitions/Shared5"
+                "$ref": "#/definitions/Shared3"
               }
             },
             "type": "object"
@@ -31,11 +31,16 @@
           "value": {
             "oneOf": [
               {
-                "$ref": "#/definitions/Shared5"
+                "deprecated": true,
+                "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+                "minimum": 0,
+                "type": "integer",
+                "x-deprecated-in": "3.3.0",
+                "x-removed-in": "4.0.0"
               },
               {
                 "items": {
-                  "$ref": "#/definitions/Shared5"
+                  "$ref": "#/definitions/Shared3"
                 },
                 "minItems": 1,
                 "type": "array",
@@ -74,19 +79,13 @@
       "const": "age"
     },
     "Shared1": {
-      "type": "string"
-    },
-    "Shared2": {
       "type": "number"
     },
-    "Shared3": {
-      "type": "boolean"
-    },
-    "Shared4": {
+    "Shared2": {
       "minLength": 1,
       "type": "string"
     },
-    "Shared5": {
+    "Shared3": {
       "minimum": 0,
       "type": "integer"
     }
@@ -111,21 +110,21 @@
       "type": "string"
     },
     "range": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Inclusive numeric interval. For dimension `age`, values are completed years and MUST be non-negative integers, and min MUST be less than or equal to max. JSON Schema enforces the age value and bound types; implementations enforce the relational min <= max constraint.",
       "minProperties": 1,
       "properties": {
         "max": {
-          "$ref": "#/definitions/Shared2"
+          "$ref": "#/definitions/Shared1"
         },
         "min": {
-          "$ref": "#/definitions/Shared2"
+          "$ref": "#/definitions/Shared1"
         }
       },
       "type": "object"
     },
     "taxonomy": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "External system that defines the dimension or value. Taxonomy metadata is descriptive and does not create exact demographic targeting semantics.",
       "properties": {
         "system": {
@@ -137,10 +136,10 @@
           "type": "string"
         },
         "value_id": {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared2"
         },
         "version": {
-          "$ref": "#/definitions/Shared4"
+          "$ref": "#/definitions/Shared2"
         }
       },
       "required": [
@@ -152,25 +151,37 @@
       "description": "Scalar or set value for the dimension.",
       "oneOf": [
         {
-          "$ref": "#/definitions/Shared1"
+          "deprecated": true,
+          "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+          "type": "string",
+          "x-deprecated-in": "3.3.0",
+          "x-removed-in": "4.0.0"
         },
         {
-          "$ref": "#/definitions/Shared2"
+          "deprecated": true,
+          "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+          "type": "number",
+          "x-deprecated-in": "3.3.0",
+          "x-removed-in": "4.0.0"
         },
         {
-          "$ref": "#/definitions/Shared3"
+          "deprecated": true,
+          "description": "Deprecated in 3.3, removed in 4.0. The single-value form: send a one-item array instead.",
+          "type": "boolean",
+          "x-deprecated-in": "3.3.0",
+          "x-removed-in": "4.0.0"
         },
         {
           "items": {
             "oneOf": [
               {
+                "type": "string"
+              },
+              {
                 "$ref": "#/definitions/Shared1"
               },
               {
-                "$ref": "#/definitions/Shared2"
-              },
-              {
-                "$ref": "#/definitions/Shared3"
+                "type": "boolean"
               }
             ]
           },

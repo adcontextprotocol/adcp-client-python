@@ -12,12 +12,12 @@ class PriceAdjustmentKind(StrEnum):
     Categorizes how a price adjustment affects the transaction
     """
     FEE = 'fee'
-    """Increases the price the buyer pays and the revenue the seller receives. Applied between list_price and fixed_price (e.g., ad serving fees, data/targeting surcharges, brand safety verification)."""
+    """Increases the price the buyer pays and the revenue the seller receives. Applied between list_price and the seller's fixed_price (e.g., ad serving fees, data/targeting surcharges, brand safety verification)."""
 
 
     fee = MemberAlias('FEE')
     DISCOUNT = 'discount'
-    """Reduces the price the buyer pays and the revenue the seller receives. Applied between list_price and fixed_price (e.g., volume discounts, negotiated rates, early booking)."""
+    """Reduces the price the buyer pays and the revenue the seller receives. Applied between list_price and the seller's fixed_price (e.g., volume discounts, negotiated rates, early booking)."""
 
 
     discount = MemberAlias('DISCOUNT')
@@ -31,6 +31,11 @@ class PriceAdjustmentKind(StrEnum):
 
 
     settlement = MemberAlias('SETTLEMENT')
+    OPERATOR_FEE = 'operator_fee'
+    """Increases the price the advertiser pays without changing the seller's revenue: a fee the account's operator (e.g., an agency buying for a brand) or its buying platform keeps out of the advertiser's budget. Like fee, rate is a markup on the running price. Applied after every fee and discount; the running price before the first operator_fee is the seller's price. Only the operator's buying platform adds it, in breakdowns returned to the operator and the advertiser; sellers MUST NOT author it."""
+
+
+    operator_fee = MemberAlias('OPERATOR_FEE')
 
 
 strict_validate = strict_alias(__adcp_schema__, "PriceAdjustmentKind", PriceAdjustmentKind)

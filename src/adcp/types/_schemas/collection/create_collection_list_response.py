@@ -11,11 +11,10 @@ from adcp.types.envelopes import AdcpResponse
 from ..core.context import ContextObject
 from ..core.ext import ExtensionObject
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..core.version_envelope import AdCPVersionEnvelope
 from .collection_list import CollectionList
 
 
-class CreateCollectionListResponse(AdCPVersionEnvelope, ProtocolEnvelope, AdcpResponse):
+class CreateCollectionListResponse(ProtocolEnvelope, AdcpResponse):
     """
     Response payload for create_collection_list task
     """

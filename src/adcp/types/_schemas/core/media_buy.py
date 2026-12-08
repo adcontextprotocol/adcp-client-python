@@ -12,12 +12,14 @@ from adcp.types.constraints import (
     CanonicalProposalTermsDigest,
     IntMin1,
     MediaBuyName,
+    StrMaxLen255,
     StrMaxLen500,
     StrMinLen1MaxLen255,
 )
 
 from ..enums.canceled_by import CanceledBy
 from ..enums.media_buy_health import MediaBuyHealth
+from ..enums.media_buy_lineage_reason import MediaBuyLineageReason
 from ..enums.media_buy_status import MediaBuyStatus
 from ..enums.pacing import Pacing
 from .account import Account
@@ -37,12 +39,22 @@ class ObjCanceledAtCanceledByReason(AdCPBaseModel):
     Cancellation metadata. Present only when status is 'canceled'.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy.json', pointer='#/properties/cancellation')
     canceled_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when this media buy was canceled.')]
     canceled_by: Annotated[CanceledBy, Field(description="Which party initiated the cancellation. 'buyer' when canceled through control_media_buy or the 3.x update_media_buy facade; 'seller' when the seller cancels (e.g., policy violation, inventory withdrawal).")]
     reason: Annotated[StrMaxLen500 | None, Field(description='Reason provided when the media buy was canceled.')] = None
+
+
+class ObjRecordedAtStartTimeStopTime(AdCPBaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy.json', pointer='#/properties/flight_history/items')
+    recorded_at: Annotated[WireDatetime, Field(description='When the seller recorded the edit, or ingested it when it was observed on a connected platform. Flight values change at this instant for every period resolved after it.')]
+    start_time: Annotated[WireDatetime, Field(description='start_time in force before the edit.')]
+    stop_time: Annotated[WireDatetime, Field(description='Stop time in force before the edit.')]
 
 
 class MediaBuy(AdCPBaseModel):
@@ -56,6 +68,8 @@ class MediaBuy(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         Dependencies('accepted_proposal_id', ('accepted_proposal_terms_digest',)),
         Dependencies('accepted_proposal_terms_digest', ('accepted_proposal_id',)),
+        Dependencies('lineage_reason', ('predecessor_media_buy_id',)),
+        Dependencies('predecessor_media_buy_id', ('lineage_reason',)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/media-buy.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'confirmed_at': {'type': 'null'}}, 'required': ['confirmed_at']}, reason='no-rule-carries-the-conditional'),
@@ -70,7 +84,11 @@ class MediaBuy(AdCPBaseModel):
     impairments: Annotated[list[Impairment] | None, Field(description="Open impairments — upstream dependency state changes that affect delivery for at least one package on this buy. Empty when health is 'ok'. Sellers MUST add an entry on next sync/poll response after a referenced resource transitions to an offline state, and MUST remove the entry (flipping health to 'ok' when the array empties) when the resource returns to a serviceable state. Staleness budget: the snapshot MUST reflect the impairment within 5 minutes of impairment.observed_at regardless of buyer poll cadence — sellers cannot rely on rare buyer polls to defer write propagation. See impairment.coherence assertion for the cross-resource invariant.")] = None
     rejection_reason: Annotated[str | None, Field(description="Reason provided by the seller when status is 'rejected'. Present only when status is 'rejected'.")] = None
     confirmed_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp when the seller committed to this media buy. May be null until seller commitment occurs in deferred/manual approval flows. Once populated, remains stable through later pause, resume, activation, completion, cancellation, and reporting transitions.')]
+    expected_confirmation_at: Annotated[WireDatetime | None, Field(description='Optional, informational estimate of when the seller expects to confirm this provisional buy (`confirmed_at: null`). A seller MAY set it when it knows a booking round, review window, or ad-server read-back that confirmation waits on. Absent once `confirmed_at` is set. It is not an SLA or an expiry, no behavior depends on it, and a passed timestamp is not a failure. Buyers MUST key commitment off `confirmed_at`, never off this field.')] = None
     cancellation: Annotated[ObjCanceledAtCanceledByReason | None, Field(description="Cancellation metadata. Present only when status is 'canceled'.")] = None
+    cancellation_effective_at: Annotated[WireDatetime | None, Field(description="Present only when status is canceled: when delivery stops under the cancellation. It equals cancellation.canceled_at when delivery stops at once, and is later when the seller keeps delivering through a notice period (the product's cancellation_policy.notice_period) or to the end of a committed unit. Not later than end_time. Sellers advertising media_buy.reporting_subscriptions MUST populate it, because subscription reporting is owed through the period containing this instant, not the instant the cancellation was recorded. Buyers use cancellation.canceled_at when it is absent.")] = None
+    completed_at: Annotated[WireDatetime | None, Field(description='When the seller moved the buy to completed; present when status is completed. Sellers advertising media_buy.reporting_subscriptions MUST populate it for completed buys, because a buy that completes before end_time stops being owed reporting at this instant.')] = None
+    flight_history: Annotated[list[ObjRecordedAtStartTimeStopTime] | None, Field(description="Retroactive flight edits, oldest first, so a buyer can recompute which periods a reporting subscription owed (media_buy.reporting_subscriptions). The buy's flight runs from start_time to its stop time, as the reporting-subscription.json coverage rule defines it. An edit is retroactive when the start_time or stop time before or after it is earlier than the instant the seller recorded it. Each entry carries the flight in force before that edit. The flight in force at an instant X is the one in the earliest entry recorded after X, or the current flight when no entry is. Edits whose before and after values all lie after recorded_at change no elapsed period, so they are not listed. Sellers advertising media_buy.reporting_subscriptions MUST list every retroactive edit recorded within the last status_retention_days; an older entry MAY be dropped, because it governs only periods that ended before it was recorded. At most 64 entries are retained: a seller MUST refuse a retroactive edit that would exceed that with INVALID_STATE, and an edit it cannot refuse, such as one observed on a connected platform, it applies from the instant it records it (no start_time or stop time earlier than recorded_at), which needs no entry.", max_length=64)] = None
     total_budget: Annotated[NonNegativeFloat, Field(description='Hard aggregate lifetime budget amount')]
     daily_budget_cap: Annotated[NonNegativeFloat | None, Field(description='Current hard aggregate spend ceiling per calendar day. Sellers MUST echo this whenever an aggregate daily cap is set. It bounds total media-buy spend without allocating or reserving spend for packages.')] = None
     frequency_cap: Annotated[MediaBuyFrequencyCap | None, Field(description='Current hard MediaBuy-level cap. Sellers MUST echo it whenever set. Its counter aggregates exposures across all participating packages; each package targeting_overlay.frequency_cap remains independently binding.')] = None
@@ -81,9 +99,11 @@ class MediaBuy(AdCPBaseModel):
     bidding: Annotated[BiddingPolicy | None, Field(description='Media-buy-authored bidding policy. This is the complete default inherited by packages that omit package.bidding; `{automatic:true}` is an explicit authored automatic policy. In seller-optimized mode, cost_per/roas bind to the primary budget_allocation optimization goal. In fixed mode, inherited cost_per requires compatible package primary-goal result units and inherited roas requires value-bearing primary goals. Monetary fields use media_buy.currency; every affected pricing option MUST declare the same currency. Package overrides are permitted only where advertised; conflicts MUST be rejected atomically with BIDDING_PLACEMENT_CONFLICT.')] = None
     packages: Annotated[list[Package], Field(description='Array of packages within this media buy')]
     context: Annotated[ContextObject | None, Field(description='Opaque media-buy-level correlation data echoed unchanged from the create_media_buy request. Sellers MUST include persisted context on read surfaces such as get_media_buys when the media buy was created through AdCP with context, so buyers can reconcile seller-assigned media_buy_id values with their own tracking state. Sellers MAY omit context for media buys created outside AdCP or created without context. Sellers MUST NOT parse this object for business logic.')] = None
+    predecessor_media_buy_id: Annotated[StrMaxLen255 | None, Field(description='Media buy this one succeeds, as set at creation. Same seller and account; the predecessor carries no reverse link and may no longer be retrievable. Sellers MUST echo it for buys created with it. Experimental in AdCP 3.3 (`media_buy.lineage`).')] = None
+    lineage_reason: Annotated[MediaBuyLineageReason | None, Field(description='Why this buy succeeds its predecessor. Present whenever `predecessor_media_buy_id` is.')] = None
     invoice_recipient: Annotated[BusinessEntity | None, Field(description="Per-buy override for who receives the invoice. When provided, the seller invoices this entity instead of the account's default billing_entity. The seller MUST validate the invoice recipient is authorized for this account. When governance_agents are configured, the seller MUST include invoice_recipient in the check_governance request.")] = None
     creative_deadline: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp for creative upload deadline')] = None
-    revision: Annotated[IntMin1, Field(description='Monotonically increasing optimistic concurrency token. Incremented on every mutating state change or update; reads, validation-only calls, and exact idempotency replays do not increment it. Callers SHOULD include this in update_media_buy requests intended to change state — when provided, sellers MUST reject with CONFLICT if the revision does not match the current value, and MUST enforce that comparison atomically with the write.')]
+    revision: Annotated[IntMin1, Field(description="Monotonically increasing optimistic concurrency token. Advanced on every committed change to state this media buy's authoritative read reports, whatever its origin: an AdCP task, a seller operator, seller automation, another authorized principal, or a connected platform. An externally observed change advances it when the seller ingests it. Reads, validation-only calls, and exact idempotency replays do not advance it. Callers SHOULD include this in update_media_buy requests intended to change state — when provided, sellers MUST reject with CONFLICT if the revision does not match the current value, and MUST enforce that comparison atomically with the write.")]
     created_at: Annotated[WireDatetime | None, Field(description='Creation timestamp')] = None
     updated_at: Annotated[WireDatetime | None, Field(description='Last update timestamp')] = None
     ext: ExtensionObject | None = None

@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "allOf": [
     {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Release-precision AdCP protocol version negotiation fields. Composed via `allOf` into AdCP request schemas and shared response components so the version semantics live in one place. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. Distinct from `core/protocol-envelope.json`, which wraps responses at the transport layer (context_id / task_id / status / payload). This envelope is part of the payload itself.",
+      "description": "Release-precision AdCP protocol version negotiation fields, defined once. Request schemas compose this envelope directly through `allOf`. Strict (`additionalProperties: false`) request schemas also redeclare these two fields in their own `properties` via `$ref`, because draft-07 does not evaluate properties across `allOf`. The Trusted Match match requests are the exception: they inline both fields for their strict privacy boundary. On a request, these fields are part of the request payload: the buyer's version pin. Responses do not compose this envelope directly. `core/protocol-envelope.json` composes it, so on a response `adcp_version` and `adcp_major_version` are envelope fields that the server framework stamps beside `status`, `task_id` and the other protocol-layer fields, not task body data.",
       "properties": {
         "adcp_major_version": {
           "$ref": "#/definitions/Shared1"
@@ -27,7 +27,8 @@
         "3.1-rc.1"
       ],
       "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)(?:-[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?)?$",
-      "type": "string"
+      "type": "string",
+      "x-max-length-4.0": 32
     },
     "Shared1": {
       "deprecated": true,
@@ -42,17 +43,27 @@
       "type": "string"
     },
     "Shared3": {
-      "description": "Credentials for the legacy scheme. For Bearer: token sent in Authorization header. For HMAC-SHA256: shared secret used to generate signature. Minimum 32 characters. Exchanged out-of-band during onboarding.",
-      "minLength": 32,
-      "type": "string"
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Webhook-signing profile the seller uses for every delivery to this `url`. When it is omitted, the seller signs with `adcp/webhook-signing/v1`, or with the legacy scheme when `authentication` is present. A seller whose `webhook_signing.profiles` does not list it rejects the registration with `INVALID_REQUEST`. MUST NOT be combined with `authentication`.",
+      "enum": [
+        "adcp/webhook-signing/v1",
+        "web-bot-auth"
+      ],
+      "title": "Webhook Signing Profile",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
     },
     "Shared4": {
-      "const": "closed"
+      "required": [
+        "authentication",
+        "signing_profile"
+      ]
     },
     "Shared5": {
       "properties": {
         "status": {
-          "$ref": "#/definitions/Shared4"
+          "const": "closed"
         }
       },
       "required": [
@@ -81,6 +92,14 @@
         "close_detail"
       ]
     }
+  },
+  "dependencies": {
+    "lineage_reason": [
+      "predecessor_media_buy_id"
+    ],
+    "predecessor_media_buy_id": [
+      "lineage_reason"
+    ]
   },
   "description": "Accept one committed immutable proposal. Depending on proposal_kind, acceptance creates a MediaBuy, applies an amendment, or applies a negotiated cancellation. The proposal already contains the commercial terms, so callers do not repeat packages, dates, targeting, or creatives.",
   "not": {
@@ -112,7 +131,41 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "anyOf": [
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
           "properties": {
             "account_id": {
               "minLength": 1,
@@ -125,16 +178,21 @@
           ]
         },
         {
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
           "properties": {
             "brand": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
-              "description": "Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.",
+              "additionalProperties": true,
+              "description": "Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.",
               "properties": {
                 "brand_id": {
                   "$schema": "http://json-schema.org/draft-07/schema#",
-                  "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain.",
+                  "description": "Brand within a brand.json that lists several brands. Omit for a single-brand domain.",
                   "examples": [
                     "tide",
                     "cheerios",
@@ -145,10 +203,11 @@
                   "pattern": "^[a-z0-9_]+$",
                   "title": "Brand ID",
                   "type": "string",
-                  "x-entity": "advertiser_brand"
+                  "x-entity": "advertiser_brand",
+                  "x-max-length-4.0": 64
                 },
                 "countries": {
-                  "description": "Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.",
+                  "description": "ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.",
                   "items": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
                     "description": "ISO 3166-1 alpha-2 country code. Extracted unchanged from the 65 sites that stated it inline; see adcontextprotocol/adcp#8525.",
@@ -176,14 +235,14 @@
             },
             "currency": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "Immutable ISO 4217 transaction currency when the advertiser object is currency-bound. When present, this is part of the natural key and all media buys on the account use it. Omit for per-media-buy currency selection.",
+              "description": "ISO 4217 transaction currency when the advertiser object is currency-bound. An account attribute that acts as a lookup filter; all media buys on the account use it. Omit for per-media-buy currency selection.",
               "pattern": "^[A-Z]{3}$",
               "title": "Currency Code",
               "type": "string"
             },
             "operator": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "description": "A lowercase DNS domain name, dot-separated LDH labels. Extracted unchanged from the 54 sites that stated it inline; see adcontextprotocol/adcp#8525.",
+              "description": "Registrable domain (eTLD+1 under the Public Suffix List, ICANN and private sections) of the organization operating on the brand's behalf, or the brand's domain when the brand operates directly, as in account-ref.json.",
               "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
               "title": "Domain Name",
               "type": "string",
@@ -191,8 +250,8 @@
             },
             "operator_unit": {
               "$schema": "http://json-schema.org/draft-07/schema#",
-              "additionalProperties": false,
-              "description": "Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata.",
+              "additionalProperties": true,
+              "description": "Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.",
               "examples": [
                 {
                   "id": "234284238",
@@ -212,7 +271,7 @@
                   "type": "string"
                 },
                 "name": {
-                  "description": "Human-readable seat or business-unit name, such as Nova EMEA. This label may change and is not part of the natural account key.",
+                  "description": "Human-readable seat or business-unit name, such as Nova EMEA. This display label may change and never filters a natural-key lookup.",
                   "maxLength": 200,
                   "minLength": 1,
                   "type": "string"
@@ -230,7 +289,7 @@
               "type": "boolean"
             },
             "timezone": {
-              "description": "Immutable account timezone. Include it in the natural key only for buyer-selected account_fixed provisioning.",
+              "description": "Account timezone. An account attribute that acts as a lookup filter, sent only for buyer-selected account_fixed accounts.",
               "minLength": 1,
               "type": "string"
             }
@@ -241,7 +300,7 @@
           ]
         }
       ],
-      "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity.",
+      "description": "Compact advertiser-account reference for canonical 3.2 tools. Uses either the seller/storefront account_id, which is the account's identity, or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator; its optional brand.countries, operator_unit.id, currency, timezone, and sandbox fields are account attributes that act as lookup filters, matched as in account-ref.json. A natural key resolves only when exactly one of the caller's accounts matches; otherwise the seller returns ACCOUNT_AMBIGUOUS. brand.countries does not target delivery; operator_unit.name is display metadata and never filters. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
       "examples": [
         {
           "account_id": "acc_nova_nl"
@@ -291,7 +350,7 @@
     "ext": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
-      "description": "Extension object for platform-specific, vendor-namespaced parameters. Extensions are always optional and must be namespaced under a vendor/platform key (e.g., ext.gam, ext.roku). Used for custom capabilities, partner-specific configuration, and features being proposed for standardization.",
+      "description": "Extension object for optional parameters under an owner-controlled namespace (e.g., ext.gam, ext.roku). The reserved ext.adcp namespace is maintained by the AdCP Working Group and is limited to its documented bindings. Used for custom capabilities, partner-specific configuration, and features being proposed for standardization. Namespace support does not imply support for undocumented future bindings.",
       "title": "Extension Object",
       "type": "object"
     },
@@ -310,7 +369,7 @@
       "type": "string"
     },
     "io_acceptance": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "accepted_at": {
           "format": "date-time",
@@ -335,6 +394,28 @@
       ],
       "type": "object"
     },
+    "lineage_reason": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "description": "Why this buy succeeds its predecessor. Supplied with, and only with, `predecessor_media_buy_id` (`INVALID_REQUEST` otherwise). Reasons outside the closed enum go in `ext`.",
+      "enum": [
+        "renewal",
+        "terms_change",
+        "migration",
+        "sunset",
+        "replacement"
+      ],
+      "enumDescriptions": {
+        "migration": "The new buy moves the predecessor's commitment to a different product, platform, or seller-side configuration without a change in commercial intent.",
+        "renewal": "The new buy continues the predecessor's commitment onto a new flight, typically on the same or similar terms.",
+        "replacement": "The seller substitutes the new buy for the predecessor because the predecessor could not be fulfilled as booked, such as withdrawn or preempted inventory. Buy-level counterpart of a spot-level makegood; it does not replace `replaces_spot_id`, which links spots inside a delivery report.",
+        "sunset": "The predecessor's product or program is being retired, and the new buy is its designated successor.",
+        "terms_change": "The new buy carries the predecessor's commitment under changed commercial or delivery terms that the seller cannot apply to the predecessor in place."
+      },
+      "title": "Media Buy Lineage Reason",
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-status": "experimental"
+    },
     "name": {
       "description": "Human-readable MediaBuy name supplied by the buyer for trafficking UI display and operational communication. When supplied, this value wins over proposal.name; the seller MUST persist it and echo it unchanged on the commitment success response and subsequent get_media_buys reads. It is operational metadata outside accepted_proposal and is not covered by proposal_terms_digest or terms_digest. When an acceptance creates a MediaBuy and name is absent, the seller MAY seed the MediaBuy name from proposal.name only when proposal.name already satisfies the MediaBuy name constraints (non-whitespace and no longer than 255 characters); the seller MUST NOT silently truncate or otherwise rewrite it. A seeded value counts as a name created through AdCP and MUST be reported on commitment and read surfaces. This display label is not an identifier or financial reference.",
       "maxLength": 255,
@@ -346,7 +427,7 @@
       "allOf": [
         {
           "$schema": "http://json-schema.org/draft-07/schema#",
-          "additionalProperties": false,
+          "additionalProperties": true,
           "allOf": [
             {
               "else": {
@@ -415,6 +496,80 @@
               ],
               "type": "string"
             },
+            "later_proposals": {
+              "additionalProperties": true,
+              "description": "Experimental (media_buy.open_opportunities) consent to later proposals; see the open-opportunities rules.",
+              "properties": {
+                "accepted": {
+                  "description": "Whether the seller may create later proposals.",
+                  "type": "boolean"
+                },
+                "max_count": {
+                  "default": 5,
+                  "description": "Defaults to 5.",
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "min_interval": {
+                  "allOf": [
+                    {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "additionalProperties": true,
+                      "description": "A time duration expressed as an interval and unit. Used for frequency cap windows, attribution windows, reach optimization windows, time budgets, and other time-based settings. When unit is 'campaign', interval must be 1 \u2014 the window spans the full campaign flight.",
+                      "properties": {
+                        "interval": {
+                          "description": "Number of time units. Must be 1 when unit is 'campaign'.",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "unit": {
+                          "description": "Time unit. 'seconds' for sub-minute precision. 'campaign' spans the full campaign flight.",
+                          "enum": [
+                            "seconds",
+                            "minutes",
+                            "hours",
+                            "days",
+                            "campaign"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "interval",
+                        "unit"
+                      ],
+                      "title": "Duration",
+                      "type": "object"
+                    },
+                    {
+                      "not": {
+                        "properties": {
+                          "unit": {
+                            "const": "campaign"
+                          }
+                        },
+                        "required": [
+                          "unit"
+                        ]
+                      }
+                    }
+                  ],
+                  "description": "Defaults to 1 day."
+                },
+                "until": {
+                  "description": "Later-proposal window end.",
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "accepted"
+              ],
+              "type": "object",
+              "x-added-in": "3.3.0",
+              "x-status": "experimental"
+            },
             "opportunity_id": {
               "description": "Opaque buyer-assigned identifier for this planning cycle, scoped to the seller and account.",
               "maxLength": 255,
@@ -479,11 +634,6 @@
           "if": {
             "$ref": "#/definitions/Shared5"
           },
-          "properties": {
-            "status": {
-              "$ref": "#/definitions/Shared4"
-            }
-          },
           "then": {
             "properties": {
               "close_reason": {
@@ -491,9 +641,39 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "status": {
+                  "const": "open"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "later_proposals"
+              ]
+            }
+          }
         }
       ],
-      "description": "Optional planning-cycle closure. Success infers closed with accepted_with_seller when status is omitted. If the proposal carries opportunity_id, a supplied ID MUST match; the accepted proposal preserves that association."
+      "description": "Optional planning-cycle closure. Success infers closed with accepted_with_seller when status is omitted; an explicit closed status MUST carry that same closure. If the proposal carries opportunity_id, a supplied ID MUST match; the accepted proposal preserves that association. Experimental (media_buy.open_opportunities): explicit status open keeps the opportunity open, only when the seller advertises keep_open_after_purchase, and resets later_proposals consent unless restated."
+    },
+    "predecessor_media_buy_id": {
+      "description": "Media buy this one succeeds (renewal, migration, or sunset). Forward-only: set once at creation; the predecessor is never modified. MUST be an existing buy of the same seller and account, else `MEDIA_BUY_NOT_FOUND`. Requires `lineage_reason`. See the Media Buy Lineage section of the media-buy specification. Not allowed when the proposal's `proposal_kind` is `media_buy_update` or `media_buy_cancellation` (`INVALID_REQUEST`). Experimental in AdCP 3.3: sellers that implement it list `media_buy.lineage` in `experimental_features`, buyers send it only to sellers that do, and a seller that cannot record it rejects the request with `UNSUPPORTED_FEATURE`.",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-added-in": "3.3.0",
+      "x-entity": "media_buy",
+      "x-status": "experimental"
     },
     "proposal_id": {
       "minLength": 1,
@@ -501,7 +681,7 @@
       "x-entity": "proposal"
     },
     "proposal_terms_digest": {
-      "description": "terms_digest from the committed proposal. The seller MUST atomically verify both ID and digest before acceptance.",
+      "description": "terms_digest from the committed proposal. The seller MUST atomically verify both ID and digest before acceptance. When the digest does not match the proposal's current terms_digest, including a proposal already accepted under a different digest, the seller MUST refuse the request without creating, amending, or cancelling anything, and SHOULD return PROPOSAL_TERMS_CHANGED with error.field set to 'proposal_terms_digest'. Idempotency checks (IDEMPOTENCY_CONFLICT) and the proposal-state codes (PROPOSAL_NOT_FOUND, PROPOSAL_EXPIRED, PROPOSAL_NOT_COMMITTED, and INVALID_STATE for a declined or withdrawn proposal) take precedence. The buyer re-reads the proposal: if it is accepted, the buyer does not accept again and finds the existing MediaBuy through get_media_buys; otherwise, if its current terms are acceptable, it accepts them with the current terms_digest and a fresh idempotency_key. Sellers on releases before 3.3 may use another code, so buyers act on error.recovery and error.field rather than the code alone.",
       "pattern": "^sha256:[A-Za-z0-9_-]{43}$",
       "type": "string"
     },
@@ -512,15 +692,21 @@
     },
     "push_notification_config": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "description": "Webhook configuration for asynchronous task notifications. Uses A2A-compatible PushNotificationConfig structure. By default, webhooks are signed with the AdCP RFC 9421 profile (see docs/building/by-layer/L1/security.mdx#webhook-callbacks) \u2014 the seller signs outbound with a key published at the jwks_uri on its own brand.json `agents[]` entry and the buyer verifies against that JWKS, so no shared secret crosses the wire. The optional `authentication` block selects the legacy Bearer or HMAC-SHA256 fallback for compatibility with receivers that have not yet adopted the 9421 profile; this fallback is deprecated and will be removed in AdCP 4.0. Note: the `idempotency_key` that receivers dedup on lives inside the webhook **payload** body (see docs/building/by-layer/L3/webhooks.mdx#reliability and the mcp-webhook-payload schema), not in this configuration object \u2014 this schema only describes the receiver-side transport config sent to the seller. This schema is designed for composition via allOf - consuming schemas should define their own additionalProperties constraints.",
+      "description": "Webhook configuration for asynchronous task notifications. Uses A2A-compatible PushNotificationConfig structure. By default, webhooks are signed with the AdCP RFC 9421 profile (see docs/building/by-layer/L1/security.mdx#webhook-callbacks) \u2014 the seller signs outbound with a key published at the jwks_uri on its own brand.json `agents[]` entry and the buyer verifies against that JWKS, so no shared secret crosses the wire. The optional `authentication` block carries credentials for the legacy Bearer or HMAC-SHA256 fallback (deprecated; removed in AdCP 4.0). Note: the `idempotency_key` that receivers dedup on lives inside the webhook **payload** body (see docs/building/by-layer/L3/webhooks.mdx#reliability and the mcp-webhook-payload schema), not in this configuration object \u2014 this schema only describes the receiver-side transport config sent to the seller. This schema is designed for composition via allOf - consuming schemas should define their own additionalProperties constraints.",
+      "not": {
+        "$ref": "#/definitions/Shared4"
+      },
       "properties": {
         "authentication": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "deprecated": true,
-          "description": "Legacy authentication configuration (A2A-compatible). Opts the seller into Bearer or HMAC-SHA256 signing instead of the default RFC 9421 webhook profile. Deprecated; removed in AdCP 4.0. **Precedence is a switch, not a fallback:** presence of this block selects the legacy scheme; absence selects 9421. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT attempt 'try 9421 first, fall back to HMAC' verification \u2014 signature mode is determined solely by whether this block was present at registration time. The seller's baseline 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` using `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys remain accepted during the compatibility window); it does not override this selector and is only used when `authentication` is omitted. See docs/building/by-layer/L1/security.mdx#webhook-callbacks for the full precedence and downgrade-resistance rules (including the `webhook_mode_mismatch` rejection a buyer MUST apply when a received webhook's signing mode does not match the registered mode).",
+          "description": "Legacy authentication configuration (A2A-compatible), deprecated; removed in AdCP 4.0. Sending this block asks the seller for Bearer or HMAC-SHA256 instead of RFC 9421 signing; omitting it selects the profile that `signing_profile` names. A seller whose `webhook_signing.legacy_hmac_fallback` is `false` rejects the registration with `UNSUPPORTED_FEATURE` and `error.field` pointing at it. A seller MUST NOT sign the same webhook both ways, and a buyer MUST NOT try 9421 first and fall back to HMAC. The seller's 9421 webhook key is published at its brand.json `agents[]` `jwks_uri` with `adcp_use: \"request-signing\"` (deprecated `webhook-signing` keys stay accepted during the compatibility window). See docs/building/by-layer/L1/security.mdx#webhook-callbacks, including the `webhook_mode_mismatch` rejection buyers apply on a mode mismatch.",
           "properties": {
             "credentials": {
-              "$ref": "#/definitions/Shared3"
+              "description": "Credentials for the legacy scheme. For Bearer: token sent in Authorization header. For HMAC-SHA256: shared secret used to generate signature. Minimum 32 characters. Exchanged out-of-band during onboarding.",
+              "minLength": 32,
+              "type": "string",
+              "x-max-length-4.0": 512
             },
             "schemes": {
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
@@ -546,6 +732,9 @@
           "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
           "type": "string"
         },
+        "signing_profile": {
+          "$ref": "#/definitions/Shared3"
+        },
         "token": {
           "description": "Optional client-provided token for webhook validation. The seller MUST echo this value verbatim in every webhook payload's `token` field (see [`mcp-webhook-payload.json`](/schemas/core/mcp-webhook-payload.json) for the receiver-side validation obligation). Length bounds give receivers a defensive range check on the echoed value; senders SHOULD generate tokens with at least 128 bits of entropy (\u226522 base64url characters). This is a complementary authenticity mechanism that can layer on top of the RFC 9421 webhook signature \u2014 unlike the `authentication` block below, it is not on the 4.0 removal track. Receivers that registered both a signing key (RFC 9421) and a `token` MUST NOT treat a valid token echo as authorization to skip signature verification; both checks remain independent obligations.",
           "maxLength": 4096,
@@ -568,14 +757,19 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": true,
       "description": "Optional reporting delivery configuration established atomically when the proposal is accepted. This is execution metadata and does not alter the accepted commercial terms digest.",
+      "not": {
+        "$ref": "#/definitions/Shared4"
+      },
       "properties": {
         "authentication": {
-          "additionalProperties": false,
+          "additionalProperties": true,
           "deprecated": true,
-          "description": "Legacy authentication configuration for webhook delivery (A2A-compatible). Opts the receiver into Bearer or HMAC-SHA256 signing. Both schemes are deprecated; the preferred signing profile for new integrations is RFC 9421, where the seller signs with a key published at its brand.json agents[] entry and the buyer verifies against the seller's JWKS \u2014 no shared secret crosses the wire (see docs/building/by-layer/L1/security.mdx#webhook-callbacks). This field is required in AdCP 3.x; the requirement is removed in AdCP 4.0 when the default RFC 9421 path becomes the only path.",
+          "description": "Legacy authentication for webhook delivery (A2A-compatible): Bearer or HMAC-SHA256, both deprecated and removed in AdCP 4.0 (#4288). Required on a request served below 3.3. When this block is absent, the seller signs every delivery under the profile the registration's `signing_profile` selects (`adcp/webhook-signing/v1` when it is omitted), as for `push_notification_config` (docs/building/by-layer/L1/security.mdx#webhook-callbacks).",
           "properties": {
             "credentials": {
-              "$ref": "#/definitions/Shared3"
+              "description": "Credentials for the legacy scheme. For Bearer: token sent in Authorization header. For HMAC-SHA256: shared secret used to generate signature. Minimum 32 characters. Exchanged out-of-band during onboarding.",
+              "minLength": 32,
+              "type": "string"
             },
             "schemes": {
               "description": "Array of authentication schemes. ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD use the RFC 9421 webhook signing profile instead.",
@@ -594,6 +788,14 @@
           "type": "object",
           "x-removed-in": "4.0.0"
         },
+        "operation_id": {
+          "description": "Buyer-supplied correlation identifier for the reporting registration. The seller MUST echo this value verbatim into every webhook payload's `operation_id` field on each `media_buy_delivery` report sent to this registration (see `mcp-webhook-payload.json`). Sellers MUST NOT derive `operation_id` by parsing the reporting webhook URL \u2014 the URL is opaque to the seller. This is the canonical registration channel for `operation_id` on reporting deliveries; buyers MAY additionally embed routing values in the URL path or query as an aid for their own HTTP server, but the wire-level source of truth is this field. Buyers SHOULD generate a unique value per reporting registration (UUID recommended); it is independent of any `push_notification_config.operation_id` on the same request. The member is optional in 3.x for schema compatibility, but a seller MUST NOT emit `media_buy_delivery` webhooks to a registration that omits it (fail closed) \u2014 otherwise the required webhook envelope cannot be populated. The field is expected to become required in 4.0.",
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
+          "type": "string",
+          "x-added-in": "3.3.0"
+        },
         "reporting_frequency": {
           "description": "Frequency for automated reporting delivery. Must be supported by all products in the media buy.",
           "enum": [
@@ -604,7 +806,7 @@
           "type": "string"
         },
         "requested_metrics": {
-          "description": "Optional list of metrics to include in webhook notifications. If omitted, all available metrics are included; an empty array has the same meaning as omission (it does not narrow to impressions and spend only). impressions and spend are always included regardless of this list. Must be a subset of the product's available_metrics. Subset evaluation and leaf resolution follow `enums/available-metric.json`: a numeric leaf may be covered by its container, while each structured distribution must be explicitly available. Requesting any nested identity selects its canonical carrier inside the payload's nested object. Same narrowing semantics as get_media_buy_delivery's requested_metrics (which additionally requires at least one entry when present).",
+          "description": "Optional list of metrics to include in webhook notifications. If omitted, all available metrics are included; an empty array has the same meaning as omission (it does not narrow to impressions and spend only). impressions and spend are always included regardless of this list (impressions only on rows where the seller measured it). Must be a subset of the product's available_metrics. Subset evaluation and leaf resolution follow `enums/available-metric.json`: a numeric leaf may be covered by its container, while each structured distribution must be explicitly available. Requesting any nested identity selects its canonical carrier inside the payload's nested object. Same narrowing semantics as get_media_buy_delivery's requested_metrics (which additionally requires at least one entry when present).",
           "items": {
             "$schema": "http://json-schema.org/draft-07/schema#",
             "description": "Standard delivery and performance metrics available for reporting. Most values name flat numeric fields of `core/delivery-metrics.json`. Leaf identities address a single numeric value nested inside an object-shaped metric so it can be declared, committed, aggregated, and sorted individually: `quartile_25`/`quartile_50`/`quartile_75`/`quartile_100` resolve to `quartile_data.q1_views`\u2013`q4_views`, and `viewable_rate`/`viewable_impressions`/`measurable_impressions`/`viewed_seconds` resolve to the same-named fields of `viewability`. Structured nested identities `viewed_seconds_percentiles` and `viewed_seconds_histogram` make the corresponding optional distribution carriers discoverable, committable, and requestable, but not aggregatable or sortable. The nested object or array remains the canonical carrier \u2014 nested identities never introduce duplicate flat response fields. Container tokens such as `viewability`, `quartile_data`, `dooh_metrics`, and `time_based_views` declare their documented nested surface. **Container subsumption applies only to numeric leaves**: `viewability` subsumes `viewable_rate`, `viewable_impressions`, `measurable_impressions`, and `viewed_seconds`; `quartile_data` subsumes `quartile_25`, `quartile_50`, `quartile_75`, and `quartile_100`. This rule applies to capability declaration, `required_metrics` filtering, format `reported_metrics` intersection, and `requested_metrics` selection. Optional structured identities MUST be declared explicitly: `viewability` alone does not satisfy `viewed_seconds_percentiles` or `viewed_seconds_histogram`. Requesting any nested identity selects its canonical carrier in the response. A nested identity declaration does not imply sibling values or the carrier's non-metric fields.",
@@ -646,6 +848,8 @@
               "time_based_views",
               "dooh_metrics",
               "ooh_metrics",
+              "print_metrics",
+              "publication",
               "cost_per_click",
               "cost_per_completed_view",
               "cpm",
@@ -665,8 +869,11 @@
           "type": "array",
           "uniqueItems": true
         },
+        "signing_profile": {
+          "$ref": "#/definitions/Shared3"
+        },
         "token": {
-          "description": "Optional client-provided token for webhook validation. Echoed back in webhook payload to validate request authenticity.",
+          "description": "Optional client-provided token. The seller echoes it verbatim in every delivery. A receiver MUST NOT treat a valid token echo as a substitute for verifying the delivery's signature.",
           "minLength": 16,
           "type": "string"
         },
@@ -678,14 +885,13 @@
       },
       "required": [
         "url",
-        "authentication",
         "reporting_frequency"
       ],
       "title": "Reporting Webhook",
       "type": "object"
     },
     "total_budget": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Execution amount when the committed proposal defines scalable percentages or constraints rather than a fixed total.",
       "properties": {
         "amount": {

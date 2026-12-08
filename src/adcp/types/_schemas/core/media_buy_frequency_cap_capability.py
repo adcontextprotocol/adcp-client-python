@@ -20,7 +20,7 @@ class MediaBuyFrequencyCapCapability(FrequencyCapConstraints):
     Complete seller-wide executable domain for aggregate MediaBuy frequency caps. Unlike product detail, this root capability cannot inherit omitted values: it declares the supported max-impression mode, entity units, impression limits, and exact window intervals. Product constraints may only narrow this domain.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/media-buy-frequency-cap-capability.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (

@@ -15,18 +15,18 @@ from .domain_name import DomainName
 
 class BrandKey(AdCPBaseModel):
     """
-    Stable brand identity used to resolve the canonical brand manifest, optionally qualified by the countries of a commercial advertiser entity. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. Countries do not target delivery.
+    Stable brand identity used to resolve the canonical brand manifest. A brand is its domain plus brand_id where that domain's brand.json lists several brands. The manifest URL is derived from domain; callers do not send brand assets or per-call brand overrides. countries is an account attribute, not part of the brand's identity, and does not target delivery.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/brand-key.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('countries'),
     )
     domain: Annotated[DomainName, Field(description='Domain that hosts /.well-known/brand.json or is registered for the brand.')]
-    brand_id: Annotated[BrandID | None, Field(description='Brand within a house-of-brands manifest. Omit for a single-brand domain.')] = None
-    countries: Annotated[list[CountryCode] | None, Field(description='Canonical set of ISO 3166-1 alpha-2 countries for this advertiser identity. Omit when the identity is global or the house does not split the brand geographically. Array order is not meaningful; producers MUST sort codes lexicographically before computing keys or signatures. This qualifies account and proposal identity and is not delivery targeting.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    brand_id: Annotated[BrandID | None, Field(description='Brand within a brand.json that lists several brands. Omit for a single-brand domain.')] = None
+    countries: Annotated[list[CountryCode] | None, Field(description='ISO 3166-1 alpha-2 countries the advertiser account serves. This is an account attribute: it does not identify the brand or the account, and it is not delivery targeting. Omit when the account is not limited to particular countries. Array order is not meaningful.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 __all__ = ["BrandKey"]

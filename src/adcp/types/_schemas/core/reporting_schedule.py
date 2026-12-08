@@ -10,8 +10,8 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRe
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    PeriodDuration,
     ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd,
+    ReportingScheduleOfferingPeriodDuration,
     StrMinLen1MaxLen255,
 )
 
@@ -35,16 +35,17 @@ class ReportingSchedule(AdCPBaseModel):
     The period and deadline contract from which reporting obligations are created. Every elapsed period produces an obligation even when it has zero rows or production fails, so a consumer can distinguish empty from missing.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-schedule.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ConditionalRequired((Match('alignment', True, ('billing_cycle',)),), require=('period_anchor', 'period_timezone'), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-schedule.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-schedule.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'enum': ['account_timezone', 'source_timezone', 'billing_cycle']}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='core/reporting-schedule.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'alignment': {'const': 'billing_cycle'}}, 'required': ['alignment']}, reason='no-rule-carries-the-conditional'),
     )
-    period_duration: Annotated[PeriodDuration, Field(description='Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M.')]
+    period_duration: Annotated[ReportingScheduleOfferingPeriodDuration, Field(description='Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M.')]
     alignment: ReportingScheduleAlignment
     period_anchor: Annotated[WireDatetime | None, Field(description='Required for billing_cycle alignment. This immutable instant anchors the recurring half-open billing periods so producer and consumer derive the same month, quarter, or other contractual cycle.')] = None
     period_timezone: Annotated[StrMinLen1MaxLen255 | None, Field(description='Required IANA timezone for source_timezone and billing_cycle calendar arithmetic. A numeric UTC offset is not sufficient because it does not define DST transitions.')] = None

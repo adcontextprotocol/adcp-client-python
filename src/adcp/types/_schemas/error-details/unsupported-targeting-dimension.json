@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": true,
+  "description": "Recommended details shape for UNSUPPORTED_FEATURE errors rejecting a targeting dimension that the product or seller does not support, or that was previously accepted and has been removed. Sellers MUST NOT silently drop the dimension. `error.field` SHOULD point at the targeting path (for example `packages[0].targeting_overlay.geo_countries`). Sellers echo only what the caller could already read from capabilities or Product `overlay_support`.",
+  "examples": [
+    {
+      "package_index": 0,
+      "product_id": "display_run_of_site",
+      "supported_dimensions": [
+        "geo_metros",
+        "geo_postal_areas"
+      ],
+      "unsupported_dimension": "geo_countries"
+    },
+    {
+      "deprecated": true,
+      "replacement_dimension": "demographics",
+      "unsupported_dimension": "age_band"
+    }
+  ],
+  "properties": {
+    "deprecated": {
+      "description": "`true` when the dimension was previously accepted and has been removed; the seller now rejects it, unlike a `deprecated` schema field that is still accepted. Omitted or `false` for a dimension that was never supported.",
+      "type": "boolean"
+    },
+    "package_index": {
+      "description": "Zero-based index of the offending package in the request's package array. Convenience only; `error.field` is authoritative.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "product_id": {
+      "description": "Product the dimension was rejected for, when support is product-scoped.",
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string",
+      "x-entity": "product"
+    },
+    "replacement_dimension": {
+      "description": "Targeting dimension that replaces the rejected one. Typically set with `deprecated: true`.",
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+    },
+    "supported_dimensions": {
+      "description": "Targeting dimensions the caller could already read from `get_adcp_capabilities` or the product's `overlay_support`. Sellers MAY omit it; absence means consult those surfaces, not that any dimension is supported.",
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "unsupported_dimension": {
+      "description": "The targeting field name that was rejected, for example `geo_countries`. Names the dimension, not an individual value; value-level problems inside a supported dimension follow that dimension's own rules.",
+      "maxLength": 500,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "unsupported_dimension"
+  ],
+  "title": "Unsupported Targeting Dimension Details",
+  "type": "object",
+  "x-added-in": "3.3.0"
+}

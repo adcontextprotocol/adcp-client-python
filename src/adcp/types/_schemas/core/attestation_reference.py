@@ -6,10 +6,9 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, PropertyCount, RequiredGroups, Rule
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, PropertyCount, RequiredGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    AdCPWireUrl,
     AttestationCapabilitiesAcceptedIssuersItemResolversItemResolverId,
     HostedWireUrl,
     StrMinLen1,
@@ -21,6 +20,7 @@ from adcp.types.constraints import (
 from .attestation_issuer import AttestationIssuer
 from .attestation_subject import AttestationSubject
 from .ext import ExtensionObject
+from .https_url import HTTPSURL
 
 
 class Locator(BranchDispatchMixin, AdCPBaseModel):
@@ -34,33 +34,21 @@ class Locator(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
 
 
 class AttestationCredentialUriLocator(Locator):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0')
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
     type: Annotated[Literal['credential_uri'], PinnedDefault]
-    credential_uri: Annotated[AdCPWireUrl, Field(description='HTTPS URI of the credential. Before any fetch, evaluators MUST match its canonical origin to credential_origins on the accepted issuer capability and then apply the attestation fetch contract.')]
+    credential_uri: Annotated[HTTPSURL, Field(description='HTTPS URI of the credential. Before any fetch, evaluators MUST match its canonical origin to credential_origins on the accepted issuer capability and then apply the attestation fetch contract.')]
     ext: ExtensionObject | None = None
 
 
 class AttestationIssuerCredentialIdLocator(Locator):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/1')
     type: Annotated[Literal['issuer_credential_id'], PinnedDefault]
@@ -78,7 +66,7 @@ class EmbeddedCredential(AdCPBaseModel):
     Optional inline credential for private, authenticated, or offline delivery. It may accompany locator or be the only delivery path. Its format must be supported by the evaluator, and the evaluator MUST verify the credential exactly as it would a resolved credential.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-reference.json', pointer='#/properties/embedded_credential')
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
@@ -96,7 +84,7 @@ class ValidityHint(AdCPBaseModel):
     Optional planning-time validity hint copied from issuer metadata. Evaluators MUST use the resolved or embedded credential's signed validity and revocation state as authoritative.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-reference.json', pointer='#/properties/validity_hint')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -108,30 +96,25 @@ class ValidityHint(AdCPBaseModel):
 
 class VerifyAgent(AdCPBaseModel):
     """
-    Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally.
+    Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally. A verifier call goes to the matched accepted_verifiers[] entry's agent_url, never to the presented string.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-reference.json', pointer='#/properties/verify_agent')
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
-    agent_url: AdCPWireUrl
+    agent_url: HTTPSURL
 
 
 class AttestationReference(AdCPBaseModel):
     """
-    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.
+    Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/attestation-reference.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('decision',), ('confidence',))),
         RequiredGroups((('locator',), ('embedded_credential',)), 'anyOf'),
         ConditionalRequired((Match('locator', True, None),Match('embedded_credential', True, None),), require=('content_digest',), forbid=()),
     )
@@ -139,17 +122,9 @@ class AttestationReference(AdCPBaseModel):
         Approximation(document='core/attestation-reference.json', pointer='#/properties/claim_type', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-reference.json', pointer='#/properties/claim_type', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-reference.json', pointer='#/properties/claim_type', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/locator/oneOf/0/properties/credential_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-reference.json', pointer='#/properties/embedded_credential/properties/format', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-reference.json', pointer='#/properties/embedded_credential/properties/format', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-reference.json', pointer='#/properties/embedded_credential/properties/format', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/attestation-reference.json', pointer='#/properties/verify_agent/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     issuer: AttestationIssuer
     claim_type: Annotated[HostedWireUrl, Field(description='Open, absolute URI identifying the claim vocabulary. The URI is an identifier and need not be dereferenceable. AdCP does not maintain an enum of approved claims.')]
@@ -159,7 +134,7 @@ class AttestationReference(AdCPBaseModel):
     content_digest: Annotated[ZipAssetDigest | None, Field(description='Optional SHA-256 digest pin for the exact credential bytes, formatted as sha256:<lowercase hex>. The credential format defines its canonical byte representation. A mismatch is invalid and MUST NOT fall back to the unpinned credential. REQUIRED when both locator and embedded_credential are present; both byte representations MUST match this digest.')] = None
     credential_version: Annotated[StrMinLen1MaxLen255 | None, Field(description='Optional issuer-defined credential version hint. It is advisory; the resolved credential is authoritative.')] = None
     validity_hint: Annotated[ValidityHint | None, Field(description="Optional planning-time validity hint copied from issuer metadata. Evaluators MUST use the resolved or embedded credential's signed validity and revocation state as authoritative.")] = None
-    verify_agent: Annotated[VerifyAgent | None, Field(description='Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally.')] = None
+    verify_agent: Annotated[VerifyAgent | None, Field(description="Optional presenter nomination of a verifier already published by the evaluator. This is a representation, not routing authority: agent_url MUST match an accepted_verifiers[] entry after canonicalization, and the evaluator may choose another accepted verifier or verify locally. A verifier call goes to the matched accepted_verifiers[] entry's agent_url, never to the presented string.")] = None
     ext: ExtensionObject | None = None
 
 

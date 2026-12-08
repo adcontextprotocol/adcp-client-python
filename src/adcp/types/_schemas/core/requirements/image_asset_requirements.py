@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
 from adcp.types.constraints import FloatGt0, FormatRendersItemDimensionsAspectRatio, IntMin1, MaxWeightGrams
 
 from ...enums.dimension_unit import DimensionUnit
@@ -38,7 +38,7 @@ class Item(StrEnum):
 
 class Bleed(BranchDispatchMixin, AdCPBaseModel):
     """
-    Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.
+    Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.
     """
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/image-asset-requirements.json', pointer='#/properties/bleed')
     _branch_models: ClassVar[tuple[type[AdCPBaseModel], ...]] = ()
@@ -51,17 +51,23 @@ class Bleed(BranchDispatchMixin, AdCPBaseModel):
 
 class Uniform(Bleed):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/image-asset-requirements.json', pointer='#/properties/bleed/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('top',), ('right',), ('bottom',), ('left',))),
+    )
     uniform: Annotated[NonNegativeFloat, Field(description='Same bleed on all four sides')]
 
 
 class BottomLeftRightTop(Bleed):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/image-asset-requirements.json', pointer='#/properties/bleed/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('uniform',),)),
+    )
     top: NonNegativeFloat
     right: NonNegativeFloat
     bottom: NonNegativeFloat
@@ -106,7 +112,7 @@ class ImageAssetRequirements(AdCPBaseModel):
     aspect_ratio: Annotated[FormatRendersItemDimensionsAspectRatio | None, Field(description="Required aspect ratio (e.g., '16:9', '1:1', '1.91:1')")] = None
     formats: Annotated[list[Item] | None, Field(description='Accepted image file formats')] = None
     min_dpi: Annotated[IntMin1 | None, Field(description='Minimum resolution in dots per inch. Always in DPI regardless of the dimension unit. Standard print requires 300 DPI, newspaper 150 DPI.')] = None
-    bleed: Annotated[Bleed | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.')] = None
+    bleed: Annotated[Bleed | None, Field(description='Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.')] = None
     color_space: Annotated[ColorSpace | None, Field(description='Required color space. Print typically requires CMYK.')] = None
     max_file_size_kb: Annotated[IntMin1 | None, Field(description='Maximum file size in kilobytes')] = None
     transparency_required: Annotated[StrictBool | None, Field(description='Whether the image must support transparency (requires PNG, WebP, or GIF)')] = None

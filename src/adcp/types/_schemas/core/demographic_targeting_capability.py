@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
+from adcp.types._runtime import ConditionalRequired, Match, RequiredGroups, Rule, UniqueItems
 from adcp.types.constraints import IntMin0Max150, StrMinLen1
 
 from ..enums.age_determination_basis import AgeDeterminationBasis
@@ -15,7 +15,7 @@ from ..enums.age_verification_method import AgeVerificationMethod
 from .demographic_age_range import DemographicAgeRange
 
 
-class ExecutionModesItem(StrEnum):
+class AgeExecutionModesItem(StrEnum):
     CONTINUOUS_BOUNDS = 'continuous_bounds'
     continuous_bounds = MemberAlias('CONTINUOUS_BOUNDS')
     ENUMERATED_INTERVALS = 'enumerated_intervals'
@@ -24,15 +24,22 @@ class ExecutionModesItem(StrEnum):
     signals = MemberAlias('SIGNALS')
 
 
-class UnknownHandling(StrEnum):
+_VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED: tuple[str, ...] = (
+    'selectable',
+    'always_excluded',
+    'always_included',
+)
+
+
+class AgeUnknownHandling(StrEnum):
     """
     How this product handles people whose age is unavailable. selectable honors either include_unknown value; always_excluded supports only false; always_included supports only true. A seller MUST reject a request incompatible with this declaration rather than silently changing it.
     """
-    SELECTABLE = 'selectable'
+    SELECTABLE = _VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED[0]
     selectable = MemberAlias('SELECTABLE')
-    ALWAYS_EXCLUDED = 'always_excluded'
+    ALWAYS_EXCLUDED = _VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED[1]
     always_excluded = MemberAlias('ALWAYS_EXCLUDED')
-    ALWAYS_INCLUDED = 'always_included'
+    ALWAYS_INCLUDED = _VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED[2]
     always_included = MemberAlias('ALWAYS_INCLUDED')
 
 
@@ -65,15 +72,60 @@ class Age(AdCPBaseModel):
         Approximation(document='core/demographic-targeting-capability.json', pointer='#/properties/age/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['supported_verification_methods']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/demographic-targeting-capability.json', pointer='#/properties/age/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_bases': {'contains': {'const': 'verified'}}}, 'required': ['supported_bases']}, reason='no-rule-carries-the-conditional'),
     )
-    execution_modes: Annotated[list[ExecutionModesItem], Field(description='Ways this product can execute canonical age intent. continuous_bounds accepts canonical predicates whose explicit integer bounds fall between min_supported_age and max_supported_age, inclusive; omitted bounds additionally require the corresponding supports_unbounded_min or supports_unbounded_max flag. enumerated_intervals accepts exact unions of the declared intervals; signals resolves through signals carrying authoritative demographic_predicate metadata.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    execution_modes: Annotated[list[AgeExecutionModesItem], Field(description='Ways this product can execute canonical age intent. continuous_bounds accepts canonical predicates whose explicit integer bounds fall between min_supported_age and max_supported_age, inclusive; omitted bounds additionally require the corresponding supports_unbounded_min or supports_unbounded_max flag. enumerated_intervals accepts exact unions of the declared intervals; signals resolves through signals carrying authoritative demographic_predicate metadata.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     min_supported_age: Annotated[IntMin0Max150 | None, Field(description='Lowest integer accepted as an explicit min or max bound by continuous_bounds. This limit does not replace an omitted min: omission means no lower age restriction. Required when that execution mode is declared.')] = None
     max_supported_age: Annotated[IntMin0Max150 | None, Field(description='Highest integer accepted as an explicit min or max bound by continuous_bounds. This limit does not replace an omitted max: omission means no upper age restriction, so a request such as min 65 remains 65+ even when max_supported_age is 65. Required when that execution mode is declared.')] = None
     supports_unbounded_min: Annotated[StrictBool | None, Field(description='Whether continuous_bounds accepts a predicate with min omitted. When true, the omitted min means no lower age restriction and MUST NOT be replaced by min_supported_age. When false, the seller MUST reject open-lower predicates. Required when continuous_bounds is declared.')] = None
     supports_unbounded_max: Annotated[StrictBool | None, Field(description='Whether continuous_bounds accepts a predicate with max omitted. When true, the omitted max means no upper age restriction and MUST NOT be replaced by max_supported_age; for example, min 65 remains 65+. When false, the seller MUST reject open-upper predicates. Required when continuous_bounds is declared.')] = None
-    unknown_handling: Annotated[UnknownHandling, Field(description='How this product handles people whose age is unavailable. selectable honors either include_unknown value; always_excluded supports only false; always_included supports only true. A seller MUST reject a request incompatible with this declaration rather than silently changing it.')]
+    unknown_handling: Annotated[AgeUnknownHandling, Field(description='How this product handles people whose age is unavailable. selectable honors either include_unknown value; always_excluded supports only false; always_included supports only true. A seller MUST reject a request incompatible with this declaration rather than silently changing it.')]
     supported_bases: Annotated[list[AgeDeterminationBasis] | None, Field(description='User-level age determination bases this product can use for exact execution. Sellers MUST publish only bases whose provenance they can preserve and audit; they MUST NOT infer a basis from an opaque platform age bucket. When omitted, the product makes no basis-aware targeting commitment and MUST reject requests that specify accepted_bases.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     supported_verification_methods: Annotated[list[AgeVerificationMethod] | None, Field(description='Age verification methods available when supported_bases contains verified. This is an availability declaration only: a method must still establish the entire requested age predicate. Threshold-only methods such as World ID cannot establish an arbitrary bounded range.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     intervals: Annotated[list[IntervalsItem] | None, Field(description='Seller-owned age intervals available to enumerated_intervals execution. Bounds are authoritative capability data, not a protocol-wide bucket taxonomy. Exact compilation may union adjacent intervals but MUST NOT introduce gaps or extra ages.', min_length=1)] = None
+
+
+class GenderExecutionModesItem(StrEnum):
+    NATIVE = 'native'
+    native = MemberAlias('NATIVE')
+    SIGNALS = 'signals'
+    signals = MemberAlias('SIGNALS')
+
+
+class ValuesItem(StrEnum):
+    FEMALE = 'female'
+    female = MemberAlias('FEMALE')
+    MALE = 'male'
+    male = MemberAlias('MALE')
+    NON_BINARY = 'non_binary'
+    non_binary = MemberAlias('NON_BINARY')
+
+
+class GenderUnknownHandling(StrEnum):
+    """
+    Unstated/unknown gender: selectable allows either include_unknown value; always_excluded only false; always_included only true. MUST reject incompatible requests.
+    """
+    SELECTABLE = _VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED[0]
+    selectable = MemberAlias('SELECTABLE')
+    ALWAYS_EXCLUDED = _VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED[1]
+    always_excluded = MemberAlias('ALWAYS_EXCLUDED')
+    ALWAYS_INCLUDED = _VALUES_SELECTABLE_ALWAYS_EXCLUDED_ALWAYS_INCLUDED[2]
+    always_included = MemberAlias('ALWAYS_INCLUDED')
+
+
+class Gender(AdCPBaseModel):
+    """
+    Product-scoped exact gender targeting. Missing capability makes no gender execution commitment. Every nonempty subset of values is executable with compatible unknown handling, subject to policy and commercial checks. Native age and gender modes MUST compose as AND when both dimensions are advertised; signal-backed combinations require authoritative predicates proving the complete intersection. Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-capability.json', pointer='#/properties/gender')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        UniqueItems('execution_modes'),
+        UniqueItems('values'),
+    )
+    execution_modes: Annotated[list[GenderExecutionModesItem], Field(description='native compiles gender values into seller controls; signals uses authoritative demographic_predicate metadata, never labels or approximate mappings.', json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)]
+    values: Annotated[list[ValuesItem], Field(description='Nonempty set of selected gender categories. Sellers MUST execute every selected category exactly or reject the request.', json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)]
+    unknown_handling: Annotated[GenderUnknownHandling, Field(description='Unstated/unknown gender: selectable allows either include_unknown value; always_excluded only false; always_included only true. MUST reject incompatible requests.')]
 
 
 class DemographicTargetingCapability(AdCPBaseModel):
@@ -84,16 +136,20 @@ class DemographicTargetingCapability(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/demographic-targeting-capability.json', pointer='#')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        RequiredGroups((('age',), ('gender',)), 'anyOf'),
+    )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/demographic-targeting-capability.json', pointer='#/properties/age/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution_modes': {'contains': {'const': 'continuous_bounds'}}}, 'required': ['execution_modes']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/demographic-targeting-capability.json', pointer='#/properties/age/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'execution_modes': {'contains': {'const': 'enumerated_intervals'}}}, 'required': ['execution_modes']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/demographic-targeting-capability.json', pointer='#/properties/age/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['supported_verification_methods']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/demographic-targeting-capability.json', pointer='#/properties/age/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_bases': {'contains': {'const': 'verified'}}}, 'required': ['supported_bases']}, reason='no-rule-carries-the-conditional'),
     )
-    age: Annotated[Age, Field(description='Age-targeting execution available for this product.')]
+    age: Annotated[Age | None, Field(description='Age-targeting execution available for this product.')] = None
+    gender: Annotated[Gender | None, Field(description='Product-scoped exact gender targeting. Missing capability makes no gender execution commitment. Every nonempty subset of values is executable with compatible unknown handling, subject to policy and commercial checks. Native age and gender modes MUST compose as AND when both dimensions are advertised; signal-backed combinations require authoritative predicates proving the complete intersection. Experimental in AdCP 3.3 (media_buy.gender_targeting). AdCP 3.2 core remains age-only.')] = None
 
 
-ExecutionMode = ExecutionModesItem
+ExecutionMode = AgeExecutionModesItem
 
 
 Interval = IntervalsItem

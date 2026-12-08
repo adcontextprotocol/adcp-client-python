@@ -46,6 +46,8 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AccountNotificationsUnsupported as AccountNotificationsUnsupported,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import AccountRequestsSupported as AccountRequestsSupported
+from .._schemas.protocol.get_adcp_capabilities_response import AccountRequestsUnsupported as AccountRequestsUnsupported
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AccreditationsItem as GetAdCPCapabilitiesResponseMeasurementMetricsItemAccreditationsItem,
 )
@@ -54,6 +56,9 @@ from .._schemas.protocol.get_adcp_capabilities_response import ActivateSignal as
 from .._schemas.protocol.get_adcp_capabilities_response import Adcp as GetAdCPCapabilitiesResponseAdcp
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AgeRestriction as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingAgeRestriction,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    AssignmentOperationsItem as GetAdCPCapabilitiesResponseCreativeAssignmentOperationsItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AttributionWindowsItem as GetAdCPCapabilitiesResponseMediaBuyConversionTrackingAttributionWindowsItem,
@@ -89,10 +94,16 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     CapabilityReportingDeliveryMethod as GetAdCPCapabilitiesResponseCapabilityReportingDeliveryMethod,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
+    ChangeableAttributesItem as AccountRequestsSupportedChangeableAttributesItem,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
     ChangeFeed as GetAdCPCapabilitiesResponseAccountChangeFeed,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     ComplianceTesting as GetAdCPCapabilitiesResponseComplianceTesting,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    ComponentsItem as GetAdCPCapabilitiesResponseAdcpImplementationSdksItemComponentsItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     CompromiseNotification as GetAdCPCapabilitiesResponseIdentityCompromiseNotification,
@@ -130,6 +141,9 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     FrequencyCapping as GetAdCPCapabilitiesResponseMediaBuyFrequencyCapping,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
+    Gender as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingDemographicsGender,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
     GeoMetros as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingGeoMetros,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
@@ -151,12 +165,18 @@ from .._schemas.protocol.get_adcp_capabilities_response import Governance as Get
 from .._schemas.protocol.get_adcp_capabilities_response import (
     GovernanceEnforcement as GetAdCPCapabilitiesResponseAdcpGovernanceEnforcement,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    HoldSemantics as GetAdCPCapabilitiesResponseMediaBuyProposalRefinementHoldSemantics,
+)
 from .._schemas.protocol.get_adcp_capabilities_response import Idempotency as GetAdCPCapabilitiesResponseAdcpIdempotency
 from .._schemas.protocol.get_adcp_capabilities_response import IdempotencySupported as IdempotencySupported
 from .._schemas.protocol.get_adcp_capabilities_response import IdempotencyUnsupported as IdempotencyUnsupported
 from .._schemas.protocol.get_adcp_capabilities_response import Identity as GetAdCPCapabilitiesResponseIdentity
 from .._schemas.protocol.get_adcp_capabilities_response import (
     IdentityUpdates as GetAdCPCapabilitiesResponseAccountIdentityUpdates,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    Implementation as GetAdCPCapabilitiesResponseAdcpImplementation,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     ItemPattern as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItemPattern,
@@ -169,7 +189,13 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 )
 from .._schemas.protocol.get_adcp_capabilities_response import Language as Language
 from .._schemas.protocol.get_adcp_capabilities_response import (
+    LaterProposals as GetAdCPCapabilitiesResponseMediaBuyOpenOpportunitiesLaterProposals,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
     LifecycleToolsItem as GetAdCPCapabilitiesResponseMediaBuyLifecycleToolsItem,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    LiveUpdates as GetAdCPCapabilitiesResponseCreativeLiveUpdates,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     Localization as GetAdCPCapabilitiesResponseCreativeLocalization,
@@ -207,13 +233,22 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 )
 from .._schemas.protocol.get_adcp_capabilities_response import Oauth as GetAdCPCapabilitiesResponseOauth
 from .._schemas.protocol.get_adcp_capabilities_response import (
+    OpenOpportunities as GetAdCPCapabilitiesResponseMediaBuyOpenOpportunities,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
     OperationsItem as GetAdCPCapabilitiesResponseCreativeSupportedFormatsItemOperationsItem,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    OperationSourcesItem as GetAdCPCapabilitiesResponseRequestSigningOperationSourcesItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import Portfolio as GetAdCPCapabilitiesResponseMediaBuyPortfolio
 from .._schemas.protocol.get_adcp_capabilities_response import Preview as GetAdCPCapabilitiesResponseCreativePreview
 from .._schemas.protocol.get_adcp_capabilities_response import Principal as GetAdCPCapabilitiesResponseAdcpPrincipal
 from .._schemas.protocol.get_adcp_capabilities_response import (
     Profile as GetAdCPCapabilitiesResponseWebhookSigningProfile,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    ProfilesItem as GetAdCPCapabilitiesResponseRequestSigningProfilesItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     PropagationSurfacesItem as GetAdCPCapabilitiesResponseMediaBuyPropagationSurfacesItem,
@@ -236,6 +271,7 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     RepresentationResolution as GetAdCPCapabilitiesResponseCreativeRepresentationResolution,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import Requests as GetAdCPCapabilitiesResponseAccountRequests
 from .._schemas.protocol.get_adcp_capabilities_response import (
     RequestSigning as GetAdCPCapabilitiesResponseRequestSigning,
 )
@@ -250,6 +286,9 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     RuntimeAttestations as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestations,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    SdksItem as GetAdCPCapabilitiesResponseAdcpImplementationSdksItem,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     SignalActivation as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestationsSignalActivation,
@@ -320,12 +359,27 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     WholesaleFeedWebhooks as GetAdCPCapabilitiesResponseWholesaleFeedWebhooks,
 )
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    WholesaleFeedWebhooksEventTypesItem as GetAdCPCapabilitiesResponseWholesaleFeedWebhooksEventTypesItem,
+)
 from .._schemas.protocol.get_principal_request import GetPrincipalRequest as GetPrincipalRequest
+from .._schemas.protocol.get_principal_request import (
+    ReportingSubscriptionPage as GetPrincipalRequestReportingSubscriptionPage,
+)
+from .._schemas.protocol.get_principal_request import (
+    ReportingSubscriptionPageList as GetPrincipalRequestReportingSubscriptionPageList,
+)
 from .._schemas.protocol.get_principal_response import CurrentPrincipalConfiguration as CurrentPrincipalConfiguration
 from .._schemas.protocol.get_principal_response import FailedPrincipalRead as FailedPrincipalRead
 from .._schemas.protocol.get_principal_response import GetPrincipalResponse as GetPrincipalResponse
 from .._schemas.protocol.get_principal_response import (
     RecognizedPrincipalWithoutStandingConfiguration as RecognizedPrincipalWithoutStandingConfiguration,
+)
+from .._schemas.protocol.get_principal_response import (
+    ReportingSubscriptionPage as CurrentPrincipalConfigurationReportingSubscriptionPage,
+)
+from .._schemas.protocol.get_principal_response import (
+    ReportingSubscriptionPageList as CurrentPrincipalConfigurationReportingSubscriptionPageList,
 )
 from .._schemas.protocol.get_principal_response import Result as GetPrincipalResponseResult
 from .._schemas.protocol.get_principal_response import UnconfiguredPrincipal as UnconfiguredPrincipal
@@ -368,6 +422,9 @@ __all__ = [
     'AccountNotificationsSupported',
     'AccountNotificationsSupportedEventTypesItem',
     'AccountNotificationsUnsupported',
+    'AccountRequestsSupported',
+    'AccountRequestsSupportedChangeableAttributesItem',
+    'AccountRequestsUnsupported',
     'AcquireRights',
     'ActivateSignal',
     'AppliedPrincipalConfiguration',
@@ -384,6 +441,8 @@ __all__ = [
     'CreativeFeaturesItemRange',
     'CreativeFeaturesItemType',
     'CurrentPrincipalConfiguration',
+    'CurrentPrincipalConfigurationReportingSubscriptionPage',
+    'CurrentPrincipalConfigurationReportingSubscriptionPageList',
     'ExtensionsSupportedItem',
     'FailedPrincipalRead',
     'FailedPrincipalSync',
@@ -394,12 +453,16 @@ __all__ = [
     'GetAdCPCapabilitiesResponseAccountChangeFeed',
     'GetAdCPCapabilitiesResponseAccountIdentityUpdates',
     'GetAdCPCapabilitiesResponseAccountNotifications',
+    'GetAdCPCapabilitiesResponseAccountRequests',
     'GetAdCPCapabilitiesResponseAdcp',
     'GetAdCPCapabilitiesResponseAdcpCapabilityChanges',
     'GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications',
     'GetAdCPCapabilitiesResponseAdcpGovernanceEnforcement',
     'GetAdCPCapabilitiesResponseAdcpGovernanceEnforcementTasksItem',
     'GetAdCPCapabilitiesResponseAdcpIdempotency',
+    'GetAdCPCapabilitiesResponseAdcpImplementation',
+    'GetAdCPCapabilitiesResponseAdcpImplementationSdksItem',
+    'GetAdCPCapabilitiesResponseAdcpImplementationSdksItemComponentsItem',
     'GetAdCPCapabilitiesResponseAdcpPrincipal',
     'GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItem',
     'GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItemPattern',
@@ -409,6 +472,8 @@ __all__ = [
     'GetAdCPCapabilitiesResponseCapabilityReportingDeliveryMethod',
     'GetAdCPCapabilitiesResponseComplianceTesting',
     'GetAdCPCapabilitiesResponseCreative',
+    'GetAdCPCapabilitiesResponseCreativeAssignmentOperationsItem',
+    'GetAdCPCapabilitiesResponseCreativeLiveUpdates',
     'GetAdCPCapabilitiesResponseCreativeLocalization',
     'GetAdCPCapabilitiesResponseCreativeMultiplicity',
     'GetAdCPCapabilitiesResponseCreativeMultiplicityVariantDimensionsItem',
@@ -448,6 +513,7 @@ __all__ = [
     'GetAdCPCapabilitiesResponseMediaBuyExecutionTargeting',
     'GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingAgeRestriction',
     'GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingDemographics',
+    'GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingDemographicsGender',
     'GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingGeoMetros',
     'GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingGeoProximity',
     'GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingKeywordTargets',
@@ -456,10 +522,13 @@ __all__ = [
     'GetAdCPCapabilitiesResponseMediaBuyFeatures',
     'GetAdCPCapabilitiesResponseMediaBuyFrequencyCapping',
     'GetAdCPCapabilitiesResponseMediaBuyLifecycleToolsItem',
+    'GetAdCPCapabilitiesResponseMediaBuyOpenOpportunities',
+    'GetAdCPCapabilitiesResponseMediaBuyOpenOpportunitiesLaterProposals',
     'GetAdCPCapabilitiesResponseMediaBuyPerformanceFeedback',
     'GetAdCPCapabilitiesResponseMediaBuyPortfolio',
     'GetAdCPCapabilitiesResponseMediaBuyPropagationSurfacesItem',
     'GetAdCPCapabilitiesResponseMediaBuyProposalRefinement',
+    'GetAdCPCapabilitiesResponseMediaBuyProposalRefinementHoldSemantics',
     'GetAdCPCapabilitiesResponseMediaBuyProposalRefinementSupportedDimensionsItem',
     'GetAdCPCapabilitiesResponseMediaBuyRelationshipNotifications',
     'GetAdCPCapabilitiesResponseMediaBuyRelationshipNotificationsEventTypesItem',
@@ -470,6 +539,8 @@ __all__ = [
     'GetAdCPCapabilitiesResponseOauth',
     'GetAdCPCapabilitiesResponseRequestSigning',
     'GetAdCPCapabilitiesResponseRequestSigningCoversContentDigest',
+    'GetAdCPCapabilitiesResponseRequestSigningOperationSourcesItem',
+    'GetAdCPCapabilitiesResponseRequestSigningProfilesItem',
     'GetAdCPCapabilitiesResponseSignals',
     'GetAdCPCapabilitiesResponseSignalsFeatures',
     'GetAdCPCapabilitiesResponseSponsoredIntelligence',
@@ -480,7 +551,10 @@ __all__ = [
     'GetAdCPCapabilitiesResponseWebhookSigningProfile',
     'GetAdCPCapabilitiesResponseWholesaleFeedVersioning',
     'GetAdCPCapabilitiesResponseWholesaleFeedWebhooks',
+    'GetAdCPCapabilitiesResponseWholesaleFeedWebhooksEventTypesItem',
     'GetPrincipalRequest',
+    'GetPrincipalRequestReportingSubscriptionPage',
+    'GetPrincipalRequestReportingSubscriptionPageList',
     'GetPrincipalResponse',
     'GetPrincipalResponseResult',
     'GetTaskStatusRequest',

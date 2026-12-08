@@ -18,7 +18,7 @@ class ChangeSummary(AdCPBaseModel):
     Summary of changes to the resolved list
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/collection-list-changed-webhook.json', pointer='#/properties/change_summary')
     collections_added: Annotated[StrictInt | None, Field(description='Number of collections added since last resolution'), SchemaIntegral] = None
@@ -31,7 +31,7 @@ class CollectionListChangedWebhook(AdCPBaseModel):
     Webhook notification sent when a collection list's resolved collections change. Contains a summary only — recipients must call get_collection_list to retrieve the updated collections.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/collection-list-changed-webhook.json', pointer='#')
     idempotency_key: Annotated[IdempotencyKey, Field(description='Sender-generated key stable across retries of the same webhook event. Governance agents MUST generate a cryptographically random value (UUID v4 recommended) per distinct list-change event and reuse the same key on every retry. Recipients MUST dedupe by this key, scoped to the authenticated sender identity (HMAC secret or Bearer credential) — keys from different governance agents are independent.')]

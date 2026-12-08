@@ -28,7 +28,7 @@ from ..core.push_notification_config import PushNotificationConfig
 from ..core.reporting_webhook import ReportingWebhook
 from ..core.version_envelope import AdcpMajorVersion, AdcpVersion, AdCPVersionEnvelope
 from ..enums.pacing import Pacing
-from .change_term_constraints import Money
+from ..governance.check_governance_request import ExecutionCommitment
 from .package_control import PackageControl
 
 
@@ -37,7 +37,7 @@ class ControlMediaBuyRequest(AdCPVersionEnvelope, AdcpRequest):
     Apply revision-checked delivery controls or non-commercial metadata changes authorized by the MediaBuy's current available_actions[]. For a proposal-bound buy, the accepted envelope includes any applicable commercial_terms.change_terms[]: a self-serve control inside that term's typed constraints is already authorized. A control with no negotiated right returns ACTION_NOT_ALLOWED; a control that exercises an existing right outside its typed bounds returns REQUOTE_REQUIRED, after which the buyer can fork the accepted proposal through refine_proposals. Provide at least one control field. cancellation_reason requires canceled: true; cancellation is mutually exclusive with every other control. Creative mutation, new products/packages, flight changes, pricing changes, and billing-term changes are not accepted here.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/control-media-buy-request.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -56,7 +56,7 @@ class ControlMediaBuyRequest(AdCPVersionEnvelope, AdcpRequest):
     paused: StrictBool | None = None
     canceled: Annotated[Literal[True] | None, Field(description='Exercise an already-accepted unilateral cancellation right. A cancellation requiring seller agreement is requested by refining the accepted proposal.'), UnpublishedDefault] = None
     cancellation_reason: StrMinLen1MaxLen500 | None = None
-    total_budget: Money | None = None
+    total_budget: ExecutionCommitment | None = None
     daily_budget_cap: Annotated[NonNegativeFloat | None, Field(description='Replace the hard aggregate daily cap; null removes it. Numeric changes apply immediately with current-cap-day spend counted and do not redistribute purchase caps.'), OmittedWhenNone] = None
     frequency_cap: Annotated[MediaBuyFrequencyCap | None, Field(description='Replace the shared MediaBuy frequency cap; null removes it. The change applies immediately without resetting counters: qualifying prior exposures still count in the resulting active window. Sellers MUST reject the complete mutation with UNSUPPORTED_FEATURE, before any change, if the cap is outside declared constraints or any active package cannot participate in the resulting shared counter, and MUST NOT clamp it. Requires update_media_buy_frequency_cap in available_actions.'), OmittedWhenNone] = None
     budget_cap_timezone: Annotated[StrMinLen1 | None, Field(description='Replace the shared IANA cap-day timezone override; null restores the default selected by budget_capping.timezone_basis (Account.timezone or fixed_timezone). A timezone change begins at the next boundary under the previously effective timezone.'), OmittedWhenNone] = None
