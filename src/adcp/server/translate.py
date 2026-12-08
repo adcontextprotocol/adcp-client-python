@@ -46,6 +46,7 @@ from adcp.server.helpers import (
     STANDARD_ERROR_CODES,
     ResponseEnhancer,
     _apply_response_enhancer,
+    stamp_served_adcp_version,
 )
 from adcp.types import Error
 from adcp.types.core import Protocol
@@ -306,6 +307,18 @@ def build_mcp_error_result(
     }
     if params is not None:
         inject_context(params, structured)
+    stamp_served_adcp_version(
+        method_name,
+        structured,
+        (
+            context.response_adcp_version
+            or context.resolved_adcp_version
+            or context.application_adcp_version
+            if context is not None
+            else None
+        ),
+        require_schema_admission=False,
+    )
 
     # Run the seller's response enhancer on the error envelope AFTER the
     # context echo (so a stripped credential can't be re-introduced) —

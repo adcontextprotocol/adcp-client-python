@@ -35,7 +35,11 @@ from adcp.server._hooks import (
     pre_validation_hooks_for_tool,
 )
 from adcp.server.base import ADCPHandler, ToolContext
-from adcp.server.helpers import ResponseEnhancer, _apply_response_enhancer
+from adcp.server.helpers import (
+    ResponseEnhancer,
+    _apply_response_enhancer,
+    stamp_served_adcp_version,
+)
 from adcp.server.test_controller import SCENARIOS as _CONTROLLER_SCENARIOS
 from adcp.types import (
     MEDIA_BUY_LEGACY_STATUS_VALUES,
@@ -3855,18 +3859,12 @@ def create_tool_caller(
     advertised in ``get_adcp_capabilities`` and listed in
     ``VERSION_UNSUPPORTED`` details.
 
-    **Response ``adcp_version`` echo.** Besides version conversion (a
-    converted response carries the release it was converted to), the SDK
-    adds ``adcp_version`` to a response in one case: the caller claimed an
-    alias (its raw request's ``adcp_version``, before pre-validation hooks;
-    or, when the caller sent none, the value a hook supplied), and the
-    served release's response schema for that response variant admits a
-    top-level ``adcp_version``. The value is the caller's alias, so clients
-    built against the prerelease can select their response validator. A
-    schema that is closed without declaring the field (the compact AdCP 3.2
-    roots of ``list_products``, ``buy_products``, ``control_media_buy``,
-    ``accept_proposal``, ``decline_proposals``) gets no echo. A handler or
-    ``response_enhancer`` may still set the field itself.
+    **Response ``adcp_version`` echo.** The SDK echoes the release served on
+    every response whose served schema admits a top-level ``adcp_version``.
+    The echo is the negotiated release in
+    ``ToolContext.resolved_adcp_version``, not the handler's application
+    release. Accepted wire aliases retain their alias echo for client
+    compatibility. A schema that forbids the field gets no echo.
 
     **Application version.** The handler runs on one release: the server's
     pin, else the newest of ``supported_versions``, else the release
@@ -4090,6 +4088,38 @@ def create_tool_caller(
 
         raw_params = params  # Preserve original wire params for context echo.
 
+        # Reporting receipt and frozen-feed parsers run before hooks and the
+        # full dispatch negotiation below. Resolve the raw envelope first so
+        # an error from either parser still echoes the release that handled
+        # the request.
+        try:
+            initial_wire_version = detect_wire_version(params, supported=accepted_versions)
+        except UnsupportedVersionError:
+            # Hooks may translate an otherwise unsupported wire alias. The
+            # authoritative negotiation below still rejects it if they do not.
+            initial_wire_version = None
+        initial_wire_version = initial_wire_version or default_unnegotiated_adcp_version
+        if initial_wire_version is not None:
+            ctx.resolved_adcp_version = resolve_alias(
+                normalize_to_release_precision(initial_wire_version)
+            )
+            raw_claim = raw_params.get("adcp_version") if isinstance(raw_params, dict) else None
+            if isinstance(raw_claim, str) and raw_claim:
+                try:
+                    initial_normalized_claim = normalize_to_release_precision(raw_claim)
+                except ValueError:
+                    initial_normalized_claim = None
+                if (
+                    initial_normalized_claim is not None
+                    and resolve_alias(initial_normalized_claim) == ctx.resolved_adcp_version
+                ):
+                    ctx.response_adcp_version = initial_normalized_claim
+            if ctx.response_adcp_version is None:
+                ctx.response_adcp_version = ctx.resolved_adcp_version
+        else:
+            ctx.resolved_adcp_version = None
+            ctx.response_adcp_version = None
+
         if frozen_reporting_feed and params.get("view") == "periods":
             from adcp.reporting.feed.errors import ReportingFeedError
             from adcp.reporting.feed.request import FeedRequest
@@ -4240,9 +4270,6 @@ def create_tool_caller(
             if wire_version is not None:
                 wire_version = effective_version
 
-        # The alias to echo is the caller's own claim: the raw request, not
-        # what a pre-validation hook rewrote it to. A hook that supplies a
-        # missing envelope still counts as the claim.
         claimed_release = raw_params.get("adcp_version") if isinstance(raw_params, dict) else None
         if not (isinstance(claimed_release, str) and claimed_release):
             claimed_release = params.get("adcp_version") if isinstance(params, dict) else None
@@ -4260,6 +4287,7 @@ def create_tool_caller(
                 bridged_response_version = normalized_claim
 
         ctx.resolved_adcp_version = wire_version
+        ctx.response_adcp_version = bridged_response_version or wire_version or application_version
 
         if pinned_reporting_status:
             from adcp._version import is_adcp_version_at_least
@@ -4703,23 +4731,7 @@ def create_tool_caller(
         # ADCP requires echoing context from request to response — read
         # from the raw dict the transport sent, not from the validated
         # model (which won't carry the wire ``context`` field).
-        echoed_version: str | None = None
-        if (
-            bridged_response_version is not None
-            and isinstance(result, dict)
-            and response_admits_property(
-                method_name, result, "adcp_version", version=response_validator_version
-            )
-        ):
-            # Old prerelease clients (rc.7, rc.3) select their response
-            # validator from this field. Never stamp it where the served
-            # release's response schema forbids it (#2007).
-            echoed_version = bridged_response_version
         if isinstance(result, dict):
-            if echoed_version is not None:
-                # Retain the wire alias for the client's response lookup while
-                # routing and validating internally against the target release.
-                result["adcp_version"] = echoed_version
             _normalize_response_envelope(
                 method_name,
                 result,
@@ -4806,8 +4818,22 @@ def create_tool_caller(
             )
             result = converted.payload
             ctx.metadata[CONVERSION_METADATA_KEY]["losses"].extend(converted.metadata())
-            if echoed_version is not None:
-                result["adcp_version"] = echoed_version
+
+        if isinstance(result, dict):
+            stamp_served_adcp_version(
+                method_name,
+                result,
+                ctx.response_adcp_version
+                or ctx.resolved_adcp_version
+                or ctx.application_adcp_version,
+            )
+            if bridged_response_version is not None and response_admits_property(
+                method_name,
+                result,
+                "adcp_version",
+                version=response_validator_version,
+            ):
+                result["adcp_version"] = bridged_response_version
 
         if response_mode is not None and response_mode != "off" and isinstance(result, dict):
             # Skip validation when the handler returned the AdCP L3
@@ -4866,6 +4892,7 @@ def create_tool_caller(
 
     if frozen_reporting_feed:
         setattr(call_tool, "_adcp_frozen_reporting_feed", True)
+    setattr(call_tool, "_adcp_manages_tool_context", True)
     return call_tool
 
 

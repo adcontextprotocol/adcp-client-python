@@ -22,6 +22,7 @@ from adcp.decisioning.account_projection import (
     strip_credentials_from_wire_result,
 )
 from adcp.decisioning.task_registry import TaskWebhookAuthentication
+from adcp.server.helpers import stamp_served_adcp_version
 
 if TYPE_CHECKING:
     from adcp.decisioning.platform import DecisioningCapabilities
@@ -276,6 +277,7 @@ async def emit_terminal_completion_webhook(
     status: str,
     task_id: str,
     result: Any = None,
+    adcp_version: str | None = None,
 ) -> None:
     """Deliver the terminal completion / failure webhook for an async task.
 
@@ -329,6 +331,8 @@ async def emit_terminal_completion_webhook(
         sees the failure inline. ``operation_id`` is echoed verbatim
         from ``push_notification_config.operation_id`` and ``task_id``
         is the registry-minted id.
+    :param adcp_version: Release served to the request that registered
+        the task webhook.
     """
     try:
         if not enabled:
@@ -393,6 +397,14 @@ async def emit_terminal_completion_webhook(
         # same gate harmlessly.
         if result is not None:
             result = strip_credentials_from_wire_result(method_name, result)
+            if isinstance(result, dict):
+                result = dict(result)
+                stamp_served_adcp_version(
+                    method_name,
+                    result,
+                    adcp_version,
+                    require_schema_admission=status != "failed",
+                )
 
         await target.send_mcp(
             url=url,

@@ -405,7 +405,16 @@ async def test_terminal_emit_skips_non_spec_task_type_without_warning(
 
 
 @pytest.mark.asyncio
-async def test_terminal_emit_fires_for_spec_task_type_with_target() -> None:
+@pytest.mark.parametrize(
+    ("status", "result"),
+    [
+        ("completed", {"statuses": []}),
+        ("failed", {"code": "SERVICE_UNAVAILABLE", "message": "try again"}),
+    ],
+)
+async def test_terminal_emit_fires_for_spec_task_type_with_target(
+    status: str, result: dict[str, str]
+) -> None:
     """A spec-eligible task type with a real target still emits the
     terminal completion webhook unchanged — the gate only short-circuits
     non-spec types."""
@@ -423,20 +432,21 @@ async def test_terminal_emit_fires_for_spec_task_type_with_target() -> None:
     await emit_terminal_completion_webhook(
         target=target,
         enabled=True,
-        method_name="create_media_buy",  # in SPEC_WEBHOOK_TASK_TYPES
+        method_name="sync_reporting_status",
         params=_Params(),
-        status="completed",
+        status=status,
         task_id="task_mb_1",
-        result={"media_buy_id": "mb_1"},
+        result=result,
+        adcp_version="3.3",
     )
 
     target.send_mcp.assert_awaited_once()
     call_kwargs = target.send_mcp.await_args.kwargs
     assert call_kwargs["url"] == "https://buyer.example.com/wh"
-    assert call_kwargs["task_type"] == "create_media_buy"
-    assert call_kwargs["status"] == "completed"
+    assert call_kwargs["task_type"] == "sync_reporting_status"
+    assert call_kwargs["status"] == status
     assert call_kwargs["task_id"] == "task_mb_1"
-    assert call_kwargs["result"] == {"media_buy_id": "mb_1"}
+    assert call_kwargs["result"] == {**result, "adcp_version": "3.3"}
     assert call_kwargs["token"] == "echo-back-token"
 
 
@@ -663,13 +673,18 @@ async def test_handler_task_webhook_opt_out_suppresses_framework_delivery(execut
         auto_emit_task_webhooks=False,
     )
 
-    result = await handler.create_media_buy(_make_request(with_url=True), ToolContext())
+    result = await handler.create_media_buy(
+        _make_request(with_url=True),
+        ToolContext(resolved_adcp_version="3.3"),
+    )
     for _ in range(40):
         record = await registry.get(result["task_id"])
         if record is not None and record["state"] == "completed":
             break
         await asyncio.sleep(0.02)
 
+    assert record is not None
+    assert record["result"]["adcp_version"] == "3.3"
     sender.send_mcp.assert_not_called()
 
 

@@ -425,9 +425,10 @@ async def test_error_payload_mirrors_adcp_error_into_errors_array() -> None:
     executor = _executor(handler)
     queue = EventQueue()
 
-    await executor.execute(_request_context("get_products", {}), queue)
+    await executor.execute(_request_context("get_products", {"adcp_version": "3.3"}), queue)
 
     payload = _adcp_error_full_payload(await queue.dequeue_event())
+    assert payload["adcp_version"] == "3.3"
     assert payload["errors"] == [payload["adcp_error"]]
     assert payload["errors"][0]["field"] == "packages[0]"
 

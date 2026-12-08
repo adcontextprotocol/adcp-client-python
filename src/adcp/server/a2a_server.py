@@ -45,7 +45,11 @@ from adcp._a2a_numbers import A2AStructNumberMiddleware, restore_struct_integers
 from adcp.exceptions import ADCPError
 from adcp.server._hooks import PreValidationHooks, pre_validation_hooks_for_tool
 from adcp.server.base import ADCPHandler, ToolContext
-from adcp.server.helpers import ResponseEnhancer, _apply_response_enhancer
+from adcp.server.helpers import (
+    ResponseEnhancer,
+    _apply_response_enhancer,
+    stamp_served_adcp_version,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -917,6 +921,11 @@ class ADCPAgentExecutor(AgentExecutor):
                 from adcp.server.helpers import inject_context
 
                 inject_context(params, result)
+                stamp_served_adcp_version(
+                    "comply_test_controller",
+                    result,
+                    version,
+                )
                 _apply_response_enhancer(
                     response_enhancer, "comply_test_controller", result, context
                 )
@@ -1377,6 +1386,18 @@ class ADCPAgentExecutor(AgentExecutor):
         }
         if params is not None:
             inject_context(params, data)
+        stamp_served_adcp_version(
+            skill_name,
+            data,
+            (
+                tool_context.response_adcp_version
+                or tool_context.resolved_adcp_version
+                or tool_context.application_adcp_version
+                if tool_context is not None
+                else None
+            ),
+            require_schema_admission=False,
+        )
 
         # Run the seller's response enhancer on the error envelope AFTER
         # the context echo (so a stripped credential can't be

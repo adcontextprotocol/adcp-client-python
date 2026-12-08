@@ -135,6 +135,7 @@ async def test_a2a_omitted_envelope_is_served_as_the_newest_selected_release() -
     context = ToolContext()
     response = await executor._tool_callers["get_products"](REQUEST, context)
     assert response["products"] == []
+    assert response["adcp_version"] == "3.1"
     assert seller.versions == [None]
     assert context.application_adcp_version == "3.1"
 
