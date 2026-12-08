@@ -417,8 +417,26 @@ class Reason(enum.StrEnum):
     #: ``required`` reduces to no clause at all -- a clause tests a key that is PRESENT --
     #: and an arm that narrows a VALUE, or that is a whole ``$ref``, states something no
     #: rule kind in ``adcp.types._runtime`` reaches.  Declared once per conditional under
-    #: ``if``, whatever arm the dropped fact sits in: a conditional is a TRIPLE whose
+    #: ``if``, whatever branch the dropped fact sits in: a conditional is a TRIPLE whose
     #: members mean nothing apart.
+    #:
+    #: **AND THIS REASON IS SCOPED TO THE RESIDUE: WHERE THE ``if`` PINS A KEY THE
+    #: CONDITIONAL IS A UNION BRANCH AND OWES NO DECLARATION AT ALL** (the owner,
+    #: 2026-12-08, on the image width/height conditional: *"This particular case is a
+    #: fucking mistake.  I am telling the sequence: collect types, define each, compose
+    #: more complex types out of the simpler ones"*).  A condition pinning ``format_kind``
+    #: to ``image`` beside a ``then`` is the ``image`` branch of a discriminated union, and
+    #: §4's union contract already decides what to emit: a parent with a subclass per
+    #: branch, the branch's discriminator defaulted to the value it pins.  The type
+    #: composes out of the bundle's own collected types (architecture §3a), so nothing is
+    #: unreachable.
+    #:
+    #: Measured over the 3.3 emission by ``survey/approximation_reasons``: this reason is
+    #: **458 of the 496 WIDENED approximations over 147 documents**, 92 % of the widening
+    #: side of the table, and every one is the compiler recording a union it will not
+    #: build.  What legitimately keeps this reason is a condition testing a RANGE or a
+    #: RELATION between fields, which no branch can carry -- an approximation is for a
+    #: fact no CARRIER can state and never for a type nobody composed.
     NO_RULE_CARRIES_THE_CONDITIONAL = "no-rule-carries-the-conditional"
 
     #: **The selected type checks a format the stating document's own draft does not.**  A

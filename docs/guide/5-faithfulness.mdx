@@ -1203,6 +1203,28 @@ does not already say. These cut elsewhere, which is the whole of why they are wo
 
 ## 5.12 `no-rule-carries-the-conditional`
 
+> **MOST OF THIS REASON IS A DEFECT AND NOT AN APPROXIMATION.** The owner, 2026-12-08:
+> *"I am telling the sequence: collect types, define each, compose more complex types out of
+> the simpler ones. Done."* **Where the `if` PINS A KEY, the conditional is a union branch**
+> — a condition pinning `format_kind` to `image` beside a `then` is the `image` branch of a
+> discriminated union, and the contract for one is already written: a parent with a subclass
+> per branch, each branch's discriminator defaulted to the value it pins. The type is
+> composable from the bundle's own collected types, so nothing is unreachable and no
+> declaration is owed.
+>
+> Measured over the 3.3 emission by `survey/approximation_reasons`: **`if` is 458 of the 496
+> WIDENED approximations, over 147 documents** — 92 % of the whole widening side of the
+> table, led by `protocol/get-adcp-capabilities-response.json` (55),
+> `compliance/comply-test-controller-request.json` (34) and `core/wholesale-feed-webhook.json`
+> (14). Every one is the compiler recording that it has a union it will not build.
+>
+> So read the rest of this section as the RESIDUE this reason keeps once the unions are built:
+> a condition testing a range, or a relation between fields, which no branch can carry. An
+> approximation is for a fact **no carrier can state**; it is not for a type nobody composed,
+> and a declaration standing in for one reads as *recorded, therefore handled*, which is why
+> 458 of them survived. **Not every `if` is a branch** — the split comes first, or a sweep
+> builds unions out of conditionals that are not.
+
 **What could not be carried.** A conditional — `if` with `then`, `else`, or both — states a
 fact that no rule kind in `adcp.types._runtime` reaches.
 

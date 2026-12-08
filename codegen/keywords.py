@@ -1031,7 +1031,21 @@ _OBJECTS: dict[str, Row] = {
             "`{}` → `Any`; `false` → refused, it admits only the empty object. Beside "
             "`patternProperties` → refused, two value schemas. `false` on an `allOf` "
             "overlay would reject the fields its sibling conjunct contributes, which "
-            "is why `true` is the only value an overlay can carry.",
+            "is why `true` is the only value an overlay can carry. **AND THE MAPPING "
+            "ANSWER IS THE CLASS ANSWER OVER AN EMPTY FIELD SET** (the owner, "
+            "2026-12-08: *\"Extra=allow gives both model and the ability to add "
+            "parameters\"*). The two halves above give ONE instance space two "
+            "emissions, decided only by whether the document happens to declare a "
+            "single property: a class with `properties` becomes a model carrying "
+            "`allow`, and a mapping without becomes a bare `dict`. A mapping IS a class "
+            "with no declared fields, so `allow` is the answer at both — the typed "
+            "value becomes the typed `__pydantic_extra__` this cell already specifies, "
+            "and `propertyNames` becomes that store's key. Measured by "
+            "`survey/dict_positions`: 1,700 of 22,762 fields carry a `dict`, 1,517 of "
+            "them `dict[str, Any]`, and all of them are this one disagreement. The "
+            "repeated type is a §3a CATALOGUE entry with a name, the way "
+            "`adcp.types.constraints` holds the scalar varieties — never inline, and "
+            "never a `RootModel`, which cannot be extended and cannot carry `allow`.",
         ),
         {
             Position.ROOT: Cell(
@@ -1243,7 +1257,18 @@ _COMBINATORS: dict[str, Row] = {
             Position.RULE,
             "A `Match` clause list where it states `required` plus `properties` with "
             "`const` or `enum` values; otherwise nothing, and the schema half answers. "
-            "With `then` / `else` → a rule on the nearest class.",
+            "With `then` / `else` → a rule on the nearest class. **AND WHERE THE `if` "
+            "PINS A KEY, THAT IS A UNION BRANCH AND NOT A RULE AT ALL** (the owner, "
+            "2026-12-08): a condition pinning `format_kind` to `image` beside a `then` "
+            "is the `image` branch of a discriminated union, and §4's union contract "
+            "already decides what to emit for one — a parent with a subclass per branch, "
+            "the branch's discriminator defaulted to the value it pins. So the RULE "
+            "answer above is the RESIDUE: a condition testing a range, or a relation "
+            "between fields, which no branch can carry. This compiler builds none of "
+            "the unions and declares all of them away instead, which is why `if` is 458 "
+            "of the 496 WIDENED approximations over 147 documents — the compiler "
+            "reporting that it has a union it will not build. A declaration is for a "
+            "fact NO CARRIER CAN STATE, never for a type nobody composed.",
         ),
         grid=COMBINATORS,
     ),

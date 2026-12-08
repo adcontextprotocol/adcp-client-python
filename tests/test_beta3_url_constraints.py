@@ -140,6 +140,23 @@ def test_beta3_secure_urls_accept_valid_https_origins() -> None:
 def test_image_package_dimensions_must_cooccur(params: dict[str, int]) -> None:
     """The co-occurrence is stated under a conditional's `properties`, so the SCHEMA half holds it.
 
+    **AND THE OWNER HAS RULED THAT THIS PARTICULAR DECLARATION IS A MISTAKE** (2026-12-08):
+    *"This particular case is a fucking mistake.  I am telling the sequence: collect types,
+    define each, compose more complex types out of the simpler ones.  Done."*
+
+    The `if` below PINS `format_kind` to `image`, which makes it the `image` BRANCH of a
+    discriminated union and not a rule at all -- `core/product-format-declaration.json` states
+    sixteen such branches, each with its own `params` shape.  So the `WIDENED` this test treats
+    as the right answer is the compiler declining to build a union it has the pieces for, and
+    `params: dict[str, Any] | None` is the cost: a developer holding this class gets an untyped
+    object where the bundle declares a model.  Measured, `if` is 458 of the 496 WIDENED
+    approximations over 147 documents.
+
+    **This test is kept as-is deliberately, and it is a PIN ON TODAY'S BEHAVIOUR rather than an
+    endorsement of it.**  It asserts what the emission does now, so the day the union is built
+    it goes red and must be rewritten to construct the `image` branch and read `params.width` --
+    which is the point.  Do not quote the paragraph below as the decided answer.
+
     `media-buy/package-request.json#/allOf/2`::
 
         {"if": {"properties": {"format_kind": {"const": "image"}},

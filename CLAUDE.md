@@ -90,6 +90,33 @@ instance at a time:
    default, a type that is two types — **the class takes the ergonomic shape and
    `strict_validate` carries the rule.** The accepted set over DOCUMENTS is what must not
    move; the Python surface is free to be pleasant.
+
+   **BUT THIS IS NOT A LICENCE TO DECLARE INSTEAD OF COMPOSE, AND IT HAS BEEN READ AS ONE.**
+   The owner, 2026-12-08: *"I am telling the sequence: collect types, define each, compose
+   more complex types out of the simpler ones. Done. What is so fucking hard about it?"* —
+   and, on `RootModel` and on a bare `dict` reaching the surface, *"We collect all the types
+   variety, define them and reuse. It is actually part of the documentation and approach."*
+   That sequence is architecture **§3a**: collect L0, then L1, then L2, then L3, each layer's
+   identity computed over the entries beneath it. **An `Approximation` is for a fact NO
+   CARRIER CAN STATE** — `Reason.THE_CARRIER_CANNOT_STATE_THE_KEYWORD`, a `pattern` pydantic
+   refuses to attach to a URL type. **It is not for a type nobody composed**, and where the
+   bundle holds the pieces, composing is the answer and declaring is the defect. A
+   declaration standing in for a composition reads as *recorded, therefore handled*, which is
+   exactly why such declarations survive.
+
+   **MEASURED, so the size of the misreading is on the record.** `survey/approximation_reasons`
+   over the 3.3 emission: 1,208 approximations, and **458 of the 496 WIDENED (92 %) are `if`**,
+   over 147 documents — a conditional pinning a key, which is a discriminated union this
+   compiler declines to build. `survey/dict_positions`: **1,700 of 22,762 fields carry a
+   `dict`**, 1,517 of them `dict[str, Any]`, all of them one disagreement inside the
+   `additionalProperties` cell (a mapping is a class with zero declared fields, and
+   `extra="allow"` gives both the model and the extensibility). The ~706 NARROWED on
+   `format`/`maxLength`/`minLength` are the opposite case and are the owner's own intent —
+   the URL-carrier ruling. **`RootModel` is refused outright**: it cannot be extended and
+   cannot carry `extra="allow"`.
+
+   Before accepting, defending or adding any approximation: ask whether the bundle's own
+   collected types compose the answer. If they do, the declaration is the defect.
 2. **A test that grades wire behaviour must go through `strict_validate`.** It is the new
    surface. A test asserting a validation rule against a bare constructor or a bare
    `model_dump` is asking the wrong object, and where two such tests disagree the answer
@@ -103,6 +130,17 @@ instance at a time:
 `reporting_webhook.operation_id`: *"Schema doesn't have this, therefore SDK cannot be using
 it."* Where the pinned bundle dropped a property, the kept machinery that requires it is
 what changes — not the types, and not a declaration excusing the gap.
+
+**THE RULE STANDS AND ITS WORKED EXAMPLE HAS EXPIRED: BUNDLE 3.3 STATES `operation_id`
+AGAIN.** Measured on `schemas/cache/3.3`'s `core/reporting-webhook.json`: `operation_id` is
+present with `x-added-in: 3.3.0` and `pattern: ^[A-Za-z0-9_.:-]{1,255}$`, `authentication`
+has left `required`, `signing_profile` has arrived, and the root gained
+`not: {required: [authentication, signing_profile]}`. So the field IS the SDK's to carry on
+3.3, the machinery removed under the old reading has to come back, and the ~25 tests reading
+`operation_id` off `model_extra` are reading the wrong place. **The rule did not change — its
+premise did**, which is the hazard worth taking from this: a ruling quoted with a worked
+example outlives the example, and the next reader applies the conclusion to a document that
+no longer matches. Check the pinned bundle before invoking this paragraph.
 
 ## NEVER INSPECT THIS CODEBASE WITH AN AD-HOC SCRIPT — CALL AN INSTRUMENT
 
