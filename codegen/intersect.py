@@ -27,7 +27,9 @@ the rule they apply.  ``adcp-client-python-g4z`` is where the measurement sits.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Any
 
 from codegen import compiler, ir, keywords
@@ -1270,6 +1272,134 @@ _NOT_A_BASE: Mapping[compiler.TargetKind, str] = {
     "which declares no field set a model can inherit",
 }
 
+#: **Everything a MAPPING conjunct may state, and the carrier each key has on the composed
+#: class.**  §5's ``$ref`` row at CONJ names a CONTAINER among its four non-class targets,
+#: and a container that is an OBJECT states its whole content in three keywords -- so a
+#: target stating one key beyond these says something about the instance that no slot of
+#: :func:`objects.declare_object` holds, and :func:`the_conjuncts_own_type` refuses rather
+#: than dropping it (§2, "nothing is approximated by silence").
+#:
+#: * ``type`` -- the word, which is the one the composed class already is;
+#: * ``additionalProperties`` -- §5's row ("typed -> ``allow`` with a typed
+#:   ``__pydantic_extra__``"), the VALUE schema of every key the class does not declare;
+#: * ``propertyNames`` -- §5's row ("The mapping's KEY type"), which
+#:   ``schema.parse.extras_store`` reads off the SAME declaration and puts on the store's
+#:   key.
+#:
+#: An ANNOTATION is not in the set because :func:`declaring` has already dropped it, and
+#: ``description`` is one: §6 clause 3 gives it to the composed class as the one its base
+#: states, which :func:`lower.composition.lower_composition` reads off the same declaration.
+_A_MAPPING_CARRIES = frozenset({"type", "additionalProperties", "propertyNames"})
+
+
+#: The default for :func:`the_conjuncts_own_type`'s ``targets_declare``: a caller that
+#: resolved no target's node.  An IMMUTABLE mapping, because a default this function only
+#: ever READS is still a value shared across every call that omits it.
+_NOTHING_RESOLVED: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
+
+
+@dataclass(frozen=True)
+class TheTargetsOwnObject:
+    """§5's ``$ref`` row at CONJ where the non-class target is a MAPPING **and the node
+    DOES declare fields**: the target's own object DECLARATION, which the composed class
+    CARRIES rather than extends.
+
+    The row's answer for a non-class target is "the target is this node's own TYPE, and
+    the other conjuncts and the ``allOf``'s siblings constrain it, which is §2's
+    intersection **at a node that declares no fields of its own**" -- and that last clause
+    is what sorts the two arms (:func:`the_conjuncts_own_type`).  A node that declares one
+    cannot BE the target: ``dict[K, V]`` has no slot for a property, which is what the
+    refusal this carrier replaces said.
+
+    **So the answer is §2's intersection, computed over DECLARATIONS, and a MAPPING is the
+    one non-class target that HAS an object declaration to intersect with.**  A scalar, an
+    enumeration and an array state something about an instance that is not an object, so
+    beside a node declaring properties they are the empty intersection and still refuse; a
+    union root is the DISTRIBUTION clause one arm up.  A mapping states only what §5's own
+    rows already give a class:
+
+    * ``additionalProperties`` typed -> the class's extras STORE, which is the ``dict[K,
+      V]`` §5's ``additionalProperties`` row says a typed one is, with ``extra="allow"``
+      beside it;
+    * ``propertyNames`` -> that store's KEY type, by §5's ``propertyNames`` row, read off
+      the same declaration by ``schema.parse.extras_store`` so the mapping's own spelling
+      and the store's are one reading;
+    * and the VALUE schema is a declaration of **every** key, including the ones a sibling
+      conjunct declares as properties -- draft-07 scopes ``additionalProperties`` against
+      the conjunct's OWN ``properties``, and the mapping conjunct has none -- so each
+      declared key takes §2's intersection with it through the same ``declare`` the
+      composing row already merges two views of a key with.  **That intersection is what
+      makes the row exact rather than a widening**, and it is why this carrier hands the
+      declaration back whole instead of a decided type: ``additionalProperties`` on the
+      class reaches only the keys the class does NOT declare, so a row that put the store
+      on and stopped would accept an ``adcp`` of any shape where the document requires an
+      object.
+
+    It is EXACT and owes no declaration at the level this carrier decides: draft-07 holds
+    the conjunct and the sibling against the same instance, and both halves are carried.
+    What the EXTRAS STORE itself drops is ``declare_object``'s own declaration to make --
+    the lax-type widening it already writes for every typed store.
+
+    ``where`` is the CONJUNCT's pointer, which is where the document states the reference,
+    so the store and its children are addressed from the position that carried them rather
+    than from a pointer the composing node does not hold.
+    """
+
+    #: The conjunct's own pointer -- where the document states the reference.
+    where: str
+    #: The target's own node, whole, as §2's intersection reads a declaration.
+    declaration: Mapping[str, Any]
+
+    @property
+    def value(self) -> Mapping[str, Any]:
+        """The mapping's VALUE schema, which is a declaration of every key of the instance.
+
+        A non-empty mapping by construction: :func:`_a_typed_mapping` is the one gate and
+        it is the same test ``schema.parse.extras_store`` applies before it builds a store,
+        so this carrier exists exactly where that function answers with one.
+        """
+        return self.declaration["additionalProperties"]  # type: ignore[no-any-return]
+
+
+def _a_typed_mapping(declaration: Mapping[str, Any] | None) -> bool:
+    """Whether a non-class target's own declaration is a MAPPING with a typed value schema.
+
+    **The test is ``schema.parse.extras_store``'s own**, which is what keeps the two
+    readings from coming apart: that function builds a store exactly where
+    ``additionalProperties`` is a non-empty mapping, and :class:`TheTargetsOwnObject` is
+    the carrier for a target it will build one for.  ``{}`` and ``true`` are not typed --
+    §5 reads the empty schema AS ``true`` everywhere -- and ``false`` admits only the empty
+    object, which that row refuses on its own.
+
+    The container is :func:`_container_kind`'s answer and not a ``type`` word read here, so
+    a mapping that states its word and one that is constrained to an object by its keywords
+    alone are told apart by the one derivation this module already has.  ``properties`` is
+    asked as well although a target declaring one is a :attr:`compiler.TargetKind.CLASS`
+    and never reaches here: the question "does this declaration state a field set" has one
+    answer and this is it spelled at the gate that would otherwise drop the fields.
+    """
+    if declaration is None:
+        return False
+    # **The ``type`` WORD is asked as well as the container, because
+    # :func:`_container_kind` answers "object" for a SCALAR that states an object
+    # keyword.**  Its own rule is "the ``type`` word where it states one, and otherwise the
+    # keyword group its own keywords fall in" -- and ``_type_words(...) & {"object",
+    # "array"}`` is EMPTY for ``type: string``, so a string-typed node stating
+    # ``additionalProperties`` falls through to the group and reads as an object.  That is
+    # the right answer for the question that function is asked (which container do two
+    # declarations agree about) and the wrong one here: such a target is a SCALAR, its
+    # instance is not an object, and beside a node declaring properties it is the empty
+    # intersection the refusal below is for.
+    words = _type_words(declaration.get("type"))
+    if words - {"object"}:
+        return False
+    if _container_kind(constraining(declaration)) != "object":
+        return False
+    if declaration.get("properties"):
+        return False
+    value = declaration.get("additionalProperties")
+    return isinstance(value, Mapping) and bool(value)
+
 
 def _distributes(
     where: str,
@@ -1359,7 +1489,8 @@ def the_conjuncts_own_type(
     rule_nodes: Sequence[Mapping[str, Any]],
     facts: Mapping[str, Any],
     record: Mapping[str, Any] | None = None,
-) -> ir.Decided | Refusal | compiler.TargetBranches:
+    targets_declare: Mapping[str, Mapping[str, Any]] = _NOTHING_RESOLVED,
+) -> ir.Decided | Refusal | compiler.TargetBranches | TheTargetsOwnObject:
     """§5's ``$ref`` row at CONJ where the target is NOT a class: the node's own TYPE.
 
     "Where it is not -- a scalar, an enum, a container, or a union root, whose instance
@@ -1379,8 +1510,18 @@ def the_conjuncts_own_type(
     * the node declares no fields -- the target is this node's own type, which is the
       clause above.  An ANNOTATION target is always here, because it has no field set to
       compose with;
-    * the node declares fields -- §5's distribution clause, because a UNION root has one
-      field set per branch and conjunction distributes over disjunction.
+    * the node declares fields and the target is a UNION root -- §5's distribution clause,
+      because a union root has one field set per branch and conjunction distributes over
+      disjunction;
+    * the node declares fields and the target is a MAPPING -- §2's intersection over
+      DECLARATIONS, because a mapping HAS an object declaration to intersect with and
+      everything it states is something §5 already gives a class
+      (:class:`TheTargetsOwnObject`).  This is the arm §5's group (a) calls unimplemented
+      read at a node that declares fields, and it is what ``trust/v1/trust.json`` waited
+      on: four nodes state ``allOf: [{$ref: '#/definitions/open_profiles'}, {properties:
+      {adcp: ...}}]`` where ``open_profiles`` is ``{type: object, propertyNames: {pattern},
+      additionalProperties: {type: object}}``, and the refusal below is what the document
+      and its chained ``trust/v1/trust-acknowledgements.json`` were refused by.
 
     **``facts`` IS "the ``allOf``'s siblings constrain it", read at the siblings that are
     BOUNDS** (:attr:`codegen.schema.nodes.Composition.facts`, and §5's group (a): "the
@@ -1525,6 +1666,68 @@ def the_conjuncts_own_type(
                     kind=compiler.kind_for(min(facts), node.position),
                 )
             return _distributes(where, target.branches, fields_declared, conj)
+        declaration = targets_declare.get(where)
+        if not bases and declaration is not None and _a_typed_mapping(declaration):
+            # **§5's ``$ref`` row at CONJ at a MAPPING target, which is §2's intersection
+            # over DECLARATIONS and not a type** (:class:`TheTargetsOwnObject`).  The row's
+            # sentence is "the target is this node's own TYPE, and the other conjuncts and
+            # the ``allOf``'s siblings constrain it, which is §2's intersection at a node
+            # that declares no fields of its own", and a MAPPING is the one non-class
+            # target the second half of that sentence can still be asked of at a node that
+            # DOES declare fields: a ``dict[K, V]`` has no slot for a property, but the
+            # DECLARATION it came from is an object declaration and §5's ``properties`` row
+            # at CONJ already says two of those compose.
+            #
+            # **``not bases`` is the gate, because an INHERITED field is a key this arm
+            # cannot reach.**  The value schema is a declaration of every key of the
+            # instance, and the composing row intersects it into the keys THIS node's views
+            # declare (``lower.composition``'s ``declare``); a key a base declares is
+            # merged by :func:`lower.inherited.merge` against the base's own node and not
+            # against this one, so the value schema would be dropped for it.  ``bases``
+            # non-empty is also exactly when ``inherited`` is -- a union base arrives with
+            # ``inherits`` and a class conjunct arrives in ``conjunct_bases``, and both are
+            # in this argument -- so one test covers both.  0 sites over the portable
+            # population: all four compose the mapping and nothing else.
+            #
+            # **The target may state nothing a class has no carrier for**
+            # (:data:`_A_MAPPING_CARRIES`), because a key dropped here is dropped in
+            # silence and §2 forbids that.  0 sites over the portable population state
+            # one -- all four reaching this arm compose ``trust/v1/trust.json``'s
+            # ``open_profiles``, whose whole content is ``type``, ``propertyNames``,
+            # ``additionalProperties`` and a ``description`` -- so the refusal is written
+            # so the first one is loud, exactly as the two arms above it are.
+            beyond = set(declaring(declaration, Position.CONJ)) - _A_MAPPING_CARRIES
+            if beyond:
+                return Refusal(
+                    min(beyond),
+                    where,
+                    f"{symbol} is a MAPPING this node composes beside the fields "
+                    f"{sorted(fields_declared)}, so section 5's $ref row at CONJ takes "
+                    "section 2's intersection of the two object declarations -- and the "
+                    f"target also states {sorted(beyond)}, which the composed class has no "
+                    "carrier for: a mapping contributes its value schema as the class's "
+                    "extras store, its propertyNames as that store's key and its type word, "
+                    "and dropping anything else would lose a fact the target states",
+                    kind=conj,
+                )
+            # **A BOUND beside the mapping would be dropped for the distribution's own
+            # reason**: the answer here is a CLASS, and a ``minLength`` or a ``minItems``
+            # says nothing about an instance of one.  0 sites, and
+            # :func:`a_sibling_with_no_type_to_constrain` is the same reading at the arm
+            # where every conjunct is a base.
+            if facts:
+                return Refusal(
+                    min(facts),
+                    where,
+                    f"this node states {sorted(facts)} beside {symbol}, a MAPPING whose "
+                    "object declaration section 5's $ref row at CONJ intersects with this "
+                    "node's own: the answer is a CLASS carrying an extras store, and a "
+                    "bound on a string or a list says nothing about an instance of a "
+                    "class, so the sibling has no type to constrain and dropping it would "
+                    "lose the document's own bound",
+                    kind=compiler.kind_for(min(facts), node.position),
+                )
+            return TheTargetsOwnObject(where, declaration)
         return Refusal(
             "allOf",
             where,

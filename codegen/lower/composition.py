@@ -423,6 +423,40 @@ def _a_rule_the_target_states(uri: str, mod: compiler.Module) -> dict | None:
     return stating
 
 
+def _the_targets_own_declaration(
+    reference: nodes.Reference, mod: compiler.Module
+) -> Mapping[str, Any] | None:
+    """A NON-CLASS target's own node, by whichever of the two resolutions its DOCUMENT HALF
+    makes the reference, and ``None`` where this run cannot read it.
+
+    **§2 computes an intersection over DECLARATIONS**, so the one arm of §5's ``$ref`` row
+    at CONJ that intersects with a non-class target rather than naming its symbol needs the
+    target's schema and not its :class:`compiler.Target`
+    (:class:`intersect.TheTargetsOwnObject`).  Target deliberately carries no node -- its
+    own comment says so, "the run keys that one answer by the URI alone" -- so the two
+    readers of a target's schema are the two maps this function asks:
+
+    * a reference with a DOCUMENT HALF resolves against :meth:`compiler.Module.resolve_node`,
+      the run's own store, which answers for a no-fragment URI, a fragment and a base's own
+      local pointer alike (``adcp-client-python-10l.72``);
+    * a LOCAL one resolves against :attr:`compiler.Module.local`, which is the same map
+      :func:`compiler.local_reference` reads one line in and the same map
+      :func:`_conjunct_base` asks to tell a local reference of this document from a
+      composition's inherited spelling.  ``resolve_node`` answers ``None`` for one by
+      design -- "a LOCAL pointer of THIS document is still ``None``, and that is scope" --
+      so asking it alone would have left the four ``trust/v1/trust.json`` nodes unresolved
+      and refused, which is how this function came to exist.
+
+    The DOCUMENT HALF is the parser's reading of the ``#`` and not a second one
+    (:attr:`nodes.Reference.head`), which is the same field :func:`_conjunct_base` branches
+    its two resolutions on -- so the resolution that bound the symbol and the resolution
+    that reads the node cannot come to disagree about which document a reference names.
+    """
+    if reference.head:
+        return mod.resolve_node(reference.uri)
+    return mod.local.get(reference.into)
+
+
 def asserted_properties(
     node: nodes.Base, conjuncts: Sequence[nodes.Conjunct]
 ) -> dict[str, list[dict]]:
@@ -1314,6 +1348,14 @@ def lower_composition(
     #: REFERENCE rides beside the two, because a distributed branch is declared from it
     #: (:func:`_conjunct_base`).
     conjoined: list[tuple[str, compiler.Target, nodes.Reference]] = []
+    #: **The NON-CLASS targets' own DECLARATIONS, keyed by the conjunct's pointer**, for
+    #: the one arm of §5's ``$ref`` row at CONJ that reads a target's schema rather than
+    #: its symbol: a MAPPING beside a node that declares fields, which is §2's
+    #: intersection of two object declarations (:class:`intersect.TheTargetsOwnObject`).
+    #: Filled by :func:`_the_targets_own_declaration` where the run can read the node and
+    #: left empty where it cannot, which is the safe direction -- the arm declines and the
+    #: refusal below stands.
+    targets_declare: dict[str, Mapping[str, Any]] = {}
     inherited: dict[str, dict] = {}
     inherited_required: set[str] = set()
     #: **Requiredness as the MRO RESOLVES it, which is not the union of the bases'**
@@ -1607,6 +1649,20 @@ def lower_composition(
                     # (:data:`conjunct_sites`, §8 sentence 2).
                     conjunct_sites.append(None)
                     continue
+                # **The target's own DECLARATION, recorded for the one arm of §5's ``$ref``
+                # row at CONJ that reads it rather than its symbol**
+                # (:class:`intersect.TheTargetsOwnObject`): a MAPPING target beside a node
+                # that declares fields is §2's intersection of two OBJECT declarations, and
+                # an intersection is computed over declarations.  Recorded HERE because
+                # this is the frame that knows which resolution the reference made, which
+                # is :func:`_the_targets_own_declaration`'s whole subject; READ after the
+                # worklist by :func:`intersect.the_conjuncts_own_type`, for the reason
+                # ``conjoined`` itself is read there -- whether the mapping is this node's
+                # own TYPE or a declaration the class carries depends on what the other
+                # conjuncts turned out to declare.
+                resolved = _the_targets_own_declaration(reference, mod)
+                if resolved is not None:
+                    targets_declare[where] = resolved
                 if target.branches is not None:
                     # **§5's distribution clause drops a branch whose intersection with
                     # what this node asserts is PROVABLY empty, and the drop is decided
@@ -2011,6 +2067,16 @@ def lower_composition(
     #: declared from.  ``None`` at every other node, which is what the tail below reads to
     #: tell a class from a union base.
     distributing: tuple[str, compiler.TargetBranches, nodes.Reference] | None = None
+    #: §5's ``$ref`` row at CONJ at a MAPPING target beside declared fields, where the row
+    #: answered with the target's own object DECLARATION: the carrier, or ``None`` at every
+    #: other node.  Read by the tail below to tell this answer from the DISTRIBUTION's.
+    mapping: intersect.TheTargetsOwnObject | None = None
+    #: The extras STORE this node's class carries, where a MAPPING conjunct supplied one.
+    #: ``None`` everywhere else, and then the store is the node's OWN
+    #: (:attr:`nodes.Object.extras`) exactly as it was.
+    composed_extras: nodes.Node | None = None
+    answered: ir.Decided | Refusal | compiler.TargetBranches | intersect.TheTargetsOwnObject | None
+    answered = None
     if conjoined:
         # **§5's ``$ref`` row at CONJ, read after the WHOLE list** (§14 step 9): the
         # answer is a TYPE and not a class, and whether the row holds depends on what the
@@ -2049,7 +2115,115 @@ def lower_composition(
             # through the storage.  Passed rather than read off a module here because this
             # callee takes no module (§11: a pure reading of a node).
             record=mod.record,
+            # The non-class targets' own declarations, for the MAPPING arm: §2's
+            # intersection is over DECLARATIONS, so that arm reads a schema and not a
+            # symbol (:func:`_the_targets_own_declaration`).
+            targets_declare=targets_declare,
         )
+        mapping = answered if isinstance(answered, intersect.TheTargetsOwnObject) else None
+        if mapping is not None:
+            # **§2's INTERSECTION OF TWO OBJECT DECLARATIONS, which is the half of §5's
+            # ``$ref`` row at CONJ that a MAPPING target beside declared fields takes**
+            # (:class:`intersect.TheTargetsOwnObject`).  Three statements, and each one is
+            # an existing row read at the declaration the target supplies:
+            #
+            # * the VALUE schema is a declaration of EVERY key.  draft-07 scopes
+            #   ``additionalProperties`` against the conjunct's OWN ``properties`` and the
+            #   mapping conjunct declares none, so it applies to the keys a SIBLING
+            #   conjunct declares as well -- and §5's ``properties`` row at CONJ says a
+            #   property two conjuncts declare is one field taking §2's intersection.
+            #   :func:`declare` is that intersection and is the same closure the two
+            #   sibling views of a key already go through, so the merge cannot come to be
+            #   computed two ways.  A key no view declares takes the value schema as its
+            #   declaration, which is EXACT: §5's ``required`` row would otherwise give it
+            #   ``Any``, and the value schema is strictly tighter than that.
+            # * the value schema is ALSO the class's extras STORE, for the keys the class
+            #   does not declare -- §5's ``additionalProperties`` row, "typed -> ``allow``
+            #   with a typed ``__pydantic_extra__``" -- and
+            #   ``schema.parse.extras_store`` is the one construction of one, asked of the
+            #   target's own declaration so the store and a mapping cannot read the keyword
+            #   two different ways.
+            # * ``propertyNames`` rides INSIDE that store as its KEY type, read off the
+            #   same declaration by the same function (§5's ``propertyNames`` row, "the
+            #   mapping's KEY type").
+            #
+            # **The ``extra`` POLICY is ``allow`` and is written here rather than left to
+            # the gap-fill**, because :attr:`Shape.extra` is what ``declare_object``
+            # resolves and a typed store with ``ignore`` beside it drops every key the
+            # store types -- the same asymmetry ``adcp-client-python-6oe`` measured for a
+            # conjunct's ``true``.
+            #
+            # **AND NO DECLARATION IS OWED HERE, for the reason**
+            # :data:`conjunct_sites` **gives a rule-only target its ``None``** (§8 sentence
+            # 2): every fact this arm carries is one the TARGET states, at the target's own
+            # pointer, and the target's own walk is what declares what a mapping drops --
+            # ``_conjunct_base`` has already run it through :func:`compiler.local_reference`
+            # or the run has lowered the other document.  A declaration minted at this
+            # pointer would be "once per pointer the record inlines it to", which §8 forbids
+            # by name.  What the composed CLASS drops of its own is
+            # :func:`objects.declare_object`'s funnel's to declare, as it is for every other
+            # class.
+            if getattr(node, "extras", None) is not None:
+                # TWO typed value schemas, which §5's ``additionalProperties`` row at CONJ
+                # decides as "two typed ones intersect their value schemas" and which is
+                # unwritten -- taking either would drop the other in silence.  0 sites over
+                # the portable population; written so the first one is loud.
+                return Refusal(
+                    "additionalProperties",
+                    pointer,
+                    f"this node states a typed additionalProperties beside "
+                    f"{mapping.where}, a $ref to a MAPPING that states one too: section "
+                    "5's additionalProperties row at CONJ says two typed conjuncts "
+                    "intersect their value schemas, which is unwritten, and reading either "
+                    "alone would drop the other without declaring it",
+                    kind=Kind.DEFERRED,
+                )
+            if conjunct_values:
+                # A VALUE SET beside a mapping whose declaration this node INTERSECTS: the
+                # answer here is a CLASS, and §5's ``enum`` row at CONJ narrows a TYPE -- an
+                # instance of a class is not a member of a vocabulary, so there is nothing
+                # for the intersection to narrow.  The same reading
+                # :func:`a_sibling_with_no_type_to_constrain` makes where every conjunct is
+                # a base; 0 sites over the portable population.
+                return Refusal(
+                    min(intersect.declaring(conjunct_values[0][1], Position.CONJ)),
+                    conjunct_values[0][0],
+                    "a conjunct states a VALUE SET beside a $ref to a MAPPING whose object "
+                    "declaration section 5's $ref row at CONJ intersects with this node's "
+                    "own: the answer is a CLASS carrying an extras store, and an instance "
+                    "of a class is not a member of a vocabulary, so there is nothing here "
+                    "for section 5's enum row to narrow",
+                    kind=compiler.kind_for("enum", Position.CONJ),
+                )
+            composed_extras = schema.extras_store(
+                mapping.declaration, mapping.where, position, mod.source
+            )
+            if composed_extras is None:
+                raise BuildFailure(
+                    f"{mapping.where}: intersect._a_typed_mapping claimed a mapping "
+                    "target and schema.extras_store built no store for it, so the two "
+                    "readings of a typed additionalProperties disagree"
+                )
+            for key in sorted(set(local) | required):
+                conflict = declare(key, mapping.value, mapping.where)
+                if conflict is not None:
+                    return conflict
+            if inherited_extra is None:
+                inherited_extra = "allow"
+            if inherited_description is None:
+                # §6 clause 3, "silence inherits", at a conjunct that is not a base: the
+                # composed document states the target's description at this pointer and
+                # ``harness._composed`` folds it in, so a class silent about its own would
+                # drop a sentence the document states there.  The same clause the worklist
+                # applies to a CLASS conjunct's :attr:`Shape.description`, read off the
+                # declaration because a mapping records no shape.
+                described = mapping.declaration.get("description")
+                inherited_description = described if isinstance(described, str) else None
+    # **The two answers that are NOT the mapping arm's**, in a block of their own so the
+    # DISTRIBUTION below is reached only by the answer it is about: the mapping arm has
+    # already folded its three statements into this node's own accumulators, and from here
+    # the node is an ordinary composing CLASS.
+    if answered is not None and mapping is None:
         if isinstance(answered, ir.Decided) and conjunct_values:
             # **§5's ``enum`` row at CONJ, applied to the type the row above decided.**
             # The reference is the one that supplied the type, which is the same
@@ -2060,6 +2234,18 @@ def lower_composition(
                 answered, conjunct_values, conjoined[0][2], mod
             )
         if not isinstance(answered, compiler.TargetBranches):
+            if isinstance(answered, intersect.TheTargetsOwnObject):
+                # This block runs only where ``mapping`` is ``None``, so the carrier cannot
+                # be here: the two readings of "which of the row's answers is this" would
+                # have to disagree, which is a defect in this compiler and not an outcome of
+                # any document -- so it raises the one exception no layer catches rather
+                # than refusing a document (``docs/plan/architecture.md`` §2).
+                raise BuildFailure(
+                    f"{pointer}: the MAPPING arm's carrier reached the distribution's "
+                    "block, so the two readings of which answer section 5's $ref row at "
+                    "CONJ gave disagree"
+                )
+            # Not the DISTRIBUTION: a TYPE this node IS, or a refusal.
             return answered
         # **The DISTRIBUTION, and the whole of it on this side is that the node becomes a
         # UNION BASE** (``adcp-client-python-10l.68``).  §5's ``$ref`` row: "the node is a
@@ -2390,7 +2576,13 @@ def lower_composition(
             extra=inherited_extra,
         ),
         position,
-        extras=getattr(node, "extras", None),
+        # **The node's OWN store, or the one a MAPPING conjunct supplied** -- §5's
+        # ``additionalProperties`` row at CONJ, where the typed value schema is the
+        # target's and the composed class is what carries it
+        # (:class:`intersect.TheTargetsOwnObject`).  Never both: the arm that set
+        # ``composed_extras`` refuses a node stating one of its own, because §5's "two
+        # typed ones intersect their value schemas" is unwritten.
+        extras=composed_extras if composed_extras is not None else getattr(node, "extras", None),
         # The same map ``fields`` read above: a key a CONJUNCT declared sits at the
         # conjunct's own pointer, which is where its child shape was recorded.
         declared_at=at,
