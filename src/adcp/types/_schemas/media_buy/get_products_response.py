@@ -240,6 +240,7 @@ class GetProductsRejectedResponse(GetProductsResponse, GetProductsRejected):
         ForbiddenGroups((('unchanged',),)),
     )
     status: Annotated[Literal['rejected'], Field(description='Task-level business-outcome discriminator. The request was understood and processed, but the seller declined to offer products.'), PinnedDefault]
+    suggestions: Annotated[list[StrMinLen1MaxLen1000] | None, Field(description='Actionable alternatives the buyer can try, such as changing budget, dates, or channel. If present, the buyer MAY submit a revised brief, but the suggestions do not guarantee acceptance. If absent, the seller is not offering a protocol-level alternative for this brief.', max_length=20, min_length=1)] = None
     reason: Annotated[StrMinLen1MaxLen2000, Field(description="Buyer-facing market explanation for the decline. MAY be sanitized to protect confidential seller rules; for example, 'The requested budget is below the minimum for this inventory' rather than naming the internal rule, candidate products, inventory identifiers, or upstream partners that caused the decision. Plain text only.")]
 
 
@@ -279,6 +280,7 @@ class GetProductsSubmittedResponse(GetProductsResponse, GetProductsSubmitted):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('unchanged',),)),
     )
+    status: Annotated[Literal['submitted'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
     task_id: TaskID
 
 

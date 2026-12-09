@@ -21,7 +21,7 @@ from ..enums.advertiser_industry import AdvertiserIndustry
 from ..enums.pacing import Pacing
 from .change_term import MediaBuyChangeTerm
 from .change_term_constraints import Money
-from .product_purchase import ProductPurchase, ProductPurchaseEndTime, ProductPurchaseStartTime
+from .product_purchase import EndTime, ProductPurchase, StartTime
 
 
 class PurchasesItem(ProductPurchase):
@@ -32,9 +32,9 @@ class PurchasesItem(ProductPurchase):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/commercial-terms.json', pointer='#/properties/purchases/items')
-    end_time: Annotated[ProductPurchaseEndTime, Field(description='Resolved package flight end. On direct-purchase input, omission inherits the MediaBuy end; accepted proposal snapshots carry the resolved timestamp.')]
+    end_time: Annotated[EndTime, Field(description='Resolved package flight end. On direct-purchase input, omission inherits the MediaBuy end; accepted proposal snapshots carry the resolved timestamp.')]
     pricing: Annotated[CanonicalPricingOption, Field(description='Resolved selected pricing terms. Optional on buy_products input, where pricing_option_id plus the versioned feed identifies the offer; required inside accepted commercial_terms. Its pricing_option_id MUST match the sibling field.')]
-    start_time: Annotated[ProductPurchaseStartTime, Field(description='Resolved package flight start. On direct-purchase input, omission inherits the MediaBuy start; accepted proposal snapshots carry the resolved timestamp.')]
+    start_time: Annotated[StartTime, Field(description='Resolved package flight start. On direct-purchase input, omission inherits the MediaBuy start; accepted proposal snapshots carry the resolved timestamp.')]
 
 
 class ReportingCommitmentsItem(AdCPBaseModel):

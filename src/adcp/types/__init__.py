@@ -395,6 +395,7 @@ __all__ = [
     "AgeRestriction",
     "AgeSignals",
     "AgeVerificationMethod",
+    "AgencyEstimateNumber",
     "Agent",
     "Agent1",
     "AgentAuthStatus",
@@ -657,6 +658,7 @@ __all__ = [
     "AudienceEvidenceEvidenceType",
     "AudienceEvidenceMethodology",
     "AudienceEvidencePin",
+    "AudienceEvidencePins",
     "AudienceEvidenceRelationship",
     "AudienceEvidenceRequirements",
     "AudienceEvidenceRequirementsMaximumAge",
@@ -938,6 +940,7 @@ __all__ = [
     "BrowserSupport",
     "BrowserSupport1",
     "BrowserSupportFamilies",
+    "Budget",
     "Budget2",
     "BudgetAllocation",
     "BudgetAllocation1",
@@ -1711,6 +1714,7 @@ __all__ = [
     "DaastVersion",
     "DaastVersions",
     "DailyBreakdownItem",
+    "DailyBudgetCap",
     "DataProvider",
     "DataProviderSignalSelector",
     "DataProviderSignalSelector1",
@@ -1903,6 +1907,7 @@ __all__ = [
     "EffectiveTimingConstraints",
     "EmbeddedProvenanceMethod",
     "EndHourStartHour",
+    "EndTime",
     "EndTimeStartTime",
     "Endpoint",
     "Entry",
@@ -2041,6 +2046,7 @@ __all__ = [
     "FormatOptionRef",
     "FormatOptionReference",
     "FormatOptionReference1",
+    "FormatOptionRefs",
     "FormatOptions",
     "FormatReferenceStructuredObject",
     "FormatRestriction",
@@ -3036,6 +3042,7 @@ __all__ = [
     "MetroSupport",
     "MetroSupport1",
     "MetroSupportSystems",
+    "MinSpendTarget",
     "MismatchCode",
     "MissingMetric",
     "MissingMetric1",
@@ -3110,6 +3117,7 @@ __all__ = [
     "OptimizationGoalMetricTargetFrequency",
     "OptimizationGoalVendorMetric",
     "OptimizationGoalVendorMetricTarget",
+    "OptimizationGoals",
     "Option",
     "Organization",
     "OrganizationCompanyType",
@@ -3209,6 +3217,7 @@ __all__ = [
     "PerformanceFeedbackStatus",
     "PerformanceStandard",
     "PerformanceStandardMetric",
+    "PerformanceStandards",
     "Period",
     "PeriodsView",
     "Phase",
@@ -3377,6 +3386,7 @@ __all__ = [
     "PricingModel",
     "PricingOption",
     "PricingOptionCpm",
+    "PricingOptionId",
     "PricingOptionTime",
     "PricingStructure",
     "PrimaryCountry",
@@ -3490,18 +3500,7 @@ __all__ = [
     "ProductProductCardDetailed",
     "ProductProductCardDetailedSpecificationsItem",
     "ProductPurchase",
-    "ProductPurchaseAgencyEstimateNumber",
-    "ProductPurchaseAudienceEvidencePins",
-    "ProductPurchaseBudget",
-    "ProductPurchaseDailyBudgetCap",
-    "ProductPurchaseEndTime",
-    "ProductPurchaseFormatOptionRefs",
     "ProductPurchaseInput",
-    "ProductPurchaseMinSpendTarget",
-    "ProductPurchaseOptimizationGoals",
-    "ProductPurchasePerformanceStandards",
-    "ProductPurchasePricingOptionId",
-    "ProductPurchaseStartTime",
     "ProductRefinementRequests",
     "ProductRefinementRequests1",
     "ProductRefinementRequests2",
@@ -4353,6 +4352,7 @@ __all__ = [
     "StandardScope",
     "Standards",
     "StandardsId",
+    "StartTime",
     "StartTiming",
     "State",
     "StateTransitionSuccess",
@@ -5688,6 +5688,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.collection.collection_list_changed_webhook": (
         "CollectionListChangedWebhook",
         "CollectionListChangedWebhookChangeSummary",
+        "StrictInt",
     ),
     "adcp.types._schemas.collection.collection_list_filters": ("CollectionListFilters",),
     "adcp.types._schemas.collection.create_collection_list_request": (
@@ -8977,17 +8978,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.task_input_required": ("TaskInputRequired",),
     "adcp.types._schemas.core.task_message": ("TaskMessage",),
     "adcp.types._schemas.core.task_submitted": (
-        "BuildCreativeResponse6",
-        "LegacyBuildCreativeResponse6",
-        "LegacyBuildCreativeSubmittedResponse",
-        "LegacyUpdateMediaBuyResponse3",
-        "LegacyUpdateMediaBuySubmittedResponse",
-        "SyncAudiencesResponse3",
-        "SyncAudiencesSubmittedResponse",
-        "SyncCatalogsResponse3",
-        "SyncCatalogsSubmittedResponse",
-        "SyncCreativesResponse3",
-        "SyncCreativesSubmittedResponse",
         "TaskID",
         "TaskSubmitted",
     ),
@@ -9414,7 +9404,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncCreativesResponse",
         "SyncCreativesResponse1",
         "SyncCreativesResponse2",
+        "SyncCreativesResponse3",
         "SyncCreativesResponseAsync",
+        "SyncCreativesSubmittedResponse",
         "SyncCreativesSuccess",
         "SyncCreativesSuccessCreativesItem",
         "SyncCreativesSuccessMergesItem",
@@ -10405,6 +10397,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BuildCreativeResponse3",
         "BuildCreativeResponse4",
         "BuildCreativeResponse5",
+        "BuildCreativeResponse6",
         "BuildCreativeResponseAsync",
         "BuildCreativeSuccess",
         "BuildCreativeSuccessPreview",
@@ -10430,6 +10423,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "LegacyBuildCreativeResponse3",
         "LegacyBuildCreativeResponse4",
         "LegacyBuildCreativeResponse5",
+        "LegacyBuildCreativeResponse6",
+        "LegacyBuildCreativeSubmittedResponse",
         "LegacyBuildCreativeSuccessResponse",
         "PerLeaf",
         "Preview2",
@@ -10651,7 +10646,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.media_buy.get_products_async_response_working": (
         "GetProductsWorking",
         "GetProductsWorkingResponse",
-        "StrictInt",
     ),
     "adcp.types._schemas.media_buy.get_products_rejected": ("GetProductsRejected",),
     "adcp.types._schemas.media_buy.get_products_request": (
@@ -10850,20 +10844,20 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.media_buy.product_purchase": ("ProductPurchase",),
     "adcp.types._schemas.media_buy.product_purchase_input": (
+        "AgencyEstimateNumber",
+        "AudienceEvidencePins",
+        "Budget",
         "CatalogIds",
+        "DailyBudgetCap",
+        "EndTime",
+        "FormatOptionRefs",
+        "MinSpendTarget",
+        "OptimizationGoals",
+        "PerformanceStandards",
+        "PricingOptionId",
         "ProductId",
-        "ProductPurchaseAgencyEstimateNumber",
-        "ProductPurchaseAudienceEvidencePins",
-        "ProductPurchaseBudget",
-        "ProductPurchaseDailyBudgetCap",
-        "ProductPurchaseEndTime",
-        "ProductPurchaseFormatOptionRefs",
         "ProductPurchaseInput",
-        "ProductPurchaseMinSpendTarget",
-        "ProductPurchaseOptimizationGoals",
-        "ProductPurchasePerformanceStandards",
-        "ProductPurchasePricingOptionId",
-        "ProductPurchaseStartTime",
+        "StartTime",
     ),
     "adcp.types._schemas.media_buy.product_refinement": (
         "Action11",
@@ -11024,7 +11018,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncAudiencesResponse",
         "SyncAudiencesResponse1",
         "SyncAudiencesResponse2",
+        "SyncAudiencesResponse3",
         "SyncAudiencesSubmitted",
+        "SyncAudiencesSubmittedResponse",
         "SyncAudiencesSuccess",
         "SyncAudiencesSuccessAudiencesItem",
         "SyncAudiencesSuccessAudiencesItemAction",
@@ -11052,7 +11048,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncCatalogsResponse",
         "SyncCatalogsResponse1",
         "SyncCatalogsResponse2",
+        "SyncCatalogsResponse3",
         "SyncCatalogsResponseAsync",
+        "SyncCatalogsSubmittedResponse",
         "SyncCatalogsSuccess",
         "SyncCatalogsSuccessCatalogsItem",
         "SyncCatalogsSuccessCatalogsItemItemIssuesItem",
@@ -11132,6 +11130,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "LegacyUpdateMediaBuyResponse",
         "LegacyUpdateMediaBuyResponse1",
         "LegacyUpdateMediaBuyResponse2",
+        "LegacyUpdateMediaBuyResponse3",
+        "LegacyUpdateMediaBuySubmittedResponse",
         "LegacyUpdateMediaBuySuccessResponse",
         "UpdateMediaBuyError",
         "UpdateMediaBuyErrorResponse",
@@ -12233,7 +12233,7 @@ _SPELLED: dict[str, str] = {
     "Adjustment": "Item",
     "AdjustmentMagnitudeItem": "Item",
     "AgentDeclarationsWebhookSigningAlgorithmsItem": "WebhookSigningAlgorithm",
-    "AgentDeployment": "DeploymentPlatform",
+    "AgentDeployment": "DeploymentAgent",
     "AgentDestination": "DestinationAgent",
     "AgentNotificationConfigStateAuthentication": "Authentication",
     "AgentProtocol": "ProtocolTransportType",
@@ -12590,7 +12590,7 @@ _SPELLED: dict[str, str] = {
     "BuildCreativeResponse3": "BuildCreativeMultiSuccess",
     "BuildCreativeResponse4": "BuildCreativeVariantSuccess",
     "BuildCreativeResponse5": "BuildCreativeEstimate",
-    "BuildCreativeResponse6": "TaskSubmitted",
+    "BuildCreativeResponse6": "BuildCreativeResponseAsync",
     "BuildCreativeVariant": "VariantsItem",
     "BuildCreativeVariantSuccessBudgetStatus": "BudgetStatus",
     "BuildCreativeVariantSuccessCreativesItem": "CreativesItem",
@@ -12897,7 +12897,7 @@ _SPELLED: dict[str, str] = {
     "CreateMediaBuyRequestIoAcceptance": "IoAcceptance",
     "CreateMediaBuyResponse1": "CreateMediaBuySuccess",
     "CreateMediaBuyResponse2": "CreateMediaBuyError",
-    "CreateMediaBuyResponse3": "CreateMediaBuyError",
+    "CreateMediaBuyResponse3": "CreateMediaBuyResponseAsync",
     "CreateMediaBuySubmittedResponse": "CreateMediaBuyResponseAsync",
     "CreateMediaBuySuccessResponse": "CreateMediaBuySuccess",
     "Creative": "CreativesItem",
@@ -13027,7 +13027,7 @@ _SPELLED: dict[str, str] = {
     "DemographicTargetingResolutionExecutionPerDimensionAge": "Age",
     "DemographicTargetingResolutionExecutionPerDimensionGender": "Gender",
     "Deployment1": "DeploymentPlatform",
-    "Deployment2": "DeploymentPlatform",
+    "Deployment2": "DeploymentAgent",
     "Destination1": "DestinationPlatform",
     "Destination2": "DestinationAgent",
     "DestinationAgentDeliveryMethod": "DeliveryMethod",
@@ -13267,9 +13267,9 @@ _SPELLED: dict[str, str] = {
     "GetCollectionListRequestPagination": "ObjMaxResultsCursor",
     "GetCollectionListResponseCollectionsItem": "CollectionsItem",
     "GetContentStandardsErrorResponse": "GetContentStandardsResponseErrors",
-    "GetContentStandardsResponse1": "GetContentStandardsResponseErrors",
+    "GetContentStandardsResponse1": "Success",
     "GetContentStandardsResponse2": "GetContentStandardsResponseErrors",
-    "GetContentStandardsSuccessResponse": "GetContentStandardsResponseErrors",
+    "GetContentStandardsSuccessResponse": "Success",
     "GetCreativeDeliveryByBuyerRefRequest": "GetCreativeDeliveryRequest",
     "GetCreativeDeliveryByCreativeRequest": "GetCreativeDeliveryRequest",
     "GetCreativeDeliveryByMediaBuyRequest": "GetCreativeDeliveryRequest",
@@ -13277,10 +13277,10 @@ _SPELLED: dict[str, str] = {
     "GetCreativeDeliveryResponsePagination": "Pagination",
     "GetCreativeDeliveryResponseReportingPeriod": "ReportingPeriod",
     "GetCreativeFeaturesErrorResponse": "GetCreativeFeaturesError",
-    "GetCreativeFeaturesResponse1": "GetCreativeFeaturesResponseAsync",
+    "GetCreativeFeaturesResponse1": "Completed",
     "GetCreativeFeaturesResponse2": "GetCreativeFeaturesError",
     "GetCreativeFeaturesResponse3": "GetCreativeFeaturesResponseAsync",
-    "GetCreativeFeaturesSuccessResponse": "GetCreativeFeaturesResponseAsync",
+    "GetCreativeFeaturesSuccessResponse": "Completed",
     "GetMediaBuyArtifactsErrorResponse": "GetMediaBuyArtifactsResponseErrors",
     "GetMediaBuyArtifactsRequestTimeRange": "TimeRange",
     "GetMediaBuyArtifactsResponse1": "ArtifactsMediaBuyId",
@@ -13484,16 +13484,16 @@ _SPELLED: dict[str, str] = {
     "LegacyBuildCreativeResponse3": "BuildCreativeMultiSuccess",
     "LegacyBuildCreativeResponse4": "BuildCreativeVariantSuccess",
     "LegacyBuildCreativeResponse5": "BuildCreativeEstimate",
-    "LegacyBuildCreativeResponse6": "TaskSubmitted",
-    "LegacyBuildCreativeSubmittedResponse": "TaskSubmitted",
+    "LegacyBuildCreativeResponse6": "BuildCreativeResponseAsync",
+    "LegacyBuildCreativeSubmittedResponse": "BuildCreativeResponseAsync",
     "LegacyBuildCreativeSuccessResponse": "BuildCreativeSuccess",
     "LegacyCreateMediaBuyErrorResponse": "CreateMediaBuyError",
     "LegacyCreateMediaBuyRequest": "CreateMediaBuyRequest",
     "LegacyCreateMediaBuyResponse": "CreateMediaBuyResponse",
     "LegacyCreateMediaBuyResponse1": "CreateMediaBuySuccess",
     "LegacyCreateMediaBuyResponse2": "CreateMediaBuyError",
-    "LegacyCreateMediaBuyResponse3": "CreateMediaBuyError",
-    "LegacyCreateMediaBuySubmittedResponse": "CreateMediaBuyError",
+    "LegacyCreateMediaBuyResponse3": "CreateMediaBuyResponseAsync",
+    "LegacyCreateMediaBuySubmittedResponse": "CreateMediaBuyResponseAsync",
     "LegacyCreateMediaBuySuccessResponse": "CreateMediaBuySuccess",
     "LegacyCreativeAsset": "CreativeAsset",
     "LegacyCreativeFilters": "CreativeFilters",
@@ -13543,8 +13543,8 @@ _SPELLED: dict[str, str] = {
     "LegacyUpdateMediaBuyResponse": "UpdateMediaBuyResponse",
     "LegacyUpdateMediaBuyResponse1": "UpdateMediaBuySuccess",
     "LegacyUpdateMediaBuyResponse2": "UpdateMediaBuyError",
-    "LegacyUpdateMediaBuyResponse3": "TaskSubmitted",
-    "LegacyUpdateMediaBuySubmittedResponse": "TaskSubmitted",
+    "LegacyUpdateMediaBuyResponse3": "UpdateMediaBuyResponseAsync",
+    "LegacyUpdateMediaBuySubmittedResponse": "UpdateMediaBuyResponseAsync",
     "LegacyUpdateMediaBuySuccessResponse": "UpdateMediaBuySuccess",
     "LifecycleTool": "LifecycleToolsItem",
     "Limitation": "Item",
@@ -14499,8 +14499,8 @@ _SPELLED: dict[str, str] = {
     "SyncAudiencesRequestAudiencesItemAudienceType": "AudienceType",
     "SyncAudiencesResponse1": "SyncAudiencesSuccess",
     "SyncAudiencesResponse2": "SyncAudiencesError",
-    "SyncAudiencesResponse3": "TaskSubmitted",
-    "SyncAudiencesSubmittedResponse": "TaskSubmitted",
+    "SyncAudiencesResponse3": "SyncAudiencesSubmitted",
+    "SyncAudiencesSubmittedResponse": "SyncAudiencesSubmitted",
     "SyncAudiencesSuccessAudiencesItem": "AudiencesItem",
     "SyncAudiencesSuccessAudiencesItemAction": "Action",
     "SyncAudiencesSuccessAudiencesItemMatchBreakdownItem": "MatchBreakdownItem",
@@ -14513,8 +14513,8 @@ _SPELLED: dict[str, str] = {
     "SyncCatalogsErrorResponse": "SyncCatalogsError",
     "SyncCatalogsResponse1": "SyncCatalogsSuccess",
     "SyncCatalogsResponse2": "SyncCatalogsError",
-    "SyncCatalogsResponse3": "TaskSubmitted",
-    "SyncCatalogsSubmittedResponse": "TaskSubmitted",
+    "SyncCatalogsResponse3": "SyncCatalogsResponseAsync",
+    "SyncCatalogsSubmittedResponse": "SyncCatalogsResponseAsync",
     "SyncCatalogsSuccessCatalogsItem": "CatalogsItem",
     "SyncCatalogsSuccessCatalogsItemItemIssuesItem": "ItemIssuesItem",
     "SyncCatalogsSuccessResponse": "SyncCatalogsSuccess",
@@ -14526,8 +14526,8 @@ _SPELLED: dict[str, str] = {
     "SyncCreativesRequestCreativesItem": "CreativesItem",
     "SyncCreativesResponse1": "SyncCreativesSuccess",
     "SyncCreativesResponse2": "SyncCreativesError",
-    "SyncCreativesResponse3": "TaskSubmitted",
-    "SyncCreativesSubmittedResponse": "TaskSubmitted",
+    "SyncCreativesResponse3": "SyncCreativesResponseAsync",
+    "SyncCreativesSubmittedResponse": "SyncCreativesResponseAsync",
     "SyncCreativesSuccessCreativesItem": "CreativesItem",
     "SyncCreativesSuccessMergesItem": "MergesItem",
     "SyncCreativesSuccessResponse": "SyncCreativesSuccess",
@@ -16430,6 +16430,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.collection.collection_list import CollectionList as CollectionList
     from adcp.types._schemas.collection.collection_list_changed_webhook import ChangeSummary as CollectionListChangedWebhookChangeSummary
     from adcp.types._schemas.collection.collection_list_changed_webhook import CollectionListChangedWebhook as CollectionListChangedWebhook
+    from adcp.types._schemas.collection.collection_list_changed_webhook import StrictInt as StrictInt
     from adcp.types._schemas.collection.collection_list_filters import CollectionListFilters as CollectionListFilters
     from adcp.types._schemas.collection.create_collection_list_request import CreateCollectionListRequest as CreateCollectionListRequest
     from adcp.types._schemas.collection.create_collection_list_response import CreateCollectionListResponse as CreateCollectionListResponse
@@ -16565,10 +16566,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.content_standards.get_content_standards_request import GetContentStandardsRequest as GetContentStandardsRequest
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponse as GetContentStandardsResponse
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsErrorResponse
-    from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsResponse1
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsResponse2
     from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsResponseErrors
-    from adcp.types._schemas.content_standards.get_content_standards_response import GetContentStandardsResponseErrors as GetContentStandardsSuccessResponse
+    from adcp.types._schemas.content_standards.get_content_standards_response import Success as GetContentStandardsResponse1
+    from adcp.types._schemas.content_standards.get_content_standards_response import Success as GetContentStandardsSuccessResponse
     from adcp.types._schemas.content_standards.get_content_standards_response import Success as Success
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import GetMediaBuyArtifactsRequest as GetMediaBuyArtifactsRequest
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import TimeRange as GetMediaBuyArtifactsRequestTimeRange
@@ -17884,10 +17885,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.demographic_targeting_resolution import GenderSignals as GenderSignals
     from adcp.types._schemas.core.demographic_targeting_resolution import PerDimension as PerDimension
     from adcp.types._schemas.core.deployment import Deployment as Deployment
+    from adcp.types._schemas.core.deployment import DeploymentAgent as AgentDeployment
+    from adcp.types._schemas.core.deployment import DeploymentAgent as Deployment2
     from adcp.types._schemas.core.deployment import DeploymentAgent as DeploymentAgent
-    from adcp.types._schemas.core.deployment import DeploymentPlatform as AgentDeployment
     from adcp.types._schemas.core.deployment import DeploymentPlatform as Deployment1
-    from adcp.types._schemas.core.deployment import DeploymentPlatform as Deployment2
     from adcp.types._schemas.core.deployment import DeploymentPlatform as DeploymentPlatform
     from adcp.types._schemas.core.deployment import DeploymentPlatform as PlatformDeployment
     from adcp.types._schemas.core.destination import DeliveryMethod as DestinationAgentDeliveryMethod
@@ -19471,17 +19472,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.task_input_required import TaskInputRequired as TaskInputRequired
     from adcp.types._schemas.core.task_message import TaskMessage as TaskMessage
     from adcp.types._schemas.core.task_submitted import TaskID as TaskID
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as BuildCreativeResponse6
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as LegacyBuildCreativeResponse6
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as LegacyBuildCreativeSubmittedResponse
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as LegacyUpdateMediaBuyResponse3
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as LegacyUpdateMediaBuySubmittedResponse
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as SyncAudiencesResponse3
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as SyncAudiencesSubmittedResponse
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as SyncCatalogsResponse3
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as SyncCatalogsSubmittedResponse
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as SyncCreativesResponse3
-    from adcp.types._schemas.core.task_submitted import TaskSubmitted as SyncCreativesSubmittedResponse
     from adcp.types._schemas.core.task_submitted import TaskSubmitted as TaskSubmitted
     from adcp.types._schemas.core.task_working import TaskWorking as TaskWorking
     from adcp.types._schemas.core.tasks_get_request import TasksGetRequest as TasksGetRequest
@@ -19719,14 +19709,14 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.get_creative_delivery_response import ReportingPeriod as ReportingPeriod
     from adcp.types._schemas.creative.get_creative_features_async_response_submitted import GetCreativeFeaturesSubmitted as GetCreativeFeaturesSubmitted
     from adcp.types._schemas.creative.get_creative_features_request import GetCreativeFeaturesRequest as GetCreativeFeaturesRequest
+    from adcp.types._schemas.creative.get_creative_features_response import Completed as GetCreativeFeaturesResponse1
+    from adcp.types._schemas.creative.get_creative_features_response import Completed as GetCreativeFeaturesSuccessResponse
     from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesError as GetCreativeFeaturesError
     from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesError as GetCreativeFeaturesErrorResponse
     from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesError as GetCreativeFeaturesResponse2
     from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesResponse as GetCreativeFeaturesResponse
-    from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesResponseAsync as GetCreativeFeaturesResponse1
     from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesResponseAsync as GetCreativeFeaturesResponse3
     from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesResponseAsync as GetCreativeFeaturesResponseAsync
-    from adcp.types._schemas.creative.get_creative_features_response import GetCreativeFeaturesResponseAsync as GetCreativeFeaturesSuccessResponse
     from adcp.types._schemas.creative.get_creative_features_terminal_success import GetCreativeFeaturesSuccess as GetCreativeFeaturesSuccess
     from adcp.types._schemas.creative.list_creative_formats_request import ListCreativeFormatsRequestCreativeAgent as ListCreativeFormatsRequestCreativeAgent
     from adcp.types._schemas.creative.list_creative_formats_request import ListCreativeFormatsRequestCreativeAgentType as ListCreativeFormatsRequestCreativeAgentType
@@ -19849,7 +19839,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesError as SyncCreativesResponse2
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesResponse as LegacySyncCreativesResponse
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesResponse as SyncCreativesResponse
+    from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesResponseAsync as SyncCreativesResponse3
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesResponseAsync as SyncCreativesResponseAsync
+    from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesResponseAsync as SyncCreativesSubmittedResponse
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesSuccess as SyncCreativesResponse1
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesSuccess as SyncCreativesSuccess
     from adcp.types._schemas.creative.sync_creatives_response import SyncCreativesSuccess as SyncCreativesSuccessResponse
@@ -20922,7 +20914,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeMultiSuccessPreviewPreviewsItemInput as BuildCreativeMultiSuccessPreviewPreviewsItemInput
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponse as BuildCreativeResponse
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponse as LegacyBuildCreativeResponse
+    from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponseAsync as BuildCreativeResponse6
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponseAsync as BuildCreativeResponseAsync
+    from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponseAsync as LegacyBuildCreativeResponse6
+    from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeResponseAsync as LegacyBuildCreativeSubmittedResponse
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccess as BuildCreativeResponse1
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccess as BuildCreativeSuccess
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccess as LegacyBuildCreativeResponse1
@@ -21014,15 +21009,15 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyError
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyErrorResponse
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyResponse2
-    from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as CreateMediaBuyResponse3
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as LegacyCreateMediaBuyErrorResponse
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as LegacyCreateMediaBuyResponse2
-    from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as LegacyCreateMediaBuyResponse3
-    from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyError as LegacyCreateMediaBuySubmittedResponse
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse as CreateMediaBuyResponse
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponse as LegacyCreateMediaBuyResponse
+    from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseAsync as CreateMediaBuyResponse3
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseAsync as CreateMediaBuyResponseAsync
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseAsync as CreateMediaBuySubmittedResponse
+    from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseAsync as LegacyCreateMediaBuyResponse3
+    from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuyResponseAsync as LegacyCreateMediaBuySubmittedResponse
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuyResponse1
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuySuccess
     from adcp.types._schemas.media_buy.create_media_buy_response import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
@@ -21114,7 +21109,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_products_async_response_submitted import GetProductsSubmitted as GetProductsSubmittedResponse
     from adcp.types._schemas.media_buy.get_products_async_response_working import GetProductsWorking as GetProductsWorking
     from adcp.types._schemas.media_buy.get_products_async_response_working import GetProductsWorking as GetProductsWorkingResponse
-    from adcp.types._schemas.media_buy.get_products_async_response_working import StrictInt as StrictInt
     from adcp.types._schemas.media_buy.get_products_rejected import GetProductsRejected as GetProductsRejected
     from adcp.types._schemas.media_buy.get_products_request import BuyingMode as BuyingMode
     from adcp.types._schemas.media_buy.get_products_request import BuyingMode as GetProductsRequestBuyingMode
@@ -21273,20 +21267,20 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.product_fields import Item as ProductResponseFieldsItem
     from adcp.types._schemas.media_buy.product_fields import ProductResponseFields as ProductResponseFields
     from adcp.types._schemas.media_buy.product_purchase import ProductPurchase as ProductPurchase
+    from adcp.types._schemas.media_buy.product_purchase_input import AgencyEstimateNumber as AgencyEstimateNumber
+    from adcp.types._schemas.media_buy.product_purchase_input import AudienceEvidencePins as AudienceEvidencePins
+    from adcp.types._schemas.media_buy.product_purchase_input import Budget as Budget
     from adcp.types._schemas.media_buy.product_purchase_input import CatalogIds as CatalogIds
+    from adcp.types._schemas.media_buy.product_purchase_input import DailyBudgetCap as DailyBudgetCap
+    from adcp.types._schemas.media_buy.product_purchase_input import EndTime as EndTime
+    from adcp.types._schemas.media_buy.product_purchase_input import FormatOptionRefs as FormatOptionRefs
+    from adcp.types._schemas.media_buy.product_purchase_input import MinSpendTarget as MinSpendTarget
+    from adcp.types._schemas.media_buy.product_purchase_input import OptimizationGoals as OptimizationGoals
+    from adcp.types._schemas.media_buy.product_purchase_input import PerformanceStandards as PerformanceStandards
+    from adcp.types._schemas.media_buy.product_purchase_input import PricingOptionId as PricingOptionId
     from adcp.types._schemas.media_buy.product_purchase_input import ProductId as ProductId
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseAgencyEstimateNumber as ProductPurchaseAgencyEstimateNumber
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseAudienceEvidencePins as ProductPurchaseAudienceEvidencePins
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseBudget as ProductPurchaseBudget
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseDailyBudgetCap as ProductPurchaseDailyBudgetCap
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseEndTime as ProductPurchaseEndTime
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseFormatOptionRefs as ProductPurchaseFormatOptionRefs
     from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseMinSpendTarget as ProductPurchaseMinSpendTarget
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseOptimizationGoals as ProductPurchaseOptimizationGoals
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchasePerformanceStandards as ProductPurchasePerformanceStandards
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchasePricingOptionId as ProductPurchasePricingOptionId
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseStartTime as ProductPurchaseStartTime
+    from adcp.types._schemas.media_buy.product_purchase_input import StartTime as StartTime
     from adcp.types._schemas.media_buy.product_refinement import Item as ProductRefinementRequests1
     from adcp.types._schemas.media_buy.product_refinement import Item as ProductRefinementRequestsItem
     from adcp.types._schemas.media_buy.product_refinement import ProductAction as ProductRefinementRequestsItemProductAction
@@ -21418,7 +21412,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesError as SyncAudiencesErrorResponse
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesError as SyncAudiencesResponse2
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesResponse as SyncAudiencesResponse
+    from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSubmitted as SyncAudiencesResponse3
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSubmitted as SyncAudiencesSubmitted
+    from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSubmitted as SyncAudiencesSubmittedResponse
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSuccess as SyncAudiencesResponse1
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSuccess as SyncAudiencesSuccess
     from adcp.types._schemas.media_buy.sync_audiences_response import SyncAudiencesSuccess as SyncAudiencesSuccessResponse
@@ -21436,7 +21432,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsError as SyncCatalogsErrorResponse
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsError as SyncCatalogsResponse2
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponse as SyncCatalogsResponse
+    from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponseAsync as SyncCatalogsResponse3
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponseAsync as SyncCatalogsResponseAsync
+    from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsResponseAsync as SyncCatalogsSubmittedResponse
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsSuccess as SyncCatalogsResponse1
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsSuccess as SyncCatalogsSuccess
     from adcp.types._schemas.media_buy.sync_catalogs_response import SyncCatalogsSuccess as SyncCatalogsSuccessResponse
@@ -21496,6 +21494,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyError as UpdateMediaBuyResponse2
     from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponse as LegacyUpdateMediaBuyResponse
     from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponse as UpdateMediaBuyResponse
+    from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseAsync as LegacyUpdateMediaBuyResponse3
+    from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseAsync as LegacyUpdateMediaBuySubmittedResponse
     from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseAsync as UpdateMediaBuyResponse3
     from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseAsync as UpdateMediaBuyResponseAsync
     from adcp.types._schemas.media_buy.update_media_buy_response import UpdateMediaBuyResponseAsync as UpdateMediaBuySubmittedResponse

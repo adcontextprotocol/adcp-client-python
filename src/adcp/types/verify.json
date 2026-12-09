@@ -1,11 +1,10 @@
 {
  "causes": {
-  "fail:accepts:model_error": 4,
   "fail:accepts:no_witness": 16,
   "fail:accepts:witness_refused": 1
  },
  "graded": 2918,
- "not_pass": 21,
+ "not_pass": 17,
  "not_pass_rows": [
   {
    "accepts": "accepts=fail:witness_refused",
@@ -151,58 +150,6 @@
    "widening": "widening=fail:unproved_widening"
   },
   {
-   "accepts": "accepts=fail:model_error",
-   "admits": "admits=fail:model_refused_admitted",
-   "class": "Annotated",
-   "document": "media-buy/accept-proposal-response.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1, \"accepted_proposal\": {\"proposal_id\": \"a\", \"proposal_kind\": \"new_media_buy\", \"proposal_status\": \"accepted\", \"name\": \"a\", \"commercial_terms\": {\"brand\": {\"domain\": \"a\"}, \"purchases\": [{\"product_id\": \"a\", \"pricing_option_id\": \"a\", \"pricing\": {\"pricing_option_id\": \"a\", \"pricing_model\": \"cpm\", \"currency\": \"AAA\"}, \"start_time\": \"2",
-   "pointer": "#",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:model_error",
-   "verdict": "verdict=fail:accepts:model_error",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:model_error",
-   "admits": "admits=fail:model_refused_admitted",
-   "class": "Annotated",
-   "document": "media-buy/buy-products-response.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1, \"accepted_proposal\": {\"proposal_id\": \"a\", \"proposal_kind\": \"new_media_buy\", \"proposal_status\": \"accepted\", \"name\": \"a\", \"commercial_terms\": {\"brand\": {\"domain\": \"a\"}, \"purchases\": [{\"product_id\": \"a\", \"pricing_option_id\": \"a\", \"pricing\": {\"pricing_option_id\": \"a\", \"pricing_model\": \"cpm\", \"currency\": \"AAA\"}, \"start_time\": \"2",
-   "pointer": "#",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:model_error",
-   "verdict": "verdict=fail:accepts:model_error",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:model_error",
-   "admits": "admits=fail:model_refused_admitted",
-   "class": "ControlMediaBuyResponse",
-   "document": "media-buy/control-media-buy-response.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1}; narrower than its document [PydanticUserError] on the admitted value: the admitted value; the class refused it with Model 'ControlSubmitted' needs field 'status' to be of type `Literal`  For further information visit https://errors.pyda; the document admits {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1}; Pydan",
-   "pointer": "#",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:model_error",
-   "verdict": "verdict=fail:accepts:model_error",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:model_error",
-   "admits": "admits=fail:model_refused_admitted",
-   "class": "MediaBuyCommitmentResponse",
-   "document": "media-buy/media-buy-commitment-response.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "counterexample {\"status\": \"completed\", \"media_buy_id\": \"a\", \"revision\": 1, \"accepted_proposal\": {\"proposal_id\": \"a\", \"proposal_kind\": \"new_media_buy\", \"proposal_status\": \"accepted\", \"name\": \"a\", \"commercial_terms\": {\"brand\": {\"domain\": \"a\"}, \"purchases\": [{\"product_id\": \"a\", \"pricing_option_id\": \"a\", \"pricing\": {\"pricing_option_id\": \"a\", \"pricing_model\": \"cpm\", \"currency\": \"AAA\"}, \"start_time\": \"2",
-   "pointer": "#",
-   "refuses": "refuses=pass",
-   "undeclared": "undeclared=fail:model_error",
-   "verdict": "verdict=fail:accepts:model_error",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
    "accepts": "accepts=fail:no_witness",
    "admits": "admits=absent:unrun",
    "class": "DirectIdentifiersSource",
@@ -281,22 +228,22 @@
    "widening": "widening=absent:no_declarations"
   }
  ],
- "pass": 2897,
+ "pass": 2901,
  "per_check": {
   "accepts": {
    "absent": 0,
-   "fail": 21,
-   "pass": 2897
+   "fail": 17,
+   "pass": 2901
   },
   "admits": {
    "absent": 16,
-   "fail": 4,
-   "pass": 2898
+   "fail": 0,
+   "pass": 2902
   },
   "dump": {
-   "absent": 21,
+   "absent": 17,
    "fail": 0,
-   "pass": 2897
+   "pass": 2901
   },
   "refuses": {
    "absent": 17,
@@ -305,8 +252,8 @@
   },
   "undeclared": {
    "absent": 157,
-   "fail": 4,
-   "pass": 2757
+   "fail": 0,
+   "pass": 2761
   },
   "widening": {
    "absent": 2685,
@@ -315,10 +262,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/be622c6d1b2184fcb97da0def4bf0ec5e091844b6cda0643e3a530193feff387",
-  "head": "c21263301+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/965ebefe86ff6dce97641b451dac34cdb3e9d03eee86c71c2265e277f810cbf7",
+  "head": "6b9534563+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 678.1,
- "seconds_per_pair": 0.2324
+ "seconds": 611.8,
+ "seconds_per_pair": 0.2097
 }

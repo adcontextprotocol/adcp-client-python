@@ -17,19 +17,19 @@ from ..core.product_audience_evidence_requirements import ProductAudienceEvidenc
 from ..core.targeting_input import TargetingOverlayInput
 from ..enums.pacing import Pacing
 from .product_purchase import (
+    AgencyEstimateNumber,
+    AudienceEvidencePins,
+    Budget,
     CatalogIds,
+    DailyBudgetCap,
+    EndTime,
+    FormatOptionRefs,
+    MinSpendTarget,
+    OptimizationGoals,
+    PerformanceStandards,
+    PricingOptionId,
     ProductId,
-    ProductPurchaseAgencyEstimateNumber,
-    ProductPurchaseAudienceEvidencePins,
-    ProductPurchaseBudget,
-    ProductPurchaseDailyBudgetCap,
-    ProductPurchaseEndTime,
-    ProductPurchaseFormatOptionRefs,
-    ProductPurchaseMinSpendTarget,
-    ProductPurchaseOptimizationGoals,
-    ProductPurchasePerformanceStandards,
-    ProductPurchasePricingOptionId,
-    ProductPurchaseStartTime,
+    StartTime,
 )
 
 
@@ -45,27 +45,27 @@ class ProductPurchaseInput(AdCPBaseModel):
         ForbiddenGroups((('creatives',), ('creative_assignments',), ('catalogs',))),
     )
     product_id: ProductId
-    pricing_option_id: ProductPurchasePricingOptionId
+    pricing_option_id: PricingOptionId
     pricing: Annotated[CanonicalPricingOption | None, Field(description='Resolved selected pricing terms. Optional on buy_products input, where pricing_option_id plus the versioned feed identifies the offer; required inside accepted commercial_terms. Its pricing_option_id MUST match the sibling field.')] = None
-    format_option_refs: ProductPurchaseFormatOptionRefs | None = None
+    format_option_refs: FormatOptionRefs | None = None
     catalog_ids: CatalogIds | None = None
-    budget: ProductPurchaseBudget | None = None
-    daily_budget_cap: ProductPurchaseDailyBudgetCap | None = None
-    min_spend_target: ProductPurchaseMinSpendTarget | None = None
+    budget: Budget | None = None
+    daily_budget_cap: DailyBudgetCap | None = None
+    min_spend_target: MinSpendTarget | None = None
     impressions: NonNegativeFloat | None = None
-    start_time: ProductPurchaseStartTime | None = None
-    end_time: ProductPurchaseEndTime | None = None
+    start_time: StartTime | None = None
+    end_time: EndTime | None = None
     pacing: Annotated[Pacing | None, Field(description='Purchase pacing, subordinate to media-buy pacing. In seller-optimized allocation, pacing that differs from the media-buy pacing requires advertised media_buy.features.seller_optimized_package_pacing; otherwise rejected with UNSUPPORTED_FEATURE.')] = None
     bidding: BiddingPolicy | None = None
     targeting_overlay: Annotated[TargetingOverlayInput | None, Field(description="Per-dimension targeting input. Omission inherits the selected product's configured/default dimension, a non-null value replaces it, and null explicitly suppresses it. A clear cannot remove inherent product scope.")] = None
-    optimization_goals: ProductPurchaseOptimizationGoals | None = None
+    optimization_goals: OptimizationGoals | None = None
     audience_evidence_requirements: Annotated[ProductAudienceEvidenceRequirements | None, Field(description='Buyer evidence-admissibility policy carried into the accepted purchase snapshot.')] = None
-    audience_evidence_pins: ProductPurchaseAudienceEvidencePins | None = None
-    agency_estimate_number: ProductPurchaseAgencyEstimateNumber | None = None
+    audience_evidence_pins: AudienceEvidencePins | None = None
+    agency_estimate_number: AgencyEstimateNumber | None = None
     context: Annotated[ContextObject | None, Field(description='Opaque buyer package correlation preserved in the accepted snapshot and readback.')] = None
     ext: ExtensionObject | None = None
     measurement_terms: Annotated[CanonicalMeasurementTerms | None, Field(description='Published or negotiated billing-measurement and makegood terms for this purchase. Direct buyers may omit this to inherit the product default; accepted proposal snapshots preserve the resolved terms.')] = None
-    performance_standards: ProductPurchasePerformanceStandards | None = None
+    performance_standards: PerformanceStandards | None = None
 
 
 __all__ = ["ProductPurchaseInput"]

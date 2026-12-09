@@ -4041,8 +4041,11 @@ from .media_buy import AcceptProposalSubmitted as AcceptProposalSubmitted
 from .media_buy import AcceptProposalWorking as AcceptProposalWorking
 from .media_buy import AdvertiserEligibility as AdvertiserEligibility
 from .media_buy import AdvertiserVerification as AdvertiserVerification
+from .media_buy import AgencyEstimateNumber as AgencyEstimateNumber
 from .media_buy import Ask as Ask
+from .media_buy import AudienceEvidencePins as AudienceEvidencePins
 from .media_buy import Binary as Binary
+from .media_buy import Budget as Budget
 from .media_buy import BudgetChangeConstraints as BudgetChangeConstraints
 from .media_buy import BuildCreativeError as BuildCreativeError
 from .media_buy import BuildCreativeEstimate as BuildCreativeEstimate
@@ -4140,6 +4143,7 @@ from .media_buy import (
 )
 from .media_buy import CreativeRestriction as CreativeRestriction
 from .media_buy import Criteria as Criteria
+from .media_buy import DailyBudgetCap as DailyBudgetCap
 from .media_buy import Declined as Declined
 from .media_buy import DeclineProposalsInputRequired as DeclineProposalsInputRequired
 from .media_buy import DeclineProposalsRequest as DeclineProposalsRequest
@@ -4154,6 +4158,7 @@ from .media_buy import DeclineProposalsWorking as DeclineProposalsWorking
 from .media_buy import DestinationRestriction as DestinationRestriction
 from .media_buy import Disclosure as Disclosure
 from .media_buy import EffectiveTimingConstraints as EffectiveTimingConstraints
+from .media_buy import EndTime as EndTime
 from .media_buy import ExplicitPackagesWithFixedAllocation as ExplicitPackagesWithFixedAllocation
 from .media_buy import (
     ExplicitPackagesWithFixedAllocationPackagesItem as ExplicitPackagesWithFixedAllocationPackagesItem,
@@ -4169,6 +4174,7 @@ from .media_buy import FailedReportingReceipt as FailedReportingReceipt
 from .media_buy import Finalize as Finalize
 from .media_buy import Finalized as Finalized
 from .media_buy import FlightChangeConstraints as FlightChangeConstraints
+from .media_buy import FormatOptionRefs as FormatOptionRefs
 from .media_buy import FormatRestriction as FormatRestriction
 from .media_buy import Found as Found
 from .media_buy import FundingRestriction as FundingRestriction
@@ -4352,9 +4358,11 @@ from .media_buy import (
 from .media_buy import MediaBuyDeliveryWebhookResultNotificationType as MediaBuyDeliveryWebhookResultNotificationType
 from .media_buy import MediaBuyDeliveryWebhookResultReportingPeriod as MediaBuyDeliveryWebhookResultReportingPeriod
 from .media_buy import MediaBuysItemIndicatorsItemType as MediaBuysItemIndicatorsItemType
+from .media_buy import MinSpendTarget as MinSpendTarget
 from .media_buy import Numeric as Numeric
 from .media_buy import ObjOutcomeErrorsContextExt as ObjOutcomeErrorsContextExt
 from .media_buy import OperationalFailure as OperationalFailure
+from .media_buy import OptimizationGoals as OptimizationGoals
 from .media_buy import OutcomeTarget as OutcomeTarget
 from .media_buy import OutcomeTargetGoal as OutcomeTargetGoal
 from .media_buy import PackageControl as PackageControl
@@ -4365,25 +4373,16 @@ from .media_buy import PackagesItemIndicatorsItemType as PackagesItemIndicatorsI
 from .media_buy import PackageUpdate as PackageUpdate
 from .media_buy import Partial as Partial
 from .media_buy import PartialProposalsItem as PartialProposalsItem
+from .media_buy import PerformanceStandards as PerformanceStandards
 from .media_buy import PeriodsView as PeriodsView
+from .media_buy import PricingOptionId as PricingOptionId
 from .media_buy import PriorAuthorization as PriorAuthorization
 from .media_buy import ProductChanges as ProductChanges
 from .media_buy import ProductDiscoveryCriteria as ProductDiscoveryCriteria
 from .media_buy import ProductDiscoveryTargetingResolution as ProductDiscoveryTargetingResolution
 from .media_buy import ProductId as ProductId
 from .media_buy import ProductPurchase as ProductPurchase
-from .media_buy import ProductPurchaseAgencyEstimateNumber as ProductPurchaseAgencyEstimateNumber
-from .media_buy import ProductPurchaseAudienceEvidencePins as ProductPurchaseAudienceEvidencePins
-from .media_buy import ProductPurchaseBudget as ProductPurchaseBudget
-from .media_buy import ProductPurchaseDailyBudgetCap as ProductPurchaseDailyBudgetCap
-from .media_buy import ProductPurchaseEndTime as ProductPurchaseEndTime
-from .media_buy import ProductPurchaseFormatOptionRefs as ProductPurchaseFormatOptionRefs
 from .media_buy import ProductPurchaseInput as ProductPurchaseInput
-from .media_buy import ProductPurchaseMinSpendTarget as ProductPurchaseMinSpendTarget
-from .media_buy import ProductPurchaseOptimizationGoals as ProductPurchaseOptimizationGoals
-from .media_buy import ProductPurchasePerformanceStandards as ProductPurchasePerformanceStandards
-from .media_buy import ProductPurchasePricingOptionId as ProductPurchasePricingOptionId
-from .media_buy import ProductPurchaseStartTime as ProductPurchaseStartTime
 from .media_buy import ProductRefinementRequests as ProductRefinementRequests
 from .media_buy import ProductRefinementRequestsItem as ProductRefinementRequestsItem
 from .media_buy import ProductRefinementRequestsItemProduct as ProductRefinementRequestsItemProduct
@@ -4473,6 +4472,7 @@ from .media_buy import RevisionView as RevisionView
 from .media_buy import RevisionViewPagination as RevisionViewPagination
 from .media_buy import SalesAssisted as SalesAssisted
 from .media_buy import Standard as Standard
+from .media_buy import StartTime as StartTime
 from .media_buy import String as String
 from .media_buy import SuccessfulLookup as SuccessfulLookup
 from .media_buy import SuccessfulLookupObligationCounts as SuccessfulLookupObligationCounts
@@ -5380,6 +5380,7 @@ __all__ = [
     'AgeEnumeratedIntervals',
     'AgeSignals',
     'AgeVerificationMethod',
+    'AgencyEstimateNumber',
     'AgentComplianceChangedAgent',
     'AgentDeclarations',
     'AgentDeclarationsWebhookSigningAlgorithmsItem',
@@ -5612,6 +5613,7 @@ __all__ = [
     'AudienceEvidenceEvidenceType',
     'AudienceEvidenceMethodology',
     'AudienceEvidencePin',
+    'AudienceEvidencePins',
     'AudienceEvidenceRelationship',
     'AudienceEvidenceRequirements',
     'AudienceEvidenceRequirementsMaximumAge',
@@ -5829,6 +5831,7 @@ __all__ = [
     'BrowserSupport',
     'BrowserSupport1',
     'BrowserSupportFamilies',
+    'Budget',
     'Budget2',
     'BudgetAllocation',
     'BudgetAllocation1',
@@ -6508,6 +6511,7 @@ __all__ = [
     'DaastTrackingEvent',
     'DaastVersion',
     'DaastVersions',
+    'DailyBudgetCap',
     'DataProvider',
     'DataProviderSignalSelector',
     'DataProviderSignalSelector1',
@@ -6691,6 +6695,7 @@ __all__ = [
     'EffectiveTimingConstraints',
     'EmbeddedProvenanceMethod',
     'EndHourStartHour',
+    'EndTime',
     'EndTimeStartTime',
     'Entry',
     'Error',
@@ -6811,6 +6816,7 @@ __all__ = [
     'FormatOptionRef',
     'FormatOptionReference',
     'FormatOptionReference1',
+    'FormatOptionRefs',
     'FormatOptions',
     'FormatReferenceStructuredObject',
     'FormatRestriction',
@@ -7626,6 +7632,7 @@ __all__ = [
     'MetroSupport',
     'MetroSupport1',
     'MetroSupportSystems',
+    'MinSpendTarget',
     'MissingMetric',
     'MissingMetric1',
     'MissingMetric2',
@@ -7687,6 +7694,7 @@ __all__ = [
     'OptimizationGoalMetricTargetFrequency',
     'OptimizationGoalVendorMetric',
     'OptimizationGoalVendorMetricTarget',
+    'OptimizationGoals',
     'Option',
     'Origin',
     'OutcomeMeasurement',
@@ -7774,6 +7782,7 @@ __all__ = [
     'PerformanceFeedbackStatus',
     'PerformanceStandard',
     'PerformanceStandardMetric',
+    'PerformanceStandards',
     'Period',
     'PeriodsView',
     'PhysicalChecksums',
@@ -7922,6 +7931,7 @@ __all__ = [
     'PricingModel',
     'PricingOption',
     'PricingOptionCpm',
+    'PricingOptionId',
     'PricingOptionTime',
     'PricingStructure',
     'PrincipalAppliedResult',
@@ -8025,18 +8035,7 @@ __all__ = [
     'ProductProductCardDetailed',
     'ProductProductCardDetailedSpecificationsItem',
     'ProductPurchase',
-    'ProductPurchaseAgencyEstimateNumber',
-    'ProductPurchaseAudienceEvidencePins',
-    'ProductPurchaseBudget',
-    'ProductPurchaseDailyBudgetCap',
-    'ProductPurchaseEndTime',
-    'ProductPurchaseFormatOptionRefs',
     'ProductPurchaseInput',
-    'ProductPurchaseMinSpendTarget',
-    'ProductPurchaseOptimizationGoals',
-    'ProductPurchasePerformanceStandards',
-    'ProductPurchasePricingOptionId',
-    'ProductPurchaseStartTime',
     'ProductRefinementRequests',
     'ProductRefinementRequests2',
     'ProductRefinementRequests3',
@@ -8799,6 +8798,7 @@ __all__ = [
     'StandardScope',
     'Standards',
     'StandardsId',
+    'StartTime',
     'StartTiming',
     'State',
     'StateTransitionSuccess',

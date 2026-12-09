@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import ConfigDict, Field
 
-from adcp.types._base import SchemaRef
+from adcp.types._base import PinnedDefault, SchemaRef
 
 from ..core.context import ContextObject
 from ..core.error import Error
@@ -35,6 +35,7 @@ class CreateMediaBuyInputRequired(ProtocolEnvelope, TaskInputRequired):
     errors: Annotated[list[Error] | None, Field(description='Optional validation errors or warnings for debugging purposes. Helps explain why input is required.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
+    status: Annotated[Literal['input-required'], Field(description='Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: "completed"`; a task-specific rejection arm emits `status: "rejected"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field — the status field is the single authoritative AdCP response state.'), PinnedDefault]
 
 
 __all__ = ["CreateMediaBuyInputRequired"]
