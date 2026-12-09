@@ -46,13 +46,117 @@ what a field-set key did when it bound upstream's ``Brand`` to our
 ``GetAdCPCapabilitiesResponse``. At 84% the remainder is small enough to READ.
 """
 
+import argparse
 import collections
+import enum as _enum
+import importlib
 import json
 import pathlib
+import pkgutil
 import re
+import sys
 
-up = json.loads(pathlib.Path("/tmp/bind_up.json").read_text())
-ours = json.loads(pathlib.Path("/tmp/bind_ours.json").read_text())
+#: **THE TWO DUMPS ARE AN ARTEFACT OF THIS INSTRUMENT AND IT PRODUCES THEM** (:func:`dump`).
+#: They were read from ``/tmp/bind_up.json`` and ``/tmp/bind_ours.json`` -- hardcoded, at
+#: module scope, and produced by nothing in this repository.  **Measured 2026-12-09: both
+#: files were dated Nov 12**, so every regeneration of ``src/adcp/types/legacy_names.py`` in
+#: this programme consumed a four-week-old reading of two trees that had moved, and the N:1
+#: pipeline could not be run at all on a machine that did not happen to have them.  That also
+#: broke ``CLAUDE.md``'s rule that an artefact goes under ``test-results/`` -- *"a figure with
+#: no artifact is not a measurement"* -- because nobody could see which revision a run read.
+#:
+#: **THE TWO TREES CANNOT SHARE AN INTERPRETER, which is why this is a dump and not a walk**
+#: (``survey/class_signatures.py``'s own first line).  So the producer is a mode of this
+#: module, run once per side on an interpreter that resolves ``adcp`` to the side being read:
+#:
+#:     T=test-results/name-table
+#:     PYTHONPATH="$UP/src" python survey/name_table.py --dump "$T/bind-up.json"
+#:     PYTHONPATH=.:src python survey/name_table.py --dump "$T/bind-ours.json" \
+#:         --root adcp.types._schemas
+DUMPS = pathlib.Path("test-results/name-table")
+UP_DUMP = DUMPS / "bind-up.json"
+OURS_DUMP = DUMPS / "bind-ours.json"
+
+#: **UPSTREAM IS READ WHOLE AND WE ARE READ AT ``_schemas``, and the asymmetry is the point.**
+#: A word in THEIR hand-written layer is still a word their code imports (the docstring above
+#: says so, and 298 of their tests turn on one), so their side has no narrower root.  OUR side
+#: is ``_schemas`` because ``adcp.types`` is the FACADE whose job is to resolve a name THROUGH
+#: the layer this pipeline is about to write -- reading it would ask the layer what it
+#: currently says, which is ``survey/class_signatures.py``'s *"_schemas AND NEVER THE FACADE"*
+#: and the circular reasoning ``CLAUDE.md`` records as a deferred failure.
+THEIR_ROOT = "adcp.types"
+OUR_ROOT = "adcp.types._schemas"
+
+up: dict = {}
+ours: dict = {}
+
+
+def _kind(obj):
+    if isinstance(obj, type):
+        import pydantic
+
+        if issubclass(obj, pydantic.BaseModel):
+            return "model"
+        if issubclass(obj, _enum.Enum):
+            return "enum"
+        return "class"
+    return "value"
+
+
+def _where(obj):
+    """The dotted path an object was DEFINED at, where it has one."""
+    module = getattr(obj, "__module__", None)
+    name = getattr(obj, "__qualname__", None) or getattr(obj, "__name__", None)
+    return f"{module}.{name}" if module and name else None
+
+
+def dump(root=THEIR_ROOT):
+    """Every public module-scope BINDING under ``root``, keyed ``<module>.<name>``.
+
+    The unit is the binding and not the class, which is ``survey/class_signatures.py``'s
+    measured correction: a subclass walk misses a module-scope ``X = SomeClass``, and
+    upstream publishes a great many -- ``UpdateMediaBuySuccessResponse`` is not a class on
+    their side at all.  ``points_at`` is what makes the join TRANSITIVE, and ``pointer`` is
+    our ``__adcp_schema__`` and is absent on theirs, which is why the rules above read a
+    module PATH for the document instead.
+
+    Nothing here decides a correspondence; the nine rules do.
+    """
+    out: dict = {}
+    package = importlib.import_module(root)
+    modules = [package]
+    for found in pkgutil.walk_packages(package.__path__, root + "."):
+        try:
+            modules.append(importlib.import_module(found.name))
+        except Exception:  # noqa: BLE001 -- an unimportable module is another row's finding
+            continue
+    for module in modules:
+        for name, obj in vars(module).items():
+            if name.startswith("_"):
+                continue
+            kind = _kind(obj)
+            defined = _where(obj)
+            row = {
+                "name": name,
+                "module": module.__name__,
+                "kind": kind,
+                "declared": bool(defined and defined == f"{module.__name__}.{name}"),
+                "points_at": defined,
+                "fields": [],
+                "required": [],
+                "pointer": None,
+            }
+            if kind == "model":
+                try:
+                    fields = obj.model_fields
+                except Exception:  # noqa: BLE001
+                    fields = {}
+                row["fields"] = sorted(fields)
+                row["required"] = sorted(k for k, v in fields.items() if v.is_required())
+                ref = getattr(obj, "__adcp_schema__", None)
+                row["pointer"] = f"{ref.document}{ref.pointer}" if ref is not None else None
+            out.setdefault(f"{module.__name__}.{name}", row)
+    return out
 
 
 def rel(p, m):
@@ -69,16 +173,44 @@ ours_by_module = collections.defaultdict(list)
 #: ``UpdateMediaBuySuccessResponse`` is re-exported from three such modules and 298 of their
 #: tests fail on it.  A binding with no shared module path goes straight to ``_cross_tree``.
 elsewhere = []
-for p, r in up.items():
-    k = rel(p, "domains")
-    if k:
-        theirs_by_module[k].append(r)
-    else:
-        elsewhere.append(r)
-for p, r in ours.items():
-    k = rel(p, "_schemas")
-    if k:
-        ours_by_module[k].append({"path": p, **r})
+
+
+def load(up_path=UP_DUMP, ours_path=OURS_DUMP):
+    """Read the two dumps and index them.  **Called from :func:`main` and never at import.**
+
+    The read WAS at module scope, so ``import name_table`` -- which
+    ``survey/emit_legacy_names.py`` does for one function -- raised
+    ``FileNotFoundError`` on a tree without the two ``/tmp`` files, and the renderer could
+    not run at all.  Deferring it is the other half of giving the dumps a producer: the
+    table's own derivation is the only thing that needs them.
+    """
+    global up, ours, OUR_NAME, OUR_SIG, OUR_REQ, OUR_FLAT, OUR_PATHS
+    missing = [str(p) for p in (up_path, ours_path) if not pathlib.Path(p).exists()]
+    if missing:
+        raise SystemExit(
+            f"name_table: no binding dump at {', '.join(missing)}.  Produce one per side, on "
+            "an interpreter that resolves `adcp` to that side:\n"
+            f"    PYTHONPATH=\"$UP/src\" python survey/name_table.py --dump {UP_DUMP}\n"
+            f"    PYTHONPATH=.:src python survey/name_table.py --dump {OURS_DUMP} "
+            f"--root {OUR_ROOT}"
+        )
+    up = json.loads(pathlib.Path(up_path).read_text())
+    ours = json.loads(pathlib.Path(ours_path).read_text())
+    theirs_by_module.clear()
+    ours_by_module.clear()
+    elsewhere.clear()
+    for p, r in up.items():
+        k = rel(p, "domains")
+        if k:
+            theirs_by_module[k].append(r)
+        else:
+            elsewhere.append(r)
+    for p, r in ours.items():
+        k = rel(p, "_schemas")
+        if k:
+            ours_by_module[k].append({"path": p, **r})
+    OUR_NAME, OUR_SIG, OUR_REQ, OUR_FLAT = _index(ours)
+    OUR_PATHS = frozenset(ours)
 
 
 def snake(name):
@@ -483,17 +615,20 @@ def applied(rows):
     return out, moved
 
 
-OUR_NAME, OUR_SIG, OUR_REQ, OUR_FLAT = _index(ours)
-#: Every module path of ours, so an ASSERTED entry naming a class that does not exist
-#: fails loudly rather than resolving to nothing.
-OUR_PATHS = frozenset(ours)
-def main() -> int:  # noqa: C901 -- the nine rules, moved WHOLESALE under a guard
+#: The four indexes and every module path of ours, so an ASSERTED entry naming a class that
+#: does not exist fails loudly rather than resolving to nothing.  Empty until :func:`load`,
+#: for the reason that function's own docstring gives.
+OUR_NAME, OUR_SIG, OUR_REQ, OUR_FLAT = _index({})
+OUR_PATHS: frozenset = frozenset()
+
+
+def main(argv=None) -> int:  # noqa: C901 -- the nine rules, moved WHOLESALE under a guard
     """Derive the table and WRITE it -- under a main guard, which it was not.
 
     **THE WHOLE DERIVATION AND THE WRITE WERE MODULE-LEVEL, so IMPORTING this module
     regenerated its own output.**  ``survey/emit_legacy_names.py`` needs exactly one name
     from here -- :func:`applied` -- and `import name_table` therefore re-ran the nine rules
-    over ``/tmp/bind_up.json`` and ``/tmp/bind_ours.json`` and overwrote
+    over the two binding dumps and overwrote
     ``survey/name-table-9.6.1.json`` before a single alias was rendered.
 
     **MEASURED on 2026-11-23, and it is what made a repair look impossible.**  86 rows of
@@ -507,6 +642,41 @@ def main() -> int:  # noqa: C901 -- the nine rules, moved WHOLESALE under a guar
     The write stays exactly where it was and runs when this module is the command, which is
     the only time regenerating the table is what the caller asked for.
     """
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    #: **THE PRODUCER** (:func:`dump`), which is the mode that makes this pipeline runnable
+    #: on a clean machine.  One side per invocation, because the two trees cannot share an
+    #: interpreter, and the path is an argument so a reader can see which artefact a run read.
+    parser.add_argument(
+        "--dump",
+        type=pathlib.Path,
+        metavar="PATH",
+        help="write THIS side's binding dump and do nothing else",
+    )
+    parser.add_argument(
+        "--root",
+        default=THEIR_ROOT,
+        metavar="MODULE",
+        help=f"the package --dump walks (default {THEIR_ROOT}; ours is {OUR_ROOT})",
+    )
+    parser.add_argument("--up", type=pathlib.Path, default=UP_DUMP, metavar="PATH")
+    parser.add_argument("--ours", type=pathlib.Path, default=OURS_DUMP, metavar="PATH")
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+
+    if args.dump:
+        rows_out = dump(args.root)
+        args.dump.parent.mkdir(parents=True, exist_ok=True)
+        args.dump.write_text(json.dumps(rows_out))
+        kinds: dict = collections.Counter(r["kind"] for r in rows_out.values())
+        print(
+            f"{len(rows_out)} bindings under {args.root} "
+            f"({sum(not r['declared'] for r in rows_out.values())} re-exports) -> {args.dump}"
+        )
+        print(f"   by kind: {dict(kinds)}")
+        return 0
+
+    load(args.up, args.ours)
     rows: list[dict] = []
     residue: list[dict] = []
     for mod in sorted(set(theirs_by_module) & set(ours_by_module)):
