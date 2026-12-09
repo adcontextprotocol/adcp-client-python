@@ -203,10 +203,11 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
 ) -> None:
     from adcp_reporting_storage.outbox import status_pg
 
-    async with _status_backlog(count=1) as (ledger, status, _, _, obligations):
+    async with _status_backlog(count=1) as (ledger, status, clock, _, obligations):
         obligation = obligations[0]
         revision, rows = revision_for(obligation)
         await ledger.commit_revision(revision, rows)
+        clock.live = True
         original = status_pg.project_status_scope
         projecting = Event()
         resumed = False
