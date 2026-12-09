@@ -220,6 +220,10 @@ class _StatusBoundaryInput:
     rebuilding: bool = False
     complete_rebuild: bool = False
     requires_no_boundary: bool = False
+    reconciliation: tuple[ReportingDeliveryRecord, ...] | None = None
+    consumer_status_enabled: bool = True
+    enqueue: bool = True
+    baseline: bool = False
 
 
 @dataclass(frozen=True)
@@ -231,6 +235,7 @@ class _PreparedStatusBoundary:
     checkpoints_before: tuple[StatusCheckpoint | None, ...]
     checkpoints_after: tuple[StatusCheckpoint, ...]
     events: tuple[ReportingDomainEvent | None, ...]
+    enqueue: bool
     replay_storage: str
     rebuilding: bool
     complete_rebuild: bool
@@ -254,7 +259,15 @@ def _prepare_status_boundary(
     )
     lifecycle_write_ids = {issue.issue_id for issue in lifecycle_writes}
     results: tuple[StatusProjectionResult, ...] = tuple(
-        project_status_scope(StatusProjectionInput(snapshot, scope, escalation))
+        project_status_scope(
+            StatusProjectionInput(
+                snapshot,
+                scope,
+                escalation,
+                reconciliation=value.reconciliation,
+                consumer_status_enabled=value.consumer_status_enabled,
+            )
+        )
         for scope in value.scopes
     )
     advanced = tuple(
@@ -263,6 +276,7 @@ def _prepare_status_boundary(
             result,
             fired_at=value.fired_at,
             source_sequence=value.through,
+            baseline=value.baseline,
             revision_transition=value.revision_transition,
         )
         for checkpoint, result in zip(value.checkpoints, results, strict=True)
@@ -283,6 +297,7 @@ def _prepare_status_boundary(
         value.checkpoints,
         tuple(item[0] for item in advanced),
         tuple(item[1] for item in advanced),
+        value.enqueue,
         _replay_storage(snapshot),
         value.rebuilding,
         value.complete_rebuild,
@@ -942,6 +957,29 @@ class PgStatusNotificationStore:
             ).fetchone()
             if pending is not None:
                 return None
+        count = await self._commit_prepared_status_on(connection, value)
+        if count is None:
+            return None
+        updated = await connection.execute(
+            "UPDATE reporting_status_accounts SET dirty_sequence=%s,replay_lifecycles=%s::jsonb,"
+            " selector_transition=CASE WHEN %s THEN 'complete' ELSE selector_transition END"
+            " WHERE account_id=%s AND dirty_sequence=%s",
+            (
+                value.through,
+                value.replay_storage,
+                value.complete_rebuild,
+                value.snapshot.account_id,
+                value.cursor,
+            ),
+        )
+        if updated.rowcount != 1:
+            raise ReportingNotificationError("status_projection_fence_lost")
+        return StatusTurn(True, count)
+
+    async def _commit_prepared_status_on(
+        self, connection: Any, value: _PreparedStatusBoundary
+    ) -> int | None:
+        """Write a prepared status fanout if its checkpoints still match."""
         missing = tuple(
             checkpoint.scope
             for checkpoint, previous in zip(
@@ -963,24 +1001,10 @@ class PgStatusNotificationStore:
         count = 0
         for checkpoint, event in zip(value.checkpoints_after, value.events, strict=True):
             await self._write_on(connection, checkpoint)
-            if event is not None:
+            if event is not None and value.enqueue:
                 await self._enqueue_status_on(connection, event)
                 count += 1
-        updated = await connection.execute(
-            "UPDATE reporting_status_accounts SET dirty_sequence=%s,replay_lifecycles=%s::jsonb,"
-            " selector_transition=CASE WHEN %s THEN 'complete' ELSE selector_transition END"
-            " WHERE account_id=%s AND dirty_sequence=%s",
-            (
-                value.through,
-                value.replay_storage,
-                value.complete_rebuild,
-                value.snapshot.account_id,
-                value.cursor,
-            ),
-        )
-        if updated.rowcount != 1:
-            raise ReportingNotificationError("status_projection_fence_lost")
-        return StatusTurn(True, count)
+        return count
 
     async def project_one(self, *, account_id: str) -> StatusTurn:
         for _ in range(3):

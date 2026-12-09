@@ -351,7 +351,7 @@ async def test_empty_first_snapshot_retry_preserves_firstness(backend, monkeypat
                     raise RuntimeError("injected projection failure")
 
             else:
-                original = h.projection._apply_value_on
+                original = h.projection._commit_prepared_status_on
 
                 async def fail(*args, **kwargs):
                     await original(*args, **kwargs)
@@ -359,7 +359,7 @@ async def test_empty_first_snapshot_retry_preserves_firstness(backend, monkeypat
 
             patch.setattr(
                 h.projection,
-                "_apply_value" if backend == "memory" else "_apply_value_on",
+                "_apply_value" if backend == "memory" else "_commit_prepared_status_on",
                 fail,
             )
             with pytest.raises(RuntimeError, match="injected projection failure"):

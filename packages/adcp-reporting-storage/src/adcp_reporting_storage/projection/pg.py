@@ -6,7 +6,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any
 
 from adcp.reporting.feed.snapshot import StoredFeedSnapshot
@@ -37,13 +37,16 @@ from adcp.reporting.projection.history import (
     project_boundary,
 )
 from adcp_reporting_storage.feed.pg import PgReportingFeedStore, _CapturedFeed, _PreparedFeed
-from adcp_reporting_storage.ledger.status_snapshot import persist_replay_lifecycles_on
+from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_on
 from adcp_reporting_storage.outbox.pg import database_now
 from adcp_reporting_storage.outbox.status_pg import _CHECKPOINT as _LEGACY_CHECKPOINT
 from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
     _enqueue_on,
+    _prepare_status_boundary,
+    _PreparedStatusBoundary,
     _readiness_read,
+    _StatusBoundaryInput,
 )
 from adcp_reporting_storage.outbox.status_pg import _checkpoint as _legacy_checkpoint
 from adcp_reporting_storage.projection.notifications import (
@@ -51,6 +54,41 @@ from adcp_reporting_storage.projection.notifications import (
     _ProjectionQueueConnection,
 )
 from adcp_reporting_storage.projection.schema import validate_projection_schema
+
+
+@dataclass(frozen=True)
+class _ProjectionTurnInput:
+    state: tuple[Any, ...]
+    cursor: int
+    value: ReportingProjectionInput
+    status: _StatusBoundaryInput
+
+
+@dataclass(frozen=True)
+class _PreparedProjectionTurn:
+    state: tuple[Any, ...]
+    cursor: int
+    value: ReportingProjectionInput
+    status: _PreparedStatusBoundary
+
+
+@dataclass(frozen=True)
+class _ActivationReplayInput:
+    state: tuple[Any, ...]
+    through: int
+    cursor: int
+    floor: int
+    kind: str
+    raw: dict[str, Any]
+    boundary: Any
+    previous: dict[str, Any]
+    baselines: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class _PreparedActivationReplay:
+    value: _ActivationReplayInput
+    steps: tuple[Any, ...]
 
 
 class _ProjectionFeedConnection:
@@ -257,6 +295,20 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             raise ReportingNotificationError("status_projection_policy_conflict")
         return tuple(row)
 
+    async def _read_state_on(self, connection: Any, account_id: str) -> tuple[Any, ...]:
+        row = await (
+            await connection.execute(
+                "SELECT policy,cursor,max_sequence,checkpoint_floor,current_input,current_as_of"
+                " FROM reporting_projection_accounts WHERE account_id=%s",
+                (account_id,),
+            )
+        ).fetchone()
+        if row is None:
+            raise ReportingNotificationError("status_projection_activation_required")
+        if row[0] != self.policy:
+            raise ReportingNotificationError("status_projection_policy_conflict")
+        return tuple(row)
+
     async def _account_on(self, connection: Any, account_id: str) -> int:
         await self._state_on(connection, account_id)
         return await super()._account_on(connection, account_id)
@@ -294,11 +346,11 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         """
         started = await self._begin_activation(account_id=account_id)
         while True:
-            async with self._transaction(account_id) as connection:
-                state = await self._state_on(connection, account_id)
-                if state[4] is not None:
-                    return started
-                await self._activation_step_on(connection, account_id)
+            async with self.ledger._connection() as connection:
+                state = await self._read_state_on(connection, account_id)
+            if state[4] is not None:
+                return started
+            await self.project_one(account_id=account_id)
 
     async def _begin_activation(self, *, account_id: str) -> bool:
         async with self._transaction(account_id) as connection:
@@ -421,129 +473,27 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await connection.execute("SELECT reporting_projection_capture(%s)", (account_id,))
             return True
 
-    async def _activation_step_on(self, connection: Any, account_id: str) -> StatusTurn:
-        metadata = await (
-            await connection.execute(
-                "SELECT legacy_capture_through,legacy_capture_cursor,"
-                "checkpoint_floor FROM reporting_projection_accounts WHERE account_id=%s",
-                (account_id,),
-            )
-        ).fetchone()
-        through, cursor, floor = map(int, metadata)
-        if cursor < through:
-            row = await (
-                await connection.execute(
-                    "SELECT kind,input,content_sha256=reporting_receipt_ingestion_sha256(input),"
-                    " count(*) OVER (PARTITION BY account_sequence)"
-                    " FROM (SELECT 'materializer' AS kind,account_sequence,input,content_sha256"
-                    " FROM reporting_materializer_status_boundaries WHERE account_id=%s"
-                    " AND account_sequence>%s AND account_sequence<=%s UNION ALL"
-                    " SELECT 'receipt',account_sequence,input,content_sha256"
-                    " FROM reporting_receipt_ingestion_boundaries WHERE account_id=%s"
-                    " AND account_sequence>%s AND account_sequence<=%s) b"
-                    " ORDER BY account_sequence LIMIT 1",
-                    (account_id, cursor, through, account_id, cursor, through),
-                )
-            ).fetchone()
-            if row is None or not row[2] or row[3] != 1:
-                raise ReportingNotificationError("status_projection_history_corrupt")
-            boundary = decode_boundary(row[0], row[1])
-            if boundary.account_sequence != cursor + 1 or boundary.caller.account_id != account_id:
-                raise ReportingNotificationError("status_projection_history_corrupt")
-            previous_rows = await (
-                await connection.execute(
-                    "SELECT scope_key,checkpoint FROM reporting_projection_legacy_checkpoints"
-                    " WHERE account_id=%s AND consumer_id=%s ORDER BY scope_key",
-                    (account_id, boundary.caller.consumer_id),
-                )
-            ).fetchall()
-            previous = {r[0]: decode_checkpoint(r[1]) for r in previous_rows}
-            baseline_rows = await (
-                await connection.execute(
-                    "SELECT scope_key,checkpoint FROM reporting_projection_legacy_baselines"
-                    " WHERE account_id=%s ORDER BY scope_key",
-                    (account_id,),
-                )
-            ).fetchall()
-            baselines = {r[0]: decode_checkpoint(r[1]) for r in baseline_rows}
-            steps = project_boundary(
-                boundary,
-                previous,
-                baselines=baselines,
-                source_sequence=floor - through + boundary.account_sequence,
-                escalation=self.escalation,
-                consumer_status_enabled=self.consumer_status_enabled,
-            )
-            raw = json.dumps(row[1])
-            await connection.execute(
-                "INSERT INTO reporting_projection_legacy_inputs VALUES"
-                " (%s,%s,%s,%s,%s::jsonb,reporting_receipt_ingestion_sha256(%s::jsonb))",
-                (
-                    account_id,
-                    boundary.account_sequence,
-                    boundary.caller.consumer_id,
-                    row[0],
-                    raw,
-                    raw,
-                ),
-            )
-            await self._lock_scopes_on(connection, boundary.core)
-            for step in steps:
-                key = checkpoint_key(step.checkpoint)
-                document = json.dumps(step.document())
-                await connection.execute(
-                    "INSERT INTO reporting_projection_legacy_steps VALUES"
-                    " (%s,%s,%s,%s::jsonb,reporting_receipt_ingestion_sha256(%s::jsonb))",
-                    (account_id, boundary.account_sequence, key, document, document),
-                )
-                checkpoint = json.dumps(checkpoint_document(step.checkpoint))
-                await connection.execute(
-                    "INSERT INTO reporting_projection_legacy_checkpoints VALUES"
-                    " (%s,%s,%s,%s::jsonb,reporting_receipt_ingestion_sha256(%s::jsonb))"
-                    " ON CONFLICT(account_id,scope_key) DO UPDATE SET"
-                    " checkpoint=EXCLUDED.checkpoint,content_sha256=EXCLUDED.content_sha256",
-                    (account_id, boundary.caller.consumer_id, key, checkpoint, checkpoint),
-                )
-                # Advance the original guarded checkpoint once per retained
-                # boundary. Only the immutable epoch-zero journal receives the
-                # event; activation never releases it into an active queue.
-                await self._write_on(connection, step.checkpoint)
-            await connection.execute(
-                "UPDATE reporting_projection_accounts SET legacy_capture_cursor=%s"
-                " WHERE account_id=%s",
-                (boundary.account_sequence, account_id),
-            )
-            return StatusTurn(True)
-        row = await (
-            await connection.execute(
-                "SELECT input FROM reporting_projection_inputs WHERE account_id=%s AND sequence=1",
-                (account_id,),
-            )
-        ).fetchone()
-        value = decode_projection_input(row[0])
-        await self._lock_scopes_on(connection, value.core)
-        await self._apply_value_on(connection, value, through=floor + 1, silent=True)
-        await connection.execute(
-            "UPDATE reporting_projection_accounts SET"
-            " cursor=1,current_input=%s::jsonb,current_as_of=%s WHERE account_id=%s",
-            (value.document.decode(), value.core.as_of, account_id),
-        )
-        return StatusTurn(True)
-
     async def baseline(self, *, account_id: str) -> bool:
         return await self.activate(account_id=account_id)
 
-    async def _apply_value_on(
+    async def _status_input_on(
         self,
         connection: Any,
+        state: tuple[Any, ...],
         value: ReportingProjectionInput,
         *,
-        through: int,
-        silent: bool = False,
-        previous: ReportingProjectionInput | None = None,
-    ) -> int:
+        cursor: int,
+        previous: ReportingProjectionInput | None,
+        enqueue: bool,
+    ) -> _StatusBoundaryInput:
         snapshot = settled_replay(value.core)
-        revision_transition = (
+        persisted = await read_snapshot_on(
+            connection,
+            account_id=snapshot.account_id,
+            as_of=snapshot.as_of,
+        )
+        scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
+        transition = (
             revision_transition_from_snapshots(
                 previous.core,
                 snapshot,
@@ -552,75 +502,307 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             if previous is not None
             else None
         )
-        return await self._apply_on(
-            connection,
+        return _StatusBoundaryInput(
+            int(state[1]),
+            int(state[3]) + cursor,
             snapshot,
-            through=through,
+            persisted,
+            scopes,
+            checkpoints,
+            await database_now(connection, self.ledger._clock),
+            transition,
             reconciliation=value.reconciliation,
             consumer_status_enabled=self.consumer_status_enabled,
-            enqueue=self.ledger._notifications_enabled and not silent,
-            revision_transition=revision_transition,
+            enqueue=enqueue,
         )
 
-    async def _project_version_on(self, connection: Any, account_id: str) -> StatusTurn:
-        state = await self._state_on(connection, account_id)
-        if state[4] is None:
-            return await self._activation_step_on(connection, account_id)
-        cursor, floor = int(state[1]), int(state[3])
-        row = await (
-            await connection.execute(
-                "SELECT sequence,input,content_sha256=reporting_receipt_ingestion_sha256(input)"
-                " FROM reporting_projection_inputs WHERE account_id=%s AND sequence>%s"
-                " ORDER BY sequence LIMIT 1",
-                (account_id, cursor),
+    async def _turn_input(
+        self, account_id: str
+    ) -> _ProjectionTurnInput | _ActivationReplayInput | None:
+        async with (
+            self.ledger._connection() as connection,
+            self.ledger._snapshot_read(connection),
+        ):
+            state = await self._read_state_on(connection, account_id)
+            cursor, floor = int(state[1]), int(state[3])
+            if state[4] is None:
+                metadata = await (
+                    await connection.execute(
+                        "SELECT legacy_capture_through,legacy_capture_cursor,checkpoint_floor"
+                        " FROM reporting_projection_accounts WHERE account_id=%s",
+                        (account_id,),
+                    )
+                ).fetchone()
+                through, legacy_cursor, floor = map(int, metadata)
+                if legacy_cursor < through:
+                    row = await (
+                        await connection.execute(
+                            "SELECT kind,input,"
+                            " content_sha256=reporting_receipt_ingestion_sha256(input),"
+                            " count(*) OVER (PARTITION BY account_sequence)"
+                            " FROM (SELECT 'materializer' AS kind,account_sequence,input,"
+                            " content_sha256 FROM reporting_materializer_status_boundaries"
+                            " WHERE account_id=%s AND account_sequence>%s"
+                            " AND account_sequence<=%s UNION ALL SELECT 'receipt',"
+                            " account_sequence,input,content_sha256"
+                            " FROM reporting_receipt_ingestion_boundaries WHERE account_id=%s"
+                            " AND account_sequence>%s AND account_sequence<=%s) b"
+                            " ORDER BY account_sequence LIMIT 1",
+                            (
+                                account_id,
+                                legacy_cursor,
+                                through,
+                                account_id,
+                                legacy_cursor,
+                                through,
+                            ),
+                        )
+                    ).fetchone()
+                    if row is None or not row[2] or row[3] != 1:
+                        raise ReportingNotificationError("status_projection_history_corrupt")
+                    boundary = decode_boundary(row[0], row[1])
+                    if (
+                        boundary.account_sequence != legacy_cursor + 1
+                        or boundary.caller.account_id != account_id
+                    ):
+                        raise ReportingNotificationError("status_projection_history_corrupt")
+                    previous_rows = await (
+                        await connection.execute(
+                            "SELECT scope_key,checkpoint"
+                            " FROM reporting_projection_legacy_checkpoints"
+                            " WHERE account_id=%s AND consumer_id=%s ORDER BY scope_key",
+                            (account_id, boundary.caller.consumer_id),
+                        )
+                    ).fetchall()
+                    baseline_rows = await (
+                        await connection.execute(
+                            "SELECT scope_key,checkpoint"
+                            " FROM reporting_projection_legacy_baselines"
+                            " WHERE account_id=%s ORDER BY scope_key",
+                            (account_id,),
+                        )
+                    ).fetchall()
+                    return _ActivationReplayInput(
+                        state,
+                        through,
+                        legacy_cursor,
+                        floor,
+                        row[0],
+                        row[1],
+                        boundary,
+                        {r[0]: decode_checkpoint(r[1]) for r in previous_rows},
+                        {r[0]: decode_checkpoint(r[1]) for r in baseline_rows},
+                    )
+                row = await (
+                    await connection.execute(
+                        "SELECT input,content_sha256=reporting_receipt_ingestion_sha256(input)"
+                        " FROM reporting_projection_inputs"
+                        " WHERE account_id=%s AND sequence=1",
+                        (account_id,),
+                    )
+                ).fetchone()
+                if row is None or not row[1]:
+                    raise ReportingNotificationError("status_projection_history_corrupt")
+                value = decode_projection_input(row[0])
+                status = await self._status_input_on(
+                    connection,
+                    state,
+                    value,
+                    cursor=1,
+                    previous=None,
+                    enqueue=False,
+                )
+                return _ProjectionTurnInput(state, 1, value, status)
+
+            row = await (
+                await connection.execute(
+                    "SELECT sequence,input,content_sha256=reporting_receipt_ingestion_sha256(input)"
+                    " FROM reporting_projection_inputs WHERE account_id=%s AND sequence>%s"
+                    " ORDER BY sequence LIMIT 1",
+                    (account_id, cursor),
+                )
+            ).fetchone()
+            next_value = None
+            if row is not None:
+                if row[0] != cursor + 1 or not row[2]:
+                    raise ReportingNotificationError("status_projection_history_corrupt")
+                next_value = decode_projection_input(row[1])
+            now = await database_now(connection, self.ledger._clock)
+            deadline = await (
+                await connection.execute(
+                    "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
+                    " WHERE account_id=%s",
+                    (account_id,),
+                )
+            ).fetchone()
+            due = deadline[0] if deadline else None
+            if (
+                due is not None
+                and due <= now
+                and (next_value is None or due < next_value.core.as_of)
+            ):
+                value = decode_projection_input(state[4]).at(due)
+                if due < state[5]:
+                    raise ReportingNotificationError("status_projection_clock_regressed")
+            elif next_value is not None:
+                value, cursor = next_value, int(row[0])
+                if value.core.as_of < state[5]:
+                    raise ReportingNotificationError("status_projection_clock_regressed")
+            else:
+                return None
+            prior = decode_projection_input(state[4])
+            value = with_projection_core(
+                value, settled_replay(with_replay_lifecycles(value.core, prior.core))
             )
-        ).fetchone()
-        next_value = None
-        if row is not None:
-            if row[0] != cursor + 1 or not row[2]:
-                raise ReportingNotificationError("status_projection_history_corrupt")
-            next_value = decode_projection_input(row[1])
-        now = await database_now(connection, self.ledger._clock)
-        deadline = await (
+            status = await self._status_input_on(
+                connection,
+                state,
+                value,
+                cursor=cursor,
+                previous=prior,
+                enqueue=self.ledger._notifications_enabled,
+            )
+            return _ProjectionTurnInput(state, cursor, value, status)
+
+    def _prepare_replay(self, value: _ActivationReplayInput) -> _PreparedActivationReplay:
+        steps = project_boundary(
+            value.boundary,
+            value.previous,
+            baselines=value.baselines,
+            source_sequence=value.floor - value.through + value.boundary.account_sequence,
+            escalation=self.escalation,
+            consumer_status_enabled=self.consumer_status_enabled,
+        )
+        return _PreparedActivationReplay(value, tuple(steps))
+
+    async def _commit_replay(
+        self,
+        prepared: _PreparedActivationReplay,
+        *,
+        lease: StatusDueLease | None = None,
+    ) -> StatusTurn | None:
+        value = prepared.value
+        account_id = value.boundary.caller.account_id
+        async with self._transaction(account_id) as connection:
+            if await self._state_on(connection, account_id) != value.state:
+                return None
+            if lease is not None and not await self._held_on(connection, lease):
+                return StatusTurn(False)
+            metadata = await (
+                await connection.execute(
+                    "SELECT legacy_capture_through,legacy_capture_cursor,checkpoint_floor"
+                    " FROM reporting_projection_accounts WHERE account_id=%s",
+                    (account_id,),
+                )
+            ).fetchone()
+            if tuple(map(int, metadata)) != (value.through, value.cursor, value.floor):
+                return None
+            raw = json.dumps(value.raw)
             await connection.execute(
-                "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
+                "INSERT INTO reporting_projection_legacy_inputs VALUES"
+                " (%s,%s,%s,%s,%s::jsonb,reporting_receipt_ingestion_sha256(%s::jsonb))",
+                (
+                    account_id,
+                    value.boundary.account_sequence,
+                    value.boundary.caller.consumer_id,
+                    value.kind,
+                    raw,
+                    raw,
+                ),
+            )
+            await self._lock_prepared_scopes_on(
+                connection,
+                account_id,
+                tuple(step.checkpoint.scope for step in prepared.steps),
+            )
+            for step in prepared.steps:
+                key = checkpoint_key(step.checkpoint)
+                document = json.dumps(step.document())
+                await connection.execute(
+                    "INSERT INTO reporting_projection_legacy_steps VALUES"
+                    " (%s,%s,%s,%s::jsonb,reporting_receipt_ingestion_sha256(%s::jsonb))",
+                    (
+                        account_id,
+                        value.boundary.account_sequence,
+                        key,
+                        document,
+                        document,
+                    ),
+                )
+                checkpoint = json.dumps(checkpoint_document(step.checkpoint))
+                await connection.execute(
+                    "INSERT INTO reporting_projection_legacy_checkpoints VALUES"
+                    " (%s,%s,%s,%s::jsonb,reporting_receipt_ingestion_sha256(%s::jsonb))"
+                    " ON CONFLICT(account_id,scope_key) DO UPDATE SET"
+                    " checkpoint=EXCLUDED.checkpoint,content_sha256=EXCLUDED.content_sha256",
+                    (
+                        account_id,
+                        value.boundary.caller.consumer_id,
+                        key,
+                        checkpoint,
+                        checkpoint,
+                    ),
+                )
+                await self._write_on(connection, step.checkpoint)
+            await connection.execute(
+                "UPDATE reporting_projection_accounts SET legacy_capture_cursor=%s"
                 " WHERE account_id=%s",
-                (account_id,),
+                (value.boundary.account_sequence, account_id),
             )
-        ).fetchone()
-        due = deadline[0] if deadline else None
-        if due is not None and due <= now and (next_value is None or due < next_value.core.as_of):
-            value = decode_projection_input(state[4]).at(due)
-            if due < state[5]:
-                raise ReportingNotificationError("status_projection_clock_regressed")
-        elif next_value is not None:
-            value, cursor = next_value, int(row[0])
-            if value.core.as_of < state[5]:
-                raise ReportingNotificationError("status_projection_clock_regressed")
-        else:
-            return StatusTurn(False)
-        prior = decode_projection_input(state[4])
-        value = with_projection_core(
-            value, settled_replay(with_replay_lifecycles(value.core, prior.core))
-        )
-        await persist_replay_lifecycles_on(self.ledger, connection, value.core)
-        count = await self._apply_value_on(
-            connection,
-            value,
-            through=floor + cursor,
-            previous=prior,
-        )
-        await connection.execute(
-            "UPDATE reporting_projection_accounts SET"
-            " cursor=%s,current_input=%s::jsonb,current_as_of=%s"
-            " WHERE account_id=%s",
-            (cursor, value.document.decode(), value.core.as_of, account_id),
-        )
-        return StatusTurn(True, count)
+            if lease is not None and not await self._ack_on(connection, lease):
+                raise ReportingNotificationError("status_lease_lost")
+            return StatusTurn(True)
+
+    async def _commit_projection(
+        self,
+        prepared: _PreparedProjectionTurn,
+        *,
+        lease: StatusDueLease | None = None,
+    ) -> StatusTurn | None:
+        account_id = prepared.value.core.account_id
+        async with self._transaction(account_id) as connection:
+            if await self._state_on(connection, account_id) != prepared.state:
+                return None
+            if lease is not None and not await self._held_on(connection, lease):
+                return StatusTurn(False)
+            count = await self._commit_prepared_status_on(connection, prepared.status)
+            if count is None:
+                return None
+            await connection.execute(
+                "UPDATE reporting_projection_accounts SET"
+                " cursor=%s,current_input=%s::jsonb,current_as_of=%s WHERE account_id=%s",
+                (
+                    prepared.cursor,
+                    prepared.value.document.decode(),
+                    prepared.value.core.as_of,
+                    account_id,
+                ),
+            )
+            if lease is not None and not await self._ack_on(connection, lease):
+                raise ReportingNotificationError("status_lease_lost")
+            return StatusTurn(True, count)
 
     async def project_one(self, *, account_id: str) -> StatusTurn:
-        async with self._transaction(account_id) as connection:
-            return await self._project_version_on(connection, account_id)
+        for _ in range(3):
+            value = await self._turn_input(account_id)
+            if value is None:
+                return StatusTurn(False)
+            if isinstance(value, _ActivationReplayInput):
+                prepared_replay = await asyncio.to_thread(self._prepare_replay, value)
+                replayed = await self._commit_replay(prepared_replay)
+                if replayed is not None:
+                    return replayed
+                continue
+            prepared = _PreparedProjectionTurn(
+                value.state,
+                value.cursor,
+                value.value,
+                await asyncio.to_thread(_prepare_status_boundary, value.status, self.escalation),
+            )
+            committed = await self._commit_projection(prepared)
+            if committed is not None:
+                return committed
+        raise ReportingNotificationError("status_projection_fence_lost")
 
     async def rebuild_one(self) -> StatusTurn:
         async with self.ledger._connection() as connection:
@@ -638,10 +820,30 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await self._state_on(connection, lease.scope.account_id)
             if not await self._held_on(connection, lease):
                 return StatusTurn(False)
-            result = await self._project_version_on(connection, lease.scope.account_id)
-            if not await self._ack_on(connection, lease):
-                raise ReportingNotificationError("status_lease_lost")
-            return result
+        for _ in range(3):
+            value = await self._turn_input(lease.scope.account_id)
+            if value is None:
+                async with self._transaction(lease.scope.account_id) as connection:
+                    await self._state_on(connection, lease.scope.account_id)
+                    if not await self._ack_on(connection, lease):
+                        raise ReportingNotificationError("status_lease_lost")
+                    return StatusTurn(False)
+            if isinstance(value, _ActivationReplayInput):
+                prepared_replay = await asyncio.to_thread(self._prepare_replay, value)
+                replayed = await self._commit_replay(prepared_replay, lease=lease)
+                if replayed is not None:
+                    return replayed
+                continue
+            prepared = _PreparedProjectionTurn(
+                value.state,
+                value.cursor,
+                value.value,
+                await asyncio.to_thread(_prepare_status_boundary, value.status, self.escalation),
+            )
+            committed = await self._commit_projection(prepared, lease=lease)
+            if committed is not None:
+                return committed
+        raise ReportingNotificationError("status_projection_fence_lost")
 
     async def sweep_one(self) -> StatusTurn:
         async with self.ledger._connection() as connection:
