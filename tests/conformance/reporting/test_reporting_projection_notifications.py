@@ -188,6 +188,7 @@ async def test_v2_activation_replay_builds_outside_the_account_lock(monkeypatch)
     async with projection_harness("postgres", notifications=True, feedback=True) as h:
         case = await receipt_case(h)
         account = case.obligation.account_id
+        await h.store.ingest_receipt_batch(request_for(case), caller=case.binding.principal)
         held = _measure_account_locks(monkeypatch, h.projection)
         entered = _slow_once(monkeypatch, pg, "project_boundary")
 
