@@ -1,6 +1,7 @@
 """Connection ownership, atomic fanout and source/lifecycle failure boundaries."""
 
 import asyncio
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -381,9 +382,15 @@ async def test_fanout_failure_cannot_advance_half_a_source_transaction(status_ha
     assert {c.generation for c in await h.status.checkpoints(account_id="acct_a")} == {1}
 
 
-async def test_expiry_during_checkpoint_event_work_rolls_back_the_entire_turn(
+async def test_expiry_during_checkpoint_event_work_still_commits_the_held_turn(
     status_harness, monkeypatch
 ):
+    """#2051: a unit that outlives its lease commits instead of rolling back.
+
+    The turn holds the account lock and the claimed row from its start, so no
+    other sweeper can take the claim while it runs. Rolling back on expiry only
+    repeated the same unit forever once it took longer than the lease.
+    """
     h = status_harness
     obligation, _, _ = await h.seed()
     h.clock.now = obligation.period.expected_at - timedelta(seconds=1)
@@ -406,13 +413,61 @@ async def test_expiry_during_checkpoint_event_work_rolls_back_the_entire_turn(
         patch.setattr(status_pg, "advance_checkpoint", expire)
         patch.setattr(status_memory, "advance_checkpoint", expire)
         status_operation_6 = await h.status.complete_due(lease)
-        assert not (status_operation_6).did_work
-    assert not await h.status.outbox.list_events(account_id="acct_a")
-    assert all(c.generation == 0 for c in await h.status.checkpoints(account_id="acct_a"))
-    status_operation_4 = await ReportingStatusSweeper(h.status).run_once(account_id="acct_a")
-    assert (status_operation_4).events == 2
+        assert (status_operation_6).events == 2
+    assert len(await h.status.outbox.list_events(account_id="acct_a")) == 2
+    checkpoints = await h.status.checkpoints(account_id="acct_a")
+    assert all(c.generation == 1 and c.lease_token is None for c in checkpoints)
     status_operation_5 = await ReportingStatusSweeper(h.status).run_once(account_id="acct_a")
     assert not (status_operation_5).did_work
+
+
+async def test_a_lease_expired_before_its_turn_starts_still_does_no_work(status_harness):
+    h = status_harness
+    obligation, _, _ = await h.seed()
+    h.clock.now = obligation.period.expected_at - timedelta(seconds=1)
+    await h.status.baseline(account_id="acct_a")
+    h.clock.now = obligation.period.expected_at
+    lease = await h.status.claim_due(account_id="acct_a", lease_seconds=30)
+    assert lease is not None
+    h.clock.now = lease.expires_at
+    reclaimed = await h.status.claim_due(account_id="acct_a", lease_seconds=30)
+    assert reclaimed is not None and reclaimed.token != lease.token
+    status_operation_1 = await h.status.complete_due(lease)
+    assert not (status_operation_1).did_work
+    assert not await h.status.outbox.list_events(account_id="acct_a")
+    status_operation_2 = await h.status.complete_due(reclaimed)
+    assert (status_operation_2).events == 2
+
+
+async def test_database_clock_unit_longer_than_its_lease_commits(monkeypatch):
+    """#2051 against clock_timestamp(): the unit outlives a sub-second lease."""
+    pytest.importorskip("psycopg")
+    from adcp_reporting_storage.outbox import status_pg
+
+    from .test_reporting_status_process_matrix import database_seed
+
+    original = status_pg.advance_checkpoint
+    slept = False
+
+    def slow(*args, **kwargs):
+        nonlocal slept
+        if not slept:
+            slept = True
+            time.sleep(0.5)
+        return original(*args, **kwargs)
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        _, status, _, _ = await database_seed(pool, "zero_recovery")
+        lease = await status.claim_due(account_id="acct_a", lease_seconds=0.25)
+        assert lease is not None
+        with monkeypatch.context() as patch:
+            patch.setattr(status_pg, "advance_checkpoint", slow)
+            status_operation_1 = await status.complete_due(lease)
+        assert slept
+        assert (status_operation_1).events == 2
+        assert all(c.lease_token is None for c in await status.checkpoints(account_id="acct_a"))
+        status_operation_2 = await ReportingStatusSweeper(status).run_once(account_id="acct_a")
+        assert not (status_operation_2).did_work
 
 
 async def test_database_clock_exact_expiry_reclaims_but_never_acknowledges():

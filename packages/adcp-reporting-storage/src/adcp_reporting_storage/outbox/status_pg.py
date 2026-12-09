@@ -696,6 +696,18 @@ class PgStatusNotificationStore:
         )
         return bool(cursor.rowcount)
 
+    async def _finish_on(self, connection: Any, lease: StatusDueLease) -> bool:
+        # The turn checked this lease under the account lock and still holds
+        # that lock and the claimed row, so no sweeper can have taken the claim
+        # since. Acknowledging by token alone keeps a unit that outlived its
+        # lease from rolling back and repeating forever (#2051).
+        cursor = await connection.execute(
+            "UPDATE reporting_status_scope_checkpoints SET lease_token=NULL, lease_expires_at=NULL"
+            f" WHERE {_WHERE} AND lease_token=%s AND lease_expires_at=%s",  # nosec B608
+            (*lease.scope.checkpoint_key, lease.token, lease.expires_at),
+        )
+        return bool(cursor.rowcount)
+
     async def complete_due(self, lease: StatusDueLease) -> StatusTurn:
         try:
             async with self._transaction(lease.scope.account_id) as connection:
@@ -711,7 +723,7 @@ class PgStatusNotificationStore:
                 projected = await self._project_on(connection, lease.scope.account_id)
                 count = projected.events
                 if projected.did_work:
-                    if not await self._ack_on(connection, lease):
+                    if not await self._finish_on(connection, lease):
                         raise _ExpiredStatusLeaseError
                     return StatusTurn(True, count)
                 snapshot = await settle_snapshot_on(
@@ -729,7 +741,7 @@ class PgStatusNotificationStore:
                     count += await self._apply_on(
                         connection, replace(snapshot, as_of=row[0]), through=through
                     )
-                if not await self._ack_on(connection, lease):
+                if not await self._finish_on(connection, lease):
                     raise _ExpiredStatusLeaseError
                 return StatusTurn(True, count)
         except _ExpiredStatusLeaseError:
