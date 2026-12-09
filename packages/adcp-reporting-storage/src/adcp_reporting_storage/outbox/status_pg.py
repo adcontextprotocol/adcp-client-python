@@ -27,6 +27,7 @@ from adcp.reporting.ledger.models import (
 from adcp.reporting.ledger.notification_models import (
     ReportingDomainEvent,
     ReportingNotificationError,
+    ReportingStatusDirty,
     ReportingStatusScope,
     StatusChanged,
     decode_dirty,
@@ -804,7 +805,7 @@ class PgStatusNotificationStore:
                 if not complete_rebuild:
                     snapshot = replace(snapshot, as_of=due[0])
                 through = cursor
-                dirty = ()
+                dirty: tuple[ReportingStatusDirty, ...] = ()
             else:
                 snapshot = _with_replay(snapshot_from_storage(row[2]), account[3])
                 persisted = await read_snapshot_on(
