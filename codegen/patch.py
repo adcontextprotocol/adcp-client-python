@@ -141,6 +141,45 @@ RECORD_SUFFIX = ".provenance.json"
 ADDED_IN = "added_in"
 ADDED_IN_KEYWORD = "x-added-in"
 
+#: **A REPLACEMENT'S DECLARATION OF THE PUBLISHED DOCUMENT IT WAS AUTHORED AGAINST**, as the
+#: digest :func:`published_digest` takes of that document.
+#:
+#: **THE DISCIPLINE THIS NAME IS, AND WHAT ITS ABSENCE COST, MEASURED 2026-12-09 ON THE
+#: 3.2 -> 3.3 BUMP.**  A replacement is a WHOLE FILE that :func:`apply` copies over the
+#: published document, and each of this repository's was made by taking the published text
+#: of bundle 3.2, editing the part the entry's ``defect`` names, and saving the result.  The
+#: build then moved to 3.3, where upstream had improved the same documents -- so the copy
+#: put 3.2's text back and **discarded upstream's 3.3 work along with the bit we meant to
+#: change**.  :func:`survey.patch_acceptance`, over both bundles, counted the witnesses each
+#: replacement MOVED:
+#:
+#: ========================================================= ============ ==============
+#: document                                                   on 3.2       on 3.3
+#: ========================================================= ============ ==============
+#: ``media-buy/get-reporting-status-response.json``           0 of 13,109  1,635 of 15,999
+#: ``core/assets/asset-union.json``                           0 of 44,722  321 of 38,497
+#: ``core/reporting-reliability-statistics.json``             0 of 354     1 of 356
+#: ========================================================= ============ ==============
+#:
+#: Every one of those movements is upstream's own edit being reverted: 3.3 opened five closed
+#: objects, added a ``maxItems`` and two ``maxLength``, relaxed an ``attestation_uri``
+#: pattern, and added a whole ``video_brief`` asset branch, and our files said none of it.
+#:
+#: **AND :func:`replacements`' EXPIRY CLAUSE COULD NOT SEE IT, which is why this is a second
+#: declaration and not a tightening of the first.**  That clause fires on BYTE EQUALITY
+#: between the carried file and the published one, so a file differing for the WRONG reasons
+#: is indistinguishable from one differing for the right ones -- both simply differ.  The
+#: digest is the missing half: it says WHICH published text the difference was computed
+#: against, so a bundle bump fails the build by name instead of silently reverting.
+#:
+#: **A LIST, because one carried file can be the authored text of SEVERAL published
+#: documents.**  Where two bundles' copies of a document differ only in the publication base
+#: -- ``core/app-item.json`` between 3.2 and 3.3 is exactly that, and
+#: :func:`rebased` re-spells it automatically -- the same file is authored against both, and
+#: the entry names both digests.  Where they differ in a STATEMENT, the file is authored
+#: against one of them and the other is a re-authoring owed.
+AUTHORED_AGAINST = "authored_against"
+
 #: **THE PATCH SETS THE BUILD APPLIES, in the order they are applied** -- paths relative to
 #: the checkout, which is where a patch set lives.
 #:
@@ -715,6 +754,81 @@ def _judged(entry: Mapping, at: str) -> tuple[str, str]:
     if not ask:
         raise ValueError(f"{at}: the entry names no ask filed against its defect")
     return defect, ask
+
+
+def published_digest(published: Path, document: str) -> str:
+    """``sha256:<hex>`` over one PUBLISHED document's own statements.
+
+    **THE PARSED DOCUMENT AND NOT ITS BYTES**, which is this module's idiom and not a
+    preference: :func:`replacements`' expiry clause already compares
+    ``json.loads(carried) == bundle.read(published, document)``, so the two clauses that
+    grade the same pair ask the same question.  A re-serialisation that moves whitespace or
+    key order changes nothing a reader of the document can observe and must not fire a gate
+    whose subject is what the document SAYS.
+
+    Reproducible without this repository's code, which is the property that lets a manifest
+    carry the value as evidence::
+
+        python -c 'import hashlib,json,sys;print("sha256:"+hashlib.sha256(
+            json.dumps(json.load(open(sys.argv[1])),sort_keys=True,
+            separators=(",",":")).encode()).hexdigest())' schemas/cache/3.3/<document>
+    """
+    canonical = json.dumps(bundle.read(published, document), sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _authored_against(entry: Mapping[str, Any], document: str, published: Path) -> tuple[str, ...]:
+    """The digests one replacement entry declares, checked against ``published``, or raise.
+
+    **THE SECOND PER-ENTRY OBLIGATION, CHECKED AT THE SAME DOOR AS THE FIRST**
+    (:func:`_judged`, :data:`AUTHORED_AGAINST`).  ``_judged`` refuses an entry that names no
+    defect and no ask because such an entry is a preference; this refuses an entry whose
+    carried file was computed from a DIFFERENT published text than the one it is about to be
+    copied over, because such a copy discards every statement the two published texts differ
+    in -- in both directions and in silence.
+
+    **THE REFUSAL NAMES THE DOCUMENT, BOTH DIGESTS AND WHAT TO DO**, and the instruction is
+    the one thing about it that is easy to get wrong: re-author from the PUBLISHED text, do
+    not edit the carried file towards it.  A file edited towards the published one keeps
+    whatever the author did not happen to notice, which is exactly how 1,957 witnesses'
+    verdicts moved on one bundle bump.
+
+    An entry declaring nothing is NOT refused here, and that is a scope boundary rather than
+    a reading of the mechanism: ``patches/9354``'s entry carries no declaration and belongs
+    to another lane.  ``tests_emit/test_a_replacement_names_its_base.py`` is where the
+    obligation to declare one is asserted, with that entry named as the one outstanding.
+    """
+    declared = entry.get(AUTHORED_AGAINST)
+    if declared is None:
+        return ()
+    want = (declared,) if isinstance(declared, str) else tuple(declared)
+    if not want or not all(isinstance(one, str) and one.strip() for one in want):
+        raise ValueError(
+            f"{document}: {AUTHORED_AGAINST} must be a sha256 digest or a list of them, "
+            f"not {declared!r} -- see codegen.patch.published_digest for the value"
+        )
+    got = published_digest(published, document)
+    if got not in want:
+        raise ValueError(
+            f"{document}: this replacement was authored against the published document "
+            f"{' or '.join(want)} and {published} publishes {got}, so copying the carried "
+            "file over it would DISCARD whatever that bundle states differently -- in both "
+            "directions and in silence. RE-AUTHOR: take the published text as the BASE, "
+            "re-apply the edit this entry's `defect`/`ask` names to it (never edit the "
+            "carried file towards the published one -- what you do not notice is lost by "
+            "omission), re-measure with `python -m survey patch_acceptance --set "
+            f"<this set> --published {published}`, and replace {AUTHORED_AGAINST} with "
+            f"{got} and `measured` with the new figure. If the carried file is right for "
+            f"BOTH texts -- they differ only in the publication base, which `rebased` "
+            f"re-spells -- add {got} to the list instead. AND IF YOU ARE MATERIALISING A "
+            "SECOND BUNDLE FOR A CENSUS rather than building the SDK, this refusal is the "
+            "answer and not an obstacle: a replacement is a whole file computed from ONE "
+            "published text, so `BUILD` applied to two bundles cannot be right at both. "
+            "Ask for the sets that do not replace this document -- "
+            "`for_build(<bundle>, [s for s in BUILD if ...])` -- or read the published "
+            "bundle unpatched, which is what `tests_emit.fresh.SECOND` is declared to be."
+        )
+    return want
 
 
 def load(patch_set: Path, published: Path) -> tuple[Extraction, ...]:
@@ -1551,6 +1665,14 @@ class Replacement(NamedTuple):
     keyword.  A replacement retires when **the published document is already what the patch
     set carries**, and :func:`replacements` raises there rather than copying identical bytes
     -- the day upstream lands the transposition, the entry is deleted and nothing changes.
+
+    **AND THE EXPIRY CLAUSE IS HALF THE DISCIPLINE THIS KIND NEEDS, which the 3.2 -> 3.3
+    bump proved by costing 1,957 witnesses.**  It fires on byte EQUALITY, so a carried file
+    that differs for the WRONG reason -- it was computed from an older release of the same
+    document, and copying it puts that release's text back -- is indistinguishable from one
+    that differs for the right one.  :data:`AUTHORED_AGAINST` is the other half: the entry
+    records WHICH published text the difference was taken against, and
+    :func:`_authored_against` refuses the copy when the published document is not that one.
     """
 
     #: The bundle-relative path, which the published bundle MUST already hold -- the exact
@@ -1560,6 +1682,11 @@ class Replacement(NamedTuple):
     defect: str
     #: Where we said so.  An entry with neither is a preference and is refused.
     ask: str
+    #: The PUBLISHED document this file was authored against, as the digests the entry
+    #: declares (:data:`AUTHORED_AGAINST`, :func:`_authored_against`).  Empty where the entry
+    #: declares none, which is the obligation
+    #: ``tests_emit/test_a_replacement_names_its_base.py`` gates.
+    authored_against: tuple[str, ...] = ()
 
 
 def replacements(patch_set: Path, published: Path) -> tuple[Replacement, ...]:
@@ -1576,7 +1703,15 @@ def replacements(patch_set: Path, published: Path) -> tuple[Replacement, ...]:
       CLAUSE.  The instruction is to delete the entry, never to copy identical bytes:
       ``apply`` skipping the write would make a landed ask indistinguishable from a live
       one, which is the failure mode ``additions``' own guarantee exists to stop;
-    * **the entry names no defect or no ask** (:func:`_judged`).
+    * **the entry names no defect or no ask** (:func:`_judged`);
+    * **the published document is not the one the carried file was authored against**
+      (:data:`AUTHORED_AGAINST`, :func:`_authored_against`) -- THE BUMP CLAUSE, and the one
+      the expiry clause above structurally cannot be.  Expiry fires on byte EQUALITY, so all
+      it can read is "differs" and it cannot ask WHY; a file authored against an older
+      release of the same document differs for a reason that REVERTS upstream's work, and on
+      the 3.2 -> 3.3 bump three entries of this repository did exactly that over 1,957
+      witnesses.  Re-authoring an entry is then two lines of its manifest: the new digest
+      and the new ``measured`` figure.
 
     The replacement TEXT is read by :func:`apply` and never carried here, for
     :class:`Extraction`'s stated reason: the thing checked and the thing written must be one
@@ -1603,7 +1738,8 @@ def replacements(patch_set: Path, published: Path) -> tuple[Replacement, ...]:
                 "carries, so the ask has landed upstream -- DELETE the entry; do not copy "
                 "identical bytes, which would make a landed ask look like a live one"
             )
-        out.append(Replacement(document, defect, ask))
+        against = _authored_against(entry, document, published)
+        out.append(Replacement(document, defect, ask, against))
     return tuple(out)
 
 

@@ -4,9 +4,6 @@
   "description": "Canonical union of all asset variant schemas. Referenced from creative-asset.json and creative-manifest.json to ensure a single named type is emitted by schema-to-TypeScript tooling. Add new asset types here and to the creative/asset-types registry.",
   "x-adcp-hoist": true,
   "type": "object",
-  "discriminator": {
-    "propertyName": "asset_type"
-  },
   "oneOf": [
     {
       "type": "object",
@@ -22,7 +19,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/image-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/image-asset.json"
         }
       ],
       "additionalProperties": true
@@ -41,7 +38,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/video-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/video-asset.json"
         }
       ],
       "additionalProperties": true
@@ -60,7 +57,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/audio-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/audio-asset.json"
         }
       ],
       "additionalProperties": true
@@ -88,7 +85,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/vast-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/vast-asset.json"
         }
       ]
     },
@@ -115,7 +112,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/vast-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/vast-asset.json"
         }
       ]
     },
@@ -141,7 +138,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/display-tag-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/display-tag-asset.json"
         }
       ]
     },
@@ -168,7 +165,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/display-tag-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/display-tag-asset.json"
         }
       ]
     },
@@ -195,7 +192,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/display-tag-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/display-tag-asset.json"
         }
       ]
     },
@@ -213,7 +210,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/text-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/text-asset.json"
         }
       ],
       "additionalProperties": true
@@ -232,7 +229,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/url-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/url-asset.json"
         }
       ],
       "additionalProperties": true
@@ -251,7 +248,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/html-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/html-asset.json"
         }
       ],
       "additionalProperties": true
@@ -270,7 +267,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/javascript-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/javascript-asset.json"
         }
       ],
       "additionalProperties": true
@@ -289,7 +286,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/zip-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/zip-asset.json"
         }
       ],
       "additionalProperties": true
@@ -308,7 +305,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/webhook-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/webhook-asset.json"
         }
       ],
       "additionalProperties": true
@@ -327,7 +324,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/css-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/css-asset.json"
         }
       ],
       "additionalProperties": true
@@ -355,7 +352,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/daast-asset.json"
         }
       ]
     },
@@ -382,7 +379,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/daast-asset.json"
         }
       ]
     },
@@ -400,7 +397,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/markdown-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/markdown-asset.json"
         }
       ],
       "additionalProperties": true
@@ -419,7 +416,25 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/brief-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/brief-asset.json"
+        }
+      ],
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "properties": {
+        "asset_type": {
+          "type": "string",
+          "const": "video_brief"
+        }
+      },
+      "required": [
+        "asset_type"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/video-brief-asset.json"
         }
       ],
       "additionalProperties": true
@@ -438,7 +453,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/catalog-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/catalog-asset.json"
         }
       ],
       "additionalProperties": true
@@ -457,7 +472,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/published-post-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/published-post-asset.json"
         }
       ],
       "additionalProperties": true
@@ -476,7 +491,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/card-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/card-asset.json"
         }
       ],
       "additionalProperties": true
@@ -495,7 +510,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/pixel-tracker-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/pixel-tracker-asset.json"
         }
       ],
       "additionalProperties": true
@@ -514,7 +529,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/vast-tracker-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/vast-tracker-asset.json"
         }
       ],
       "additionalProperties": true
@@ -533,10 +548,13 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/assets/daast-tracker-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/assets/daast-tracker-asset.json"
         }
       ],
       "additionalProperties": true
     }
-  ]
+  ],
+  "discriminator": {
+    "propertyName": "asset_type"
+  }
 }

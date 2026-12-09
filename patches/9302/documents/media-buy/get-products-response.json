@@ -5,10 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
-    },
-    {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/protocol-envelope.json"
     },
     {
       "if": {
@@ -53,7 +50,7 @@
         ]
       },
       "then": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-rejected.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json"
       }
     }
   ],
@@ -62,11 +59,11 @@
       "type": "array",
       "description": "Array of matching products",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/product.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/product.json"
       }
     },
     "targeting_resolution": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-targeting-resolution.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-targeting-resolution.json",
       "description": "Request-level confirmation of structured hard targeting inferred from the brief. Sellers MUST include this when their structured interpretation of hard prose materially affects product eligibility, pricing, or forecasting; otherwise inclusion is a best practice. Omitted when no hard targeting was inferred from the brief."
     },
     "extensions": {
@@ -105,14 +102,14 @@
       "type": "array",
       "description": "Optional legacy proposed media plans. When the request carries media_buy_frequency_cap, every returned proposal echoes the bound value as proposal.frequency_cap. Buyers may refine or execute a committed proposal by ID.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/proposal.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/proposal.json"
       }
     },
     "errors": {
       "type": "array",
       "description": "Task-specific errors and warnings (e.g., product filtering issues)",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/error.json"
       }
     },
     "reason": {
@@ -173,7 +170,7 @@
               "scope",
               "status"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "properties": {
@@ -205,7 +202,7 @@
               "product_id",
               "status"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "properties": {
@@ -237,7 +234,7 @@
               "proposal_id",
               "status"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         ]
       }
@@ -267,7 +264,7 @@
           "estimated_wait": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/duration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/duration.json"
               }
             ],
             "description": "How much additional time is expected to resolve this scope. Allows the buyer to decide whether to make a new attempt with a larger time_budget; its presence is not an automatic-retry instruction."
@@ -277,7 +274,7 @@
           "scope",
           "description"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "filter_diagnostics": {
@@ -331,7 +328,7 @@
             "required": [
               "count"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         }
       },
@@ -364,7 +361,7 @@
       ]
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/pagination-response.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/pagination-response.json",
       "description": "Cursor metadata for paginated get_products responses. In brief/refine mode, continuation pages bound returned products[] for the seller's curated or refined answer; proposals may accompany a page as plan metadata but are not independently counted by this pagination envelope, and pagination does not convert the response into an exhaustive feed contract. In wholesale mode, continuation pages walk the wholesale product feed."
     },
     "wholesale_feed_version": {
@@ -403,10 +400,10 @@
       "description": "When true, this response contains simulated data from sandbox mode."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.3.0/core/ext.json"
     }
   },
   "additionalProperties": true,
@@ -433,7 +430,7 @@
       "title": "GetProductsRejectedResponse",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-rejected.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json"
         }
       ],
       "not": {
@@ -494,7 +491,7 @@
       "description": "Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/get-products-async-response-submitted.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-async-response-submitted.json"
         }
       ],
       "not": {
