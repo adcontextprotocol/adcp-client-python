@@ -2,6 +2,7 @@
 
 import pytest
 
+from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.materializer import reference_digest
 from adcp.reporting.materializer.work import ReportingMaterializerLease
 from adcp.server.base import ToolContext
@@ -143,4 +144,9 @@ async def test_actual_admission_verified_finish_and_private_polling(
 
 
 async def test_concurrent_projection_diagnostic_runs_before_the_production_matrix(monkeypatch):
-    await projection_notifications.test_v2_project_turn_builds_outside_the_account_lock(monkeypatch)
+    try:
+        await projection_notifications.test_v2_project_turn_builds_outside_the_account_lock(
+            monkeypatch
+        )
+    except ReportingNotificationError:
+        pytest.exit("concurrent projection diagnostic", returncode=1)
