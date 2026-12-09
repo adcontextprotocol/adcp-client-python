@@ -1,5 +1,18 @@
 # Changelog
 
+## [10.3.2](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.1...v10.3.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **reporting-storage:** bound status notification catch-up ([#2046](https://github.com/adcontextprotocol/adcp-client-python/issues/2046)) ([24e4398](https://github.com/adcontextprotocol/adcp-client-python/commit/24e43985fc53fbb5f09b62475d4738f9da28bc03))
+* **reporting:** acquire pending revisions after roster deadline ([#2053](https://github.com/adcontextprotocol/adcp-client-python/issues/2053)) ([321f68e](https://github.com/adcontextprotocol/adcp-client-python/commit/321f68e7442a38b0c8e41ccb3b47d4afb6387822))
+* **reporting:** batch period membership resolution ([#2054](https://github.com/adcontextprotocol/adcp-client-python/issues/2054)) ([adf8a5c](https://github.com/adcontextprotocol/adcp-client-python/commit/adf8a5ce08c04f0c916ec917651ff839d0872101))
+* **reporting:** commit a status unit that outlives its sweeper lease ([#2052](https://github.com/adcontextprotocol/adcp-client-python/issues/2052)) ([0fa72ce](https://github.com/adcontextprotocol/adcp-client-python/commit/0fa72ce7b6ac6126cd4ba83b609f77dc1b0951a0)), closes [#2051](https://github.com/adcontextprotocol/adcp-client-python/issues/2051)
+* **reporting:** point-read exact revision metadata ([#2055](https://github.com/adcontextprotocol/adcp-client-python/issues/2055)) ([8984c02](https://github.com/adcontextprotocol/adcp-client-python/commit/8984c022864a32843cf5a1f4d2350c691848b2c5))
+* **reporting:** preserve required history issue under status cap ([#2056](https://github.com/adcontextprotocol/adcp-client-python/issues/2056)) ([9653a9a](https://github.com/adcontextprotocol/adcp-client-python/commit/9653a9ac3f2c599fa5bf10567e47409bf463f188))
+* **reporting:** skip existing table locks for status walk migration ([#2048](https://github.com/adcontextprotocol/adcp-client-python/issues/2048)) ([7aa6874](https://github.com/adcontextprotocol/adcp-client-python/commit/7aa68748a77ba75f003d9c37f969d98ff86ab11d))
+
 ## [10.3.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.0...v10.3.1) (2026-12-08)
 
 
