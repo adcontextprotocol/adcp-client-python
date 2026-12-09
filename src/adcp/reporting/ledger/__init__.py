@@ -156,6 +156,7 @@ from adcp.reporting.ledger.issue_events import (
 )
 from adcp.reporting.ledger.media_buy_scope import (
     CompleteMediaBuyScope,
+    MediaBuyScopeBatchResolver,
     MediaBuyScopeResolver,
     MissingHistoricalMediaBuyScope,
     ReportingScopeBuy,
@@ -192,6 +193,8 @@ from adcp.reporting.ledger.models import (
 from adcp.reporting.ledger.package_roster import (
     CompletePackageRoster,
     MissingHistoricalPackageRoster,
+    PackageRosterBatchResolver,
+    PackageRosterPeriodRequest,
     PackageRosterResolver,
     PerMediaBuyPackageRoster,
     UnsupportedMediaBuyRoster,
@@ -268,9 +271,12 @@ __all__ = [
     "DEFAULT_STATUS_PAGE_NODE_BUDGET",
     "CompleteMediaBuyScope",
     "CompletePackageRoster",
+    "MediaBuyScopeBatchResolver",
     "MediaBuyScopeResolver",
     "MissingHistoricalMediaBuyScope",
     "MissingHistoricalPackageRoster",
+    "PackageRosterBatchResolver",
+    "PackageRosterPeriodRequest",
     "PackageRosterResolver",
     "PerMediaBuyPackageRoster",
     "ReportingCoverageLimitation",
