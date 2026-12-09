@@ -176,6 +176,101 @@ async def test_producer_keeps_account_lock_queue_position(publication, timeout, 
             assert await asyncio.wait_for(pending, 3)
 
 
+@pytest.mark.parametrize("operation", ["reserve", "observation"])
+@pytest.mark.parametrize("timeout", ["lock_timeout", "statement_timeout"])
+async def test_provisional_producer_keeps_account_lock_queue_position(
+    operation, timeout, monkeypatch
+):
+    from tests.test_reporting_provisional_observations import latest
+    from tests.test_reporting_settling import _capabilities, _harness, _revisions
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        producer, store, _, _ = await _harness(
+            _capabilities(restatement_window=None),
+            store_factory=lambda clock: PgReportingLedgerStore(pool=pool, clock=clock),
+        )
+        await producer.run_worker()
+        observation = await latest(store)
+        (revision,) = await _revisions(store)
+        rows = await store.read_revision_rows(
+            account_id=revision.account_id, reporting_revision_id=revision.reporting_revision_id
+        )
+
+        async def publish():
+            if operation == "reserve":
+                return await store.reserve_provisional_acquisition(observation.acquisition)
+            return await store.commit_provisional_observation(observation, revision, rows.rows)
+
+        async with lock_limit(pool, monkeypatch, "30ms", setting=timeout):
+            async with pool.connection() as blocker, blocker.transaction():
+                await blocker.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                    (observation.acquisition.account_id,),
+                )
+                pending = asyncio.create_task(publish())
+                await asyncio.sleep(0.1)
+                assert not pending.done()
+            await asyncio.wait_for(pending, 3)
+
+
+async def test_provisional_producer_lock_wait_is_bounded():
+    psycopg = pytest.importorskip("psycopg")
+    from tests.test_reporting_provisional_observations import latest
+    from tests.test_reporting_settling import _capabilities, _harness
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        producer, store, _, _ = await _harness(
+            _capabilities(restatement_window=None),
+            store_factory=lambda clock: PgReportingLedgerStore(
+                pool=pool, clock=clock, producer_lock_timeout=timedelta(milliseconds=100)
+            ),
+        )
+        await producer.run_worker()
+        acquisition = (await latest(store)).acquisition
+
+        async with pool.connection() as blocker, blocker.transaction():
+            await blocker.execute(
+                "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                (acquisition.account_id,),
+            )
+            with pytest.raises(psycopg.errors.LockNotAvailable):
+                await asyncio.wait_for(store.reserve_provisional_acquisition(acquisition), 2)
+        assert await store.reserve_provisional_acquisition(acquisition) == acquisition
+
+
+@pytest.mark.parametrize("operation", ["reserve", "observation"])
+async def test_caller_owned_provisional_publication_keeps_its_lock_timeout(operation, monkeypatch):
+    psycopg = pytest.importorskip("psycopg")
+    from tests.test_reporting_provisional_observations import latest
+    from tests.test_reporting_settling import _capabilities, _harness, _revisions
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        producer, store, _, _ = await _harness(
+            _capabilities(restatement_window=None),
+            store_factory=lambda clock: PgReportingLedgerStore(pool=pool, clock=clock),
+        )
+        await producer.run_worker()
+        observation = await latest(store)
+        (revision,) = await _revisions(store)
+        rows = await store.read_revision_rows(
+            account_id=revision.account_id, reporting_revision_id=revision.reporting_revision_id
+        )
+        async with pool.connection() as blocker, blocker.transaction():
+            await blocker.execute(
+                "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                (observation.acquisition.account_id,),
+            )
+            async with lock_limit(pool, monkeypatch, "30ms"):
+                with pytest.raises(psycopg.errors.LockNotAvailable):
+                    async with store.transaction():
+                        if operation == "reserve":
+                            await store.reserve_provisional_acquisition(observation.acquisition)
+                        else:
+                            await store.commit_provisional_observation(
+                                observation, revision, rows.rows
+                            )
+
+
 @pytest.mark.parametrize("publication", ["obligation", "revision", "source"])
 async def test_caller_owned_publication_keeps_its_lock_timeout(publication, monkeypatch):
     psycopg = pytest.importorskip("psycopg")
