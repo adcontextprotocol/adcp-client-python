@@ -155,7 +155,7 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         account = case.obligation.account_id
         await h.projection.activate(account_id=account)
         h.clock.now += timedelta(seconds=1)
-        async with h.pool.connection() as connection:
+        async with h.projection._transaction(account) as connection:
             await connection.execute(
                 "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s"
                 " WHERE account_id=%s",
