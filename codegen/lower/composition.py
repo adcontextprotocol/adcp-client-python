@@ -1380,13 +1380,45 @@ def lower_composition(
     #: required" rather than "does anything require it".
     mro_required: set[str] = set()
     mro_seen: set[str] = set()
+    #: **THE DECLARATION THE MRO RESOLVES, read exactly the way :data:`mro_required` reads
+    #: requiredness -- the FIRST base to declare the key and never the last.**
+    #:
+    #: ``inherited`` below is a ``dict.update`` per base, so it holds the LAST base's
+    #: declaration of a shared key; the FIELD python puts on the class is the FIRST base's.
+    #: The two disagree exactly where a later base NARROWS an earlier one, and there the
+    #: restatement rule compares a node against the narrow declaration, finds the node adds
+    #: nothing to it, writes no field -- and leaves the WIDE field standing.  The
+    #: requiredness beside it has been read correctly since ``adcp-client-python-fnus``;
+    #: this is the same reading at the declaration, and the asymmetry is the defect.
+    #:
+    #: Measured at ``media-buy/control-media-buy-response.json#/oneOf/2``, whose bases are
+    #: the union root (composing ``core/protocol-envelope.json``, where ``status`` is the
+    #: open ``enums/task-status.json``) and ``core/task-submitted.json`` (``status``
+    #: ``{"const": "submitted"}``).  ``ControlSubmitted`` declared no ``status`` of its own,
+    #: resolved the envelope's through the MRO, and pydantic then refused to BUILD the
+    #: parent's dispatch -- *"Model 'ControlSubmitted' needs field 'status' to be of type
+    #: Literal"* -- so ``ControlMediaBuyResponse.model_validate`` raised a
+    #: ``PydanticUserError`` before reading any payload, and with it
+    #: ``MediaBuyCommitmentResponse``, ``AcceptProposalResponse`` and
+    #: ``BuyProductsResponse``.  **79 classes over bundle 3.3** carried a ``status`` the
+    #: record pins with a ``const`` and a field typed to the open enum; 2 of them are a
+    #: branch of a union whose base names ``status`` as its dispatch, which is why only 4
+    #: public words raised and the other 77 were silently wide.
+    #:
+    #: Read by ``inherited.merge``'s DECLARATION OVERLAY, which is the requiredness
+    #: overlay's other half: where the composition's declaration narrows the one the MRO
+    #: resolves, the subclass redeclares the field from the composition.
+    mro_declares: dict[str, dict[str, Any]] = {}
 
     def _note_mro(properties: Mapping[str, Any], base_required: AbstractSet[str]) -> None:
-        """Record this base's requiredness for the keys no earlier base declared."""
-        for key in properties:
+        """Record this base's declaration and requiredness for the keys no earlier base
+        declared -- the two facts about the field the MRO will resolve, written together so
+        they cannot answer for different bases."""
+        for key, declaration in properties.items():
             if key in mro_seen:
                 continue
             mro_seen.add(key)
+            mro_declares[key] = declaration
             if key in base_required:
                 mro_required.add(key)
 
@@ -2362,6 +2394,7 @@ def lower_composition(
         required=required,
         inherited_required=inherited_required,
         mro_required=frozenset(mro_required),
+        mro_declares=mro_declares,
         inherited_fields=inherited_fields,
         inherited_nested=inherited_nested,
         inherited_from=inherited_from,

@@ -433,6 +433,7 @@ def merge(
     required: AbstractSet[str],
     inherited_required: AbstractSet[str],
     mro_required: AbstractSet[str] | None = None,
+    mro_declares: Mapping[str, dict[str, Any]] | None = None,
     inherited_fields: Mapping[str, ir.Field],
     inherited_nested: Mapping[str, compiler.Shape],
     inherited_from: Mapping[str, compiler.Target],
@@ -453,6 +454,11 @@ def merge(
 
     ``inherited_nested`` is :attr:`compiler.Shape.nested` from the same bases and is read
     by :func:`_silent_nested` alone, which is the SAME question one level down.
+
+    ``mro_declares`` is ``inherited`` read the way ``mro_required`` reads requiredness --
+    the FIRST base to declare each key rather than the last -- and the DECLARATION OVERLAY
+    at the end of this function is its one reader.  ``None`` where a caller passes no
+    bases, and then the overlay has nothing to range over.
 
     ``bases`` is HOW MANY classes this one will inherit fields from, and the one arm that
     reads it is the one that can leave a key undeclared: with two bases, WHICH base's
@@ -944,6 +950,69 @@ def merge(
             )
             if isinstance(silent, Refusal):
                 return silent
+
+    # **SECTION 2's DECLARATION OVERLAY: a LATER base narrows a key an EARLIER base
+    # declares, so the field the MRO resolves is wider than the composition and the
+    # subclass redeclares it from the composition.**
+    #
+    # This is the requiredness overlay's other half at the other fact.  That one asks "of
+    # every key ANY base requires, which does the MRO resolve to a field that is NOT
+    # required"; this asks the same question of the DECLARATION -- which keys does the MRO
+    # resolve to a declaration the composition has already narrowed.  ``mro_required`` has
+    # been the first-declarer reading since ``adcp-client-python-fnus`` and ``inherited``
+    # was left a ``dict.update`` per base, which is the last-declarer reading, so the two
+    # answered for different bases and nothing noticed.
+    #
+    # **THE ARM EVERY OTHER ARM FALLS THROUGH TO IS "the field is INHERITED: no line, no
+    # shadow", and that sentence is only true when the inherited field IS the composition.**
+    # Reached at a key no view declares (the loop above never sees it) and at a key some
+    # view declares that adds nothing to ``inherited[key]`` -- and with two bases
+    # ``inherited[key]`` is the LAST base's declaration while the line python writes is the
+    # FIRST base's, so "adds nothing" was measured against a declaration the class does not
+    # carry.
+    #
+    # Measured over bundle 3.3, 79 classes:
+    #
+    # * ``core/compact-task-submitted.json#`` and its ``input-required``/``working``
+    #   siblings, plus the 30-odd ``media-buy/*-async-response-*.json`` roots that compose
+    #   them -- ``allOf: [core/protocol-envelope.json, core/task-submitted.json]``, no
+    #   ``status`` of their own, so the envelope's open ``enums/task-status.json`` won the
+    #   MRO and the ``{"const": "submitted"}`` one conjunct up was dropped;
+    # * ``media-buy/control-media-buy-response.json#/oneOf/2`` and
+    #   ``media-buy/media-buy-commitment-response.json#/oneOf/2``, which state the ``const``
+    #   LOCALLY as well -- and whose restatement therefore said nothing the last base had
+    #   not already said, so no field was written there either.  Those two are branches of
+    #   a union whose base names ``status`` as its ``_BRANCH_DISCRIMINATOR``, and pydantic
+    #   REFUSES TO BUILD a discriminated union whose branch does not pin its own tag:
+    #   ``ControlMediaBuyResponse``, ``MediaBuyCommitmentResponse``, ``AcceptProposalResponse``
+    #   and ``BuyProductsResponse`` raised ``PydanticUserError`` on any payload at all.
+    #
+    # **THE INTERSECTION OF THE TWO DECLARATIONS AND DECIDED FRESH, not the narrow one
+    # alone and not a re-use.**  §2's composition is "both conjuncts apply", so the field
+    # owes the first base's facts as well -- which is where the ``description`` comes from
+    # at all 79, since ``core/task-submitted.json`` states the ``const`` and the envelope
+    # states the sentence.  And not ``out.reuse``, which is what the requiredness overlay
+    # does: that re-uses the field of the base :attr:`Shape.decided` records, and the whole
+    # content of this row is that THAT field is the wrong one.
+    #
+    # **THE SCREEN IS A NARROWING AND NOTHING WEAKER** (:func:`intersect.restatement`
+    # answering ``True``).  An ``inherited[key]`` that merely ANNOTATES differently from the
+    # MRO's is the subject of the ``annotates_differently`` arm above, which reaches it
+    # through ``bases != 1`` where a view declares the key; widening this screen to it
+    # would redeclare a field at a key no node of this document narrows, and the measured
+    # cost of that is NAMES -- 11 public words of ``media-buy/product-purchase.json``
+    # re-spelled, which ``src/adcp/types/__init__.py`` goes on advertising
+    # (``adcp.types.__all__`` gains 11 words that raise ``AttributeError``).  ``None``
+    # (incompatible) is not this row's either: the two are conjuncts of one document and a
+    # contradiction between two bases is the composing row's refusal, not a field.
+    if mro_declares is not None:
+        for key in sorted(set(inherited) - set(out.own)):
+            resolved = mro_declares.get(key)
+            if resolved is None:
+                continue
+            if intersect.restatement(inherited[key], resolved, mod.resolve_node) is not True:
+                continue
+            out.own[key] = intersect.intersection(inherited[key], resolved, mod.resolve_node)
 
     # **SECTION 2's REQUIREDNESS OVERLAY: the composition makes an inherited field
     # required and nothing else, so the subclass redeclares that field with the base's
