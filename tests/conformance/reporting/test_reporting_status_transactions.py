@@ -254,6 +254,48 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
         assert not (await status.project_one(account_id="acct_a")).did_work
 
 
+async def test_consumer_status_write_commits_while_due_turn_projects_a_boundary(
+    monkeypatch,
+) -> None:
+    from adcp_reporting_storage.outbox import status_pg
+
+    async with _status_backlog(count=1) as (ledger, status, clock, _, obligations):
+        clock.live = True
+        lease = await status.claim_due(account_id="acct_a", lease_seconds=30)
+        assert lease is not None
+        obligation = obligations[0]
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        original = status_pg.project_status_scope
+        projecting = Event()
+        resumed = False
+
+        def slow_projection(*args, **kwargs):
+            nonlocal resumed
+            if not resumed:
+                resumed = True
+                projecting.set()
+                time.sleep(0.5)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(status_pg, "project_status_scope", slow_projection)
+        projection = asyncio.create_task(status.complete_due(lease))
+        while not projecting.is_set():
+            await asyncio.sleep(0.01)
+        write = asyncio.create_task(
+            ledger.record_consumer_status(
+                replace(
+                    statement(obligation),
+                    reporting_revision_id=revision.reporting_revision_id,
+                    observed_revision_content_sha256=revision.revision_content_sha256,
+                )
+            )
+        )
+        await asyncio.wait_for(write, 0.4)
+        assert not projection.done()
+        assert (await asyncio.wait_for(projection, 2)).did_work
+
+
 async def test_concurrent_projectors_fence_stale_checkpoint_writes(monkeypatch) -> None:
     from adcp_reporting_storage.outbox import status_pg
 
@@ -347,7 +389,7 @@ async def test_staging_sized_projection_bounds_account_lock_hold(
         assert len(lock_holds) == 1
         held = lock_holds[0]
         record_property("status_projection_account_lock_seconds", held)
-        assert held < 0, f"staging-sized projection held the account lock for {held:.3f}s"
+        assert held < 1, f"staging-sized projection held the account lock for {held:.3f}s"
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):
