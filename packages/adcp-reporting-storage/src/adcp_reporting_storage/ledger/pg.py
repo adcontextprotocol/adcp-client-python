@@ -174,7 +174,11 @@ if TYPE_CHECKING:
     from adcp.reporting._source_authorization import InlineSealPublisher
     from adcp.reporting.inline_source import ReportingSealStore, SealedSlice
     from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
-    from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkPage
+    from adcp.reporting.ledger.status_snapshot import (
+        ReportingExactRevisionRead,
+        ReportingStatusWalk,
+        ReportingStatusWalkPage,
+    )
     from adcp_reporting_storage.ledger.change_feed import (
         ReportingChangeKindV1,
         ReportingChangesPageV1,
@@ -3430,6 +3434,42 @@ class PgReportingLedgerStore:
     ) -> tuple[ConsumerStatusRecord, bool]:
         """Optional participant: the record and lifecycle share the source transaction."""
         return await self.record_consumer_status(status)
+
+    async def read_exact_revision(
+        self,
+        *,
+        caller: ReportingCaller,
+        reporting_revision_id: str,
+        period_close_grace: timedelta,
+    ) -> ReportingExactRevisionRead | None:
+        """Point-read exact metadata over one consistent read-only boundary."""
+        from psycopg.errors import LockNotAvailable, QueryCanceled
+
+        from adcp_reporting_storage.ledger.status_snapshot import read_exact_revision_on
+
+        bound = _BOUND_CONNECTION.get()
+        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+            return await read_exact_revision_on(
+                self,
+                bound[2],
+                caller=caller,
+                reporting_revision_id=reporting_revision_id,
+                period_close_grace=period_close_grace,
+            )
+        try:
+            async with self._pool.connection() as connection, self._snapshot_read(connection):
+                return await read_exact_revision_on(
+                    self,
+                    connection,
+                    caller=caller,
+                    reporting_revision_id=reporting_revision_id,
+                    period_close_grace=period_close_grace,
+                )
+        except (LockNotAvailable, QueryCanceled) as error:
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status is temporarily unavailable; retry the request",
+            ) from error
 
     async def read_status_snapshot(self, *, caller: ReportingCaller) -> ReportingStatusSnapshot:
         from psycopg.errors import LockNotAvailable, QueryCanceled

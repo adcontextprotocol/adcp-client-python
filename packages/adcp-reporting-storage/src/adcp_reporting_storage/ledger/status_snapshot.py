@@ -10,7 +10,7 @@ bound read shares the adopter's transaction boundary.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
@@ -20,15 +20,21 @@ from adcp.reporting.ledger.status_projection import (
     apply_intents_to_snapshot,
     lifecycle_intents,
 )
-from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
+from adcp.reporting.ledger.status_snapshot import (
+    ReportingExactRevisionRead,
+    exact_revision_read,
+    snapshot_from_storage,
+)
 
 if TYPE_CHECKING:
+    from adcp.reporting.ledger.models import ReportingCaller
     from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
 
 __all__ = [
     "apply_intents_on",
     "persist_replay_lifecycles_on",
     "project_snapshot_on",
+    "read_exact_revision_on",
     "read_settled_snapshot_on",
     "read_snapshot_on",
     "settle_snapshot_on",
@@ -47,6 +53,106 @@ _TABLES = {
     "changes": "reporting_ledger_changes",
     "consumers": "reporting_reconciliation_heads",
 }
+
+
+async def read_exact_revision_on(
+    store: PgReportingLedgerStore,
+    connection: Any,
+    *,
+    caller: ReportingCaller,
+    reporting_revision_id: str,
+    period_close_grace: timedelta,
+) -> ReportingExactRevisionRead | None:
+    """Point-read one caller-owned revision and generation close progress."""
+    from adcp.reporting.ledger._record_rows import (
+        _CONFIGURATION_COLUMNS,
+        _OBLIGATION_COLUMNS,
+        _REVISION_COLUMNS,
+        _configuration_from_row,
+        _obligation_from_row,
+        _revision_from_row,
+    )
+    from adcp_reporting_storage.outbox.pg import database_now
+
+    at = await database_now(connection, store._clock)
+    revision_row = await (
+        await connection.execute(
+            f"SELECT {_REVISION_COLUMNS} FROM reporting_revisions"  # noqa: S608  # nosec B608
+            " WHERE account_id = %s AND reporting_revision_id = %s",
+            (caller.account_id, reporting_revision_id),
+        )
+    ).fetchone()
+    if revision_row is None:
+        return None
+    revision = _revision_from_row(revision_row)
+    obligation_row = await (
+        await connection.execute(
+            f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
+            " WHERE account_id = %s AND consumer_id = %s"
+            " AND reporting_obligation_id = %s",
+            (caller.account_id, caller.consumer_id, revision.reporting_obligation_id),
+        )
+    ).fetchone()
+    if obligation_row is None:
+        return None
+    obligation = _obligation_from_row(obligation_row)
+    configuration_query = (
+        f"SELECT {_CONFIGURATION_COLUMNS} FROM reporting_configurations"  # noqa: S608  # nosec B608
+        " WHERE account_id = %s AND consumer_id = %s"
+    )
+    configuration_rows = await (
+        await connection.execute(
+            configuration_query,
+            (caller.account_id, caller.consumer_id),
+        )
+    ).fetchall()
+    configurations = tuple(_configuration_from_row(row) for row in configuration_rows)
+    keys = {configuration.generation_key for configuration in configurations}
+    if obligation.generation_key not in keys:
+        return None
+    identities = {
+        (
+            key.delivery_config_id,
+            key.delivery_config_version,
+            key.offering_id or "",
+        ): key
+        for key in keys
+    }
+    closed_rows = await (
+        await connection.execute(
+            "SELECT delivery_config_id, delivery_config_version, offering_id, max(period_end)"
+            " FROM reporting_obligations WHERE account_id = %s AND consumer_id = %s"
+            " GROUP BY delivery_config_id, delivery_config_version, offering_id",
+            (caller.account_id, caller.consumer_id),
+        )
+    ).fetchall()
+    closed = {
+        identities[(row[0], row[1], row[2] or "")]: row[3]
+        for row in closed_rows
+        if (row[0], row[1], row[2] or "") in identities
+    }
+    owed_rows = await (
+        await connection.execute(
+            "SELECT delivery_config_id, delivery_config_version, offering_id, owed_through"
+            " FROM adcp_reporting_owed_set_progress"
+            " WHERE account_id = %s AND consumer_id = %s",
+            (caller.account_id, caller.consumer_id),
+        )
+    ).fetchall()
+    owed = {
+        identities[(row[0], row[1], row[2] or "")]: row[3]
+        for row in owed_rows
+        if (row[0], row[1], row[2] or "") in identities
+    }
+    return exact_revision_read(
+        revision,
+        obligation,
+        configurations,
+        closed,
+        owed,
+        as_of=at,
+        grace=period_close_grace,
+    )
 
 
 async def read_snapshot_on(

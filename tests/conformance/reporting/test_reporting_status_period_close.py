@@ -34,7 +34,9 @@ from adcp.reporting.ledger.status_projection import (
     project_status_scope,
 )
 from adcp.reporting.ledger.store import LedgerConflictError
+from adcp.reporting.service import ReliableReportingService
 from tests.test_reporting_ledger import _obligation
+from tests.test_reliable_reporting_service import _account_context
 
 from ._generation_support import isolated_reporting_pool
 
@@ -235,6 +237,28 @@ async def test_a_revision_published_after_the_held_boundary_is_unavailable_not_u
                 caller=CALLER,
             )
         assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            caller_resolver=lambda *_: CALLER,
+            clock=clock,
+        )
+        foreign = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            caller_resolver=lambda *_: ReportingStatusCaller(ACCOUNT, "another-buyer"),
+            clock=clock,
+        )
+        with pytest.raises(LedgerConflictError) as error:
+            await foreign._get_revision_content(
+                {"reporting_revision_id": revision.reporting_revision_id}, None
+            )
+        assert error.value.code == "REFERENCE_NOT_FOUND"
+        with pytest.raises(LedgerConflictError) as error:
+            await service._get_revision_content(
+                {"reporting_revision_id": revision.reporting_revision_id}, None
+            )
+        assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
 
         await producer.close_elapsed_periods(feed_b, now=_at(3, 0, 20))
         clock.now = _at(3, 0, 30)
@@ -243,6 +267,10 @@ async def test_a_revision_published_after_the_held_boundary_is_unavailable_not_u
             caller=CALLER,
         )
         assert exact["revision"]["reporting_revision_id"] == revision.reporting_revision_id
+        content = await service._get_revision_content(
+            {"reporting_revision_id": revision.reporting_revision_id}, None
+        )
+        assert content["reporting_revision"] == exact["revision"]
 
 
 @pytest.mark.parametrize("backend", ["memory", "postgres"])
