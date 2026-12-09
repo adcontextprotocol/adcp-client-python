@@ -533,6 +533,7 @@ __all__ = [
     "AssetVariantVastTracker",
     "AssetVariantVastUrl",
     "AssetVariantVideo",
+    "AssetVariantVideoBrief",
     "AssetVariantWebhook",
     "AssetVariantZip",
     "AssetVideo",
@@ -3916,7 +3917,6 @@ __all__ = [
     "ReportingReliabilityStatisticsEvidence",
     "ReportingReliabilityStatisticsEvidenceBasis",
     "ReportingReliabilityStatisticsLatencyPercentiles",
-    "ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod",
     "ReportingReportDefinition",
     "ReportingReportDefinitionCalendar",
     "ReportingReportDefinitionContractVersion",
@@ -6104,6 +6104,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AssetVariantVastTracker",
         "AssetVariantVastUrl",
         "AssetVariantVideo",
+        "AssetVariantVideoBrief",
         "AssetVariantWebhook",
         "AssetVariantZip",
         "Brief",
@@ -8463,13 +8464,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdjustmentMagnitudeItem",
         "Basis",
         "LatencyPercentiles",
-        "ReportingReliabilityMeasurementPeriod",
         "ReportingReliabilityStatistics",
         "ReportingReliabilityStatisticsAdjustmentMagnitudeItem",
         "ReportingReliabilityStatisticsEvidence",
         "ReportingReliabilityStatisticsEvidenceBasis",
         "ReportingReliabilityStatisticsLatencyPercentiles",
-        "ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod",
     ),
     "adcp.types._schemas.core.reporting_report_definition": (
         "Aggregation",
@@ -14211,7 +14210,6 @@ _SPELLED: dict[str, str] = {
     "ReportingReliabilityStatisticsEvidence": "Evidence",
     "ReportingReliabilityStatisticsEvidenceBasis": "Basis",
     "ReportingReliabilityStatisticsLatencyPercentiles": "LatencyPercentiles",
-    "ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod": "ReportingReliabilityMeasurementPeriod",  # noqa: E501
     "ReportingReportDefinitionCalendar": "Calendar",
     "ReportingReportDefinitionContractVersion": "ContractVersion",
     "ReportingReportDefinitionFinalityPoliciesItem": "FinalityPoliciesItem",
@@ -17214,6 +17212,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as MacroBearingUrl2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as PublishedPostAsset2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Role2
+    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideoBrief as AssetVariantVideoBrief
     from adcp.types._schemas.core.assets.asset_union import AssetVariantWebhook as AssetVariantWebhook
     from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as AssetVariantZip
     from adcp.types._schemas.core.assets.asset_union import Brief as Brief
@@ -19052,8 +19051,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_reliability_statistics import Item as ReportingReliabilityStatisticsAdjustmentMagnitudeItem
     from adcp.types._schemas.core.reporting_reliability_statistics import LatencyPercentiles as LatencyPercentiles
     from adcp.types._schemas.core.reporting_reliability_statistics import LatencyPercentiles as ReportingReliabilityStatisticsLatencyPercentiles
-    from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityMeasurementPeriod as ReportingReliabilityMeasurementPeriod
-    from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityMeasurementPeriod as ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod
     from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityStatistics as ReportingReliabilityStatistics
     from adcp.types._schemas.core.reporting_report_definition import Aggregation as Aggregation
     from adcp.types._schemas.core.reporting_report_definition import Aggregation as ReportingReportDefinitionMetricsItemAggregation

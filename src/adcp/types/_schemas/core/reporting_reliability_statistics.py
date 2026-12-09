@@ -11,7 +11,6 @@ from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, 
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountRequestRequestId,
-    AdCPWireUrl,
     IntMin1,
     ReportingAdjustmentReceiptObservedAdjustmentSha256,
     ReportingReliabilityStatisticsAdjustmentMagnitudeItemP50AbsoluteDelta,
@@ -19,19 +18,13 @@ from adcp.types.constraints import (
     StrMinLen1MaxLen128,
 )
 
-
-class ReportingReliabilityMeasurementPeriod(AdCPBaseModel):
-    model_config = ConfigDict(
-        extra='forbid',
-    )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-reliability-statistics.json', pointer='#/definitions/ReportingReliabilityMeasurementPeriod')
-    start: WireDatetime
-    end: WireDatetime
+from .datetime_range import DatetimeRange
+from .https_url import HTTPSURL
 
 
 class LatencyPercentiles(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-reliability-statistics.json', pointer='#/definitions/LatencyPercentiles')
     p50: NonNegativeInt
@@ -40,7 +33,7 @@ class LatencyPercentiles(AdCPBaseModel):
 
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-reliability-statistics.json', pointer='#/properties/adjustment_magnitude/items')
     control_total_name: StrMinLen1MaxLen128
@@ -59,22 +52,16 @@ class Basis(StrEnum):
 
 class Evidence(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ConditionalRequired((Match('basis', True, ('third_party_attestation',)),), require=('attestation_uri', 'attestation_sha256'), forbid=()),
         NegatedConditional((Match('basis', True, ('third_party_attestation',)),), require=(), forbid=('attestation_uri', 'attestation_sha256')),
     )
-    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
-    )
     basis: Basis
     generated_at: WireDatetime
-    attestation_uri: AdCPWireUrl | None = None
+    attestation_uri: HTTPSURL | None = None
     attestation_sha256: ReportingAdjustmentReceiptObservedAdjustmentSha256 | None = None
 
 
@@ -83,32 +70,28 @@ class ReportingReliabilityStatistics(AdCPBaseModel):
     Observed, evidence-scoped reliability for one atomic reporting offering. Counts are supplied with percentiles so buyers can compare a short, consistently met SLA with a long nominal SLA and can see how often official reports require later adjustments.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-reliability-statistics.json', pointer='#')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('adjustment_magnitude'),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='pattern', kind='WIDENED', rung='KEYWORD', fact={'pattern': '^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)'}, reason='the-carrier-cannot-state-the-keyword'),
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
-        Approximation(document='core/reporting-reliability-statistics.json', pointer='#/properties/evidence/properties/attestation_uri', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-reliability-statistics.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'official_revisions_adjusted': {'minimum': 1}}, 'required': ['official_revisions_adjusted']}, reason='no-rule-carries-the-conditional'),
     )
     offering_id: AccountRequestRequestId
-    measurement_period: ReportingReliabilityMeasurementPeriod
+    measurement_period: DatetimeRange
     obligations_due: Annotated[IntMin1, Field(description='Denominator for on-time performance.')]
     obligations_on_time: Annotated[NonNegativeInt, Field(description='Obligations whose required revision was published by expected_at. Divide by obligations_due for the on-time rate.')]
     official_revisions_published: Annotated[NonNegativeInt, Field(description='Denominator for the official-adjustment rate.')]
     official_revisions_adjusted: Annotated[NonNegativeInt, Field(description='Distinct official revisions receiving at least one adjustment. Divide by official_revisions_published for the adjustment rate.')]
     publication_latency_seconds: Annotated[LatencyPercentiles, Field(description='Observed seconds from period.end to publication of the required revision.')]
     adjustment_latency_seconds: Annotated[LatencyPercentiles | None, Field(description='Observed seconds from official finalized_at to the first adjustment, required when official_revisions_adjusted is nonzero.')] = None
-    adjustment_magnitude: Annotated[list[Item] | None, Field(description='Optional absolute adjustment-magnitude percentiles for comparable control totals such as spend.', json_schema_extra={'uniqueItems': True})] = None
+    adjustment_magnitude: Annotated[list[Item] | None, Field(description='Optional absolute adjustment-magnitude percentiles for comparable control totals such as spend.', json_schema_extra={'uniqueItems': True}, max_length=16)] = None
     evidence: Evidence
 
 
 AdjustmentMagnitudeItem = Item
 
 
-__all__ = ["LatencyPercentiles", "ReportingReliabilityMeasurementPeriod", "ReportingReliabilityStatistics"]
+__all__ = ["LatencyPercentiles", "ReportingReliabilityStatistics"]

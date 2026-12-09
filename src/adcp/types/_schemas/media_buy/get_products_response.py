@@ -60,7 +60,7 @@ class RequestStatus(StrEnum):
 
 class RefinementAppliedItemRequest(RefinementAppliedItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/refinement_applied/items/oneOf/0')
     scope: Annotated[Literal['request'], Field(description="Echoes scope 'request' from the corresponding refine entry."), PinnedDefault]
@@ -73,7 +73,7 @@ ProductStatus = RequestStatus
 
 class RefinementAppliedItemProduct(RefinementAppliedItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/refinement_applied/items/oneOf/1')
     scope: Annotated[Literal['product'], Field(description="Echoes scope 'product' from the corresponding refine entry."), PinnedDefault]
@@ -87,7 +87,7 @@ ProposalStatus = RequestStatus
 
 class RefinementAppliedItemProposal(RefinementAppliedItem):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/refinement_applied/items/oneOf/2')
     scope: Annotated[Literal['proposal'], Field(description="Echoes scope 'proposal' from the corresponding refine entry."), PinnedDefault]
@@ -118,7 +118,7 @@ class Scope(StrEnum):
 
 class IncompleteItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/incomplete/items')
     scope: Annotated[Scope, Field(description="'products': not all inventory sources were searched. 'pricing': products returned but pricing is absent or unconfirmed. 'forecast': products returned but forecast data is absent. 'proposals': proposals were not generated or are incomplete. 'wholesale_feed': in wholesale mode, full feed enumeration could not complete in the time budget — symmetric with get_signals' 'wholesale_feed' scope so sellers have a precise way to declare wholesale-incomplete on the products surface.")]
@@ -140,7 +140,7 @@ class Semantics(StrEnum):
 
 class ExcludedByValue(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-products-response.json', pointer='#/properties/filter_diagnostics/properties/excluded_by/additionalProperties')
     count: Annotated[NonNegativeInt, Field(description='Number of products excluded by this filter, interpreted per the parent `semantics` field.')]
@@ -191,7 +191,7 @@ class GetProductsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='media-buy/get-products-response.json', pointer='#/oneOf', keyword='oneOf', kind='WIDENED', rung='JOIN', fact=({'title': 'GetProductsUnchanged', 'properties': {'unchanged': {'const': True}}, 'required': ['unchanged', 'wholesale_feed_version', 'cache_scope'], 'not': {'required': ['products']}}, {'title': 'GetProductsRejectedResponse', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-rejected.json'}], 'not': {'required': ['unchanged']}, 'properties': {'status': {'type': 'string', 'const': 'rejected'}}, 'required': ['status', 'reason']}, {'title': 'GetProductsFailed', 'properties': {'status': {'type': 'string', 'const': 'failed'}}, 'required': ['status', 'errors'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSuccess', 'properties': {'status': {'type': 'string', 'const': 'completed'}}, 'required': ['status', 'products', 'cache_scope'], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsSubmittedResponse', 'description': 'Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.', 'allOf': [{'$ref': 'https://adcontextprotocol.org/schemas/3.3.0/media-buy/get-products-async-response-submitted.json'}], 'not': {'required': ['unchanged']}}, {'title': 'GetProductsInFlight', 'description': 'A task state that produced no product result: a progress update, a pause for buyer input, a cancellation, an authentication demand, or an indeterminate state. products[] and cache_scope are not required because no product result was produced, and task_id is not required because no document requires it of these states.', 'properties': {'status': {'type': 'string', 'enum': ['working', 'input-required', 'canceled', 'auth-required', 'unknown'], 'description': 'Task-level status literal for a response that carries no product result. See task-status.json for the full task-status enum.'}}, 'required': ['status'], 'not': {'anyOf': [{'required': ['unchanged']}, {'required': ['products']}]}}), reason='the-union-cannot-count-its-branches'),
         Approximation(document='media-buy/get-products-response.json', pointer='#/properties/extensions', keyword='additionalProperties', kind='NARROWED', rung='CONTAINER', fact=True, reason='one-mapping-cannot-hold-two-value-sets'),
-        Approximation(document='media-buy/get-products-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-products-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'status': {'const': 'rejected'}}, 'required': ['status']}, reason='no-rule-carries-the-conditional'),
     )
     products: Annotated[list[Product] | None, Field(description='Array of matching products')] = None
     targeting_resolution: Annotated[ProductDiscoveryTargetingResolution | None, Field(description='Request-level confirmation of structured hard targeting inferred from the brief. Sellers MUST include this when their structured interpretation of hard prose materially affects product eligibility, pricing, or forecasting; otherwise inclusion is a best practice. Omitted when no hard targeting was inferred from the brief.')] = None

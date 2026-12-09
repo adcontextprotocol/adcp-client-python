@@ -2125,6 +2125,7 @@
       "x-added-in": "3.3.0"
     },
     "Shared140": {
+      "maxLength": 32,
       "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
       "type": "string"
     },
@@ -3345,7 +3346,7 @@
       "x-max-length-4.0": 256
     },
     "Shared80": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "end": {
           "$ref": "#/definitions/Shared112"
@@ -12096,7 +12097,7 @@
               "description": "Optional evidence-scoped observed performance for advertised offerings. offering_id values MUST be unique and name offerings in this capability block.",
               "items": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -12118,7 +12119,7 @@
                 ],
                 "definitions": {
                   "LatencyPercentiles": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "p50": {
                         "$ref": "#/definitions/Shared58"
@@ -12192,7 +12193,7 @@
                 ],
                 "properties": {
                   "adjustment_latency_seconds": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "description": "Observed seconds from official finalized_at to the first adjustment, required when official_revisions_adjusted is nonzero.",
                     "properties": {
                       "p50": {
@@ -12211,7 +12212,7 @@
                   "adjustment_magnitude": {
                     "description": "Optional absolute adjustment-magnitude percentiles for comparable control totals such as spend.",
                     "items": {
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "properties": {
                         "control_total_name": {
                           "$ref": "#/definitions/Shared111"
@@ -12240,11 +12241,12 @@
                       ],
                       "type": "object"
                     },
+                    "maxItems": 16,
                     "type": "array",
                     "uniqueItems": true
                   },
                   "evidence": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "else": {
@@ -12305,9 +12307,7 @@
                         "type": "string"
                       },
                       "attestation_uri": {
-                        "format": "uri",
-                        "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
-                        "type": "string"
+                        "$ref": "#/definitions/Shared70"
                       },
                       "basis": {
                         "enum": [
@@ -12353,7 +12353,7 @@
                     "type": "integer"
                   },
                   "publication_latency_seconds": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "description": "Observed seconds from period.end to publication of the required revision.",
                     "properties": {
                       "p50": {

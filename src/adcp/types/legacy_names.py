@@ -1626,7 +1626,6 @@ from adcp.types._schemas.core.reporting_reconciliation_mode import ReportingReco
 from adcp.types._schemas.core.reporting_reliability_statistics import Basis as Basis
 from adcp.types._schemas.core.reporting_reliability_statistics import Item as AdjustmentMagnitudeItem  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_reliability_statistics import LatencyPercentiles as LatencyPercentiles  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityMeasurementPeriod as ReportingReliabilityMeasurementPeriod  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityStatistics as ReportingReliabilityStatistics  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_report_definition import Aggregation as Aggregation
 from adcp.types._schemas.core.reporting_report_definition import Calendar as Calendar
@@ -5440,7 +5439,6 @@ __all__ = [
     "ReportingReaderCompatibilityItem",
     "ReportingReceipt",
     "ReportingReconciliationMode",
-    "ReportingReliabilityMeasurementPeriod",
     "ReportingReliabilityStatistics",
     "ReportingReportDefinition",
     "ReportingResource",

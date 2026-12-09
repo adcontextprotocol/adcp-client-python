@@ -118,6 +118,7 @@ from .._schemas.core.assets.asset_union import AssetVariantVastInline as AssetVa
 from .._schemas.core.assets.asset_union import AssetVariantVastTracker as AssetVariantVastTracker
 from .._schemas.core.assets.asset_union import AssetVariantVastUrl as AssetVariantVastUrl
 from .._schemas.core.assets.asset_union import AssetVariantVideo as AssetVariantVideo
+from .._schemas.core.assets.asset_union import AssetVariantVideoBrief as AssetVariantVideoBrief
 from .._schemas.core.assets.asset_union import AssetVariantWebhook as AssetVariantWebhook
 from .._schemas.core.assets.asset_union import AssetVariantZip as AssetVariantZip
 from .._schemas.core.assets.asset_union import Brief as Brief
@@ -1672,9 +1673,6 @@ from .._schemas.core.reporting_reliability_statistics import (
     LatencyPercentiles as ReportingReliabilityStatisticsLatencyPercentiles,
 )
 from .._schemas.core.reporting_reliability_statistics import (
-    ReportingReliabilityMeasurementPeriod as ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod,
-)
-from .._schemas.core.reporting_reliability_statistics import (
     ReportingReliabilityStatistics as ReportingReliabilityStatistics,
 )
 from .._schemas.core.reporting_report_definition import Aggregation as ReportingReportDefinitionMetricsItemAggregation
@@ -2329,6 +2327,7 @@ __all__ = [
     'AssetVariantVastTracker',
     'AssetVariantVastUrl',
     'AssetVariantVideo',
+    'AssetVariantVideoBrief',
     'AssetVariantWebhook',
     'AssetVariantZip',
     'AssetVideo',
@@ -3536,7 +3535,6 @@ __all__ = [
     'ReportingReliabilityStatisticsEvidence',
     'ReportingReliabilityStatisticsEvidenceBasis',
     'ReportingReliabilityStatisticsLatencyPercentiles',
-    'ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod',
     'ReportingReportDefinition',
     'ReportingReportDefinitionCalendar',
     'ReportingReportDefinitionContractVersion',

@@ -190,7 +190,7 @@
       ]
     },
     "Shared10": {
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "end": {
           "$ref": "#/definitions/Shared16"
@@ -277,6 +277,7 @@
       "const": "consumer_receipt"
     },
     "Shared22": {
+      "maxLength": 32,
       "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
       "type": "string"
     },
@@ -1401,7 +1402,7 @@
       "description": "Optional evidence-scoped observed performance for advertised offerings. offering_id values MUST be unique and name offerings in this capability block.",
       "items": {
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "allOf": [
           {
             "if": {
@@ -1423,7 +1424,7 @@
         ],
         "definitions": {
           "LatencyPercentiles": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "p50": {
                 "$ref": "#/definitions/Shared20"
@@ -1497,7 +1498,7 @@
         ],
         "properties": {
           "adjustment_latency_seconds": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Observed seconds from official finalized_at to the first adjustment, required when official_revisions_adjusted is nonzero.",
             "properties": {
               "p50": {
@@ -1516,7 +1517,7 @@
           "adjustment_magnitude": {
             "description": "Optional absolute adjustment-magnitude percentiles for comparable control totals such as spend.",
             "items": {
-              "additionalProperties": false,
+              "additionalProperties": true,
               "properties": {
                 "control_total_name": {
                   "$ref": "#/definitions/Shared15"
@@ -1546,11 +1547,12 @@
               ],
               "type": "object"
             },
+            "maxItems": 16,
             "type": "array",
             "uniqueItems": true
           },
           "evidence": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "allOf": [
               {
                 "else": {
@@ -1611,8 +1613,11 @@
                 "type": "string"
               },
               "attestation_uri": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "description": "A URL whose scheme is https. Extracted unchanged from the 46 sites that stated it inline; see adcontextprotocol/adcp#8525. This is the shape adcontextprotocol/adcp#8398 asks the other seven uri patterns to reduce to.",
                 "format": "uri",
-                "pattern": "^https://(?![^/]*@)(?!localhost(?:[:/]|$))(?!\\[)(?!\\d+(?:\\.\\d+){3}(?::|/|$))(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?::\\d+)?(?:/|$)",
+                "pattern": "^https://",
+                "title": "HTTPS URL",
                 "type": "string"
               },
               "basis": {
@@ -1659,7 +1664,7 @@
             "type": "integer"
           },
           "publication_latency_seconds": {
-            "additionalProperties": false,
+            "additionalProperties": true,
             "description": "Observed seconds from period.end to publication of the required revision.",
             "properties": {
               "p50": {

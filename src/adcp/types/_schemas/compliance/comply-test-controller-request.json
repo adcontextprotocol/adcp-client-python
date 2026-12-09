@@ -22313,9 +22313,6 @@
               "additionalProperties": true,
               "allOf": [
                 {
-                  "$ref": "#/definitions/Shared0"
-                },
-                {
                   "$ref": "#/definitions/Shared39"
                 },
                 {
@@ -22605,7 +22602,7 @@
                   "properties": {
                     "excluded_by": {
                       "additionalProperties": {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "count": {
                             "description": "Number of products excluded by this filter, interpreted per the parent `semantics` field.",
@@ -22659,7 +22656,7 @@
                 "incomplete": {
                   "description": "Declares what the seller could not finish within the buyer's time_budget or due to internal limits while still returning a usable response. Each entry identifies a scope that is missing or partial. Absent when the response is fully complete. This field does not classify the condition as retryable; retryability is carried by error.recovery on the error channel.",
                   "items": {
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "properties": {
                       "description": {
                         "$ref": "#/definitions/Shared157"
@@ -30781,7 +30778,7 @@
                     },
                     "oneOf": [
                       {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "notes": {
                             "$ref": "#/definitions/Shared234"
@@ -30801,7 +30798,7 @@
                         ]
                       },
                       {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "notes": {
                             "$ref": "#/definitions/Shared234"
@@ -30826,7 +30823,7 @@
                         ]
                       },
                       {
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "properties": {
                           "notes": {
                             "$ref": "#/definitions/Shared234"

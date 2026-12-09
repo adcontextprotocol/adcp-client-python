@@ -5103,6 +5103,24 @@ def main() -> None:
     #:         --dump-ours test-results/join/our-was.json
     parser.add_argument("--ours-was", type=Path, metavar="PATH")
     parser.add_argument("--bundle-was", type=Path, default=HERE.parent / "schemas/cache/3.2")
+    # **THE SUBSET OF `patch.BUILD` THE PRIOR BUNDLE TAKES, and it is not optional any more.**
+    # A REPLACEMENT entry is a whole file computed from ONE published text, so
+    # `patch._authored_against` refuses it against any other -- which makes the full `BUILD`
+    # inapplicable to a second bundle BY CONSTRUCTION.  Hop 1 of the two-hop transport emits
+    # bundle 3.2 to compare upstream 9.6.1's declarations against our emission of the bundle
+    # upstream compiled, so it is exactly such a second bundle: five of the nine sets only ADD
+    # or EXTRACT and are portable, the four that REPLACE are not.  `codegen/__main__.py` takes
+    # the same flag for the same reason, and the two must be given the same subset or the
+    # pointer keys this join reads come from a bundle the dump was not emitted from.
+    parser.add_argument(
+        "--patch-sets-was",
+        nargs="*",
+        default=None,
+        metavar="SET",
+        help="the patch sets the --bundle-was derivation takes, defaulting to every set of "
+        "patch.BUILD; pass the non-replacing subset, matching the --patch-sets the prior "
+        "tree was emitted with",
+    )
     #: **UPSTREAM'S SUITE IS PART OF THE CORPUS** (:func:`corpus`), and it is named rather
     #: than assumed: on this branch `tests/` is upstream's own suite byte for byte and
     #: `tests_emit/` is ours, so the directory that holds the DEMAND is upstream's.
@@ -5158,7 +5176,10 @@ def main() -> None:
         prior = Join(
             json.loads(args.ours_was.read_text()),
             theirs,
-            patch.for_build(args.bundle_was),
+            patch.for_build(
+                args.bundle_was,
+                patch.BUILD if args.patch_sets_was is None else tuple(args.patch_sets_was),
+            ),
             oracle,
             is_prior=True,
         )

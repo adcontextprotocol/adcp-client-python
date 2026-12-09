@@ -13,11 +13,11 @@ from adcp.types._base import (
     PinnedDefault,
     SchemaRef,
 )
-from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
+from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
+    AccountRequestRequestId,
     IntMin1,
-    StrMinLen1,
     StrMinLen1MaxLen64,
     StrMinLen1MaxLen255,
     StrMinLen1MaxLen2048,
@@ -40,6 +40,7 @@ from ..core.reporting_obligation import ReportingObligation
 from ..core.reporting_receipt import ReportingReceipt
 from ..core.reporting_revision import ReportingRevision
 from ..core.reporting_status_issue import ReportingStatusIssue
+from ..core.reporting_subscription_coverage import ReportingSubscriptionCoverage
 from ..enums.reporting_finality import ReportingFinality
 from ..enums.reporting_health import ReportingHealth
 from .get_reporting_status_request import ReportingStatusView
@@ -65,27 +66,28 @@ class GetReportingStatusResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResp
         ConditionalRequired((Match('health', True, ('healthy', 'waiting', 'complete')),), require=('issues',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'action_required'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'delayed'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'waiting', 'complete']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
-        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/6', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'properties': {'coverage_complete': {'const': False}}, 'required': ['coverage_complete']}}, 'required': ['scope']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'action_required'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'delayed'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'enum': ['healthy', 'waiting', 'complete']}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
+        Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'properties': {'coverage_complete': {'const': False}}, 'required': ['coverage_complete']}}, 'required': ['scope']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'all_accessible_media_buys': {'const': False}}, 'required': ['all_accessible_media_buys']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/oneOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'health': {'const': 'complete'}}, 'required': ['health']}, reason='no-rule-carries-the-conditional'),
     )
     view: ReportingStatusView | None = None
-    errors: list[Error] | None = None
+    errors: Annotated[list[Error] | None, Field(max_length=100)] = None
     context: ContextObject | None = None
 
 
 class DeliveryConfigGenerationsItem(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope/properties/delivery_config_generations/items')
     delivery_config_id: StrMinLen1MaxLen64
     delivery_config_version: IntMin1
     feed_purpose: ReportingFeedPurpose
+    offering_id: Annotated[AccountRequestRequestId | None, Field(description='Present when and only when the generation is derived from a reporting subscription (media_buy.reporting_subscriptions): the offering its obligations in this entry resolved.')] = None
 
 
 class Scope(AdCPBaseModel):
@@ -93,7 +95,7 @@ class Scope(AdCPBaseModel):
     Exact denominator evaluated for summary or periods health. complete is valid only when scope_closed is true.
     """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/scope')
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
@@ -109,18 +111,18 @@ class Scope(AdCPBaseModel):
     period_start: WireDatetime
     period_end: WireDatetime
     scope_closed: Annotated[StrictBool, Field(description='True only when no new obligation can enter this evaluated scope.')]
-    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True})] = None
+    media_buy_ids: Annotated[list[ReportingMediaBuyId] | None, Field(json_schema_extra={'uniqueItems': True}, max_length=1000)] = None
     all_accessible_media_buys: Annotated[StrictBool, Field(description='True when media_buy_ids was omitted and the scope covers all caller-accessible account buys.')]
-    delivery_config_generations: Annotated[list[DeliveryConfigGenerationsItem], Field(description='Exact independently reconciled configuration generations in the denominator.', json_schema_extra={'uniqueItems': True})]
-    feed_purposes: Annotated[list[ReportingFeedPurpose], Field(json_schema_extra={'uniqueItems': True})]
-    finality: Annotated[list[ReportingFinality], Field(json_schema_extra={'uniqueItems': True})]
+    delivery_config_generations: Annotated[list[DeliveryConfigGenerationsItem], Field(description='Exact independently reconciled configuration generations in the denominator. A generation derived from a reporting subscription is listed once per resolved offering, with offering_id, because one subscription version can resolve several offerings (match all, different products, or a resolution change).', json_schema_extra={'uniqueItems': True}, max_length=1000)]
+    feed_purposes: Annotated[list[ReportingFeedPurpose], Field(json_schema_extra={'uniqueItems': True}, max_length=32)]
+    finality: Annotated[list[ReportingFinality], Field(json_schema_extra={'uniqueItems': True}, max_length=32)]
     ledger_retained_from: Annotated[WireDatetime, Field(description='Earliest period boundary for which anti-entropy metadata is retained for every selected configuration generation.')]
     coverage_complete: Annotated[StrictBool, Field(description='Whether the requested horizon is fully inside retained ledger coverage. False means health cannot prove completeness for the whole requested horizon.')]
 
 
 class ObligationCounts(AdCPBaseModel):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/properties/obligation_counts')
     total: NonNegativeInt
@@ -151,23 +153,24 @@ class SuccessfulLookup(GetReportingStatusResponse):
     ledger_snapshot_id: Annotated[StrMinLen1MaxLen255 | None, Field(description="Opaque identity of the seller's consistent reporting-ledger snapshot. Every page reached from one periods cursor MUST return the same value.")] = None
     ledger_as_of: Annotated[WireDatetime | None, Field(description='Exclusive observation boundary for ledger_snapshot_id. Revisions committed later appear only in a later reconciliation.')] = None
     changes_checkpoint: Annotated[StrMinLen1MaxLen2048 | None, Field(description='Opaque durable incremental-repair checkpoint for this periods snapshot. Consumers persist it only after consuming every page, then send it as changes_after. It is bound to authenticated caller, account, and filters and MUST order every committed obligation, revision, adjustment, materialization, consumer status statement, revision receipt, and adjustment receipt without gaps.')] = None
-    account_id: Annotated[StrMinLen1 | None, Field(description='Resolved seller/storefront account identifier.')] = None
+    account_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Resolved seller/storefront account identifier.')] = None
     scope: Annotated[Scope | None, Field(description='Exact denominator evaluated for summary or periods health. complete is valid only when scope_closed is true.')] = None
     health: ReportingHealth | None = None
     coverage: Annotated[ReportingCoverage | None, Field(description='Aggregated effective coverage for the exact selected scope. This remains independent of reporting health and finality so a fresh covered subset cannot look like complete campaign reporting.')] = None
     data_through: Annotated[WireDatetime | None, Field(description='Conservative latest included event time across satisfied obligations in scope, or null when unavailable/unknown.'), OmittedWhenNone] = None
-    next_expected_at: Annotated[WireDatetime | None, Field(description='Next obligation due time for an open scope. In a complete summary (view: summary, health: complete), the nearest future period start, strictly after ledger_as_of, across all active committed configuration generations in scope.delivery_config_generations. Sellers MUST populate it when such a scheduled period exists outside the closed evaluated scope, and omit it when none exists. This complete-scope projection applies only to summary responses. It is derived from the configuration schedule and does not represent an open obligation in the evaluated scope; its presence does not indicate that the scope is still open. Projecting it MUST NOT create, expose, lease, count, or alter an obligation whose period has not closed, or change obligation_counts, scope, or coverage. Obligation expected_at remains period.end plus schedule.delivery_sla; get_media_buy_delivery.next_expected_at remains the next webhook notification time.')] = None
+    next_expected_at: Annotated[WireDatetime | None, Field(description='Next obligation due time for an open scope. In a complete summary (view: summary, health: complete), the nearest future period start, strictly after ledger_as_of, across all active committed configuration generations in scope.delivery_config_generations. Sellers MUST populate it when such a scheduled period exists outside the closed evaluated scope, and omit it when none exists. This complete-scope projection applies only to summary responses. It is derived from the configuration schedule and does not represent an open obligation in the evaluated scope; its presence does not indicate that the scope is still open. Projecting it MUST NOT create, expose, lease, count, or alter an obligation whose period has not closed, or change obligation_counts, scope, or coverage. Obligation expected_at remains period.end plus schedule.delivery_sla; get_media_buy_delivery.next_expected_at remains the next webhook notification time. For a generation derived from a reporting subscription, a scheduled period counts only when the subscription coverage rule, less open exceptions, owes it for at least one covered buy as flights currently stand; the value is a projection that a flight edit, a new buy, or an exception can move.')] = None
     obligation_counts: ObligationCounts | None = None
-    issues: list[ReportingStatusIssue] | None = None
-    periods: list[ReportingObligation] | None = None
-    revisions: Annotated[list[ReportingRevision] | None, Field(description='Revision ledger records on this page. Pagination is over the flat union of obligations, revisions, adjustments, materializations, consumer status statements, revision receipts, and adjustment receipts, avoiding unbounded nested history.')] = None
-    adjustments: Annotated[list[ReportingAdjustment] | None, Field(description='Immutable post-official accounting corrections on this page. They preserve the original invoice-to-revision binding and are included in flat ledger pagination.')] = None
-    consumer_statuses: Annotated[list[ReportingConsumerStatus] | None, Field(description="Authenticated caller's append-only reporting status history on this page. Current leaves are identified by obligation current_consumer_status_id or, for a missing seller obligation, by the supersession chain over configuration generation, report definition, and period. No other consumer's status is disclosed.")] = None
-    adjustment_receipts: Annotated[list[ReportingAdjustmentReceipt] | None, Field(description='Authenticated Reconciled Billing outcomes for adjustments on this page.')] = None
+    issues: Annotated[list[ReportingStatusIssue] | None, Field(max_length=100)] = None
+    periods: Annotated[list[ReportingObligation] | None, Field(max_length=1000)] = None
+    revisions: Annotated[list[ReportingRevision] | None, Field(description='Revision ledger records on this page. Pagination is over the flat union of obligations, revisions, adjustments, materializations, consumer status statements, revision receipts, and adjustment receipts, avoiding unbounded nested history.', max_length=1000)] = None
+    adjustments: Annotated[list[ReportingAdjustment] | None, Field(description='Immutable post-official accounting corrections on this page. They preserve the original invoice-to-revision binding and are included in flat ledger pagination.', max_length=1000)] = None
+    consumer_statuses: Annotated[list[ReportingConsumerStatus] | None, Field(description="Authenticated caller's append-only reporting status history on this page. Current leaves are identified by obligation current_consumer_status_id or, for a missing seller obligation, by the supersession chain over configuration generation, report definition, offering when the generation is subscription-derived, and period. No other consumer's status is disclosed.", max_length=1000)] = None
+    adjustment_receipts: Annotated[list[ReportingAdjustmentReceipt] | None, Field(description='Authenticated Reconciled Billing outcomes for adjustments on this page.', max_length=1000)] = None
     pagination: PaginationResponse | None = None
     revision: ReportingRevision | None = None
-    materializations: list[ReportingMaterialization] | None = None
-    receipts: Annotated[list[ReportingReceipt] | None, Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.")] = None
+    materializations: Annotated[list[ReportingMaterialization] | None, Field(max_length=1000)] = None
+    receipts: Annotated[list[ReportingReceipt] | None, Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.", max_length=1000)] = None
+    subscription_coverage: Annotated[list[ReportingSubscriptionCoverage] | None, Field(description='Summary and periods views (experimental, media_buy.reporting_subscriptions): coverage exceptions, one entry per caller reporting subscription whose scope includes this account, including inactive subscriptions with retained obligations, which carry status inactive, and subscriptions the account was removed from in place while its excluded_by_buyer entry is retained. Omitted when the seller does not advertise subscriptions.', max_length=1000)] = None
     ext: ExtensionObject | None = None
 
 
@@ -177,11 +180,11 @@ class SummaryView(SuccessfulLookup):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/oneOf/0')
     view: Annotated[Literal[ReportingStatusView.SUMMARY], Field(description='Stable response-shape discriminator. SDK convenience methods may default this to summary, but the wire request is explicit.'), PinnedDefault]
-    account_id: Annotated[StrMinLen1, Field(description='Resolved seller/storefront account identifier.')]
+    account_id: Annotated[StrMinLen1MaxLen255, Field(description='Resolved seller/storefront account identifier.')]
     coverage: Annotated[ReportingCoverage, Field(description='Aggregated effective coverage for the exact selected scope. This remains independent of reporting health and finality so a fresh covered subset cannot look like complete campaign reporting.')]
     data_through: Annotated[WireDatetime | None, Field(description='Conservative latest included event time across satisfied obligations in scope, or null when unavailable/unknown.')]
     health: ReportingHealth
-    issues: list[ReportingStatusIssue]
+    issues: Annotated[list[ReportingStatusIssue], Field(max_length=100)]
     ledger_as_of: Annotated[WireDatetime, Field(description='Exclusive observation boundary for ledger_snapshot_id. Revisions committed later appear only in a later reconciliation.')]
     ledger_snapshot_id: Annotated[StrMinLen1MaxLen255, Field(description="Opaque identity of the seller's consistent reporting-ledger snapshot. Every page reached from one periods cursor MUST return the same value.")]
     obligation_counts: ObligationCounts
@@ -209,13 +212,13 @@ class PeriodsView(SuccessfulLookup):
     )
     view: Annotated[Literal[ReportingStatusView.PERIODS], Field(description='Stable response-shape discriminator. SDK convenience methods may default this to summary, but the wire request is explicit.'), PinnedDefault]
     pagination: PeriodsViewPagination
-    account_id: Annotated[StrMinLen1, Field(description='Resolved seller/storefront account identifier.')]
+    account_id: Annotated[StrMinLen1MaxLen255, Field(description='Resolved seller/storefront account identifier.')]
     ledger_as_of: Annotated[WireDatetime, Field(description='Exclusive observation boundary for ledger_snapshot_id. Revisions committed later appear only in a later reconciliation.')]
     ledger_snapshot_id: Annotated[StrMinLen1MaxLen255, Field(description="Opaque identity of the seller's consistent reporting-ledger snapshot. Every page reached from one periods cursor MUST return the same value.")]
-    materializations: list[ReportingMaterialization]
-    periods: list[ReportingObligation]
-    receipts: Annotated[list[ReportingReceipt], Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.")]
-    revisions: Annotated[list[ReportingRevision], Field(description='Revision ledger records on this page. Pagination is over the flat union of obligations, revisions, adjustments, materializations, consumer status statements, revision receipts, and adjustment receipts, avoiding unbounded nested history.')]
+    materializations: Annotated[list[ReportingMaterialization], Field(max_length=1000)]
+    periods: Annotated[list[ReportingObligation], Field(max_length=1000)]
+    receipts: Annotated[list[ReportingReceipt], Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.", max_length=1000)]
+    revisions: Annotated[list[ReportingRevision], Field(description='Revision ledger records on this page. Pagination is over the flat union of obligations, revisions, adjustments, materializations, consumer status statements, revision receipts, and adjustment receipts, avoiding unbounded nested history.', max_length=1000)]
     scope: Annotated[Scope, Field(description='Exact denominator evaluated for summary or periods health. complete is valid only when scope_closed is true.')]
 
 
@@ -229,11 +232,11 @@ class RevisionView(SuccessfulLookup):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/0/oneOf/2')
     view: Annotated[Literal[ReportingStatusView.REVISION], Field(description='Stable response-shape discriminator. SDK convenience methods may default this to summary, but the wire request is explicit.'), PinnedDefault]
     pagination: RevisionViewPagination
-    account_id: Annotated[StrMinLen1, Field(description='Resolved seller/storefront account identifier.')]
+    account_id: Annotated[StrMinLen1MaxLen255, Field(description='Resolved seller/storefront account identifier.')]
     ledger_as_of: Annotated[WireDatetime, Field(description='Exclusive observation boundary for ledger_snapshot_id. Revisions committed later appear only in a later reconciliation.')]
     ledger_snapshot_id: Annotated[StrMinLen1MaxLen255, Field(description="Opaque identity of the seller's consistent reporting-ledger snapshot. Every page reached from one periods cursor MUST return the same value.")]
-    materializations: list[ReportingMaterialization]
-    receipts: Annotated[list[ReportingReceipt], Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.")]
+    materializations: Annotated[list[ReportingMaterialization], Field(max_length=1000)]
+    receipts: Annotated[list[ReportingReceipt], Field(description="Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed.", max_length=1000)]
     revision: ReportingRevision
 
 
@@ -280,10 +283,16 @@ class ErrorsItem(Error):
 
 
 class UnavailableLookup(FailedLookup):
+    """
+    Every unknown or unauthorized identifier returns this one shape: its message and error are constants, its error objects are closed, and it names no ledger snapshot, ledger time or account.
+    """
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/1/oneOf/0')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('ledger_snapshot_id',), ('ledger_as_of',), ('account_id',))),
+    )
     view: Annotated[ReportingStatusView, Field(description='Stable response-shape discriminator. SDK convenience methods may default this to summary, but the wire request is explicit.')]
     failure_kind: Annotated[Literal['lookup_unavailable'], PinnedDefault]
     message: Annotated[Literal['Reporting status resource is unavailable.'] | None, Field(description='Human-readable summary of the task result, suitable for display to end users or for AI agent comprehension. At most 2,000 characters, and untrusted input to the receiver: see core/task-message.json.'), UnpublishedDefault] = None
@@ -293,13 +302,15 @@ class UnavailableLookup(FailedLookup):
 
 class OperationalFailure(FailedLookup):
     model_config = ConfigDict(
-        extra='forbid',
+        extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/get-reporting-status-response.json', pointer='#/oneOf/1/oneOf/1')
+    _adcp_rules: ClassVar[tuple[Rule, ...]] = (
+        ForbiddenGroups((('ledger_snapshot_id',), ('ledger_as_of',), ('account_id',))),
+    )
     view: Annotated[ReportingStatusView, Field(description='Stable response-shape discriminator. SDK convenience methods may default this to summary, but the wire request is explicit.')]
     failure_kind: Annotated[Literal['operational'], PinnedDefault]
-    adcp_error: Error | None = None
-    errors: Annotated[list[Error], Field(min_length=1)]
+    errors: Annotated[list[Error], Field(max_length=100, min_length=1)]
 
 
 FailedLookup._branch_models = (UnavailableLookup, OperationalFailure,)

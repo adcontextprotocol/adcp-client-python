@@ -1618,6 +1618,7 @@ from .core import AssetVariantVastInline as AssetVariantVastInline
 from .core import AssetVariantVastTracker as AssetVariantVastTracker
 from .core import AssetVariantVastUrl as AssetVariantVastUrl
 from .core import AssetVariantVideo as AssetVariantVideo
+from .core import AssetVariantVideoBrief as AssetVariantVideoBrief
 from .core import AssetVariantWebhook as AssetVariantWebhook
 from .core import AssetVariantZip as AssetVariantZip
 from .core import AssetVideo as AssetVideo
@@ -2889,9 +2890,6 @@ from .core import (
 from .core import ReportingReliabilityStatisticsEvidence as ReportingReliabilityStatisticsEvidence
 from .core import ReportingReliabilityStatisticsEvidenceBasis as ReportingReliabilityStatisticsEvidenceBasis
 from .core import ReportingReliabilityStatisticsLatencyPercentiles as ReportingReliabilityStatisticsLatencyPercentiles
-from .core import (
-    ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod as ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod,
-)
 from .core import ReportingReportDefinition as ReportingReportDefinition
 from .core import ReportingReportDefinitionCalendar as ReportingReportDefinitionCalendar
 from .core import ReportingReportDefinitionContractVersion as ReportingReportDefinitionContractVersion
@@ -5489,6 +5487,7 @@ __all__ = [
     'AssetVariantVastTracker',
     'AssetVariantVastUrl',
     'AssetVariantVideo',
+    'AssetVariantVideoBrief',
     'AssetVariantWebhook',
     'AssetVariantZip',
     'AssetVideo',
@@ -8404,7 +8403,6 @@ __all__ = [
     'ReportingReliabilityStatisticsEvidence',
     'ReportingReliabilityStatisticsEvidenceBasis',
     'ReportingReliabilityStatisticsLatencyPercentiles',
-    'ReportingReliabilityStatisticsReportingReliabilityMeasurementPeriod',
     'ReportingReportDefinition',
     'ReportingReportDefinitionCalendar',
     'ReportingReportDefinitionContractVersion',

@@ -309,7 +309,7 @@ ReportingAdjustmentReceiptRejectionCode = Annotated[str, Field(max_length=128, m
 ReportingBucketBucket = Annotated[str, Field(max_length=63, min_length=3, pattern='^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$')]
 ReportingBucketPrefix = Annotated[str, Field(max_length=512, pattern='^[a-zA-Z0-9/_.-]+$')]
 ReportingBucketRegion = Annotated[str, Field(max_length=64, pattern='^[a-z0-9-]+$')]
-ReportingReliabilityStatisticsAdjustmentMagnitudeItemP50AbsoluteDelta = Annotated[str, Field(pattern='^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$')]
+ReportingReliabilityStatisticsAdjustmentMagnitudeItemP50AbsoluteDelta = Annotated[str, Field(max_length=32, pattern='^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$')]
 ReportingReportDefinitionFinalityPoliciesItemDurationAfterPeriodEnd = Annotated[str, Field(max_length=255, pattern='^P(?=\\d|T)(?=.*\\d)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$')]
 ReportingScheduleOfferingPeriodDuration = Annotated[str, Field(max_length=64, pattern='^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$')]
 ReportingSubscriptionDestinationPathTemplate = Annotated[str, Field(max_length=512, min_length=1, pattern='^(?!/)(?!(?:.*/)?\\.{1,2}(?:/|$))[A-Za-z0-9_.=/{}-]+$')]

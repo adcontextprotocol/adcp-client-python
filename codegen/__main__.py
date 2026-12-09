@@ -350,6 +350,26 @@ def main(argv: list[str] | None = None) -> int:
         help="where D5's alias module is written; a WHOLE-RUN artifact, so a run over "
         "part of the population must leave it out (see `write`)",
     )
+    # **THE SUBSET OF `patch.BUILD` TO APPLY, and it exists because a REPLACEMENT cannot be
+    # right for two bundles.**  A replacement entry is a whole file computed from ONE published
+    # text, so `patch._authored_against` refuses it against any other -- which makes
+    # `BUILD` inapplicable to a second bundle by construction, and that refusal's own message
+    # prescribes this flag: *"Ask for the sets that do not replace this document --
+    # `for_build(<bundle>, [s for s in BUILD if ...])`"*.
+    #
+    # The caller that needs it is the compatibility join's FIRST HOP, which emits bundle 3.2 to
+    # compare upstream 9.6.1's declarations against our emission of the bundle upstream
+    # compiled.  Five of the nine sets only ADD or EXTRACT and are portable across bundles; the
+    # four that replace are not.  Default is the whole BUILD, so no existing invocation moves.
+    ap.add_argument(
+        "--patch-sets",
+        nargs="*",
+        default=None,
+        metavar="SET",
+        help="the patch sets to apply, defaulting to every set of patch.BUILD; pass the "
+        "non-replacing subset when emitting a bundle the replacements were not authored "
+        "against",
+    )
     ap.add_argument("document", nargs="+", help="bundle-relative document paths")
     ns = ap.parse_args(argv)
 
@@ -393,7 +413,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     for dissent in patch.bases(ns.bundle).dissenting:
         print(f"dissenting base URI in {dissent}")
-    bundle_dir = patch.for_build(ns.bundle)
+    sets = patch.BUILD if ns.patch_sets is None else tuple(ns.patch_sets)
+    bundle_dir = patch.for_build(ns.bundle, sets)
     out = emit(bundle_dir, ns.document)
     write(out, ns.tree, ns.package)
     if ns.package is None:

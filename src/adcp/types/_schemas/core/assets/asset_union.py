@@ -26,6 +26,7 @@ from .url_asset import URLAsset
 from .vast_asset import VASTAssetInline, VASTAssetUrl
 from .vast_tracker_asset import VASTTrackerAsset
 from .video_asset import VideoAsset
+from .video_brief_asset import VideoBriefAsset
 from .webhook_asset import WebhookAsset
 from .zip_asset import ZipAsset
 
@@ -233,6 +234,16 @@ class Brief(AssetVariant, BriefAsset):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/18')
 
 
+class AssetVariantVideoBrief(AssetVariant, VideoBriefAsset):
+    """
+    Typed per-segment generation brief supplied in a creative manifest's video_brief slot. Carries the existing VideoBrief structure as an asset, independently of the generated video output.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/19')
+
+
 class AssetVariantCatalog(AssetVariant, CatalogAsset):
     """
     A typed data feed as a creative asset. Carries catalog context (products, stores, jobs, etc.) within the manifest's assets map.
@@ -240,7 +251,7 @@ class AssetVariantCatalog(AssetVariant, CatalogAsset):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/19')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/20')
 
 
 class PublishedPost(AssetVariant, PublishedPostAsset):
@@ -250,7 +261,7 @@ class PublishedPost(AssetVariant, PublishedPostAsset):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/20')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/21')
 
 
 class Card(AssetVariant, CardAsset):
@@ -264,7 +275,7 @@ class Card(AssetVariant, CardAsset):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/21')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/22')
 
 
 class PixelTracker(AssetVariant, PixelTrackerAsset):
@@ -319,7 +330,7 @@ class PixelTracker(AssetVariant, PixelTrackerAsset):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/22')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/23')
 
 
 class AssetVariantVastTracker(AssetVariant, VASTTrackerAsset):
@@ -329,7 +340,7 @@ class AssetVariantVastTracker(AssetVariant, VASTTrackerAsset):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/23')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/24')
 
 
 class AssetVariantDaastTracker(AssetVariant, DAASTTrackerAsset):
@@ -339,10 +350,10 @@ class AssetVariantDaastTracker(AssetVariant, DAASTTrackerAsset):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/24')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/assets/asset-union.json', pointer='#/oneOf/25')
 
 
-AssetVariant._branch_models = (AssetVariantImage, AssetVariantVideo, AssetVariantAudio, AssetVariantVastUrl, AssetVariantVastInline, DisplayTagTagUrl, DisplayTagInlineMarkup, DisplayTagPairedRedirect, AssetVariantText, AssetVariantUrl, AssetVariantHtml, AssetVariantJavascript, AssetVariantZip, AssetVariantWebhook, AssetVariantCss, AssetVariantDaastUrl, AssetVariantDaastInline, AssetVariantMarkdown, Brief, AssetVariantCatalog, PublishedPost, Card, PixelTracker, AssetVariantVastTracker, AssetVariantDaastTracker,)
+AssetVariant._branch_models = (AssetVariantImage, AssetVariantVideo, AssetVariantAudio, AssetVariantVastUrl, AssetVariantVastInline, DisplayTagTagUrl, DisplayTagInlineMarkup, DisplayTagPairedRedirect, AssetVariantText, AssetVariantUrl, AssetVariantHtml, AssetVariantJavascript, AssetVariantZip, AssetVariantWebhook, AssetVariantCss, AssetVariantDaastUrl, AssetVariantDaastInline, AssetVariantMarkdown, Brief, AssetVariantVideoBrief, AssetVariantCatalog, PublishedPost, Card, PixelTracker, AssetVariantVastTracker, AssetVariantDaastTracker,)
 AssetVariant.model_rebuild(force=True)
 
 
