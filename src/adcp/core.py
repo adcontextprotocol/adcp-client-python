@@ -265,6 +265,20 @@ class TaskResult(BaseModel, Generic[T]):
     # Agents that emit side effects on success (notifications, memory writes,
     # downstream tool calls) must check this flag and suppress duplicates.
     replayed: bool = False
+    # False when the SDK refused the task locally and no bytes of its request
+    # left the process (request schema validation, version and feature gates):
+    # the failure says nothing about the agent's health. None otherwise. See
+    # ``adcp.exceptions.is_pre_dispatch_error``.
+    #
+    # **LOST IN THE v10 MERGE AND RESTORED HERE.**  Upstream 10.2.1 declares this on its own
+    # `TaskResult` at `src/adcp/types/core.py:282` -- a path that is GENERATED in this tree,
+    # so the merge kept our hand-written `TaskResult` here and upstream's field went with
+    # the file.  Nothing raised at import: `TaskResult` forbids extras, so every writer of
+    # `result.dispatched` -- `exceptions.py:591`, `accounts.py:319`, `client.py:1254`,
+    # `reporting/subscriptions/consumer.py:121,125` -- failed at RUNTIME with
+    # `AttributeError: 'TaskResult[Any]' object has no attribute 'dispatched'`, which is 20
+    # reds of the SDK suite and the third-largest cause we own.
+    dispatched: Literal[False] | None = None
 
 
 class ActivityType(str, Enum):

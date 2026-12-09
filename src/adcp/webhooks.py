@@ -511,13 +511,26 @@ def create_media_buy_delivery_webhook_payload(
         if isinstance(registration, ReportingWebhook)
         else ReportingWebhook.model_validate(registration)
     )
-    # ``core/reporting-webhook.json`` states five properties -- url, token,
+    # **BUNDLE 3.3 DECLARES ``operation_id`` AND THE EXTRAS READING BELOW IS DEAD.**  What
+    # stood here said "``core/reporting-webhook.json`` states five properties -- url, token,
     # authentication, reporting_frequency, requested_metrics -- and
-    # ``additionalProperties: true``.  ``operation_id`` is none of the five, so it
-    # reaches the class as an EXTRA and lives in ``model_extra``; reading it as a
-    # declared attribute raises ``AttributeError`` for every registration that
-    # omits it, which is the case this function exists to report.
-    operation_id = (webhook.model_extra or {}).get("operation_id")
+    # ``additionalProperties: true``.  ``operation_id`` is none of the five, so it reaches
+    # the class as an EXTRA and lives in ``model_extra``".  That was true of 3.2 and is false
+    # of 3.3: the document states ``operation_id`` with ``x-added-in: 3.3.0``,
+    # ``pattern: ^[A-Za-z0-9_.:-]{1,255}$``, and the emitted ``ReportingWebhook`` carries it
+    # in ``model_fields``.  A DECLARED field is never in ``model_extra``, so the old read
+    # returned ``None`` for every registration -- including the ones that DO carry an
+    # operation id -- and this function reported "no operation_id" unconditionally.  21 reds
+    # of the SDK suite, and the kind that is worse than a crash because it answers.
+    #
+    # Both spellings are read, declared first, because the SDK still negotiates 3.2 on the
+    # wire (``src/adcp/ADCP_VERSION`` is 3.3.0 and 3.2 is kept as the stable contract it
+    # translates with) and a payload from a 3.2 peer carries the key as an extra under a
+    # class that declares it.  ``getattr`` and not attribute access: the field is optional,
+    # so a registration that omits it must read ``None`` rather than raise.
+    operation_id = getattr(webhook, "operation_id", None) or (webhook.model_extra or {}).get(
+        "operation_id"
+    )
     if not operation_id:
         result_dict = (
             result.model_dump(mode="json") if isinstance(result, PydanticBaseModel) else result
