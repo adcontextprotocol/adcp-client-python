@@ -2201,8 +2201,14 @@ class PgReportingLedgerStore:
     async def reserve_provisional_acquisition(
         self, acquisition: ProvisionalAcquisition
     ) -> ProvisionalAcquisition:
+        standalone = self._standalone_producer_wait()
         async with self.transaction(), self._connection() as connection:
-            await self._lock_account(connection, acquisition.account_id)
+            await self._lock_account(
+                connection,
+                acquisition.account_id,
+                producer=standalone,
+                producer_lock_timeout_ms=self._producer_lock_timeout_ms,
+            )
             await self._require_provisional_schema(connection)
             key = (acquisition.account_id, acquisition.obligation_id, acquisition.ordinal)
             existing = await (
@@ -2384,8 +2390,14 @@ class PgReportingLedgerStore:
         acquisition = observation.acquisition
         key = (acquisition.account_id, acquisition.obligation_id, acquisition.ordinal)
         reuse_candidate = ledger_store.validate_provisional_revision(observation, revision)
+        standalone = self._standalone_producer_wait()
         async with self.transaction(), self._connection() as connection:
-            await self._lock_account(connection, acquisition.account_id)
+            await self._lock_account(
+                connection,
+                acquisition.account_id,
+                producer=standalone,
+                producer_lock_timeout_ms=self._producer_lock_timeout_ms,
+            )
             await self._require_provisional_schema(connection)
             obligation = await self.get_obligation(
                 account_id=acquisition.account_id,
