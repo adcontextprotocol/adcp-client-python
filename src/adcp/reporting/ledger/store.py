@@ -93,7 +93,11 @@ from adcp.reporting.ledger.provisional import (
 if TYPE_CHECKING:
     from adcp.reporting.inline_source import ReportingSealStore
     from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
-    from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkPage
+    from adcp.reporting.ledger.status_snapshot import (
+        ReportingExactRevisionRead,
+        ReportingStatusWalk,
+        ReportingStatusWalkPage,
+    )
     from adcp.reporting.outbox.memory import NotificationState
 
 _MEMORY_TRANSACTION: ContextVar[tuple[int, object] | None] = ContextVar(
@@ -2086,6 +2090,53 @@ class InMemoryReportingLedgerStore:
         self, status: ConsumerStatusRecord
     ) -> tuple[ConsumerStatusRecord, bool]:
         return await self.record_consumer_status(status)
+
+    async def read_exact_revision(
+        self,
+        *,
+        caller: ReportingCaller,
+        reporting_revision_id: str,
+        period_close_grace: timedelta,
+    ) -> ReportingExactRevisionRead | None:
+        """Read exact metadata and close progress under one memory boundary."""
+        from adcp.reporting.ledger.status_snapshot import exact_revision_read
+
+        def captured() -> ReportingExactRevisionRead | None:
+            revision = self._revisions.get(reporting_revision_id)
+            if revision is None or revision.account_id != caller.account_id:
+                return None
+            obligation = self._obligations.get(revision.reporting_obligation_id)
+            configurations = tuple(
+                configuration
+                for configuration in self._configurations.values()
+                if configuration.account_id == caller.account_id
+                and configuration.consumer_id == caller.consumer_id
+            )
+            keys = {configuration.generation_key for configuration in configurations}
+            if obligation is None or obligation.generation_key not in keys:
+                return None
+            closed: dict[ReportingConfigurationGenerationKey, datetime] = {}
+            for item in self._obligations.values():
+                if item.generation_key not in keys:
+                    continue
+                end = _utc(item.period.end)
+                closed[item.generation_key] = max(end, closed.get(item.generation_key, end))
+            owed = {key: value for key, value in self._owed_through.items() if key in keys}
+            return exact_revision_read(
+                revision,
+                obligation,
+                configurations,
+                closed,
+                owed,
+                as_of=_utc(self._clock()),
+                grace=period_close_grace,
+            )
+
+        owner = (id(self), asyncio.current_task())
+        if _MEMORY_TRANSACTION.get() == owner:
+            return captured()
+        async with self._lock:
+            return captured()
 
     async def read_status_snapshot(self, *, caller: ReportingCaller) -> ReportingStatusSnapshot:
         from adcp.reporting.ledger.status_snapshot import settle_memory_snapshot

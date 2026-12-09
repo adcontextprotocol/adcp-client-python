@@ -28,6 +28,7 @@ from adcp.reporting.ledger import (
     ReportingScheduleSpec,
     ReportingSourceFinalPolicy,
     ReportingStatusCaller,
+    ReportingStatusHandler,
     WorkerTurn,
 )
 from adcp.reporting.ledger.store import LedgerConflictError
@@ -849,6 +850,10 @@ async def test_service_serves_status_and_exact_revision_content() -> None:
 
     status = await service.get_reporting_status({"view": "periods"})
     assert status["revisions"][0]["reporting_revision_id"] == revision_id
+    fallback = await ReportingStatusHandler(service.store).handle(
+        {"view": "revision", "reporting_revision_id": revision_id},
+        caller=ReportingStatusCaller("account-redacted", "buyer-1"),
+    )
 
     snapshot_reads = 0
     read_status_snapshot = service.store.read_status_snapshot
@@ -868,9 +873,20 @@ async def test_service_serves_status_and_exact_revision_content() -> None:
     )
     parsed = GetMediaBuyDeliveryResponse.model_validate(exact)
     assert parsed.reporting_revision_binding.reporting_revision_id == revision_id
+    assert exact["reporting_revision"] == fallback["revision"]
     assert exact["reporting_rows"][0]["impressions"] == 17
     assert exact["context"] == {"trace": "kept"}
     assert snapshot_reads == 0
+
+    foreign = ReliableReportingService(
+        store=service.store,
+        account_context=_account_context,
+        caller_resolver=lambda *_: ReportingStatusCaller("account-redacted", "buyer-2"),
+        clock=clock,
+    )
+    with pytest.raises(LedgerConflictError) as error:
+        await foreign._get_revision_content({"reporting_revision_id": revision_id}, None)
+    assert error.value.code == "REFERENCE_NOT_FOUND"
 
 
 async def test_install_preserves_handlers_and_intercepts_only_exact_reads() -> None:

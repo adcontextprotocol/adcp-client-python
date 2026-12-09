@@ -69,6 +69,7 @@ from adcp.reporting.ledger.status_projection import (
     status_retained_from,
 )
 from adcp.reporting.ledger.status_snapshot import (
+    ReportingExactRevisionParticipant,
     ReportingStatusWalk,
     ReportingStatusWalkPage,
     ReportingStatusWalkParticipant,
@@ -121,6 +122,40 @@ _PAGE_RECORD_KEYS = {
 _STATUS_ISSUE_LIMIT = 100
 _ISSUE_SEVERITY_PRIORITY = {"action_required": 0, "delayed": 1, "info": 2}
 _DEFAULT_STATUS_WALK_TTL = timedelta(minutes=15)
+
+
+async def revision_for_delivery(
+    store: ReportingLedgerStore,
+    *,
+    caller: ReportingStatusCaller,
+    reporting_revision_id: str,
+    period_close_grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE,
+) -> dict[str, Any]:
+    """Read the wire metadata needed to serve one immutable revision."""
+    if isinstance(store, ReportingExactRevisionParticipant):
+        participant = cast(ReportingExactRevisionParticipant, store)
+        selected = await participant.read_exact_revision(
+            caller=caller,
+            reporting_revision_id=reporting_revision_id,
+            period_close_grace=period_close_grace,
+        )
+        if selected is None:
+            raise LedgerConflictError(
+                "REFERENCE_NOT_FOUND",
+                "no such revision is available to this caller",
+                field="reporting_revision_id",
+            )
+        if not selected.visible:
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status is temporarily unavailable; retry the request",
+            )
+        return _revision_to_wire(selected.revision, selected.obligation)
+    revision_view = await ReportingStatusHandler(store).handle(
+        {"view": "revision", "reporting_revision_id": reporting_revision_id},
+        caller=caller,
+    )
+    return cast(dict[str, Any], revision_view["revision"])
 
 
 def _utc(value: datetime) -> datetime:

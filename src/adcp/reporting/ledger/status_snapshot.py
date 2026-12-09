@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
 from adcp.reporting._timestamp import aware_timestamp
@@ -19,7 +19,12 @@ from adcp.reporting.ledger.status_projection import (
 from adcp.reporting.revision_selection import select_reporting_revision
 
 if TYPE_CHECKING:
-    from adcp.reporting.ledger.models import ReportingCaller
+    from adcp.reporting.ledger.models import (
+        ReportingCaller,
+        ReportingConfiguration,
+        ReportingObligationRecord,
+        ReportingRevisionRecord,
+    )
     from adcp.reporting.ledger.store import InMemoryReportingLedgerStore
 
 
@@ -32,6 +37,55 @@ class ReportingStatusParticipant(Protocol):
     async def record_consumer_status_with_lifecycle(
         self, status: ConsumerStatusRecord
     ) -> tuple[ConsumerStatusRecord, bool]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ReportingExactRevisionRead:
+    """One caller-owned revision and whether a pending close permits its read."""
+
+    revision: ReportingRevisionRecord
+    obligation: ReportingObligationRecord
+    visible: bool
+
+
+@runtime_checkable
+class ReportingExactRevisionParticipant(Protocol):
+    """Optional point read for exact delivery; other stores retain snapshot reads."""
+
+    async def read_exact_revision(
+        self,
+        *,
+        caller: ReportingCaller,
+        reporting_revision_id: str,
+        period_close_grace: timedelta,
+    ) -> ReportingExactRevisionRead | None: ...
+
+
+def exact_revision_read(
+    revision: ReportingRevisionRecord,
+    obligation: ReportingObligationRecord,
+    configurations: Sequence[ReportingConfiguration],
+    closed_through: Mapping[ReportingConfigurationGenerationKey, datetime],
+    owed_through: Mapping[ReportingConfigurationGenerationKey, datetime],
+    *,
+    as_of: datetime,
+    grace: timedelta,
+) -> ReportingExactRevisionRead:
+    """Apply status period-close visibility to point-read revision metadata."""
+    from adcp.reporting.ledger.period_close import pending_period_close_from_progress
+
+    boundary = pending_period_close_from_progress(
+        configurations,
+        closed_through,
+        owed_through,
+        as_of=as_of,
+        grace=grace,
+    )
+    visible = boundary is None or (
+        obligation.period.end.astimezone(timezone.utc) < boundary
+        and revision.created_at.astimezone(timezone.utc) < boundary
+    )
+    return ReportingExactRevisionRead(revision, obligation, visible)
 
 
 StatusWalkRecordKind = Literal["obligation", "revision", "adjustment", "consumer_status"]

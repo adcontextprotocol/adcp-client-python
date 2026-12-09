@@ -2842,11 +2842,13 @@ class ReliableReportingService:
                     "CURSOR_REVISION_MISMATCH",
                     "this cursor belongs to a different reporting revision",
                 )
-        revision_view = await ReportingStatusHandler(self.store).handle(
-            {"view": "revision", "reporting_revision_id": revision_id},
+        from adcp.reporting.ledger.status import revision_for_delivery
+
+        revision = await revision_for_delivery(
+            self.store,
             caller=caller,
+            reporting_revision_id=revision_id,
         )
-        revision = revision_view["revision"]
         page = await self._read_owed_rows(caller, revision_id, cursor=cursor, limit=limit)
         period = revision["period"]
         response: dict[str, Any] = {

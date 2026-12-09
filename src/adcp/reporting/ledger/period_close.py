@@ -33,6 +33,7 @@ never a clock or a store.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
@@ -52,6 +53,7 @@ __all__ = [
     "bound_to_period_closes",
     "first_open_period_end",
     "pending_period_close",
+    "pending_period_close_from_progress",
 ]
 
 #: How long after a period boundary a status read waits for its obligation by
@@ -99,23 +101,40 @@ def pending_period_close(
     ``None`` when every elapsed period of every generation in the snapshot is
     committed, or when each one still open has been open longer than ``grace``.
     """
-    as_of = _utc(snapshot.as_of)
     closed: dict[ReportingConfigurationGenerationKey, datetime] = {}
     for obligation in snapshot.obligations:
         key = obligation.generation_key
         end = _utc(obligation.period.end)
         if key not in closed or end > closed[key]:
             closed[key] = end
-    owed = dict(snapshot.owed_through)
+    return pending_period_close_from_progress(
+        snapshot.configurations,
+        closed,
+        dict(snapshot.owed_through),
+        as_of=snapshot.as_of,
+        grace=grace,
+    )
+
+
+def pending_period_close_from_progress(
+    configurations: Sequence[ReportingConfiguration],
+    closed_through: Mapping[ReportingConfigurationGenerationKey, datetime],
+    owed_through: Mapping[ReportingConfigurationGenerationKey, datetime],
+    *,
+    as_of: datetime,
+    grace: timedelta = DEFAULT_PERIOD_CLOSE_GRACE,
+) -> datetime | None:
+    """Return the earliest close in progress from generation-level progress."""
+    boundary = _utc(as_of)
     pending: list[datetime] = []
-    for configuration in snapshot.configurations:
+    for configuration in configurations:
         key = configuration.generation_key
-        through = closed.get(key)
-        if configuration.owed_set and key in owed:
-            planned = _utc(owed[key])
+        through = closed_through.get(key)
+        if configuration.owed_set and key in owed_through:
+            planned = _utc(owed_through[key])
             through = planned if through is None else max(through, planned)
-        open_end = first_open_period_end(configuration, closed_through=through, as_of=as_of)
-        if open_end is not None and as_of < open_end + grace:
+        open_end = first_open_period_end(configuration, closed_through=through, as_of=boundary)
+        if open_end is not None and boundary < open_end + grace:
             pending.append(open_end)
     return min(pending, default=None)
 

@@ -17,8 +17,10 @@ from adcp.reporting.ledger import (
 )
 from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk
 from adcp.reporting.ledger.store import decode_cursor
+from adcp.reporting.service import ReliableReportingService
 from tests.conformance.reporting._generation_support import isolated_reporting_pool
 from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision
+from tests.test_reliable_reporting_service import _account_context
 
 psycopg_pool = pytest.importorskip("psycopg_pool")
 
@@ -52,6 +54,32 @@ async def _walk(handler: ReportingStatusHandler) -> list[dict[str, Any]]:
             "view": "periods",
             "pagination": {"max_results": 100, "cursor": page["pagination"]["cursor"]},
         }
+
+
+async def test_postgres_exact_revision_read_skips_the_unpaged_status_snapshot() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(postgres, 1)
+        snapshot_reads = 0
+        read_status_snapshot = postgres.read_status_snapshot
+
+        async def counted_status_snapshot(*, caller):
+            nonlocal snapshot_reads
+            snapshot_reads += 1
+            return await read_status_snapshot(caller=caller)
+
+        postgres.read_status_snapshot = counted_status_snapshot  # type: ignore[method-assign]
+        service = ReliableReportingService(
+            store=postgres,
+            account_context=_account_context,
+            caller_resolver=lambda *_: CALLER,
+            clock=lambda: NOW,
+        )
+        content = await service._get_revision_content({"reporting_revision_id": "rpr_1"}, None)
+
+    assert content["reporting_revision"]["reporting_revision_id"] == "rpr_1"
+    assert snapshot_reads == 0
 
 
 async def test_memory_and_postgres_status_walks_are_byte_for_byte_equal() -> None:
