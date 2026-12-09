@@ -933,49 +933,53 @@ class ReportingProducer:
                     after = boundary.end
                 continue
             scoped = configuration
-            if all_media_buys:
-                assert self._media_buy_scope_resolver is not None
-                scope = await _resolve_roster_until(
-                    self._media_buy_scope_resolver,
-                    configuration,
-                    boundary,
-                    deadline=roster_deadline,
-                    what="media buy scope",
-                )
-                if isinstance(scope, MissingHistoricalMediaBuyScope):
-                    # Membership at the cutoff is unproven: commit nothing and
-                    # leave this and every later period open for a later turn.
-                    self._note_unclosed_period(
-                        configuration, boundary, turn, now=now, why="media buy scope unresolved"
-                    )
-                    break
-                if not isinstance(scope, CompleteMediaBuyScope):
-                    raise TypeError("media buy scope resolver returned an unsupported result")
-                scoped = replace(configuration, media_buy_ids=scope.media_buy_ids)
-            roster: PackageRosterResult | None = None
-            # A proven zero-buy period owns no packages; there is nothing to roster.
-            if "package" in self._offerings.requested_dimensions and (
-                scoped.media_buy_ids or not all_media_buys
-            ):
-                if self._package_roster_resolver is not None:
-                    roster = await _resolve_roster_until(
-                        self._package_roster_resolver,
-                        scoped,
+            try:
+                if all_media_buys:
+                    assert self._media_buy_scope_resolver is not None
+                    scope = await _resolve_roster_until(
+                        self._media_buy_scope_resolver,
+                        configuration,
                         boundary,
                         deadline=roster_deadline,
+                        what="media buy scope",
                     )
-                else:
-                    roster = MissingHistoricalPackageRoster()
-                if not isinstance(
-                    roster,
-                    (
-                        CompletePackageRoster,
-                        MissingHistoricalPackageRoster,
-                        UnsupportedMediaBuyRoster,
-                        PerMediaBuyPackageRoster,
-                    ),
+                    if isinstance(scope, MissingHistoricalMediaBuyScope):
+                        # Membership at the cutoff is unproven: commit nothing and
+                        # leave this and every later period open for a later turn.
+                        self._note_unclosed_period(
+                            configuration, boundary, turn, now=now, why="media buy scope unresolved"
+                        )
+                        break
+                    if not isinstance(scope, CompleteMediaBuyScope):
+                        raise TypeError("media buy scope resolver returned an unsupported result")
+                    scoped = replace(configuration, media_buy_ids=scope.media_buy_ids)
+                roster: PackageRosterResult | None = None
+                # A proven zero-buy period owns no packages; there is nothing to roster.
+                if "package" in self._offerings.requested_dimensions and (
+                    scoped.media_buy_ids or not all_media_buys
                 ):
-                    raise TypeError("package roster resolver returned an unsupported result")
+                    if self._package_roster_resolver is not None:
+                        roster = await _resolve_roster_until(
+                            self._package_roster_resolver,
+                            scoped,
+                            boundary,
+                            deadline=roster_deadline,
+                        )
+                    else:
+                        roster = MissingHistoricalPackageRoster()
+                    if not isinstance(
+                        roster,
+                        (
+                            CompletePackageRoster,
+                            MissingHistoricalPackageRoster,
+                            UnsupportedMediaBuyRoster,
+                            PerMediaBuyPackageRoster,
+                        ),
+                    ):
+                        raise TypeError("package roster resolver returned an unsupported result")
+            except TimeoutError as error:
+                self._note_unclosed_period(configuration, boundary, turn, now=now, why=str(error))
+                break
             try:
                 coverage = build_reporting_coverage(scoped.media_buy_ids, roster, boundary.end)
             except ValueError:

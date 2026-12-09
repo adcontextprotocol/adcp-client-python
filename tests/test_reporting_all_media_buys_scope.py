@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
@@ -296,6 +297,55 @@ async def test_unresolved_scope_keeps_the_period_open_without_progress() -> None
     closed = await producer.close_elapsed_periods(configuration, now=_at(3, 30))
     assert [item.period.end for item in closed] == [_at(2), _at(3)]
     assert store.closed_through == _at(3)
+
+
+@pytest.mark.parametrize("deadline_source", ["media_buy_scope", "package_roster"])
+async def test_scope_deadline_keeps_acquisition_moving_for_closed_periods(
+    deadline_source: str,
+) -> None:
+    store = InMemoryReportingLedgerStore(clock=lambda: _at(3, 30))
+    configuration = _all_scope()
+    await store.put_configuration(configuration)
+
+    async def scope(
+        _configuration: ReportingConfiguration, period: ReportingPeriodBoundary
+    ) -> CompleteMediaBuyScope:
+        if period.end == _at(2):
+            return CompleteMediaBuyScope(())
+        if deadline_source == "media_buy_scope":
+            await asyncio.Event().wait()
+            raise AssertionError("the unresolved period must remain open")
+        return CompleteMediaBuyScope(("mb_1",))
+
+    async def roster(
+        _configuration: ReportingConfiguration, _period: ReportingPeriodBoundary
+    ) -> CompletePackageRoster:
+        await asyncio.Event().wait()
+        raise AssertionError("the unresolved period must remain open")
+
+    producer = _producer(
+        store,
+        media_buy_scope_resolver=scope,
+        package_roster_resolver=roster if deadline_source == "package_roster" else None,
+        offerings=ProducerOfferings(
+            snapshot_offering_id=SNAPSHOT_OFFERING_ID,
+            requested_dimensions=("package",) if deadline_source == "package_roster" else (),
+        ),
+        lease_seconds=0.05,
+    )
+    turn = await producer.run_configuration(configuration, now=_at(3, 30))
+    (obligation,) = await store.list_generation_obligations(configuration.generation_key)
+    assert obligation.period.end == _at(2)
+    assert len(turn.revisions_committed) == 1
+    assert (
+        len(
+            await store.list_revisions(
+                account_id=configuration.account_id,
+                reporting_obligation_id=obligation.reporting_obligation_id,
+            )
+        )
+        == 1
+    )
 
 
 def _first_period() -> ReportingPeriodBoundary:
