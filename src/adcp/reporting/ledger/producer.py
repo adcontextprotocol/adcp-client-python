@@ -82,6 +82,7 @@ from adcp.reporting.ledger.finality import (
 )
 from adcp.reporting.ledger.media_buy_scope import (
     CompleteMediaBuyScope,
+    MediaBuyScopeBatchResolver,
     MediaBuyScopeResolver,
     MissingHistoricalMediaBuyScope,
 )
@@ -97,11 +98,14 @@ from adcp.reporting.ledger.models import (
 from adcp.reporting.ledger.package_roster import (
     CompletePackageRoster,
     MissingHistoricalPackageRoster,
+    PackageRosterBatchResolver,
+    PackageRosterPeriodRequest,
     PackageRosterResolver,
     PackageRosterResult,
     PerMediaBuyPackageRoster,
     UnsupportedMediaBuyRoster,
     _resolve_roster_until,
+    _resolve_until,
 )
 from adcp.reporting.ledger.provisional import (
     PendingProvisionalAcquisitionStore,
@@ -911,6 +915,7 @@ class ReportingProducer:
         cursor = self._store if isinstance(self._store, ReportingPeriodCloseCursor) else None
         after = None if cursor is None else await cursor.producer_closed_through(configuration)
         committed: list[ReportingObligationRecord] = []
+        boundaries: list[ReportingPeriodBoundary] = []
         for boundary in self._elapsed_periods(
             configuration,
             now=now,
@@ -926,22 +931,65 @@ class ReportingProducer:
                 period_end=boundary.end,
             )
             if existing is not None:
+                if boundaries:
+                    break
                 if progress is not None:
                     await progress.commit_producer_period(
                         configuration, existing, previous_end=after
                     )
                     after = boundary.end
                 continue
+            boundaries.append(boundary)
+            if len(boundaries) >= self._max_periods_per_turn:
+                break
+        if not boundaries:
+            return committed
+
+        scope_batch: tuple[CompleteMediaBuyScope | MissingHistoricalMediaBuyScope, ...] | None = (
+            None
+        )
+        if all_media_buys:
+            assert self._media_buy_scope_resolver is not None
+            if isinstance(self._media_buy_scope_resolver, MediaBuyScopeBatchResolver):
+                try:
+                    resolved_scopes = await _resolve_until(
+                        self._media_buy_scope_resolver.resolve_media_buy_scopes(
+                            configuration, tuple(boundaries)
+                        ),
+                        deadline=roster_deadline,
+                        what="media buy scope",
+                    )
+                except TimeoutError as error:
+                    self._note_unclosed_period(
+                        configuration, boundaries[0], turn, now=now, why=str(error)
+                    )
+                    return committed
+                scope_batch = tuple(resolved_scopes)
+                if len(scope_batch) != len(boundaries):
+                    raise TypeError(
+                        "media buy scope batch resolver must return one result per period"
+                    )
+
+        package_batch: dict[int, PackageRosterResult] | None = None
+        package_batch_started = False
+        can_batch_packages = isinstance(
+            self._package_roster_resolver, PackageRosterBatchResolver
+        ) and (not all_media_buys or scope_batch is not None)
+        for index, boundary in enumerate(boundaries):
             scoped = configuration
             try:
                 if all_media_buys:
                     assert self._media_buy_scope_resolver is not None
-                    scope = await _resolve_roster_until(
-                        self._media_buy_scope_resolver,
-                        configuration,
-                        boundary,
-                        deadline=roster_deadline,
-                        what="media buy scope",
+                    scope = (
+                        scope_batch[index]
+                        if scope_batch is not None
+                        else await _resolve_roster_until(
+                            self._media_buy_scope_resolver,
+                            configuration,
+                            boundary,
+                            deadline=roster_deadline,
+                            what="media buy scope",
+                        )
                     )
                     if isinstance(scope, MissingHistoricalMediaBuyScope):
                         # Membership at the cutoff is unproven: commit nothing and
@@ -959,12 +1007,58 @@ class ReportingProducer:
                     scoped.media_buy_ids or not all_media_buys
                 ):
                     if self._package_roster_resolver is not None:
-                        roster = await _resolve_roster_until(
-                            self._package_roster_resolver,
-                            scoped,
-                            boundary,
-                            deadline=roster_deadline,
-                        )
+                        if can_batch_packages:
+                            if not package_batch_started:
+                                batch_requests: list[PackageRosterPeriodRequest] = []
+                                batch_indexes: list[int] = []
+                                for candidate_index in range(index, len(boundaries)):
+                                    candidate_configuration = configuration
+                                    if all_media_buys:
+                                        assert scope_batch is not None
+                                        candidate_scope = scope_batch[candidate_index]
+                                        if not isinstance(candidate_scope, CompleteMediaBuyScope):
+                                            break
+                                        candidate_configuration = replace(
+                                            configuration,
+                                            media_buy_ids=candidate_scope.media_buy_ids,
+                                        )
+                                        if not candidate_configuration.media_buy_ids:
+                                            continue
+                                    batch_indexes.append(candidate_index)
+                                    batch_requests.append(
+                                        PackageRosterPeriodRequest(
+                                            candidate_configuration,
+                                            boundaries[candidate_index],
+                                        )
+                                    )
+                                assert isinstance(
+                                    self._package_roster_resolver,
+                                    PackageRosterBatchResolver,
+                                )
+                                resolved_rosters = await _resolve_until(
+                                    self._package_roster_resolver.resolve_package_rosters(
+                                        tuple(batch_requests)
+                                    ),
+                                    deadline=roster_deadline,
+                                    what="package roster",
+                                )
+                                roster_batch = tuple(resolved_rosters)
+                                if len(roster_batch) != len(batch_requests):
+                                    raise TypeError(
+                                        "package roster batch resolver must return one result "
+                                        "per request"
+                                    )
+                                package_batch = dict(zip(batch_indexes, roster_batch, strict=True))
+                                package_batch_started = True
+                            assert package_batch is not None
+                            roster = package_batch[index]
+                        else:
+                            roster = await _resolve_roster_until(
+                                self._package_roster_resolver,
+                                scoped,
+                                boundary,
+                                deadline=roster_deadline,
+                            )
                     else:
                         roster = MissingHistoricalPackageRoster()
                     if not isinstance(

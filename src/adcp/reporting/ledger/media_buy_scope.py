@@ -17,9 +17,10 @@ on a later turn. An empty set is never a stand-in for "unknown".
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Protocol, runtime_checkable
 
 from adcp.reporting.ledger.models import ReportingConfiguration, ReportingPeriodBoundary
 from adcp.reporting.ledger.store import LedgerConflictError
@@ -48,6 +49,23 @@ MediaBuyScopeResolver = Callable[
     [ReportingConfiguration, ReportingPeriodBoundary],
     Awaitable[CompleteMediaBuyScope | MissingHistoricalMediaBuyScope],
 ]
+
+
+@runtime_checkable
+class MediaBuyScopeBatchResolver(Protocol):
+    """A per-period resolver that can prove several consecutive periods together."""
+
+    async def __call__(
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+    ) -> CompleteMediaBuyScope | MissingHistoricalMediaBuyScope: ...
+
+    async def resolve_media_buy_scopes(
+        self,
+        configuration: ReportingConfiguration,
+        periods: Sequence[ReportingPeriodBoundary],
+    ) -> Sequence[CompleteMediaBuyScope | MissingHistoricalMediaBuyScope]: ...
 
 
 def _aware(value: datetime, name: str) -> datetime:
@@ -155,6 +173,7 @@ def reject_unsupported_media_buy_scope(
 
 __all__ = [
     "CompleteMediaBuyScope",
+    "MediaBuyScopeBatchResolver",
     "MediaBuyScopeResolver",
     "MissingHistoricalMediaBuyScope",
     "ReportingScopeBuy",

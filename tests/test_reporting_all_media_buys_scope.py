@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -19,13 +19,17 @@ from adcp.reporting.ledger import (
     CompletePackageRoster,
     InMemoryReportingLedgerStore,
     LedgerConflictError,
+    MediaBuyScopeBatchResolver,
     MissingHistoricalMediaBuyScope,
     MissingHistoricalPackageRoster,
+    PackageRosterBatchResolver,
+    PackageRosterPeriodRequest,
     PerMediaBuyPackageRoster,
     ProducerOfferings,
     ReportingConfiguration,
     ReportingPeriodBoundary,
     ReportingProducer,
+    ReportingScheduleSpec,
     ReportingScopeBuy,
     ReportingSourceFinalPolicy,
     ReportingStatusCaller,
@@ -107,6 +111,38 @@ class _Scope:
     async def __call__(self, configuration, period):
         self.calls.append((configuration, period))
         return self.result
+
+
+class _BatchScope:
+    """A resolver that requires the producer to use its range operation."""
+
+    def __init__(self, results) -> None:
+        self.results = results
+        self.calls: list[tuple[ReportingConfiguration, tuple[ReportingPeriodBoundary, ...]]] = []
+
+    async def __call__(self, configuration, period):  # pragma: no cover - asserted by failure
+        raise AssertionError("the producer must use batched media-buy scope resolution")
+
+    async def resolve_media_buy_scopes(self, configuration, periods):
+        periods = tuple(periods)
+        self.calls.append((configuration, periods))
+        return tuple(self.results(period) for period in periods)
+
+
+class _BatchRoster:
+    """A resolver that requires the producer to use its range operation."""
+
+    def __init__(self, result) -> None:
+        self.result = result
+        self.calls = []
+
+    async def __call__(self, configuration, period):  # pragma: no cover - asserted by failure
+        raise AssertionError("the producer must use batched package-roster resolution")
+
+    async def resolve_package_rosters(self, requests):
+        requests = tuple(requests)
+        self.calls.append(requests)
+        return tuple(self.result(request) for request in requests)
 
 
 class _SuccessfulSource(FailingSource):
@@ -201,6 +237,170 @@ async def test_memory_store_round_trips_the_scope_and_refuses_a_second_meaning()
 
 
 # -- period close ----------------------------------------------------------------
+
+
+async def test_consecutive_boundaries_resolve_large_membership_in_one_batch() -> None:
+    now = _at(2)
+    buy_ids = tuple(f"mb_{index:03d}" for index in range(205))
+    package_ids = tuple(f"pkg_{index:03d}" for index in range(205))
+    configuration = _all_scope(
+        activated_at=_at(0),
+        schedule=ReportingScheduleSpec("PT5M", "PT5M", "utc"),
+    )
+    store = InMemoryReportingLedgerStore(clock=lambda: now)
+    await store.put_configuration(configuration)
+    scope = _BatchScope(lambda _period: CompleteMediaBuyScope(buy_ids))
+    roster = _BatchRoster(lambda _request: CompletePackageRoster(package_ids))
+    assert isinstance(scope, MediaBuyScopeBatchResolver)
+    assert isinstance(roster, PackageRosterBatchResolver)
+    producer = _producer(
+        store,
+        offerings=ProducerOfferings(
+            snapshot_offering_id=SNAPSHOT_OFFERING_ID,
+            requested_dimensions=("package",),
+        ),
+        media_buy_scope_resolver=scope,
+        package_roster_resolver=roster,
+    )
+
+    obligations = await producer.close_elapsed_periods(configuration, now=now)
+
+    assert len(obligations) == 24
+    assert len(scope.calls) == len(roster.calls) == 1
+    assert scope.calls[0][0] == configuration
+    assert tuple(period.end for period in scope.calls[0][1]) == tuple(
+        _at(0) + timedelta(minutes=5 * index) for index in range(1, 25)
+    )
+    assert len(roster.calls[0]) == 24
+    assert all(isinstance(request, PackageRosterPeriodRequest) for request in roster.calls[0])
+    assert {len(request.configuration.media_buy_ids) for request in roster.calls[0]} == {205}
+    assert [request.period for request in roster.calls[0]] == [
+        obligation.period for obligation in obligations
+    ]
+    assert all(obligation.media_buy_ids == buy_ids for obligation in obligations)
+    assert all(obligation.package_ids == package_ids for obligation in obligations)
+
+    assert await producer.close_elapsed_periods(configuration, now=now) == []
+    assert len(scope.calls) == len(roster.calls) == 1
+
+
+async def test_batch_keeps_each_cutoff_distinct_and_stops_at_missing_scope() -> None:
+    now = _at(3)
+    configuration = _all_scope(activated_at=_at(0))
+    store = InMemoryReportingLedgerStore(clock=lambda: now)
+    await store.put_configuration(configuration)
+
+    def scope_for(period: ReportingPeriodBoundary):
+        if period.end == _at(1):
+            return CompleteMediaBuyScope(())
+        if period.end == _at(2):
+            return CompleteMediaBuyScope(("mb_second",))
+        return MissingHistoricalMediaBuyScope("history unavailable at this cutoff")
+
+    scope = _BatchScope(scope_for)
+    roster = _BatchRoster(
+        lambda request: CompletePackageRoster((f"pkg_{request.period.end.hour}",))
+    )
+    producer = _producer(
+        store,
+        offerings=ProducerOfferings(
+            snapshot_offering_id=SNAPSHOT_OFFERING_ID,
+            requested_dimensions=("package",),
+        ),
+        media_buy_scope_resolver=scope,
+        package_roster_resolver=roster,
+    )
+
+    obligations = await producer.close_elapsed_periods(configuration, now=now)
+
+    assert [(item.period.end, item.media_buy_ids, item.package_ids) for item in obligations] == [
+        (_at(1), (), ()),
+        (_at(2), ("mb_second",), ("pkg_2",)),
+    ]
+    assert len(scope.calls) == len(roster.calls) == 1
+    assert [
+        (request.period.end, request.configuration.media_buy_ids) for request in roster.calls[0]
+    ] == [
+        (_at(2), ("mb_second",)),
+    ]
+
+
+@pytest.mark.parametrize("invalid_batch", ["scope", "roster"])
+async def test_batch_resolver_must_return_one_result_per_request(invalid_batch: str) -> None:
+    class ShortScope(_BatchScope):
+        async def resolve_media_buy_scopes(self, configuration, periods):
+            return ()
+
+    class ShortRoster(_BatchRoster):
+        async def resolve_package_rosters(self, requests):
+            return ()
+
+    configuration = _all_scope(activated_at=_at(0))
+    store = InMemoryReportingLedgerStore()
+    await store.put_configuration(configuration)
+    scope = (
+        ShortScope(lambda _period: CompleteMediaBuyScope(("mb_1",)))
+        if invalid_batch == "scope"
+        else _BatchScope(lambda _period: CompleteMediaBuyScope(("mb_1",)))
+    )
+    roster = (
+        ShortRoster(lambda _request: CompletePackageRoster(("pkg_1",)))
+        if invalid_batch == "roster"
+        else _BatchRoster(lambda _request: CompletePackageRoster(("pkg_1",)))
+    )
+    producer = _producer(
+        store,
+        offerings=ProducerOfferings(
+            snapshot_offering_id=SNAPSHOT_OFFERING_ID,
+            requested_dimensions=("package",),
+        ),
+        media_buy_scope_resolver=scope,
+        package_roster_resolver=roster,
+    )
+
+    with pytest.raises(TypeError, match="must return one result per"):
+        await producer.close_elapsed_periods(configuration, now=_at(2))
+
+
+async def test_batch_roster_deadline_keeps_acquisition_moving_for_closed_periods() -> None:
+    store = InMemoryReportingLedgerStore(clock=lambda: _at(3, 30))
+    configuration = _all_scope()
+    await store.put_configuration(configuration)
+    offerings = ProducerOfferings(
+        snapshot_offering_id=SNAPSHOT_OFFERING_ID,
+        requested_dimensions=("package",),
+    )
+    first_producer = _producer(
+        store,
+        offerings=offerings,
+        media_buy_scope_resolver=_Scope(CompleteMediaBuyScope(())),
+    )
+    (first,) = await first_producer.close_elapsed_periods(configuration, now=FIRST_CLOSE)
+
+    class HangingRoster(_BatchRoster):
+        async def resolve_package_rosters(self, requests):
+            await asyncio.Event().wait()
+            raise AssertionError("the unresolved period must remain open")
+
+    producer = _producer(
+        store,
+        offerings=offerings,
+        media_buy_scope_resolver=_BatchScope(lambda _period: CompleteMediaBuyScope(("mb_1",))),
+        package_roster_resolver=HangingRoster(lambda _request: CompletePackageRoster(("pkg_1",))),
+        lease_seconds=0.05,
+    )
+
+    turn = await producer.run_configuration(configuration, now=_at(3, 30))
+
+    assert turn.revisions_committed
+    assert await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=first.reporting_obligation_id,
+    )
+    assert [
+        item.period.end
+        for item in await store.list_generation_obligations(configuration.generation_key)
+    ] == [_at(2)]
 
 
 async def test_close_freezes_the_resolved_buys_and_feeds_them_to_the_roster() -> None:

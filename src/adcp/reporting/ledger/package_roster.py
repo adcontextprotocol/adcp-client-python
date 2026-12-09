@@ -11,10 +11,10 @@ obligation (see :func:`adcp.reporting.ledger.coverage.build_reporting_coverage`)
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, Protocol, TypeVar, runtime_checkable
 
 from adcp.reporting.ledger.models import ReportingConfiguration, ReportingPeriodBoundary
 
@@ -99,21 +99,38 @@ PackageRosterResolver = Callable[
 ]
 
 
+@dataclass(frozen=True, slots=True)
+class PackageRosterPeriodRequest:
+    """One period and its already-frozen media-buy scope for roster resolution."""
+
+    configuration: ReportingConfiguration
+    period: ReportingPeriodBoundary
+
+
+@runtime_checkable
+class PackageRosterBatchResolver(Protocol):
+    """A per-period resolver that can prove several consecutive periods together."""
+
+    async def __call__(
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+    ) -> PackageRosterResult: ...
+
+    async def resolve_package_rosters(
+        self,
+        requests: Sequence[PackageRosterPeriodRequest],
+    ) -> Sequence[PackageRosterResult]: ...
+
+
 def _observe_roster_task(task: asyncio.Future[Any]) -> None:
     if not task.cancelled():
         task.exception()
 
 
-async def _resolve_roster_until(
-    resolver: Callable[[ReportingConfiguration, ReportingPeriodBoundary], Awaitable[_Result]],
-    configuration: ReportingConfiguration,
-    period: ReportingPeriodBoundary,
-    *,
-    deadline: float,
-    what: str = "package roster",
-) -> _Result:
+async def _resolve_until(resolved: Awaitable[_Result], *, deadline: float, what: str) -> _Result:
     loop = asyncio.get_running_loop()
-    task = asyncio.ensure_future(resolver(configuration, period))
+    task = asyncio.ensure_future(resolved)
     try:
         try:
             result = await asyncio.wait_for(
@@ -128,3 +145,14 @@ async def _resolve_roster_until(
         task.cancel()
         task.add_done_callback(_observe_roster_task)
         raise
+
+
+async def _resolve_roster_until(
+    resolver: Callable[[ReportingConfiguration, ReportingPeriodBoundary], Awaitable[_Result]],
+    configuration: ReportingConfiguration,
+    period: ReportingPeriodBoundary,
+    *,
+    deadline: float,
+    what: str = "package roster",
+) -> _Result:
+    return await _resolve_until(resolver(configuration, period), deadline=deadline, what=what)
