@@ -10,7 +10,6 @@ from threading import Event
 import pytest
 
 from adcp.reporting.ledger import revision_content_sha256
-from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.outbox import ReportingStatusScope
 from adcp.reporting.outbox.status_memory import InMemoryReportingStatusOutbox
 from adcp.reporting.projection.capture import decode_projection_input
@@ -124,14 +123,6 @@ async def _assert_projection_caught_up(h, account, status_id):
     assert status_id in {status.reporting_status_id for status in current.core.statuses}
 
 
-async def _drain_concurrent_projection(h, account):
-    try:
-        await drain(h.projection, account)
-    except ReportingNotificationError as error:
-        print(f"concurrent_projection_error={error.__cause__!r}", flush=True)
-        raise
-
-
 async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
     from adcp_reporting_storage.outbox import status_pg
 
@@ -152,7 +143,7 @@ async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
         assert not projection.done()
         assert (await asyncio.wait_for(projection, 2)).did_work
         assert held and max(held) < 0.5
-        await _drain_concurrent_projection(h, account)
+        await drain(h.projection, account)
         await _assert_projection_caught_up(h, account, written.reporting_status_id)
 
 
@@ -187,7 +178,7 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         assert held and max(held) < 0.5
         checkpoints = await h.projection.checkpoints(account_id=account)
         assert all(checkpoint.lease_token is None for checkpoint in checkpoints)
-        await _drain_concurrent_projection(h, account)
+        await drain(h.projection, account)
         await _assert_projection_caught_up(h, account, written.reporting_status_id)
 
 
@@ -210,7 +201,7 @@ async def test_v2_activation_replay_builds_outside_the_account_lock(monkeypatch)
         assert not activation.done()
         assert await asyncio.wait_for(activation, 3)
         assert held and max(held) < 0.5
-        await _drain_concurrent_projection(h, account)
+        await drain(h.projection, account)
         await _assert_projection_caught_up(h, account, written.reporting_status_id)
 
 
