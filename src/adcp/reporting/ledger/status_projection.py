@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
+from copy import copy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import cached_property
@@ -183,6 +184,27 @@ class _SnapshotIndex:
     @cached_property
     def intents(self) -> tuple[StatusLifecycleIntent, ...]:
         return _lifecycle_intents(self._snapshot, self)
+
+    def at(self, snapshot: ReportingStatusSnapshot) -> _SnapshotIndex:
+        """This index for ``snapshot``, the same records at another ``as_of``.
+
+        Every lookup, ``live`` and ``mismatch_keys`` read records alone, so they
+        are shared. ``as_of`` only timestamps lifecycle intents, never decides
+        whether one exists, so an empty ``intents`` is shared too; a non-empty
+        one is planned again at the new instant.
+        """
+        index = copy(self)
+        index._snapshot = snapshot
+        if self.__dict__.get("intents") != ():
+            index.__dict__.pop("intents", None)
+        return index
+
+
+def _snapshot_at(snapshot: ReportingStatusSnapshot, as_of: datetime) -> ReportingStatusSnapshot:
+    """``snapshot`` at another instant, reusing its index instead of rebuilding it."""
+    moved = replace(snapshot, as_of=as_of)
+    moved.__dict__["_index"] = snapshot._index.at(moved)
+    return moved
 
 
 def _obligation_period_key(obligation: ReportingObligationRecord) -> _PeriodKey:
@@ -586,6 +608,10 @@ def project_status_scope(
     would change the result, which reprojects the scope at each candidate
     instant; ``next_due_at`` is then ``None`` and every other field is
     unchanged. For a reader that renders the snapshot and schedules nothing.
+
+    The search costs one projection per candidate walked, so projecting every
+    scope of an account grows with scopes x deadline candidates. Each
+    reprojection reuses the snapshot's index rather than rebuilding it.
     """
     result, candidates = _project(value)
     if result.intents or not find_next_due_at:
@@ -593,7 +619,7 @@ def project_status_scope(
     for at in sorted(candidates):
         if at <= value.snapshot.as_of:
             continue
-        future, _ = _project(replace(value, snapshot=replace(value.snapshot, as_of=at)))
+        future, _ = _project(replace(value, snapshot=_snapshot_at(value.snapshot, at)))
         if future.intents or future.fingerprint != result.fingerprint:
             return replace(result, next_due_at=at)
     return result

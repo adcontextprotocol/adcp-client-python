@@ -381,8 +381,11 @@ class InMemoryStatusNotificationStore:
                     )
                 else:
                     raise ReportingNotificationError("status_deadline_limit")
+            # The mutation lock has been held since the lease was checked, so no
+            # sweeper can have reclaimed it; a unit that outlived its lease
+            # still commits rather than repeating forever (#2051).
             current = self._state.checkpoints[lease.scope.checkpoint_key]
-            if current.lease_token != lease.token or lease.expires_at <= self.ledger._clock():
+            if current.lease_token != lease.token:
                 raise _ExpiredStatusLeaseError
             self._state.checkpoints[lease.scope.checkpoint_key] = replace(
                 current, lease_token=None, lease_expires_at=None

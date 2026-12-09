@@ -202,6 +202,14 @@ class ReportingStatusProjector:
 
 @dataclass(frozen=True)
 class ReportingStatusSweeper:
+    """Claim one due scope, then complete it in one account transaction.
+
+    ``lease_seconds`` fences the claim until its turn starts. The turn holds the
+    account and the claimed row from then until it commits, so a unit that
+    outlives the lease still commits. A unit's cost grows with the account's
+    scopes x deadline candidates; bound it with the pool's transaction budget.
+    """
+
     store: StatusNotificationStore
     lease_seconds: float = 30
 

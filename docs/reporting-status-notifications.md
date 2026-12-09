@@ -421,11 +421,27 @@ The earliest grace/escalation threshold can change health, and a later escalatio
 can still change public recommended action at the same health.
 
 Claim uses database `clock_timestamp()`, `FOR UPDATE SKIP LOCKED`, random tokens
-and expiring leases. Exact expiry reclaims with `<=`; ACK/release require `>`.
+and expiring leases. Exact expiry reclaims with `<=`; release requires `>`.
 The final transaction re-locks, revalidates current source evidence and atomically
-commits lifecycle, checkpoint, event, account cursor and lease ACK. An expired
-final ACK rolls the whole turn back. Every mutation and no-op/stale sweep repairs
-or clears `next_due_at`, so an invalidated deadline is idle on the second turn.
+commits lifecycle, checkpoint, event, account cursor and lease ACK. The turn
+checks its lease (`>`) when it starts, under the account lock and the claimed
+row's lock, and holds both until it commits, so no sweeper can reclaim the scope
+while it runs. The ACK therefore matches the lease token alone: a unit that
+outlives its lease still commits rather than rolling back and repeating. A lease
+that expired before its turn started is refused, and a reclaim owns the scope.
+Every mutation and no-op/stale sweep repairs or clears `next_due_at`, so an
+invalidated deadline is idle on the second turn.
+
+A PostgreSQL due turn commits one unit: one captured source boundary or one
+semantic deadline, projected for every checkpoint scope of the account.
+Projecting a scope also finds its next deadline by reprojecting it at each
+future deadline candidate until the result changes. **A unit's cost therefore
+grows with scopes × deadline candidates.** The snapshot's lookups and lifecycle
+intents are built once per unit and shared by those reprojections, but each
+reprojection still evaluates the scope. `ReportingStatusSweeper.lease_seconds`
+(default 30) only has to cover the time from claim until the turn starts; bound
+the turn itself with the pool's transaction budget, for example PostgreSQL's
+`transaction_timeout`, sized for your largest account's unit.
 
 Pending committed source boundaries take priority over a claimed deadline: replay
 them first and revalidate current evidence so a revision/readability/issue/receipt
@@ -473,7 +489,7 @@ The conformance suite shares memory/PostgreSQL projection vectors and the
 `ManualClock`, `Barrier`, `FailurePlan`, `ReliableHarness`, `NotificationHarness`
 and `ServiceProcess` infrastructure. Separate processes omit ManualClock for
 database-clock deadline/crash roles. Two independently pooled sweepers compete at
-each deadline; SQL-captured time proves production `>=`, reclaim `<=` and ACK `>`
+each deadline; SQL-captured time proves production `>=`, reclaim `<=` and release `>`
 without timing sleeps. Named crashes cover due claim, lifecycle/pre-event,
 event/pre-commit, checkpoint+event commit/pre-ACK, consumer pre-lifecycle and
 baseline scopes/pre-high-water. Actual detached A/B artifacts verify module
