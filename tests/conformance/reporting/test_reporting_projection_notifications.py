@@ -99,6 +99,17 @@ def _measure_account_locks(monkeypatch, projection):
     return held
 
 
+async def _wait_for_projection_work(entered, task):
+    deadline = asyncio.get_running_loop().time() + 0.5
+    while not entered.is_set():
+        if task.done():
+            await task
+            raise AssertionError("projection completed before preparing its boundary")
+        if asyncio.get_running_loop().time() >= deadline:
+            raise AssertionError("projection did not begin preparing its boundary")
+        await asyncio.sleep(0.01)
+
+
 async def _write_status(h, case, *, suffix):
     value = replace(
         statement(case.obligation, consumer=case.binding.consumer_id, suffix=suffix),
@@ -124,7 +135,7 @@ async def _assert_projection_caught_up(h, account, status_id):
 
 
 async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
-    from adcp_reporting_storage.outbox import status_pg
+    from adcp_reporting_storage.projection import pg
 
     async with projection_harness("postgres", notifications=True, feedback=True) as h:
         case = await receipt_case(h)
@@ -132,11 +143,10 @@ async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
         await h.projection.activate(account_id=account)
         await h.store.ingest_receipt_batch(request_for(case), caller=case.binding.principal)
         held = _measure_account_locks(monkeypatch, h.projection)
-        entered = _slow_once(monkeypatch, status_pg, "project_status_scope")
+        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
 
         projection = asyncio.create_task(h.projection.project_one(account_id=account))
-        while not entered.is_set():
-            await asyncio.sleep(0.01)
+        await _wait_for_projection_work(entered, projection)
         write = asyncio.create_task(_write_status(h, case, suffix="project-concurrent"))
 
         written = await asyncio.wait_for(write, 0.5)
@@ -148,7 +158,7 @@ async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
 
 
 async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
-    from adcp_reporting_storage.outbox import status_pg
+    from adcp_reporting_storage.projection import pg
 
     async with projection_harness("postgres", notifications=True, feedback=True) as h:
         case = await receipt_case(h)
@@ -164,11 +174,10 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         lease = await h.projection.claim_due(account_id=account, lease_seconds=30)
         assert lease is not None
         held = _measure_account_locks(monkeypatch, h.projection)
-        entered = _slow_once(monkeypatch, status_pg, "project_status_scope")
+        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
 
         projection = asyncio.create_task(h.projection.complete_due(lease))
-        while not entered.is_set():
-            await asyncio.sleep(0.01)
+        await _wait_for_projection_work(entered, projection)
         write = asyncio.create_task(_write_status(h, case, suffix="due-concurrent"))
 
         written = await asyncio.wait_for(write, 0.5)
@@ -193,8 +202,7 @@ async def test_v2_activation_replay_builds_outside_the_account_lock(monkeypatch)
         entered = _slow_once(monkeypatch, pg, "project_boundary")
 
         activation = asyncio.create_task(h.projection.activate(account_id=account))
-        while not entered.is_set():
-            await asyncio.sleep(0.01)
+        await _wait_for_projection_work(entered, activation)
         write = asyncio.create_task(_write_status(h, case, suffix="activation-concurrent"))
 
         written = await asyncio.wait_for(write, 0.5)
