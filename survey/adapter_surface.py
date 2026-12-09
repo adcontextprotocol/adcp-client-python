@@ -1068,6 +1068,23 @@ def names_nothing(sh: tuple) -> bool:
 _FIELD_SET_FLOOR = 0.5
 
 
+#: :meth:`Join._ordinal_family`'s answer: each numbered arm's, and the sentence to give an
+#: arm the dict does not carry.  A gate of that method is about the FAMILY and not about one
+#: arm, so its refusal is the same sentence at every arm -- including an arm only the caller
+#: knows about, which is why the default travels with the dict rather than being re-derived.
+OrdinalFamily = tuple[dict[int, tuple[str | None, str]], str]
+
+
+def _every_arm(family: set[str], stem: str, why: str) -> OrdinalFamily:
+    """``why`` as the answer for every numbered arm of ``family``, and for any other."""
+    out: dict[int, tuple[str | None, str]] = {}
+    for word in family:
+        tail = word[len(stem) :]
+        if tail.isdigit():
+            out[int(tail)] = (None, why)
+    return out, why
+
+
 def _fields(schema: str) -> frozenset[str] | None:
     """The property names a normalised schema states, or ``None`` where it states none.
 
@@ -1529,6 +1546,10 @@ class Join:
         #: name the CURRENT emission) and must not fall back on the LIVE tree (which is the
         #: current emission too).  Both would answer about 3.3 from inside the 3.2 reading.
         self.is_prior = is_prior
+        #: :meth:`ordinal`'s answer for a WHOLE family, memoised on ``(document, stem)``.
+        #: The key is decided family-wide (:meth:`_ordinal_family`) because its own gate
+        #: asserts a bijection, so no arm's answer can be read without the others'.
+        self._ordinal_families: dict[tuple[str, str], dict[int, tuple[str | None, str]]] = {}
         self._values: dict[str, frozenset[str]] = {}
         self._roots: dict[str, str] = {}
         #: **The DEDUP TWIN of a document our tree declares nothing at** (the three-way split,
@@ -1983,6 +2004,58 @@ class Join:
 
     # -- the ordinal key, family by family and never row by row
     def ordinal(self, doc: str, stem: str, n: int) -> tuple[str | None, str]:
+        """``<stem><n>``'s branch of ours, read out of the WHOLE family's assignment.
+
+        **THE THIRD GATE IS THAT THE FAMILY IS AN INJECTION, AND NOT HAVING IT PUBLISHED A
+        WORD OVER THE WRONG SUBJECT.** The two gates below already assert a BIJECTION --
+        ``len(family) == len(branches) + 1`` is "one root plus its arms", one of theirs per
+        one of ours -- and then every arm was scored INDEPENDENTLY, so nothing stopped two of
+        their arms taking one branch of ours while a branch of ours took none. Measured over
+        the 2026-12-08 primary join: **7 of 86 families bound non-injectively, 113 rows**,
+        and the worst of them is the whole reason this method changed:
+
+            upstream 9.6.1 `Deployment2` is `type: Literal['agent']` + `agent_url` -- their
+            own `aliases.py:1201` reads `AgentDeployment = Deployment2` -- and it bound to
+            our `DeploymentPlatform`, which `Deployment1` had already taken.
+
+        `adcp.AgentDeployment` was `DeploymentAgent` at `a177b7bcc` and became
+        `PlatformDeployment`'s subject with nothing raising, which `CLAUDE.md` names the worst
+        available outcome: *"a public word that changes meaning while staying importable"*.
+
+        **AND THE CAUSE IS THE BUNDLE BUMP, WHICH IS WHAT MAKES REFUSING THE REPAIR RATHER
+        THAN RE-SCORING.** `core/deployment.json#/oneOf/1` gained nine properties between
+        AdCP 3.2.7 and 3.3.0, so upstream's 7-field `Deployment2` no longer EQUALS our
+        16-field `DeploymentAgent`; the scorer fell through to "best overlap", and
+        `DeploymentPlatform` -- still 7 fields, sharing 6 of them -- scored 0.75 against
+        `DeploymentAgent`'s 0.44. That is exactly the comparison :meth:`repin`'s docstring
+        says is "invalidated by construction" across a bump. :meth:`repin` never ran, because
+        it is a LAST EXIT reached only by a row that did not bind, and this row bound -- to
+        the wrong class. So the key must refuse where it cannot produce the injection it has
+        already asserted, and the refusal is what hands the row to the node re-pin, which
+        transports it correctly: `DeploymentAgent` at `core/deployment.json#/oneOf/1`.
+
+        A family already injective is untouched, which is the whole of the risk control: this
+        gate can only turn a binding into a refusal, never into a different binding.
+        """
+        key = (doc, stem)
+        if key not in self._ordinal_families:
+            self._ordinal_families[key] = self._ordinal_family(doc, stem)
+        answers, default = self._ordinal_families[key]
+        return answers.get(n, (None, default))
+
+    def _ordinal_family(self, doc: str, stem: str) -> OrdinalFamily:
+        """Every arm of ``doc``'s ``stem`` family, assigned INJECTIVELY or refused.
+
+        Three steps, and the first is the whole of what the key used to be:
+
+        1. score every arm over every branch (:meth:`_ordinal_arm`), exactly as before;
+        2. **settle** -- an uncontested branch is the arm's, and where several arms chose one
+           branch the arm whose FIELD SETS WERE EQUAL keeps it, because an equality outranks
+           an overlap and there is nothing to choose when only one arm has one;
+        3. **force** -- with every other arm settled, one arm and one branch left is not a
+           choice at all: the gate above asserted a bijection, so the pairing is derived.
+           Anything still unsettled is REFUSED, naming the arms it collided with.
+        """
         family = set()
         for mod in self.their_word:
             if their_document(mod) == doc:
@@ -1992,29 +2065,155 @@ class Join:
         root_key = self.in_module.get(OUR_GEN + "." + doc, {}).get(stem)
         branches = self.ours["declarations"][root_key]["branches"] if root_key else []
         if not branches:
-            return None, f"no union root of ours spells {stem!r} in {doc}"
+            return _every_arm(family, stem, f"no union root of ours spells {stem!r} in {doc}")
         if stem not in family or len(family) != len(branches) + 1:
-            return None, (
+            return _every_arm(
+                family,
+                stem,
                 f"their {stem!r} family is {len(family)} and our branches are "
-                f"{len(branches)}: not one root plus its arms"
+                f"{len(branches)}: not one root plus its arms",
             )
-        if not 1 <= n <= len(branches):
-            return None, f"{stem}{n} is outside our {len(branches)} arms"
-        # the second gate: every property BOTH sides pin must agree, for the WHOLE family
+        refused = self._ordinal_consts_gate(doc, stem, branches)
+        if refused is not None:
+            return _every_arm(family, stem, refused)
+        arms = list(range(1, len(branches) + 1))
+        proposed = {n: self._ordinal_arm(doc, stem, n, list(branches)) for n in arms}
+        settled: dict[int, tuple[str, str]] = {}
+        #: An arm that chose NOTHING did not collide with anything, so this is the refusal it
+        #: keeps unless a later step settles it.  Conflating the two would report a collision
+        #: that never happened, and the reason is the only thing a reader of the table has.
+        own: dict[int, str] = {n: why for n, (t, why, _eq) in proposed.items() if not t}
+        chose: dict[str, list[int]] = collections.defaultdict(list)
+        for n, (target, _why, _equal) in proposed.items():
+            if target:
+                chose[target].append(n)
+        for target, claimants in sorted(chose.items()):
+            if len(claimants) == 1:
+                settled[claimants[0]] = (target, proposed[claimants[0]][1])
+                continue
+            #: **THE PINS BREAK A COLLISION BEFORE THE FIELD SETS DO, because a pinned value
+            #: says WHICH instance and a field set only says which words.**  Measured on
+            #: ``media-buy/create-media-buy-response.json``: their ``CreateMediaBuyResponse2``
+            #: and ``...3`` state the SAME field set and our ``CreateMediaBuyError`` equals it
+            #: exactly, so both arms claim it and ``EQUAL`` cannot choose -- but arm 3 pins
+            #: ``status: submitted`` against that branch's ``status: failed``, which the
+            #: document refuses outright.  Vetoing it leaves arm 2 alone on the branch and
+            #: FORCES arm 3 onto ``CreateMediaBuyResponseAsync``, which is ``#/oneOf/2`` and
+            #: its own position.  This is :meth:`_ordinal_consts_gate`'s comparison applied
+            #: where it can DECIDE rather than only where it can veto the whole family.
+            viable = [n for n in claimants if not self._pins_contradict(doc, stem, n, target)]
+            if len(viable) == 1:
+                settled[viable[0]] = (
+                    target,
+                    f"{proposed[viable[0]][1]}; of the {len(claimants)} arms of {stem} that "
+                    "chose this branch it is the only one whose pinned values this branch "
+                    "does not contradict",
+                )
+                continue
+            equal = [n for n in (viable or claimants) if proposed[n][2]]
+            if len(equal) == 1:
+                settled[equal[0]] = (
+                    target,
+                    f"{proposed[equal[0]][1]}; of the {len(claimants)} arms of {stem} that "
+                    "chose this branch it is the one whose field sets are EQUAL",
+                )
+        #: **RE-ASK THE UNSETTLED ARMS OVER THE UNCLAIMED BRANCHES, and accept only an
+        #: INJECTION.**  Not a new rule: the same scorer, over a smaller candidate set, which
+        #: is what lets the tiers that were never reached do their work.  Measured on
+        #: ``media-buy/request-proposals-response.json``: all four arms chose
+        #: ``RequestProposalsResponseSubmitted``, arm 4 kept it on its pins, and with that
+        #: branch gone the remaining three field sets are EQUAL at the three ``*Completed``
+        #: branches -- so ``_ordinal_arm``'s pinned-consts tier fires and ``outcome``
+        #: (``proposed`` / ``products_available`` / ``rejected``) names one each.
+        def unclaimed() -> tuple[list[int], list[str]]:
+            taken = {t for t, _ in settled.values()}
+            return (
+                [n for n in arms if n not in settled],
+                [b for b in branches if b not in taken],
+            )
+
+        for _round in range(len(branches)):
+            left, free = unclaimed()
+            if not left or not free:
+                break
+            again = {n: self._ordinal_arm(doc, stem, n, free) for n in left}
+            picked = [t for t, _why, _eq in again.values() if t]
+            if not picked or len(picked) != len(set(picked)):
+                break
+            for n, (target, why, _eq) in again.items():
+                if target:
+                    settled[n] = (
+                        target,
+                        f"{why}; asked over the {len(free)} of our {len(branches)} branches "
+                        f"no other arm of {stem} had already settled on",
+                    )
+        left, free = unclaimed()
+        if len(left) == 1 and len(free) == 1:
+            settled[left[0]] = (
+                free[0],
+                f"the family is one root plus its arms and our other {len(branches) - 1} "
+                f"branches are settled, so {stem}{left[0]} is FORCED onto the one remaining "
+                "branch",
+            )
+            left, free = [], []
+        out: dict[int, tuple[str | None, str]] = dict(settled)
+        for n in left:
+            mine = proposed[n][0]
+            if not mine:
+                out[n] = (None, own[n])
+                continue
+            rivals = ", ".join(f"{stem}{m}" for m in sorted(set(chose[mine]) - {n}))
+            out[n] = (
+                None,
+                f"{stem}{n} chose {mine.rpartition('.')[2]} ({proposed[n][1]}) and so did "
+                f"{rivals}, with nothing to separate them: the family is one root plus its "
+                "arms, so two words of theirs cannot denote one branch of ours. "
+                f"{len(free)} of our {len(branches)} branches are unclaimed",
+            )
+        return out, f"{stem}'s family has {len(branches)} arms and this is not one of them"
+
+    def _their_consts(self, doc: str, word: str) -> dict[str, object]:
+        """The values upstream's ``word`` PINS in ``doc``, keyed the way the consts gate keys."""
+        for key, row in self.theirs["declarations"].items():
+            if word in row["names"] and their_document(self.declaring(key)) == doc:
+                return consts(row["schema"])
+        return {}
+
+    def _pins_contradict(self, doc: str, stem: str, n: int, branch: str) -> bool:
+        """Does ``branch`` pin a value ``stem``\\ ``n`` pins DIFFERENTLY, on a shared key?
+
+        A shared key pinned to two values is the one comparison that is decisive without
+        being a ranking: the branch's own node admits exactly the value it pins, so an arm
+        pinning another is an instance that branch REFUSES.  No shared key is not evidence
+        either way and answers ``False``.
+        """
+        mine = consts(self.ours["declarations"][branch]["schema"])
+        theirs = self._their_consts(doc, f"{stem}{n}")
+        return any(mine[k] != theirs[k] for k in mine.keys() & theirs.keys())
+
+    def _ordinal_consts_gate(self, doc: str, stem: str, branches: list[str]) -> str | None:
+        """The second gate, over the WHOLE family: every property both sides pin must agree."""
         for i, branch in enumerate(branches, start=1):
             mine = consts(self.ours["declarations"][branch]["schema"])
-            theirs = {}
-            for key, row in self.theirs["declarations"].items():
-                if f"{stem}{i}" in row["names"] and their_document(self.declaring(key)) == doc:
-                    theirs = consts(row["schema"])
-                    break
+            theirs = self._their_consts(doc, f"{stem}{i}")
             shared = set(mine) & set(theirs)
             bad = {k for k in shared if mine[k] != theirs[k]}
             if bad:
-                return None, (
+                return (
                     f"arm {i} of {stem} disagrees on {sorted(bad)}: ours "
                     f"{ {k: mine[k] for k in bad} } theirs { {k: theirs[k] for k in bad} }"
                 )
+        return None
+
+    def _ordinal_arm(
+        self, doc: str, stem: str, n: int, branches: list[str]
+    ) -> tuple[str | None, str, bool]:
+        """One arm's choice over ``branches``, and whether the FIELD SETS WERE EQUAL.
+
+        The third element is what :meth:`_ordinal_family` settles a collision with, and it
+        is the only thing added here: an equality is a fact about two sets and an overlap is
+        a ranking, so where both reach one branch the equality is the one that decided.
+        """
         # **THE BRANCH IS CHOSEN BY FIELD SET AND NEVER BY ORDINAL**, which is the whole
         # of this repair.  What stood here was ``return branches[n - 1]``: upstream's
         # ``<stem><n>`` took OUR branch at position ``n``, so the match was positional and
@@ -2030,7 +2229,7 @@ class Join:
         # untouched.  A veto cannot choose, so the choice is made here.
         theirs_fields = self._their_fields(doc, f"{stem}{n}")
         if theirs_fields is None:
-            return None, f"{stem}{n} states no field set to match our branches against"
+            return None, f"{stem}{n} states no field set to match our branches against", False
         scored = []
         for branch in branches:
             mine = _fields(self.ours["declarations"][branch]["schema"])
@@ -2040,10 +2239,25 @@ class Join:
             union = len(mine | theirs_fields) or 1
             scored.append((mine == theirs_fields, shared / union, shared, branch))
         if not scored:
-            return None, f"no branch of our {stem} root states a field set to match"
+            return None, f"no branch of our {stem} root states a field set to match", False
         scored.sort(reverse=True)
-        exact = [one for one in scored if one[0]]
-        if len(exact) > 1:
+        # **A TIE IS A TIE AT WHATEVER SCORE IT HAPPENS AT, AND READING IT AS ONLY AN
+        # EQUALITY LEFT A COIN-FLIP IN THE KEY.**  What stood here was
+        # ``[one for one in scored if one[0]]`` -- the branches whose field sets EQUAL theirs
+        # -- so the pinned-consts and behaviour tiers below were reachable only from a tie at
+        # 1.00, and a tie at any other score fell through to ``scored[0]``, which
+        # ``sort(reverse=True)`` resolves by the branch's dotted PATH: alphabetically,
+        # descending, on no evidence at all.
+        #
+        # Measured on ``media-buy/request-proposals-response.json``: our
+        # ``ProposedCompleted``, ``ProductsAvailableCompleted`` and ``RejectedCompleted``
+        # state the SAME 25 fields, so all three score 0.64 against every arm of theirs and
+        # all three arms took ``RejectedCompleted`` -- the alphabetical last. What separates
+        # them is `outcome`, which each of them PINS (`proposed` / `products_available` /
+        # `rejected`) and which the tier below reads. So the tie is computed off the SCORE and
+        # an equality is simply the tie at 1.00.
+        tied = [one for one in scored if (one[0], one[1]) == (scored[0][0], scored[0][1])]
+        if len(tied) > 1:
             # **THE SECOND KEY IS WHAT THE BRANCH PINS, and the family that needs it is the
             # terminal one.**  Measured: every row the field set alone leaves ambiguous is an
             # error or submitted branch -- `*Response2`, `*ErrorResponse`, `Legacy*Response`,
@@ -2052,15 +2266,17 @@ class Join:
             # tell `failed` from `submitted` because both state the same WORDS; what differs
             # is the VALUE pinned on `status`, which :func:`consts` already reads and which the
             # gate above uses only to veto.  A veto cannot choose, so it chooses here.
-            theirs_consts: dict[str, object] = {}
-            for key, row in self.theirs["declarations"].items():
-                if f"{stem}{n}" in row["names"] and their_document(self.declaring(key)) == doc:
-                    theirs_consts = consts(row["schema"])
-                    break
+            at = (
+                f"field sets equal at {len(tied)} branches"
+                if scored[0][0]
+                else f"a field-set overlap of {scored[0][1]:.2f} is the best at {len(tied)} "
+                "branches and separates none of them"
+            )
+            theirs_consts = self._their_consts(doc, f"{stem}{n}")
             if theirs_consts:
                 agreeing = [
                     one
-                    for one in exact
+                    for one in tied
                     if (mine := consts(self.ours["declarations"][one[3]]["schema"]))
                     and not any(
                         mine[k] != theirs_consts[k] for k in mine.keys() & theirs_consts.keys()
@@ -2068,21 +2284,23 @@ class Join:
                     and (mine.keys() & theirs_consts.keys())
                 ]
                 if len(agreeing) == 1:
-                    return agreeing[0][3], (
-                        f"field sets equal at {len(exact)} branches; pinned "
-                        f"{sorted(theirs_consts)} identifies one"
+                    return (
+                        agreeing[0][3],
+                        f"{at}; pinned {sorted(theirs_consts)} identifies one",
+                        bool(scored[0][0]),
                     )
             # **AND BEHAVIOUR IS THE THIRD KEY, reached exactly where the other two tie**
             # (the owner, 2026-11-22).  The field sets are equal at several branches and the
             # pinned consts do not separate them either, so what is left is which branch
             # ADMITS what theirs admits -- asked of the DOCUMENT through ``_refuse_at``, not
             # of the class.
-            chosen, why = self.behavioural(doc, f"{stem}{n}", [one[3] for one in exact])
+            chosen, why = self.behavioural(doc, f"{stem}{n}", [one[3] for one in tied])
             if chosen is not None:
-                return chosen, why
-            return None, (
-                f"{stem}{n}'s field set matches {len(exact)} of our branches exactly, what "
-                f"it pins does not identify one of them, and {why}"
+                return chosen, why, bool(scored[0][0])
+            return (
+                None,
+                f"{stem}{n}: {at}, what it pins does not identify one of them, and {why}",
+                False,
             )
         best = scored[0]
         if not best[0] and best[1] < _FIELD_SET_FLOOR:
@@ -2094,14 +2312,16 @@ class Join:
             # exactly the case where the closest is the wrong one.
             chosen, why = self.behavioural(doc, f"{stem}{n}", list(branches))
             if chosen is not None:
-                return chosen, why
-            return None, (
+                return chosen, why, False
+            return (
+                None,
                 f"{stem}{n}'s closest branch shares {best[2]} of {len(theirs_fields)} "
                 f"fields ({best[1]:.2f} of the union), below the {_FIELD_SET_FLOOR} floor, "
-                f"and {why}"
+                f"and {why}",
+                False,
             )
         how = "field sets equal" if best[0] else f"best field-set overlap {best[1]:.2f}"
-        return best[3], f"{how}; consts agree"
+        return best[3], f"{how}; consts agree", bool(best[0])
 
     def admits(self, branch_key: str, payload: object) -> bool | None:
         """Does OUR ``branch_key`` admit ``payload``?  Asked through ``_refuse_at``.
@@ -4152,6 +4372,123 @@ UPSTREAM_DELTA = Path("test-results/upstream-delta")
 #: Where :func:`union_rows` writes the second key's union and its subject conflicts.
 SECOND_KEY = Path("test-results/second-key")
 
+#: Where :func:`public_subjects` writes what each published word DENOTES.
+PUBLIC_SUBJECTS = Path("test-results/public-subjects")
+
+#: The modules whose ``__all__`` is the published surface.  ``adcp`` and ``adcp.types`` are
+#: the two a consumer imports from without naming a domain, and they are the two the
+#: regeneration gate in ``docs/adapter-surface-pipeline.md`` already asks about.
+PUBLISHED_AT = ("adcp", "adcp.types")
+
+
+def public_subjects(out: Path = PUBLIC_SUBJECTS, was: Path | None = None) -> dict:
+    """**WHAT EACH PUBLISHED WORD DENOTES: its ``(document, pointer)`` and nothing else.**
+
+    The regeneration gate this repository has is *"does any live ``__all__`` name a word
+    that RAISES"*, and ``CLAUDE.md`` records why a count is not it.  **It is still not
+    enough, and ``AgentDeployment`` is the measurement.**  At `a177b7bcc` the word was
+    `DeploymentAgent`; after the 3.3 re-emission the ordinal key rebound it to
+    `DeploymentPlatform`; `adcp.__all__` read 769 names and 0 raise on BOTH sides, because
+    the word kept resolving -- to the other branch of its union.  *"A public word that
+    changes meaning while staying importable is the worst available outcome"*, and no
+    measurement in the repository could see it.
+
+    So the subject is read where it is STATED: ``__adcp_schema__``, which every emitted
+    class carries and which names the document and the JSON pointer the compiler built it
+    from.  A word whose ``(document, pointer)`` moved denotes a different position of a
+    different or the same document, which is the definition of a changed meaning -- and a
+    word whose CLASS NAME moved while its pointer did not is a rename and no consumer's
+    problem (``CLAUDE.md``'s mapping section).  That distinction is the whole reason the
+    pointer is the key and the class name is not.
+
+    Four kinds, so a reader can tell an absence from a non-class:
+
+    ``subject``     the word resolves to something carrying ``__adcp_schema__``
+    ``no-subject``  it resolves, and the object states no node -- an enum of ours, a
+                    constrained scalar, a function, a value
+    ``raises``      ``__all__`` advertises it and ``getattr`` refuses: the gate that exists
+    ``moved``       only in the comparison, and only against ``was``
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    now: dict[str, dict[str, str]] = {}
+    for where in PUBLISHED_AT:
+        module = importlib.import_module(where)
+        for word in getattr(module, "__all__", ()):
+            try:
+                held = getattr(module, word)
+            except Exception as refused:  # noqa: BLE001 -- the verdict IS the exception
+                now[f"{where}.{word}"] = {"kind": "raises", "why": type(refused).__name__}
+                continue
+            ref = getattr(held, "__adcp_schema__", None)
+            if ref is None:
+                now[f"{where}.{word}"] = {
+                    "kind": "no-subject",
+                    "spelled": getattr(held, "__name__", type(held).__name__),
+                }
+                continue
+            now[f"{where}.{word}"] = {
+                "kind": "subject",
+                "document": ref.document,
+                "pointer": ref.pointer,
+                "spelled": getattr(held, "__name__", type(held).__name__),
+            }
+    raises = sorted(k for k, v in now.items() if v["kind"] == "raises")
+    report: dict = {
+        "published_at": list(PUBLISHED_AT),
+        "words": len(now),
+        "raises": raises,
+        "by_kind": dict(collections.Counter(v["kind"] for v in now.values())),
+    }
+    if was is not None and was.exists():
+        before = json.loads(was.read_text())["subjects"]
+        moved, renamed, gone, arrived = [], [], [], []
+        for key, then in before.items():
+            held = now.get(key)
+            if held is None:
+                gone.append(key)
+            elif (then.get("document"), then.get("pointer")) != (
+                held.get("document"),
+                held.get("pointer"),
+            ):
+                moved.append(
+                    {
+                        "word": key,
+                        "was": f"{then.get('document')}{then.get('pointer') or ''}"
+                        f" ({then.get('spelled') or then['kind']})",
+                        "now": f"{held.get('document')}{held.get('pointer') or ''}"
+                        f" ({held.get('spelled') or held['kind']})",
+                    }
+                )
+            elif then.get("spelled") != held.get("spelled"):
+                renamed.append(
+                    {"word": key, "was": then.get("spelled"), "now": held.get("spelled")}
+                )
+        arrived = sorted(set(now) - set(before))
+        report |= {
+            "was": str(was),
+            "subject_moved": moved,
+            "renamed_same_node": renamed,
+            "gone": gone,
+            "arrived": arrived,
+        }
+    report["subjects"] = now
+    (out / "subjects.json").write_text(json.dumps(report, indent=1, sort_keys=True))
+    print(f"the published surface: {len(now)} words over {', '.join(PUBLISHED_AT)}")
+    for kind, n in sorted(report["by_kind"].items()):
+        print(f"      {kind:12s} {n}")
+    if raises:
+        print(f"  RAISES: {len(raises)} -- {', '.join(w.rpartition('.')[2] for w in raises[:8])}")
+    if was is not None and was.exists():
+        print(
+            f"  against {was}: SUBJECT MOVED {len(report['subject_moved'])}, renamed at the "
+            f"same node {len(report['renamed_same_node'])}, gone {len(report['gone'])}, "
+            f"arrived {len(report['arrived'])}"
+        )
+        for one in report["subject_moved"][:20]:
+            print(f"      {one['word']}: {one['was']} -> {one['now']}")
+    print(f"  report -> {out / 'subjects.json'}")
+    return report
+
 
 #: One row of the table, read back.  Every cell is a string because the table is a string:
 #: :func:`read_table`'s own rule is that nothing is parsed out of a cell.
@@ -4711,6 +5048,19 @@ def main() -> None:
         metavar="PRIMARY.tsv",
         help="union --union-table into THIS table and report, reading tables only",
     )
+    #: **WHAT EACH PUBLISHED WORD DENOTES** (:func:`public_subjects`).  No dump, no bundle and
+    #: no join: it reads the LIVE tree's two ``__all__``s, which is the only place the
+    #: question "did this word's subject move" can be asked.  ``--subjects-was`` is a prior
+    #: run's artifact and is what turns the reading into the gate.
+    parser.add_argument(
+        "--public-subjects",
+        action="store_true",
+        help="read what every published word DENOTES -- its (document, pointer)",
+    )
+    parser.add_argument(
+        "--subjects-out", type=Path, default=PUBLIC_SUBJECTS, metavar="DIR"
+    )
+    parser.add_argument("--subjects-was", type=Path, metavar="PATH")
     parser.add_argument("--src", type=Path, default=HERE.parent / "src")
     parser.add_argument("--census", action="store_true")
     parser.add_argument("--census-json", type=Path, metavar="PATH")
@@ -4763,6 +5113,9 @@ def main() -> None:
     parser.add_argument("--no-upstream-source", action="store_true")
     args = parser.parse_args()
 
+    if args.public_subjects:
+        public_subjects(args.subjects_out, args.subjects_was)
+        return
     if args.transitions:
         transitions(args.transitions[0], args.transitions[1], args.transitions_out)
         return

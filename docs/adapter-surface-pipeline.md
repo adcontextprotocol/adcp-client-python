@@ -54,12 +54,15 @@ is kept for the primary and dropped for the second.
 
 ## The table is the artifact
 
-Each table holds one row per public name its upstream declares. As of the 2026-12-08 join:
+Each table holds one row per public name its upstream declares. As of the 2026-12-09 join at
+`7aaeb36a2`:
 
 | | rows | `BOUND` | `BOUND-WITHOUT-A-KEY` |
 |---|---|---|---|
-| `adapter-surface-9.6.1.tsv` | 9,788 | 8,345 | 413 |
-| `adapter-surface-10.2.1.tsv` | 10,585 | 8,870 | 437 |
+| `adapter-surface-9.6.1.tsv` | 9,832 | 8,373 | 432 |
+| `adapter-surface-10.2.1.tsv` | 10,586 | 8,881 | 432 |
+
+Unioned: **10,758 rows, `BOUND*` 9,525**, 35 subject conflicts.
 
 The columns that carry the mapping:
 
@@ -92,11 +95,30 @@ The trees cannot be imported into one interpreter, so the join needs a dump from
 before it runs. Both upstreams live in this repository's own history, so phase 1 needs no
 wheel and no network.
 
+**THE FOUR DUMPS, AND WHICH OF THEM A RUN HAS TO RE-TAKE.** Three are functions of something
+that does not move and one is a function of the emission, and conflating them is how a run
+reuses the wrong artefact:
+
+| dump | a function of | re-take it when |
+|---|---|---|
+| `up-961.sig.json` | upstream `4ed0bce87` | never |
+| `up-1021.sig.json` | upstream `5c78857d8^2` | never |
+| `our-was.json` | our emission of bundle **3.2** | never (it costs a whole 3.2 re-emission) |
+| `our.json` | **our emission as it stands now** | **every time the tree moves** |
+
+So `--ours` is the only one a regeneration owes, and the cheapest check that an inherited one
+is current is to take a fresh `--dump-ours` and `cmp` it: identical bytes means the emission
+has not moved. Measured 2026-12-09, that check is what established the figures above, and
+phase 2 costs 31 seconds.
+
 ```bash
 T=test-results/join
 mkdir -p "$T"
-UP961=$(mktemp -d); git archive 4ed0bce87    src/adcp | tar -x -C "$UP961"
-UP1021=$(mktemp -d); git archive '5c78857d8^2' src/adcp | tar -x -C "$UP1021"
+S=/srv/ws/.adcp-scratch/$(basename "$PWD")   # NOT /tmp, and NOT inside the worktree
+mkdir -p "$S/up961" "$S/up1021"
+git archive 4ed0bce87     src/adcp | tar -x -C "$S/up961"
+git archive '5c78857d8^2' src/adcp | tar -x -C "$S/up1021"
+UP961="$S/up961"; UP1021="$S/up1021"
 
 eval "$(scripts/worktree_env.sh --export)"   # or every phase measures a sibling checkout
 
@@ -138,7 +160,29 @@ PYTHONPATH=.:src python survey/adapter_surface.py \
     --write src/adcp/types
 ```
 
-Each phase-1 run takes about 2.5 minutes and each join about 4.
+**AND PHASE 4 IS NOT THE LAST PHASE.** Two generated artefacts sit downstream of `--write`
+and neither is written by it, so a run that stops at phase 4 ships a surface whose top layer
+still answers from the previous one:
+
+```bash
+# Phase 5: the N:1 legacy-name layer, over its OWN two dumps (see the section below).
+PYTHONPATH=.:src python -m survey emit_legacy_names
+
+# Phase 6: the FACADE's four literals -- __all__, _OWNED, _SPELLED, _NAMES_A_MODULE -- and
+# the `if TYPE_CHECKING:` re-export block.  LAST, because it reads the committed package.
+PYTHONPATH=.:src python scripts/regenerate_facade.py
+```
+
+**Phase 6 is where a moved subject actually reaches a consumer, and skipping it is how one
+shipped.** Measured 2026-12-09: with both tables re-joined and `_adapter.py` and `aliases.py`
+rewritten to say `DeploymentAgent as AgentDeployment`, `from adcp.types import
+AgentDeployment` STILL handed back `DeploymentPlatform` — because `src/adcp/types/__init__.py`
+carries `_SPELLED["AgentDeployment"] = "DeploymentPlatform"` and a `TYPE_CHECKING` import to
+match, and the facade's lookup chain consults that table ahead of the alias layer. The
+pipeline's own sentence below — *"`src/adcp/types/__init__.py` is hand-written on purpose"* —
+is true of its lookup shim and **not** of those four literals, which `codegen/facade.py` owns.
+
+Each phase-1 run takes about 2.5 minutes, phase 2 about 30 seconds and each join about 25.
 `--relax null-arm,const-default,inline-refs` tells the signature reader which differences
 between the sides are decided rather than defects; drop it and the join reports settled
 decisions as mismatches, and a dump taken at other settings is refused rather than joined.
@@ -155,7 +199,7 @@ pointer pools, the ordinal families and the scalar catalogue are read off it and
 against `__adcp_schema__`, which the emitter wrote from the bundle *it* read. The join refuses
 a bundle that is BEHIND the emission by deriving the test from the dump's own references, so a
 lagging default fails loudly rather than walking the wrong documents. With `--ours-was` the
-primary join's re-pin bound 208 names and declined 26, 2026-12-08.
+primary join's re-pin bound 195 names and declined 26, 2026-12-09.
 
 **Run every phase.** A join alone joins against whatever dump is lying around, binds fewer
 names, and writes a smaller surface. That failure is quiet: the writer succeeds and the layer
@@ -167,15 +211,15 @@ shrinks.
 record of its own collection, and the surface is the union of both. It is **additive over the
 primary**, which is three cases and no fourth:
 
-| | what it means | 2026-12-08 |
+| | what it means | 2026-12-09 |
 |---|---|---|
-| `added` | the pair is not in the primary's demand at all, because its collection never stated it | 969 rows, 745 of them bound |
+| `added` | the pair is not in the primary's demand at all, because its collection never stated it | 926 rows, 702 of them bound |
 | `filled` | the primary has the pair and binds it to nothing; the other collection binds it | 18 |
-| `a circular verdict given a key` | the primary is `BOUND-WITHOUT-A-KEY` and the other reaches the SAME class by a real key | 6 |
-| `kept` | the primary binds it; the other table changes nothing, whatever it says | 8,471 |
+| `a circular verdict given a key` | the primary is `BOUND-WITHOUT-A-KEY` and the other reaches the SAME class by a real key | 24 |
+| `kept` | the primary binds it; the other table changes nothing, whatever it says | 8,534 |
 
-Over the 2026-12-08 run the union takes the primary's **9,788 rows to 10,757 and `BOUND*`
-from 8,758 to 9,521**.
+Over the 2026-12-09 run the union takes the primary's **9,832 rows to 10,758 and `BOUND*`
+to 9,525**.
 
 To re-read the union from the committed tables alone — no dumps, no join, nothing that
 consults the live tree:
@@ -195,20 +239,59 @@ account that the buy is for, and request/response about it is separate thing"* (
 primary, which is the binding a consumer has today and therefore not a new decision, and
 writes the row out with both targets to `test-results/second-key/union.json`.
 
-**67 pairs over 26 distinct words**, 2026-12-08. Most are upstream's own variant renumbering
-seen from the names — `CLAUDE.md`'s "codegen variant numbering is unstable" paragraph —
-reaching our tree as two different classes:
+**35 pairs over 17 distinct words**, 2026-12-09, down from 68 over 26. The drop is not a
+policy change: it is the ordinal key's third gate (below), after which the two collections
+AGREE about `AgentDeployment`, `Deployment2`, `CreateMediaBuyResponse3`,
+`RequestProposalsResponse1..3`, `RefineProposalsResponse1` and the `Legacy*` spellings of
+them. **Two independently-keyed collections converging on one class is the strongest
+evidence a key repair can have**, and it is the reading to take when this count falls.
+
+What remains is mostly upstream's own variant renumbering seen from the names —
+`CLAUDE.md`'s "codegen variant numbering is unstable" paragraph — reaching our tree as two
+different classes:
 
 ```
-AgentDeployment            9.6.1: ...deployment.DeploymentPlatform   10.2.1: ...deployment.DeploymentAgent
-CreateMediaBuyResponse3    9.6.1: ...CreateMediaBuyError             10.2.1: ...CreateMediaBuyResponseAsync
-PrincipalReadFailedResult  9.6.1: ...FailedPrincipalRead             10.2.1: ...get_principal_response.Result
+PrincipalReadFailedResult  9.6.1: ...FailedPrincipalRead   10.2.1: ...get_principal_response.Result
 ```
 
-The third is half of a **swap**: `PrincipalUnconfiguredResult` is `Result` in 9.6.1 and
+That one is half of a **swap**: `PrincipalUnconfiguredResult` is `Result` in 9.6.1 and
 `Result4` in 10.2.1 while `PrincipalReadFailedResult` goes the other way, so a key that read
 an ordinal off one release and applied it to the other would bind each of the two to the
-other's subject. That is why the ordinal key is gated twice and why a tie refuses the row.
+other's subject.
+
+### A disagreement between the two tables is a reading, and `document+ordinal` was its author
+
+**Measured 2026-12-09 over the committed pair:** 68 rows bound to different classes, over 26
+words. **31 of them, over 10 words and 4 documents, were keyed by `document+ordinal` on BOTH
+sides** — the same key, the same documents, two answers — so the disagreement was not two
+releases differing but one key being unsound. 17 of the 31 had the 9.6.1 side reading *"best
+field-set overlap 0.75 / 0.64 / 0.53"* where the 10.2.1 side read *"field sets equal"*, which
+is exactly `Join.repin`'s own sentence about a content key across a bundle bump: 9.6.1
+compiled AdCP 3.2.7 and `core/deployment.json#/oneOf/1` gained nine properties in 3.3.0, so
+upstream's 7-field `Deployment2` stopped EQUALLING our 16-field `DeploymentAgent` and the
+7-field `DeploymentPlatform` out-scored it 0.75 to 0.44.
+
+**And `repin` could not help, because it is a LAST EXIT.** It runs only for a row that did not
+bind, and these rows bound — to the wrong class. The repair is therefore in the key:
+
+1. **the family is an INJECTION.** The key's first gate already asserts a bijection
+   (`len(family) == len(branches) + 1`), so two of their arms reaching one branch of ours
+   contradicts its own premise. Measured before the repair: **7 of 86 families bound
+   non-injectively, 113 rows**, worst of them `RequestProposalsResponse`, where all FOUR arms
+   took `...Submitted`.
+2. **a collision is broken by the PINS first.** A shared key pinned to two values is an
+   instance the branch refuses, which is the comparison the second gate already makes
+   positionally — applied per `(arm, branch)` it can DECIDE and not only veto.
+3. **a tie is a tie at whatever score it happens at.** The pinned-consts and behavioural
+   tiers were reachable only from a tie at 1.00; a tie at any other score fell through to
+   `sorted(...)[0]`, which resolves by the branch's dotted PATH — alphabetically, on no
+   evidence. `ProposedCompleted`, `ProductsAvailableCompleted` and `RejectedCompleted` state
+   the SAME 25 fields, so every arm scored 0.64 at all three and took the alphabetical last.
+
+After all three: **0 rows stopped binding in either table**, 3 and 6 newly bind, 105 and 76
+move target, and every move puts the word at its own document's own arm. `BOUND*` moved
+8,802 → 8,805 and 9,307 → 9,313 — which is why the reading is the TRANSITION report and never
+the total.
 
 ## Which words each collection states, before any join
 
@@ -245,9 +328,56 @@ for m in (adcp, adcp.types):
     print(m.__name__, len(m.__all__), 'names,', len(bad), 'raise', bad[:8])"
 ```
 
-`adcp.__all__` 769 names / 0 raise and `adcp.types.__all__` 5,004 / 5 raise, 2026-12-08. The
+`adcp.__all__` 769 names / 0 raise and `adcp.types.__all__` 4,979 / 5 raise, 2026-12-09. The
 five are `trust/v1` words and a known subject; `adcp.__all__` stood at 1
 (`ProtocolTaskStatus`) before the second collection gave the join a key for it.
+
+**1b. AND ASK WHAT EACH WORD DENOTES, BECAUSE "IT RESOLVES" IS NOT "IT MEANS THE SAME
+THING".** This is the gate the repository did not have, and `AgentDeployment` is the
+measurement that says so: at `a177b7bcc` the word was `DeploymentAgent`, at `7aaeb36a2` it
+was `DeploymentPlatform`, and **both halves of gate 1 read identically on both sides** — 769
+/ 0 and 4,979 / 5 — because a word bound to the wrong class still resolves. `CLAUDE.md`: *"a
+public word that changes meaning while staying importable is the worst available outcome."*
+
+```bash
+PYTHONPATH=.:src python survey/adapter_surface.py --public-subjects \
+    --subjects-out test-results/public-subjects/before
+# ... regenerate (phases 3-6) ...
+PYTHONPATH=.:src python survey/adapter_surface.py --public-subjects \
+    --subjects-out test-results/public-subjects/after \
+    --subjects-was test-results/public-subjects/before/subjects.json
+```
+
+The subject is the NODE — `__adcp_schema__`'s `(document, pointer)`, which every emitted
+class carries — and not the class's name, so a RENAME reads as `renamed_same_node` and a
+changed meaning reads as `subject_moved`. That distinction is the whole point: `CLAUDE.md`'s
+mapping section says a respelling is nobody's problem, and a word that comes to denote
+another node is the break.
+
+**Measured 2026-12-09 over the three key repairs below: 5,748 published words, 4,058 of them
+carrying a node, SUBJECT MOVED 28, renamed at the same node 0, gone 0, arrived 0, raises 5 on
+both sides.** All 28 are repairs and each is verifiable against its document's own arm order:
+
+```
+adcp.AgentDeployment     core/deployment.json#/oneOf/0 (DeploymentPlatform)
+                      -> core/deployment.json#/oneOf/1 (DeploymentAgent)
+adcp.SyncCreativesResponse3  core/task-submitted.json#        (TaskSubmitted)
+                      -> creative/sync-creatives-response.json#/oneOf/2 (SyncCreativesResponseAsync)
+```
+
+`tests_emit/test_a_public_word_keeps_its_subject.py` holds this as clauses, including the
+injectivity claim read straight off the committed tables — which needs no dump, no bundle and
+no join, so it runs on a clean checkout.
+
+**And the gate nearest to it would not have caught this.**
+`tests/test_two_words_two_subjects.py` grades "two words of one module resolve to ONE class
+while a sibling is unreachable", and its own screen is *"a sibling is a PROPERTY, never a
+union branch"* — added because six of its seven findings were `oneOf` branch positions.
+`DeploymentAgent` beside `DeploymentPlatform` is exactly a `oneOf` sibling, so the screen that
+makes that gate quiet is the screen that blinds it to this class of defect. (It is also red
+at `7aaeb36a2` on an unrelated cause: `adcp.types.experimental_identity` imports `Account`
+from the mirrored `domains.protocol.get_adcp_capabilities_response`, which is the
+`domains`-mirror gap below.)
 
 **2. Diff TRANSITIONS, not totals.**
 
@@ -292,7 +422,9 @@ refuses with *"a loader already answers for …"*. Measured 2026-12-08, this is 
 SDK failures at one module**: 42 `Sdk`, 11 `Account` and 1 `Component` against
 `protocol/get-adcp-capabilities-response.json`. Each row is `BOUND` in the 10.2.1 table and
 reachable at `adcp.types.capabilities`; the repair for the `domains` spelling belongs to the
-mirror in `src/adcp/types/domains/__init__.py`, not to this table.
+mirror in `src/adcp/types/domains/__init__.py`, not to this table. Re-measured 2026-12-09
+over the union's own contributions, this refusal accounts for **245 of the 253 rows that
+reach no path** — the table two sections above.
 
 ## Staleness is the failure mode
 
@@ -324,10 +456,78 @@ among them:
 | No document states the subject any more | Closed, naming the document that dropped it |
 
 `tests_emit/test_the_adapter_table_is_not_stale.ACCOUNTED` maps every verdict spelling onto
-one of the four, so a new spelling cannot arrive unclassified. The 2026-12-08 primary join
-leaves 1,443 rows non-`BOUND`: 692 `DOCUMENT-NO-WORD-NO-IDENTITY`, 413
-`BOUND-WITHOUT-A-KEY`, 186 `DOCUMENT-NOT-IN-OUR-BUNDLE`, 107 `NO-DOCUMENT-NO-SUBJECT`, 29
+one of the four, so a new spelling cannot arrive unclassified. The 2026-12-09 primary join
+leaves 1,459 rows non-`BOUND`: 690 `DOCUMENT-NO-WORD-NO-IDENTITY`, 432
+`BOUND-WITHOUT-A-KEY`, 185 `DOCUMENT-NOT-IN-OUR-BUNDLE`, 107 `NO-DOCUMENT-NO-SUBJECT`, 29
 `MODULE-HAS-NO-BUNDLE-SUBJECT`, 15 `NOT-A-TYPE` and 1 `UNRESOLVABLE-UPSTREAM`.
+
+### A second-key word that reaches no path is the WRITER's two refusals, not a stale table
+
+**Measured 2026-12-09, because this reached a triage as "98 of 231 second-key `BOUND` words
+are reachable at no path, because `legacy_names.py` was never regenerated from the UNION".**
+Over the 720 rows the union contributes (702 `added` + 18 `filled`), asked of the live tree at
+the row's own module, at `adcp.types` and at `adcp`:
+
+| | rows | distinct words | why |
+|---|---|---|---|
+| reachable somewhere | 467 | | |
+| **unreachable, at a MIRRORED `adcp.types.domains.*` path** | **245** | 144 | *"a loader already answers for …"* — the mirror IS the `_schemas` module object, so there is no path to re-export at |
+| **unreachable, at a module the writer does not own** | **8** | 8 | *"a module of ours, which this writer did not write"* — 5 at `adcp.types.error_details`, 3 at `adcp.types.experimental_identity` |
+
+So the population is 253 of 720 and **both causes are refusals this writer prints by name**;
+none is a stale table, and `legacy_names.py` does not take the union as an input at all — it
+is rendered from `survey/name-table-9.6.1.json`, the second pipeline's own table. Verified
+alongside: every `target` in both committed tables resolves in the live tree, 0 of 9,832 and
+0 of 10,586. A re-join of the 10.2.1 table at `7aaeb36a2` with the key unchanged reported
+**0 stopped binding and 0 moved target**, so the `joined at f2fb0e184` stamp was stale in its
+provenance and not in its content.
+
+## The SECOND pipeline's two dumps, which had no producer at all
+
+`survey/name_table.py` derives the N:1 table that `survey/emit_legacy_names.py` renders into
+`src/adcp/types/legacy_names.py` (phase 5 above), and it reads a BINDING dump per side — a
+different reading from `structural_signature`'s, because the unit is every public
+module-scope name and not every class.
+
+**Until 2026-12-09 it read `/tmp/bind_up.json` and `/tmp/bind_ours.json`, hardcoded, at module
+scope, and nothing in the repository produced them.** Both files were dated **Nov 12**, so
+every regeneration of `legacy_names.py` in this programme consumed a four-week-old reading of
+two trees that had since moved; the read was at module scope, so `import name_table` raised
+`FileNotFoundError` on a machine that did not happen to have them, and the whole pipeline
+could not be run from a clean checkout. It also broke `CLAUDE.md`'s rule that an artefact goes
+under `test-results/` — nobody could see which revision a run had read.
+
+```bash
+T=test-results/name-table
+S=/srv/ws/.adcp-scratch/$(basename "$PWD")
+
+# Their side: the WHOLE tree, because a word in upstream's hand-written layer -- aliases,
+# _eager, guards, registry, base -- is still a word their code and their tests import.
+PYTHONPATH="$S/up961/src" python survey/name_table.py --dump "$T/bind-up.json"
+
+# Our side: _schemas AND NEVER THE FACADE.  `adcp.types` exists to resolve a name THROUGH the
+# layer this pipeline is about to write, so reading it asks that layer what it currently says.
+PYTHONPATH=.:src python survey/name_table.py --dump "$T/bind-ours.json" \
+    --root adcp.types._schemas
+
+PYTHONPATH=.:src python survey/name_table.py          # derive the table from the two dumps
+```
+
+**The producer is validated against the frozen snapshot: `bind-up.json` comes back
+BYTE-IDENTICAL to `/tmp/bind_up.json`** — 21,496 bindings, 7,127,137 bytes — which both proves
+the walk and identifies what produced the snapshot in the first place.
+
+**Our side cannot be validated that way, and that is the open half.** The Nov-12 `bind_ours`
+walked the whole facade (32,502 bindings, 20,115 of them under `_schemas`); a `_schemas`-rooted
+dump today reads 22,536, with 1,965 of the old keys gone and 4,386 new. Re-deriving
+`survey/name-table-9.6.1.json` from it moves **229 rows out, 325 in and 251 to a different
+target** — including `AgentDeployment`, whose committed row reads
+`adcp.types.aliases.AgentDeployment`, a target inside the layer this table FEEDS. That is a
+circular row and `CLAUDE.md` calls a circular verdict a deferred failure, so it wants
+repairing; but 805 moved rows is its own change with its own verification, and a facade-rooted
+re-derivation does not reproduce the committed table either (389 moved), because the emission
+moved under it. So the dumps now have a producer and an artefact path, and **which root our
+side takes is a decision still to be recorded.**
 
 ## Related instruments
 
@@ -336,6 +536,7 @@ leaves 1,443 rows non-`BOUND`: 692 `DOCUMENT-NO-WORD-NO-IDENTITY`, 413
 - `survey/mechanical_aliases.py --report` prints the 1:1 structural aliases.
 - `survey/node_keyed_aliases.py --report` prints the node-keyed aliases.
 - `survey/name_table.py` and `survey/emit_legacy_names.py` are a SECOND pipeline over a second
-  table (`survey/name-table-9.6.1.json`), and it is still keyed on 9.6.1 alone.
+  table (`survey/name-table-9.6.1.json`), and it is still keyed on 9.6.1 alone. It has its own
+  two dumps — see below.
 - `verdicts/name-mapping.md` answers a narrower question: which of upstream's names block
   upstream's own test files, 113 of 1,105. It is not these tables and does not replace them.
