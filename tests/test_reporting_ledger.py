@@ -1201,6 +1201,34 @@ def test_period_projection_applies_the_status_issue_limit() -> None:
     assert payload["issues"][0]["issue_id"] == "issue_action_required"
 
 
+def test_status_issue_limit_keeps_history_unavailable_for_incomplete_scope() -> None:
+    from adcp.reporting.ledger.models import ReportingIssue
+    from adcp.reporting.ledger.status import _issues_to_wire
+
+    overdue = tuple(
+        ReportingIssue(
+            issue_id=f"issue_overdue_{index:03d}",
+            code="REPORT_OVERDUE",
+            severity="action_required",
+            responsible_party="seller",
+            recommended_action="contact_seller",
+        )
+        for index in range(100)
+    )
+    history = ReportingIssue(
+        issue_id="issue_history",
+        code="HISTORY_UNAVAILABLE",
+        severity="action_required",
+        responsible_party="seller",
+        recommended_action="contact_seller",
+    )
+
+    issues = _issues_to_wire((*overdue, history))
+
+    assert len(issues) == 100
+    assert issues[0]["code"] == "HISTORY_UNAVAILABLE"
+
+
 async def test_periods_view_paginates_one_snapshot() -> None:
     store, obligation = await _seeded()
     revision, rows = _revision(obligation)

@@ -133,7 +133,15 @@ def _iso(value: datetime) -> str:
 
 def _issues_to_wire(issues: Sequence[ReportingIssue]) -> list[dict[str, Any]]:
     prioritized = sorted(issues, key=lambda issue: _ISSUE_SEVERITY_PRIORITY[issue.severity])
-    return [issue.to_wire() for issue in prioritized[:_STATUS_ISSUE_LIMIT]]
+    selected = prioritized[:_STATUS_ISSUE_LIMIT]
+    if not any(issue.code == "HISTORY_UNAVAILABLE" for issue in selected):
+        history = next(
+            (issue for issue in prioritized if issue.code == "HISTORY_UNAVAILABLE"), None
+        )
+        if history is not None:
+            # An incomplete scope requires a HISTORY_UNAVAILABLE issue in the capped response.
+            selected = [history, *selected[:-1]]
+    return [issue.to_wire() for issue in selected]
 
 
 @dataclass(frozen=True)
