@@ -6,11 +6,12 @@ uses a closed table adapter; no SQL or table name comes from caller input.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import replace
-from datetime import timedelta
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from secrets import token_hex
 from typing import TYPE_CHECKING, Any
 
@@ -26,6 +27,7 @@ from adcp.reporting.ledger.models import (
 from adcp.reporting.ledger.notification_models import (
     ReportingDomainEvent,
     ReportingNotificationError,
+    ReportingStatusScope,
     StatusChanged,
     decode_dirty,
     decode_status_scope,
@@ -34,6 +36,7 @@ from adcp.reporting.ledger.notification_models import (
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusProjectionInput,
+    StatusProjectionResult,
     project_status_scope,
     projection_scopes,
     with_replay_lifecycles,
@@ -53,6 +56,7 @@ from adcp.reporting.outbox.status import (
 from adcp_reporting_storage.ledger.pg import PG_AVAILABLE, PgReportingLedgerStore
 from adcp_reporting_storage.ledger.status_snapshot import (
     persist_replay_lifecycles_on,
+    read_snapshot_on,
     settle_snapshot_on,
 )
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
@@ -200,6 +204,84 @@ def _checkpoint(row: Any) -> StatusCheckpoint | None:
     if row is None or not row[-1]:
         return None
     return StatusCheckpoint(decode_status_scope(row[0]), *row[1:-1])
+
+
+@dataclass(frozen=True)
+class _StatusBoundaryInput:
+    cursor: int
+    through: int
+    snapshot: ReportingStatusSnapshot
+    persisted: ReportingStatusSnapshot
+    scopes: tuple[ReportingStatusScope, ...]
+    checkpoints: tuple[StatusCheckpoint | None, ...]
+    fired_at: datetime
+    revision_transition: StatusRevisionTransition | None
+    rebuilding: bool = False
+    complete_rebuild: bool = False
+
+
+@dataclass(frozen=True)
+class _PreparedStatusBoundary:
+    cursor: int
+    through: int
+    snapshot: ReportingStatusSnapshot
+    lifecycle_writes: ReportingStatusSnapshot
+    checkpoints_before: tuple[StatusCheckpoint | None, ...]
+    checkpoints_after: tuple[StatusCheckpoint, ...]
+    events: tuple[ReportingDomainEvent | None, ...]
+    rebuilding: bool
+    complete_rebuild: bool
+
+
+def _prepare_status_boundary(
+    value: _StatusBoundaryInput,
+    escalation: ReportingDeliveryEscalation | None,
+) -> _PreparedStatusBoundary:
+    """Build one complete checkpoint/event fanout without holding database locks."""
+    snapshot = settled_replay(value.snapshot)
+    persisted = {(issue.issue_key, issue.generation): issue for issue in value.persisted.lifecycles}
+    persisted_scopes = dict(value.persisted.issue_scopes)
+    scopes = dict(snapshot.issue_scopes)
+    lifecycle_writes = tuple(
+        issue
+        for issue in snapshot.lifecycles
+        if persisted.get((issue.issue_key, issue.generation)) != issue
+        or persisted_scopes.get(issue.issue_id) != scopes.get(issue.issue_id)
+    )
+    lifecycle_write_ids = {issue.issue_id for issue in lifecycle_writes}
+    results: tuple[StatusProjectionResult, ...] = tuple(
+        project_status_scope(StatusProjectionInput(snapshot, scope, escalation))
+        for scope in value.scopes
+    )
+    advanced = tuple(
+        advance_checkpoint(
+            checkpoint,
+            result,
+            fired_at=value.fired_at,
+            source_sequence=value.through,
+            revision_transition=value.revision_transition,
+        )
+        for checkpoint, result in zip(value.checkpoints, results, strict=True)
+    )
+    return _PreparedStatusBoundary(
+        value.cursor,
+        value.through,
+        snapshot,
+        replace(
+            snapshot,
+            lifecycles=lifecycle_writes,
+            issue_scopes=tuple(
+                (issue_id, scope)
+                for issue_id, scope in snapshot.issue_scopes
+                if issue_id in lifecycle_write_ids
+            ),
+        ),
+        value.checkpoints,
+        tuple(item[0] for item in advanced),
+        tuple(item[1] for item in advanced),
+        value.rebuilding,
+        value.complete_rebuild,
+    )
 
 
 @asynccontextmanager
@@ -587,8 +669,7 @@ class PgStatusNotificationStore:
             ).fetchone()
         if row is None:
             return StatusTurn(False)
-        async with self._transaction(row[0]) as connection:
-            return await self._rebuild_on(connection, row[0])
+        return await self.project_one(account_id=row[0])
 
     async def _project_on(self, connection: Any, account_id: str) -> StatusTurn:
         through = await self._account_on(connection, account_id)
@@ -633,12 +714,179 @@ class PgStatusNotificationStore:
         )
         return StatusTurn(True, count)
 
+    async def _boundary_input(self, account_id: str) -> _StatusBoundaryInput | None:
+        async with (
+            self.ledger._pool.connection() as connection,
+            self.ledger._snapshot_read(connection),
+        ):
+            rebuilding = await self._needs_rebuild_on(connection, account_id)
+            account = await (
+                await connection.execute(
+                    "SELECT dirty_sequence,policy,baseline_complete,replay_lifecycles,"
+                    " selector_transition"
+                    " FROM reporting_status_accounts WHERE account_id=%s",
+                    (account_id,),
+                )
+            ).fetchone()
+            if account is None or not account[2]:
+                raise ReportingNotificationError("status_baseline_required")
+            if account[1] != escalation_identity(self.escalation):
+                raise ReportingNotificationError("status_policy_conflict")
+            if rebuilding and account[4] != "transitioning":
+                raise _StatusRebuildRequiredError
+            cursor = int(account[0])
+            row = await (
+                await connection.execute(
+                    "SELECT first_sequence,through,input FROM reporting_status_boundaries"
+                    " WHERE account_id=%s AND through>%s ORDER BY through LIMIT 1",
+                    (account_id, cursor),
+                )
+            ).fetchone()
+            if row is None and not rebuilding:
+                return None
+            if row is None:
+                persisted = await read_snapshot_on(
+                    connection,
+                    account_id=account_id,
+                    clock=self.ledger._clock,
+                )
+                snapshot = _with_replay(persisted, account[3])
+                due = await (
+                    await connection.execute(
+                        "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
+                        " WHERE account_id=%s AND next_due_at<=%s",
+                        (account_id, snapshot.as_of),
+                    )
+                ).fetchone()
+                complete_rebuild = due is None or due[0] is None
+                if not complete_rebuild:
+                    snapshot = replace(snapshot, as_of=due[0])
+                through = cursor
+                dirty = ()
+            else:
+                snapshot = _with_replay(snapshot_from_storage(row[2]), account[3])
+                persisted = await read_snapshot_on(
+                    connection,
+                    account_id=account_id,
+                    as_of=snapshot.as_of,
+                )
+                dirty_rows = await (
+                    await connection.execute(
+                        "SELECT snapshot FROM reporting_status_dirty WHERE account_id=%s"
+                        " AND sequence BETWEEN %s AND %s ORDER BY sequence",
+                        (account_id, row[0], row[1]),
+                    )
+                ).fetchall()
+                through = int(row[1])
+                dirty = tuple(decode_dirty(item[0]) for item in dirty_rows)
+                complete_rebuild = False
+            checkpoint_rows = await (
+                await connection.execute(
+                    f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
+                    f" WHERE account_id=%s ORDER BY {_KEY}",
+                    (account_id,),
+                )
+            ).fetchall()
+            by_key = {
+                decode_status_scope(checkpoint_row[0]).checkpoint_key: _checkpoint(checkpoint_row)
+                for checkpoint_row in checkpoint_rows
+            }
+            scopes = tuple(
+                sorted(
+                    {
+                        *(
+                            decode_status_scope(checkpoint_row[0])
+                            for checkpoint_row in checkpoint_rows
+                        ),
+                        *projection_scopes(snapshot),
+                    },
+                    key=lambda scope: scope.checkpoint_key,
+                )
+            )
+            fired_at = await database_now(connection, self.ledger._clock)
+        return _StatusBoundaryInput(
+            cursor,
+            through,
+            snapshot,
+            persisted,
+            scopes,
+            tuple(by_key.get(scope.checkpoint_key) for scope in scopes),
+            fired_at,
+            revision_transition_from_dirty(snapshot, dirty),
+            rebuilding,
+            complete_rebuild,
+        )
+
+    async def _commit_boundary(self, value: _PreparedStatusBoundary) -> StatusTurn | None:
+        async with self._transaction(value.snapshot.account_id) as connection:
+            return await self._commit_boundary_on(connection, value)
+
+    async def _commit_boundary_on(
+        self, connection: Any, value: _PreparedStatusBoundary
+    ) -> StatusTurn | None:
+        """Commit a prepared fanout only while its cursor and checkpoints still match."""
+        rebuilding = await self._needs_rebuild_on(connection, value.snapshot.account_id)
+        if rebuilding != value.rebuilding:
+            return None
+        if rebuilding:
+            transition = await (
+                await connection.execute(
+                    "SELECT selector_transition FROM reporting_status_accounts"
+                    " WHERE account_id=%s",
+                    (value.snapshot.account_id,),
+                )
+            ).fetchone()
+            if transition is None or transition[0] != "transitioning":
+                return None
+        if await self._account_on(connection, value.snapshot.account_id) != value.cursor:
+            return None
+        await self._lock_scopes_on(connection, value.snapshot)
+        rows = await (
+            await connection.execute(
+                f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
+                f" WHERE account_id=%s ORDER BY {_KEY}",
+                (value.snapshot.account_id,),
+            )
+        ).fetchall()
+        if tuple(_checkpoint(row) for row in rows) != value.checkpoints_before:
+            return None
+        await persist_replay_lifecycles_on(self.ledger, connection, value.lifecycle_writes)
+        count = 0
+        for checkpoint, event in zip(value.checkpoints_after, value.events, strict=True):
+            await self._write_on(connection, checkpoint)
+            if event is not None:
+                await self._enqueue_status_on(connection, event)
+                count += 1
+        updated = await connection.execute(
+            "UPDATE reporting_status_accounts SET dirty_sequence=%s,replay_lifecycles=%s::jsonb,"
+            " selector_transition=CASE WHEN %s THEN 'complete' ELSE selector_transition END"
+            " WHERE account_id=%s AND dirty_sequence=%s",
+            (
+                value.through,
+                _replay_storage(value.snapshot),
+                value.complete_rebuild,
+                value.snapshot.account_id,
+                value.cursor,
+            ),
+        )
+        if updated.rowcount != 1:
+            raise ReportingNotificationError("status_projection_fence_lost")
+        return StatusTurn(True, count)
+
     async def project_one(self, *, account_id: str) -> StatusTurn:
-        async with self._transaction(account_id) as connection:
-            rebuilt = await self._rebuild_on(connection, account_id)
-            if rebuilt.did_work:
-                return rebuilt
-            return await self._project_on(connection, account_id)
+        for _ in range(3):
+            try:
+                boundary = await self._boundary_input(account_id)
+            except _StatusRebuildRequiredError:
+                async with self._transaction(account_id) as connection:
+                    return await self._rebuild_on(connection, account_id)
+            if boundary is None:
+                return StatusTurn(False)
+            prepared = await asyncio.to_thread(_prepare_status_boundary, boundary, self.escalation)
+            committed = await self._commit_boundary(prepared)
+            if committed is not None:
+                return committed
+        raise ReportingNotificationError("status_projection_fence_lost")
 
     async def claim_due(
         self, *, account_id: str, lease_seconds: float = 30
@@ -764,4 +1012,8 @@ class PgStatusNotificationStore:
 
 
 class _ExpiredStatusLeaseError(Exception):
+    pass
+
+
+class _StatusRebuildRequiredError(Exception):
     pass

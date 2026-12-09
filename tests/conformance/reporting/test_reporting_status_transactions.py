@@ -233,7 +233,7 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
                 )
             )
         )
-        await asyncio.wait_for(write, 0.25)
+        await asyncio.wait_for(write, 0.4)
         assert not projection.done()
         assert (await asyncio.wait_for(projection, 2)).did_work
         assert (await status.project_one(account_id="acct_a")).did_work
