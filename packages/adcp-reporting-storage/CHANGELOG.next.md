@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.15](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.14...adcp-reporting-storage-v0.2.0-beta.15) (2026-12-09)
+
+
+### Bug Fixes
+
+* **reporting:** point-read exact revision metadata ([#2055](https://github.com/adcontextprotocol/adcp-client-python/issues/2055)) ([8984c02](https://github.com/adcontextprotocol/adcp-client-python/commit/8984c022864a32843cf5a1f4d2350c691848b2c5))
+
 ## [0.2.0-beta.14](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.13...adcp-reporting-storage-v0.2.0-beta.14) (2026-12-08)
 
 
