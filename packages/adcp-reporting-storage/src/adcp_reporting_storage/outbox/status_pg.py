@@ -1072,6 +1072,16 @@ class PgStatusNotificationStore:
         ).fetchone()
         return row is not None
 
+    async def _lease_satisfied_on(self, connection: Any, lease: StatusDueLease) -> bool:
+        row = await (
+            await connection.execute(
+                f"SELECT 1 FROM reporting_status_scope_checkpoints WHERE {_WHERE}"  # nosec B608
+                " AND next_due_at IS DISTINCT FROM %s",
+                (*lease.scope.checkpoint_key, lease.due_at),
+            )
+        ).fetchone()
+        return row is not None
+
     async def _finish_on(self, connection: Any, lease: StatusDueLease) -> bool:
         # The turn checked this lease under the account lock and still holds
         # that lock and the claimed row, so no sweeper can have taken the claim
@@ -1092,6 +1102,10 @@ class PgStatusNotificationStore:
                 await self._account_on(connection, lease.scope.account_id)
                 if not await self._held_on(connection, lease):
                     return StatusTurn(False)
+                if await self._lease_satisfied_on(connection, lease):
+                    if not await self._finish_on(connection, lease):
+                        raise _ExpiredStatusLeaseError
+                    return StatusTurn(True)
             for _ in range(3):
                 try:
                     boundary = await self._boundary_input(lease.scope.account_id)

@@ -162,16 +162,16 @@ async def test_dirty_backlog_commits_progress_and_releases_the_account_lock(
         lease = await status.claim_due(account_id="acct_a", lease_seconds=0.5)
         assert lease is not None
         entered = asyncio.Event()
-        original = status._project_on
+        original = status._commit_boundary_on
 
-        async def measured_project(connection, account_id):
-            turn = await original(connection, account_id)
-            if turn.did_work:
+        async def measured_commit(connection, boundary):
+            turn = await original(connection, boundary)
+            if turn is not None and turn.did_work:
                 entered.set()
                 await connection.execute("SELECT pg_sleep(0.05)")
             return turn
 
-        monkeypatch.setattr(status, "_project_on", measured_project)
+        monkeypatch.setattr(status, "_commit_boundary_on", measured_commit)
         completion = asyncio.create_task(status.complete_due(lease))
         await asyncio.wait_for(entered.wait(), 2)
         concurrent = replace(configs[0], delivery_config_id="concurrent")
