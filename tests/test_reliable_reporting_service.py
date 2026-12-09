@@ -850,6 +850,15 @@ async def test_service_serves_status_and_exact_revision_content() -> None:
     status = await service.get_reporting_status({"view": "periods"})
     assert status["revisions"][0]["reporting_revision_id"] == revision_id
 
+    snapshot_reads = 0
+    read_status_snapshot = service.store.read_status_snapshot
+
+    async def counted_status_snapshot(*, caller):
+        nonlocal snapshot_reads
+        snapshot_reads += 1
+        return await read_status_snapshot(caller=caller)
+
+    service.store.read_status_snapshot = counted_status_snapshot  # type: ignore[method-assign]
     exact = await service.get_revision_content(
         {
             "reporting_revision_id": revision_id,
@@ -861,6 +870,7 @@ async def test_service_serves_status_and_exact_revision_content() -> None:
     assert parsed.reporting_revision_binding.reporting_revision_id == revision_id
     assert exact["reporting_rows"][0]["impressions"] == 17
     assert exact["context"] == {"trace": "kept"}
+    assert snapshot_reads == 0
 
 
 async def test_install_preserves_handlers_and_intercepts_only_exact_reads() -> None:
