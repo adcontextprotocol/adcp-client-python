@@ -129,6 +129,19 @@ async def test_due_backlog_commits_one_ordered_deadline_per_run() -> None:
         }
 
 
+async def test_due_turn_acknowledges_a_lease_satisfied_by_another_scope() -> None:
+    async with _status_backlog(count=1) as (_, status, clock, _, _):
+        clock.live = True
+        first = await status.claim_due(account_id="acct_a", lease_seconds=30)
+        second = await status.claim_due(account_id="acct_a", lease_seconds=30)
+        assert first is not None and second is not None and first.scope != second.scope
+        assert (await status.complete_due(first)).did_work
+        completed = await status.complete_due(second)
+        assert completed.did_work and completed.events == 0
+        checkpoints = await status.checkpoints(account_id="acct_a")
+        assert all(checkpoint.lease_token is None for checkpoint in checkpoints)
+
+
 async def test_dirty_backlog_commits_progress_and_releases_the_account_lock(
     monkeypatch,
 ) -> None:

@@ -835,6 +835,7 @@ class PgStatusNotificationStore:
             revision_transition_from_dirty(snapshot, dirty),
             rebuilding,
             complete_rebuild,
+            rebuilding and row is None,
         )
 
     async def _deadline_input(self, account_id: str) -> _StatusBoundaryInput | None:
@@ -1098,7 +1099,12 @@ class PgStatusNotificationStore:
                 if boundary is None:
                     boundary = await self._deadline_input(lease.scope.account_id)
                     if boundary is None:
-                        continue
+                        async with self._transaction(lease.scope.account_id) as connection:
+                            if not await self._owned_on(connection, lease):
+                                return StatusTurn(False)
+                            if not await self._finish_on(connection, lease):
+                                raise _ExpiredStatusLeaseError
+                            return StatusTurn(True)
                 prepared = await asyncio.to_thread(
                     _prepare_status_boundary, boundary, self.escalation
                 )
