@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0-beta.16](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.15...adcp-reporting-storage-v0.2.0-beta.16) (2026-12-09)
+
+
+### Bug Fixes
+
+* **reporting-storage:** bound provisional producer lock waits ([#2060](https://github.com/adcontextprotocol/adcp-client-python/issues/2060)) ([15276c6](https://github.com/adcontextprotocol/adcp-client-python/commit/15276c6b2fb301c91150c0b8da20bb4a55df0948))
+* **reporting:** commit a status unit that outlives its sweeper lease ([#2052](https://github.com/adcontextprotocol/adcp-client-python/issues/2052)) ([0fa72ce](https://github.com/adcontextprotocol/adcp-client-python/commit/0fa72ce7b6ac6126cd4ba83b609f77dc1b0951a0)), closes [#2051](https://github.com/adcontextprotocol/adcp-client-python/issues/2051)
+
 ## [0.2.0-beta.15](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.14...adcp-reporting-storage-v0.2.0-beta.15) (2026-12-09)
 
 
