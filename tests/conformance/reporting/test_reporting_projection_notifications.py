@@ -164,8 +164,16 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         case = await receipt_case(h)
         account = case.obligation.account_id
         await h.projection.activate(account_id=account)
-        h.clock.now += timedelta(seconds=1)
         async with h.projection._transaction(account) as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT current_as_of FROM reporting_projection_accounts"
+                    " WHERE account_id=%s",
+                    (account,),
+                )
+            ).fetchone()
+            assert row is not None
+            h.clock.now = row[0] + timedelta(seconds=1)
             await connection.execute(
                 "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s"
                 " WHERE account_id=%s",

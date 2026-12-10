@@ -169,8 +169,8 @@ def decode_projection_input(value: Any) -> ReportingProjectionInput:
             if any(row.account_id != core.account_id for row in getattr(core, name)):
                 raise ValueError
         return ReportingProjectionInput(core, tuple(records), canonical_json_utf8_v1(value))
-    except (ValueError, TypeError, KeyError, AttributeError, ValidationError):
-        raise ReportingNotificationError("status_projection_history_corrupt") from None
+    except (ValueError, TypeError, KeyError, AttributeError, ValidationError) as error:
+        raise ReportingNotificationError("status_projection_history_corrupt") from error
 
 
 def source_identity(value: ReportingProjectionInput) -> bytes:
