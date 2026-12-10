@@ -17,7 +17,7 @@ from adcp.types.constraints import (
 ReportingPrimaryKey = StrMinLen1MaxLen128
 
 
-class EmptyReport(AdCPBaseModel):
+class EmptyReportGoldenVector(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -29,7 +29,7 @@ class EmptyReport(AdCPBaseModel):
     sha256: Annotated[Literal['4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'], PinnedDefault]
 
 
-class OrderingEncoding(AdCPBaseModel):
+class OrderingEncodingGoldenVector(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
@@ -61,8 +61,8 @@ class GoldenVectors(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/reporting-canonicalization-contract.json', pointer='#/properties/golden_vectors')
-    empty_report: EmptyReport
-    ordering_encoding: OrderingEncoding
+    empty_report: EmptyReportGoldenVector
+    ordering_encoding: OrderingEncodingGoldenVector
     additional: Annotated[list[Item] | None, Field(max_length=100)] = None
 
 

@@ -3290,14 +3290,6 @@
     "Shared76": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "description": "Standard breakdown vocabulary that reporting subscriptions select by, stable across sellers (experimental, media_buy.reporting_subscriptions). Sellers map each report definition's native dimensions onto these values. Receivers MUST accept unknown values; a selector naming a value the seller does not map matches no offering.",
-      "enum": [
-        "package",
-        "creative",
-        "country",
-        "region",
-        "metro",
-        "postal_area"
-      ],
       "enumDescriptions": {
         "country": "One row per ISO 3166-1 country.",
         "creative": "One row per creative.",
@@ -3306,11 +3298,38 @@
         "postal_area": "One row per postal area in one country's postal system, such as US ZIP codes. dimension_systems.postal_area names the country and system.",
         "region": "One row per ISO 3166-2 subdivision."
       },
+      "oneOf": [
+        {
+          "description": "A value this release of the vocabulary states.",
+          "enum": [
+            "package",
+            "creative",
+            "country",
+            "region",
+            "metro",
+            "postal_area"
+          ],
+          "title": "Reporting Dimension (Standard)"
+        },
+        {
+          "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
+          "not": {
+            "enum": [
+              "package",
+              "creative",
+              "country",
+              "region",
+              "metro",
+              "postal_area"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Reporting Dimension (Extension)"
+        }
+      ],
       "title": "Reporting Dimension",
       "type": "string",
       "x-added-in": "3.3.0",
-      "x-extensible": true,
-      "x-pattern": "^[a-z][a-z0-9_]*$",
       "x-status": "experimental"
     },
     "Shared77": {
@@ -4943,20 +4962,40 @@
                   "items": {
                     "$schema": "http://json-schema.org/draft-07/schema#",
                     "description": "What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.",
-                    "enum": [
-                      "review",
-                      "sign_up",
-                      "accept_terms",
-                      "credit_application",
-                      "add_payment",
-                      "grant",
-                      "connect_credentials"
+                    "oneOf": [
+                      {
+                        "description": "A value this release of the vocabulary states.",
+                        "enum": [
+                          "review",
+                          "sign_up",
+                          "accept_terms",
+                          "credit_application",
+                          "add_payment",
+                          "grant",
+                          "connect_credentials"
+                        ],
+                        "title": "Pending Action Kind (Standard)"
+                      },
+                      {
+                        "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
+                        "not": {
+                          "enum": [
+                            "review",
+                            "sign_up",
+                            "accept_terms",
+                            "credit_application",
+                            "add_payment",
+                            "grant",
+                            "connect_credentials"
+                          ]
+                        },
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "title": "Pending Action Kind (Extension)"
+                      }
                     ],
                     "title": "Pending Action Kind",
                     "type": "string",
                     "x-added-in": "3.3.0",
-                    "x-extensible": true,
-                    "x-pattern": "^[a-z][a-z0-9_]*$",
                     "x-status": "experimental"
                   },
                   "minItems": 1,
@@ -5208,6 +5247,7 @@
       "required": [
         "supported_billing"
       ],
+      "title": "Account Management Capabilities",
       "type": "object"
     },
     "adcp": {

@@ -935,6 +935,7 @@
                     "type": "string"
                   }
                 },
+                "title": "Event Source Activation Details",
                 "type": "object"
               },
               "surface": {

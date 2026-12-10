@@ -44,8 +44,8 @@ from adcp.types.core import PostalAreaSupport as GeoPostalAreas
 from adcp.types.enums import AdCPSpecialism as Specialism
 from adcp.types.enums import CountryFusedPostalCodeSystem as CountryFusedPostalCodeSystem
 from adcp.types.enums import CountryFusedPostalCodeSystem as LegacyPostalCodeSystem
-from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as Account
-from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
+from adcp.types.protocol import AccountManagementCapabilities as Account
+from adcp.types.protocol import AccountManagementCapabilities as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcp as Adcp
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as Idempotency
 from adcp.types.protocol import GetAdCPCapabilitiesResponseAdcpIdempotency as IdempotencySupported

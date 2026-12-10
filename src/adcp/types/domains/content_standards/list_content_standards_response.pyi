@@ -17,5 +17,4 @@ from adcp.types._schemas.content_standards.list_content_standards_response impor
     ListContentStandardsResponse1 as ListContentStandardsResponse1,
     ListContentStandardsResponse2 as ListContentStandardsResponse2,
     ListContentStandardsResponseErrors as ListContentStandardsResponseErrors,
-    Standards as Standards,
 )

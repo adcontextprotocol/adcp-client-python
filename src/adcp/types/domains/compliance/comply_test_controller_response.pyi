@@ -14,6 +14,7 @@
 # a stub that drifts from what `sys.modules` binds goes RED, not silent.
 from adcp.types._schemas.compliance.comply_test_controller_response import *
 from adcp.types._schemas.compliance.comply_test_controller_response import (
+    Arm as Arm,
     AttestationMode as AttestationMode,
     ComplyTestControllerResponse1 as ComplyTestControllerResponse1,
     ComplyTestControllerResponse2 as ComplyTestControllerResponse2,

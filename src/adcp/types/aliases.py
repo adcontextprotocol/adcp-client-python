@@ -84,7 +84,6 @@ from adcp.types.brand import GetRightsSuccess as GetRightsResponse1
 from adcp.types.brand import GetRightsSuccess as GetRightsSuccessResponse
 from adcp.types.common import AccountCreditLimit as CoreCreditLimit
 from adcp.types.common import AccountGovernanceAgentsItem as CoreGovernanceAgent
-from adcp.types.common import AccountSetup as CoreSetup
 from adcp.types.common import CanonicalFormatHostedAudioAssetSource as AssetSource
 from adcp.types.common import CanonicalFormatHostedAudioAssetSource as CanonicalAssetSource
 from adcp.types.common import ErrorRecovery as Recovery
@@ -136,6 +135,7 @@ from adcp.types.content_standards import ValidateContentDeliveryResponseErrors a
 from adcp.types.content_standards import Verdict as CalibrateContentResponse1
 from adcp.types.content_standards import Verdict as CalibrateContentSuccessResponse
 from adcp.types.core import Account as CoreAccount
+from adcp.types.core import AccountActivationSteps as CoreSetup
 from adcp.types.core import AccountReferenceAccountId as AccountIdReference
 from adcp.types.core import AccountReferenceAccountId as AccountReference1
 from adcp.types.core import AccountReferenceAccountId as AccountReferenceById
@@ -355,6 +355,7 @@ from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuyResponse
 from adcp.types.media_buy import CreateMediaBuySuccess as CreateMediaBuySuccessResponse
 from adcp.types.media_buy import EffectiveTimingConstraints as EffectiveTimingChangeConstraints
 from adcp.types.media_buy import EffectiveTimingConstraints as MediaBuyChangeTermConstraints4
+from adcp.types.media_buy import EventSourceActivationDetails as SyncEventSourcesSetup
 from adcp.types.media_buy import FlightChangeConstraints as FlightChangeConstraints
 from adcp.types.media_buy import FlightChangeConstraints as MediaBuyChangeTermConstraints2
 from adcp.types.media_buy import GetMediaBuysResponseMediaBuysItem as GetMediaBuysMediaBuy
@@ -413,7 +414,6 @@ from adcp.types.media_buy import SyncEventSourcesError as SyncEventSourcesErrorR
 from adcp.types.media_buy import SyncEventSourcesError as SyncEventSourcesResponse2
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesResponse1
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesSuccessResponse
-from adcp.types.media_buy import SyncEventSourcesSuccessEventSourcesItemSetup as SyncEventSourcesSetup
 from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyErrorResponse
 from adcp.types.media_buy import UpdateMediaBuyError as LegacyUpdateMediaBuyResponse2
 from adcp.types.media_buy import UpdateMediaBuyError as UpdateMediaBuyResponse2
@@ -426,6 +426,7 @@ from adcp.types.media_buy import UpdateMediaBuyResponseAsync as UpdateMediaBuyRe
 from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuyResponse1
 from adcp.types.media_buy import UpdateMediaBuySuccess as LegacyUpdateMediaBuySuccessResponse
 from adcp.types.media_buy import UpdateMediaBuySuccess as UpdateMediaBuyResponse1
+from adcp.types.protocol import AccountManagementCapabilities as CapabilitiesAccount
 from adcp.types.protocol import AppliedPrincipalConfiguration as PrincipalAppliedResult
 from adcp.types.protocol import AppliedPrincipalConfiguration as Result13
 from adcp.types.protocol import AppliedPrincipalConfiguration as _arm0_PrincipalSyncResult
@@ -438,7 +439,6 @@ from adcp.types.protocol import FailedPrincipalRead as _arm3_PrincipalReadResult
 from adcp.types.protocol import FailedPrincipalSync as PrincipalSyncFailedResult
 from adcp.types.protocol import FailedPrincipalSync as Result15
 from adcp.types.protocol import FailedPrincipalSync as _arm2_PrincipalSyncResult
-from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreativePreviewRoutesItem as CapabilitiesPreviewRoute
 from adcp.types.protocol import GetAdCPCapabilitiesResponseMediaBuy as CapabilitiesMediaBuy
@@ -960,7 +960,7 @@ __adcp_refused__ = {
     "ProviderRegistrationTmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.trusted_match.provider_registration.TmpxMacro, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is BOUND-WITHOUT-A-KEY",
+    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "TagUrlMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "UrlAssetMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",

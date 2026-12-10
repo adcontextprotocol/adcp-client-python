@@ -6,11 +6,11 @@ from typing import Annotated
 from pydantic import Field
 
 from adcp.types._base import SchemaRef, strict_alias
-from adcp.types.constraints import StrVendorMetricID
+from adcp.types.constraints import LowerAlphanumTokenMinLen1MaxLen64
 
 __adcp_schema__ = SchemaRef(document='core/vendor-metric-id.json', pointer='#')
 
-VendorMetricID = Annotated[StrVendorMetricID, Field(description="Identifier for a vendor-defined metric within the vendor's vocabulary. Stable lookup key; the vendor publishes the canonical list (with category, methodology, and standard alignment) in `brand.json` `agents[type='measurement']`. Lowercase with underscores so a future enum promotion into `available-metric.json` is a literal string lift. Identifier is namespaced by the vendor — the same `metric_id` may mean different things in different vendors' vocabularies.")]
+VendorMetricID = Annotated[LowerAlphanumTokenMinLen1MaxLen64, Field(description="Identifier for a vendor-defined metric within the vendor's vocabulary. Stable lookup key; the vendor publishes the canonical list (with category, methodology, and standard alignment) in `brand.json` `agents[type='measurement']`. Lowercase with underscores so a future enum promotion into `available-metric.json` is a literal string lift. Identifier is namespaced by the vendor — the same `metric_id` may mean different things in different vendors' vocabularies.")]
 
 
 strict_validate = strict_alias(__adcp_schema__, "VendorMetricID", VendorMetricID)

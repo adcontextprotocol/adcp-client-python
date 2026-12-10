@@ -1561,10 +1561,8 @@ from adcp.types._schemas.core.reporting_adjustment import ReportingAdjustment as
 from adcp.types._schemas.core.reporting_adjustment_receipt import ReportingAdjustmentReceipt as ReportingAdjustmentReceipt  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_adjustment_receipt import ReportingAdjustmentRejectionCode as ReportingAdjustmentRejectionCode  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonical_content_digest import ReportingCanonicalContentDigest as ReportingCanonicalContentDigest  # noqa: E501 -- upstream published this spelling
-from adcp.types._schemas.core.reporting_canonicalization_contract import EmptyReport as EmptyReport
 from adcp.types._schemas.core.reporting_canonicalization_contract import GoldenVectors as GoldenVectors  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonicalization_contract import Item as AdditionalItem
-from adcp.types._schemas.core.reporting_canonicalization_contract import OrderingEncoding as OrderingEncoding  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonicalization_contract import ReportingCanonicalizationContract as ReportingCanonicalizationContract  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_canonicalization_contract import ReportingPrimaryKey as ReportingPrimaryKey  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.core.reporting_capabilities import ReportingCapabilities as ReportingCapabilities  # noqa: E501 -- upstream published this spelling
@@ -4394,7 +4392,6 @@ __all__ = [
     "EmbeddedProvenanceItem",
     "EmbeddedProvenanceMethod",
     "EmploymentType",
-    "EmptyReport",
     "Endpoint",
     "Entry",
     "ErrorCode",
@@ -4959,7 +4956,6 @@ __all__ = [
     "OptimizationGoal3",
     "OptimizationGoal4",
     "Option",
-    "OrderingEncoding",
     "Organization",
     "OrganizationCompanyType",
     "OrganizationRevenueTier",

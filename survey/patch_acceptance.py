@@ -313,8 +313,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", dest="patch_set", required=True, help="the patch set directory")
     parser.add_argument(
         "--published",
-        default="schemas/cache/3.2",
-        help="the published bundle the BUILD sets are applied to",
+        default="schemas/cache/3.3",
+        help="the published bundle the BUILD sets are applied to -- ``fresh.PUBLISHED``",
     )
     parser.add_argument(
         "--record",

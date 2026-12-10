@@ -24,7 +24,7 @@ import pytest
 from adcp.types.domains.core.async_response_data import AdcpAsyncResponseData
 from adcp.types.domains.media_buy.refine_proposals_request import RefineProposalsRequest
 from adcp.types.domains.media_buy.refine_proposals_response import (
-    Completed,
+    RefineProposalsResponseCompleted as Completed,
 )
 from adcp.types.domains.media_buy.request_proposals_response import (
     LegacyCreate,

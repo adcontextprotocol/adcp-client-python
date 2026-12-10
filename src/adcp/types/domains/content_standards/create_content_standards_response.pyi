@@ -17,5 +17,4 @@ from adcp.types._schemas.content_standards.create_content_standards_response imp
     CreateContentStandardsResponse1 as CreateContentStandardsResponse1,
     CreateContentStandardsResponse2 as CreateContentStandardsResponse2,
     CreateContentStandardsResponseErrors as CreateContentStandardsResponseErrors,
-    StandardsId as StandardsId,
 )

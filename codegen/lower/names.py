@@ -558,10 +558,22 @@ class Root:
 
 @dataclass(frozen=True)
 class Property:
-    """A value of ``properties``: ``<Property>``, a segment of its own."""
+    """A value of ``properties``: ``<Property>``, a segment of its own -- unless the node
+    states a ``title``, which names ITSELF the way a root's and a titled branch's does."""
 
     parent: str
     key: str
+    #: The node's own ``title``, or ``""``.  **Recorded because §4's rule is "the name is the
+    #: document's" and a property position is the one place that sentence had no reader**: the
+    #: key is the document's word for the SLOT and a title is its word for the SUBJECT, and
+    #: where the document states both the subject's word is the sharper fact -- the same
+    #: ordering :class:`Branch` already applies through ``branch_identity``'s first candidate.
+    #: Measured over bundle 3.3 by ``python -m survey titled_properties``: 25 property
+    #: positions state a title, 6 of them declare a class, and all 6 renames replace a
+    #: generic positional word with the document's own (``Parameters`` -> ``DoohParameters``,
+    #: ``Requested`` -> ``RequestedAccount``). Empty at the other 2,200-odd, which keep
+    #: ``<Parent><Key>`` exactly.
+    title: str = ""
 
 
 @dataclass(frozen=True)
@@ -1454,7 +1466,13 @@ def segments(
     if isinstance(parent, Refusal):
         return parent
     if isinstance(hop, Property):
-        return (*parent, class_name(hop.key))
+        # **A TITLE NAMES ITSELF AND SO STARTS A CHAIN**, which is not a new shape here: the
+        # ``Root`` arm above and ``branch_identity``'s first candidate both return a
+        # one-segment chain from ``class_name(title)``, for the reason that a word the
+        # document chose for THIS subject does not need the enclosing subject's word in front
+        # of it.  The key arm keeps its ancestor segment "there for the collision rule to
+        # spend" (the paragraph above); a titled position spends its title instead.
+        return (class_name(hop.title),) if hop.title else (*parent, class_name(hop.key))
     if isinstance(hop, Item):
         return _suffixed(parent, "Item")
     if isinstance(hop, Value):

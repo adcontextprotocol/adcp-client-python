@@ -211,6 +211,7 @@ __all__ = [
     "AccessibilityViolationDetails",
     "AccessibilityViolationDetailsViolationsItem",
     "Account",
+    "AccountActivationSteps",
     "AccountAmbiguousDetails",
     "AccountAuthorization",
     "AccountCandidate",
@@ -252,6 +253,11 @@ __all__ = [
     "AccountIdentityUpdatesSupported",
     "AccountIdentityUpdatesSupportedSupportedChangesItem",
     "AccountIdentityUpdatesUnsupported",
+    "AccountManagementCapabilities",
+    "AccountManagementCapabilitiesChangeFeed",
+    "AccountManagementCapabilitiesIdentityUpdates",
+    "AccountManagementCapabilitiesNotifications",
+    "AccountManagementCapabilitiesRequests",
     "AccountMovedDetails",
     "AccountNotificationsSupported",
     "AccountNotificationsSupportedEventTypesItem",
@@ -268,7 +274,6 @@ __all__ = [
     "AccountRequest",
     "AccountRequestChangedWebhook",
     "AccountRequestNotCarriedOverItem",
-    "AccountRequestRequested",
     "AccountRequestResolution",
     "AccountRequestState",
     "AccountRequestsSupported",
@@ -276,6 +281,7 @@ __all__ = [
     "AccountRequestsUnsupported",
     "AccountResponse",
     "AccountScope",
+    "AccountSetup",
     "AccountSetupRequiredDetails",
     "AccountStatus",
     "AccountStatusChangedWebhook",
@@ -388,6 +394,7 @@ __all__ = [
     "AdjustmentMagnitudeItem",
     "AdvertiserEligibility",
     "AdvertiserIndustry",
+    "AdvertiserIndustryStandard",
     "AdvertiserVerification",
     "AgeContinuousBounds",
     "AgeDeterminationBasis",
@@ -1061,6 +1068,7 @@ __all__ = [
     "CanonicalBudgetAllocation2",
     "CanonicalBudgetAllocationFixed",
     "CanonicalBudgetAllocationSellerOptimized",
+    "CanonicalCollectionReference",
     "CanonicalDeliveryForecast",
     "CanonicalForecastPoint",
     "CanonicalForecastPointMetrics",
@@ -1154,9 +1162,8 @@ __all__ = [
     "CanonicalFormatVastAudio",
     "CanonicalFormatVastVideo",
     "CanonicalInstallment",
-    "CanonicalInstallmentDerivativeOf",
+    "CanonicalInstallmentDerivation",
     "CanonicalInstallmentReference",
-    "CanonicalInstallmentReferenceCollectionRef",
     "CanonicalMeasurementTerms",
     "CanonicalMeasurementTermsBillingMeasurement",
     "CanonicalMeasurementTermsMakegoodPolicy",
@@ -1888,6 +1895,7 @@ __all__ = [
     "DoohInventorySummary",
     "DoohMetrics",
     "DoohMotionType",
+    "DoohParameters",
     "DownstreamConnectionExecutionRequirement",
     "DownstreamConnectionExecutionRequirementConnection",
     "DownstreamConnectionRequiredForItem",
@@ -1907,6 +1915,7 @@ __all__ = [
     "EffectiveTimingChangeConstraints",
     "EffectiveTimingConstraints",
     "EmbeddedProvenanceMethod",
+    "EmptyReportGoldenVector",
     "EndHourStartHour",
     "EndTime",
     "EndTimeStartTime",
@@ -1937,6 +1946,8 @@ __all__ = [
     "Event",
     "EventCustomData",
     "EventCustomDataContentsItem",
+    "EventSourceActivationDetails",
+    "EventSourceActivationDetailsSnippetType",
     "EventSourceExecutionRequirement",
     "EventSourceHealth",
     "EventSourceHealthDetail",
@@ -2014,7 +2025,6 @@ __all__ = [
     "FlatFeeVendorPricingOption",
     "FlatRate",
     "FlatRatePricingOption",
-    "FlatRatePricingOptionParameters",
     "FlightChangeConstraints",
     "FlightItem",
     "FlightItemDestination",
@@ -2127,11 +2137,6 @@ __all__ = [
     "GetAdCPCapabilitiesRequest",
     "GetAdCPCapabilitiesRequestProtocolsItem",
     "GetAdCPCapabilitiesResponse",
-    "GetAdCPCapabilitiesResponseAccount",
-    "GetAdCPCapabilitiesResponseAccountChangeFeed",
-    "GetAdCPCapabilitiesResponseAccountIdentityUpdates",
-    "GetAdCPCapabilitiesResponseAccountNotifications",
-    "GetAdCPCapabilitiesResponseAccountRequests",
     "GetAdCPCapabilitiesResponseAdcp",
     "GetAdCPCapabilitiesResponseAdcpCapabilityChanges",
     "GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications",
@@ -2469,6 +2474,7 @@ __all__ = [
     "GovernanceMode",
     "GovernancePhase",
     "GovernedAction",
+    "Grant",
     "GrantAbsentDetails",
     "GrantSource",
     "GroupAudioAsset",
@@ -3120,6 +3126,7 @@ __all__ = [
     "OptimizationGoalVendorMetricTarget",
     "OptimizationGoals",
     "Option",
+    "OrderingEncodingGoldenVector",
     "Organization",
     "OrganizationCompanyType",
     "OrganizationRevenueTier",
@@ -3192,8 +3199,10 @@ __all__ = [
     "Payload8",
     "Payload9",
     "PaymentTerms",
+    "PendingAccountSetup",
     "PendingAction",
     "PendingActionKind",
+    "PendingActionKindStandard",
     "PendingActionParty",
     "PerAdSpend",
     "PerDimension",
@@ -3825,8 +3834,6 @@ __all__ = [
     "ReportingCanonicalizationContract",
     "ReportingCanonicalizationContractGoldenVectors",
     "ReportingCanonicalizationContractGoldenVectorsAdditionalItem",
-    "ReportingCanonicalizationContractGoldenVectorsEmptyReport",
-    "ReportingCanonicalizationContractGoldenVectorsOrderingEncoding",
     "ReportingCapabilities",
     "ReportingCapabilitiesDateRangeSupport",
     "ReportingCapabilitiesVendorMetricsItem",
@@ -3883,6 +3890,7 @@ __all__ = [
     "ReportingDestinationOffering",
     "ReportingDestinationSetupState",
     "ReportingDimension",
+    "ReportingDimensionStandard",
     "ReportingDimensionSystems",
     "ReportingFileCompression",
     "ReportingFileEntry",
@@ -4014,6 +4022,7 @@ __all__ = [
     "RequestSigningErrorCode",
     "RequestStatus",
     "Requested",
+    "RequestedAccount",
     "Require",
     "RequiredDisclosure",
     "RequiredForItem",
@@ -4192,6 +4201,7 @@ __all__ = [
     "SellerRenderedStatefulDisplayFormatDeclaration",
     "ServiceAccount",
     "SettingsUpdateMode",
+    "Setup",
     "SharedSlot",
     "SiCapabilities",
     "SiComponentCatalog",
@@ -4505,8 +4515,6 @@ __all__ = [
     "SyncEventSourcesSuccessEventSourcesItem",
     "SyncEventSourcesSuccessEventSourcesItemAction",
     "SyncEventSourcesSuccessEventSourcesItemManagedBy",
-    "SyncEventSourcesSuccessEventSourcesItemSetup",
-    "SyncEventSourcesSuccessEventSourcesItemSetupSnippetType",
     "SyncEventSourcesSuccessResponse",
     "SyncGovernanceAccount",
     "SyncGovernanceError",
@@ -5282,6 +5290,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncAccountsRequestAccountsItemNotificationConfigsItem",
     ),
     "adcp.types._schemas.account.sync_accounts_response": (
+        "PendingAccountSetup",
         "SyncAccountsAccount",
         "SyncAccountsError",
         "SyncAccountsErrorResponse",
@@ -5934,6 +5943,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.account": (
         "Account",
+        "AccountActivationSteps",
         "AccountCreditLimit",
         "AccountGovernanceAgentsItem",
         "AccountReportingBucket",
@@ -5945,6 +5955,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CoreSetup",
         "ReportedSpend",
         "ReportingBucket",
+        "Setup",
         "SyncAccountsCreditLimit",
     ),
     "adcp.types._schemas.core.account_authorization": (
@@ -6015,7 +6026,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.account_request_record": (
         "AccountRequest",
         "AccountRequestNotCarriedOverItem",
-        "AccountRequestRequested",
+        "RequestedAccount",
     ),
     "adcp.types._schemas.core.account_status_changed_webhook": (
         "AccountStatusChangedWebhook",
@@ -6047,7 +6058,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AgentNotificationConfigState",
         "AgentNotificationConfigStateAuthentication",
     ),
-    "adcp.types._schemas.core.agent_onboarding": ("AgentOnboardingPosture",),
+    "adcp.types._schemas.core.agent_onboarding": (
+        "AgentOnboarding",
+        "AgentOnboardingPosture",
+    ),
     "adcp.types._schemas.core.agent_onboarding_requirement": ("AgentOnboardingRequirement",),
     "adcp.types._schemas.core.agent_onboarding_tier": ("AgentOnboardingTier",),
     "adcp.types._schemas.core.agent_reporting_destination": (
@@ -6580,11 +6594,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.canonical_format_option": ("CanonicalFormatOption",),
     "adcp.types._schemas.core.canonical_installment": (
         "CanonicalInstallment",
-        "CanonicalInstallmentDerivativeOf",
+        "CanonicalInstallmentDerivation",
     ),
     "adcp.types._schemas.core.canonical_installment_ref": (
+        "CanonicalCollectionReference",
         "CanonicalInstallmentReference",
-        "CanonicalInstallmentReferenceCollectionRef",
     ),
     "adcp.types._schemas.core.canonical_measurement_terms": (
         "CanonicalMeasurementTerms",
@@ -8319,14 +8333,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.reporting_canonicalization_contract": (
         "AdditionalItem",
-        "EmptyReport",
+        "EmptyReportGoldenVector",
         "GoldenVectors",
-        "OrderingEncoding",
+        "OrderingEncodingGoldenVector",
         "ReportingCanonicalizationContract",
         "ReportingCanonicalizationContractGoldenVectors",
         "ReportingCanonicalizationContractGoldenVectorsAdditionalItem",
-        "ReportingCanonicalizationContractGoldenVectorsEmptyReport",
-        "ReportingCanonicalizationContractGoldenVectorsOrderingEncoding",
         "ReportingPrimaryKey",
     ),
     "adcp.types._schemas.core.reporting_capabilities": (
@@ -9452,7 +9464,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerifiedRole",
     ),
     "adcp.types._schemas.enums.adjustment_kind": ("PriceAdjustmentKind",),
-    "adcp.types._schemas.enums.advertiser_industry": ("AdvertiserIndustry",),
+    "adcp.types._schemas.enums.advertiser_industry": (
+        "AdvertiserIndustry",
+        "AdvertiserIndustryStandard",
+    ),
     "adcp.types._schemas.enums.age_determination_basis": ("AgeDeterminationBasis",),
     "adcp.types._schemas.enums.age_verification_method": ("AgeVerificationMethod",),
     "adcp.types._schemas.enums.agent_onboarding_mode": ("AgentOnboardingMode",),
@@ -9677,7 +9692,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.outcome_type": ("OutcomeType",),
     "adcp.types._schemas.enums.pacing": ("Pacing",),
     "adcp.types._schemas.enums.payment_terms": ("PaymentTerms",),
-    "adcp.types._schemas.enums.pending_action_kind": ("PendingActionKind",),
+    "adcp.types._schemas.enums.pending_action_kind": (
+        "PendingActionKind",
+        "PendingActionKindStandard",
+    ),
     "adcp.types._schemas.enums.pending_action_party": ("PendingActionParty",),
     "adcp.types._schemas.enums.performance_baseline": ("PerformanceBaseline",),
     "adcp.types._schemas.enums.performance_standard_metric": ("PerformanceStandardMetric",),
@@ -9711,7 +9729,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.reporting_destination_setup_state": (
         "ReportingDestinationSetupState",
     ),
-    "adcp.types._schemas.enums.reporting_dimension": ("ReportingDimension",),
+    "adcp.types._schemas.enums.reporting_dimension": (
+        "ReportingDimension",
+        "ReportingDimensionStandard",
+    ),
     "adcp.types._schemas.enums.reporting_finality": ("ReportingFinality",),
     "adcp.types._schemas.enums.reporting_frequency": (
         "AvailableReportingFrequency",
@@ -9821,6 +9842,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.error_details.agent_permission_denied": (
         "AgentPermissionDeniedDetails",
         "AgentPermissionDeniedDetailsReason",
+        "GrantAbsentDetails",
     ),
     "adcp.types._schemas.error_details.audience_too_small": ("AudienceTooSmallDetails",),
     "adcp.types._schemas.error_details.authorization_required": ("AuthorizationRequiredDetails",),
@@ -10332,6 +10354,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AcceptancePolicyRequirement7",
         "AcceptancePolicyRequirement8",
         "AcceptancePolicyRequirement9",
+        "AccountSetup",
         "AdvertiserEligibility",
         "AdvertiserVerification",
         "CategoryDeclaration",
@@ -11060,6 +11083,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncEventSourcesRequestEventSourcesItem",
     ),
     "adcp.types._schemas.media_buy.sync_event_sources_response": (
+        "EventSourceActivationDetails",
+        "EventSourceActivationDetailsSnippetType",
         "SyncEventSourcesError",
         "SyncEventSourcesErrorResponse",
         "SyncEventSourcesResponse",
@@ -11070,8 +11095,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncEventSourcesSuccessEventSourcesItem",
         "SyncEventSourcesSuccessEventSourcesItemAction",
         "SyncEventSourcesSuccessEventSourcesItemManagedBy",
-        "SyncEventSourcesSuccessEventSourcesItemSetup",
-        "SyncEventSourcesSuccessEventSourcesItemSetupSnippetType",
         "SyncEventSourcesSuccessResponse",
     ),
     "adcp.types._schemas.media_buy.sync_reporting_receipts_request": (
@@ -11175,8 +11198,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ViewThreshold1",
     ),
     "adcp.types._schemas.pricing_options.flat_rate_option": (
+        "DoohParameters",
         "FlatRatePricingOption",
-        "FlatRatePricingOptionParameters",
     ),
     "adcp.types._schemas.pricing_options.price_breakdown": (
         "Adjustment",
@@ -11270,11 +11293,17 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.protocol.get_adcp_capabilities_response": (
         "AcceptProposal",
         "AcceptancePolicyDiscovery",
+        "AccountCapabilities",
         "AccountChangeFeedSupported",
         "AccountChangeFeedUnsupported",
         "AccountIdentityUpdatesSupported",
         "AccountIdentityUpdatesSupportedSupportedChangesItem",
         "AccountIdentityUpdatesUnsupported",
+        "AccountManagementCapabilities",
+        "AccountManagementCapabilitiesChangeFeed",
+        "AccountManagementCapabilitiesIdentityUpdates",
+        "AccountManagementCapabilitiesNotifications",
+        "AccountManagementCapabilitiesRequests",
         "AccountNotificationsSupported",
         "AccountNotificationsSupportedEventTypesItem",
         "AccountNotificationsUnsupported",
@@ -11325,11 +11354,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GeoMetros",
         "GeoProximity",
         "GetAdCPCapabilitiesResponse",
-        "GetAdCPCapabilitiesResponseAccount",
-        "GetAdCPCapabilitiesResponseAccountChangeFeed",
-        "GetAdCPCapabilitiesResponseAccountIdentityUpdates",
-        "GetAdCPCapabilitiesResponseAccountNotifications",
-        "GetAdCPCapabilitiesResponseAccountRequests",
         "GetAdCPCapabilitiesResponseAdcp",
         "GetAdCPCapabilitiesResponseAdcpCapabilityChanges",
         "GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications",
@@ -11747,11 +11771,14 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdCPGrantSource",
         "AdCPScope",
         "Domain",
+        "Grant",
         "GrantSource",
         "NamespacedToken",
         "OpenProfiles",
         "Role",
         "Scope",
+        "TrustAgent",
+        "TrustGrant",
         "TrustJson",
         "TrustJsonAcknowledgement",
         "TrustJsonAcknowledgementProfiles",
@@ -12139,6 +12166,7 @@ _SPELLED: dict[str, str] = {
     "AcceptedIssuer": "AcceptedIssuersItem",
     "AcceptedLoss": "LossesItem",
     "AccessibilityViolationDetailsViolationsItem": "Item",
+    "AccountCapabilities": "AccountManagementCapabilities",
     "AccountChangeActor": "Actor",
     "AccountChangeActorType": "ActorType",
     "AccountChangeOrigin": "Origin",
@@ -12162,6 +12190,9 @@ _SPELLED: dict[str, str] = {
     "AccountIdentityChangePreviewNonblockingImpactsItem": "Item",
     "AccountIdentityChangePreviewNonblockingImpactsItemEffect": "ItemEffect",
     "AccountIdentityUpdatesSupportedSupportedChangesItem": "SupportedChangesItem",
+    "AccountManagementCapabilitiesChangeFeed": "ChangeFeed",
+    "AccountManagementCapabilitiesIdentityUpdates": "IdentityUpdates",
+    "AccountManagementCapabilitiesRequests": "Requests",
     "AccountReference1": "AccountReferenceAccountId",
     "AccountReference2": "AccountReferenceBrandOperator",
     "AccountReferenceById": "AccountReferenceAccountId",
@@ -12169,7 +12200,6 @@ _SPELLED: dict[str, str] = {
     "AccountReportingBucket": "ReportingBucket",
     "AccountReportingBucketCompression": "Compression",
     "AccountRequestNotCarriedOverItem": "Item",
-    "AccountRequestRequested": "Requested",
     "AccountRequestsSupportedChangeableAttributesItem": "ChangeableAttributesItem",
     "AccountStatusChangedWebhookReasonCode": "ReasonCode",
     "AccountStatusChangedWebhookSetup": "Setup",
@@ -12235,6 +12265,7 @@ _SPELLED: dict[str, str] = {
     "AgentDeployment": "DeploymentAgent",
     "AgentDestination": "DestinationAgent",
     "AgentNotificationConfigStateAuthentication": "Authentication",
+    "AgentOnboarding": "AgentOnboardingPosture",
     "AgentProtocol": "ProtocolTransportType",
     "AgentReportingDestination1": "FileTransferDestination",
     "AgentReportingDestination2": "WarehouseMaterializationDestination",
@@ -12694,8 +12725,6 @@ _SPELLED: dict[str, str] = {
     "CanonicalFormatVASTVideoVpaidVersion": "VpaidVersion",
     "CanonicalFormatVastAudio": "CanonicalFormatVASTAudio",
     "CanonicalFormatVastVideo": "CanonicalFormatVASTVideo",
-    "CanonicalInstallmentDerivativeOf": "DerivativeOf",
-    "CanonicalInstallmentReferenceCollectionRef": "CollectionRef",
     "CanonicalMeasurementTermsBillingMeasurement": "BillingMeasurement",
     "CanonicalMeasurementTermsMakegoodPolicy": "MakegoodPolicy",
     "CanonicalMediaBuyAction1": "ControlMediaBuy",
@@ -12731,7 +12760,7 @@ _SPELLED: dict[str, str] = {
     "CanvasConstraintRegion": "Region",
     "CanvasConstraintRegionUnit": "Unit",
     "Capabilities": "SICapabilities",
-    "CapabilitiesAccount": "GetAdCPCapabilitiesResponseAccount",
+    "CapabilitiesAccount": "AccountManagementCapabilities",
     "CapabilitiesContentStandards": "MediaBuyContentStandards",
     "CapabilitiesCreative": "Creative",
     "CapabilitiesMediaBuy": "GetAdCPCapabilitiesResponseMediaBuy",
@@ -12868,7 +12897,7 @@ _SPELLED: dict[str, str] = {
     "CoreGovernanceAgent": "ObjUrl",
     "CoreMediaBuy": "MediaBuy",
     "CoreSchema": "Union",
-    "CoreSetup": "Setup",
+    "CoreSetup": "AccountActivationSteps",
     "Countries1": "Values",
     "Countries3": "ObjValues",
     "Country": "CountryCode",
@@ -13077,6 +13106,7 @@ _SPELLED: dict[str, str] = {
     "EvaluatorSpecRankByItem": "Item",
     "EvaluatorSpecRankByItemDirection": "Direction",
     "EventCustomDataContentsItem": "Item",
+    "EventSourceActivationDetailsSnippetType": "SnippetType",
     "EventSourceHealthDetail": "Detail",
     "EventSurfaceCategory": "Category",
     "Excluded": "ExcludedItem",
@@ -13110,7 +13140,6 @@ _SPELLED: dict[str, str] = {
     "FinalityPolicies2": "Stabilized",
     "FlatFeePricingPeriod": "Period",
     "FlatFeeVendorPricingOption": "FlatFee",
-    "FlatRatePricingOptionParameters": "Parameters",
     "FlightItemOrigin": "Origin",
     "FontRole2": "GetBrandIdentityResponseFontRoleFamily",
     "ForcedDirectiveSuccessForced": "Forced",
@@ -13143,10 +13172,6 @@ _SPELLED: dict[str, str] = {
     "GetAccountFinancialsSuccessResponse": "GetAccountFinancialsSuccess",
     "GetAccountFinancialsSuccessSpend": "Spend",
     "GetAdCPCapabilitiesRequestProtocolsItem": "Item",
-    "GetAdCPCapabilitiesResponseAccountChangeFeed": "ChangeFeed",
-    "GetAdCPCapabilitiesResponseAccountIdentityUpdates": "IdentityUpdates",
-    "GetAdCPCapabilitiesResponseAccountNotifications": "AccountNotifications",
-    "GetAdCPCapabilitiesResponseAccountRequests": "Requests",
     "GetAdCPCapabilitiesResponseAdcp": "Adcp",
     "GetAdCPCapabilitiesResponseAdcpCapabilityChanges": "CapabilityChanges",
     "GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications": "CapabilityChangesNotifications",  # noqa: E501
@@ -13397,6 +13422,7 @@ _SPELLED: dict[str, str] = {
     "GovernanceAgentNotAcceptedDetails2": "Opaque",
     "GovernanceAuthentication": "Authentication",
     "GovernedAction": "GovernedActionsItem",
+    "GrantAbsentDetails": "AgentPermissionDeniedDetails",
     "Gtin": "CanonicalProductCatalogMatchMatchedGtinsItem",
     "HTMLAssetAccessibility": "Accessibility",
     "HTMLAssetRequirementsSandbox": "Sandbox",
@@ -14155,8 +14181,6 @@ _SPELLED: dict[str, str] = {
     "ReportingAuthoritativeParty": "AuthoritativeParty",
     "ReportingCanonicalizationContractGoldenVectors": "GoldenVectors",
     "ReportingCanonicalizationContractGoldenVectorsAdditionalItem": "Item",
-    "ReportingCanonicalizationContractGoldenVectorsEmptyReport": "EmptyReport",
-    "ReportingCanonicalizationContractGoldenVectorsOrderingEncoding": "OrderingEncoding",
     "ReportingCapabilitiesDateRangeSupport": "DateRangeSupport",
     "ReportingCapabilitiesVendorMetricsItem": "Item",
     "ReportingCloud": "DeliveryRecipientCloud",
@@ -14366,6 +14390,7 @@ _SPELLED: dict[str, str] = {
     "Segment": "Item",
     "SegmentIdActivationKey": "SegmentId",
     "SelectedCollectionsCollectionsItem": "Item",
+    "Setup": "AccountActivationSteps",
     "SharedSlot": "SharedSlotsItem",
     "SiCapabilities": "SICapabilities",
     "SiComponentCatalog": "SIComponentCatalog",
@@ -14533,12 +14558,10 @@ _SPELLED: dict[str, str] = {
     "SyncEventSourcesRequestEventSourcesItem": "Item",
     "SyncEventSourcesResponse1": "SyncEventSourcesSuccess",
     "SyncEventSourcesResponse2": "SyncEventSourcesError",
-    "SyncEventSourcesSetup": "Setup",
+    "SyncEventSourcesSetup": "EventSourceActivationDetails",
     "SyncEventSourcesSuccessEventSourcesItem": "Item",
     "SyncEventSourcesSuccessEventSourcesItemAction": "Action",
     "SyncEventSourcesSuccessEventSourcesItemManagedBy": "ManagedBy",
-    "SyncEventSourcesSuccessEventSourcesItemSetup": "Setup",
-    "SyncEventSourcesSuccessEventSourcesItemSetupSnippetType": "SnippetType",
     "SyncEventSourcesSuccessResponse": "SyncEventSourcesSuccess",
     "SyncGovernanceAccount": "AccountsItem",
     "SyncGovernanceGovernanceAgent": "GovernanceAgentsItem",
@@ -14660,6 +14683,8 @@ _SPELLED: dict[str, str] = {
     "Transport1": "TransportsItem",
     "Transport3": "TransportsItem",
     "TruncationSentinelTruncation": "Truncation",
+    "TrustAgent": "Agent",
+    "TrustGrant": "Grant",
     "TrustJsonAcknowledgement": "Acknowledgement",
     "TrustJsonAcknowledgementProfiles": "AcknowledgementProfiles",
     "TrustJsonAcknowledgementProfilesAdcp": "AcknowledgementProfilesAdcp",
@@ -14897,11 +14922,13 @@ _SPELLED: dict[str, str] = {
 _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "ASYNC_RESULT_DISPATCH_FALLBACK",
     "ASYNC_RESULT_TASK_MISMATCH",
+    "AccountCapabilities",
     "AdCPBaseModel",
     "AdCPRootModel",
     "AdcpRequest",
     "AdcpResponse",
     "AgeRestriction",
+    "AgentOnboarding",
     "CONSTRAINT_KEYWORDS",
     "Capabilities",
     "Code",
@@ -14911,6 +14938,8 @@ _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "FailedResponse",
     "GeoPlaceSystemKey",
     "GeoProximity",
+    "Grant",
+    "GrantAbsentDetails",
     "Idempotency3",
     "Implementation",
     "ImplementationComponent",
@@ -14929,6 +14958,8 @@ _PUBLISHER_ROUTED: frozenset[str] = frozenset({
     "Sdk",
     "Specialism",
     "Transport3",
+    "TrustAgent",
+    "TrustGrant",
     "WireAnyUrl",
     "WireDatetime",
     "WireEmail",
@@ -15286,6 +15317,7 @@ _NAMES_A_MODULE: dict[str, str] = {
     "event_type": "adcp.types._schemas.enums.event_type",
     "exclusivity": "adcp.types._schemas.enums.exclusivity",
     "experimental_feature_id": "adcp.types._schemas.core.experimental_feature_id",
+    "experimental_identity": "adcp.types.experimental_identity",
     "ext": "adcp.types._schemas.core.ext",
     "extensions": "adcp.types.extensions",
     "feature_check_status": "adcp.types._schemas.enums.feature_check_status",
@@ -15915,6 +15947,7 @@ if TYPE_CHECKING:
     from adcp.types import envelopes as envelopes
     from adcp.types import error_details as error_details
     from adcp.types import error_narrowing as error_narrowing
+    from adcp.types import experimental_identity as experimental_identity
     from adcp.types import extensions as extensions
     from adcp.types import legacy as legacy
     from adcp.types import media_buy_status_helpers as media_buy_status_helpers
@@ -16043,6 +16076,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.account.sync_accounts_response import Action as SyncAccountsSuccessAccountsItemAction
     from adcp.types._schemas.account.sync_accounts_response import Item as SyncAccountsAccount
     from adcp.types._schemas.account.sync_accounts_response import Item as SyncAccountsSuccessAccountsItem
+    from adcp.types._schemas.account.sync_accounts_response import PendingAccountSetup as PendingAccountSetup
     from adcp.types._schemas.account.sync_accounts_response import SyncAccountsError as SyncAccountsError
     from adcp.types._schemas.account.sync_accounts_response import SyncAccountsError as SyncAccountsErrorResponse
     from adcp.types._schemas.account.sync_accounts_response import SyncAccountsError as SyncAccountsResponse2
@@ -17038,6 +17072,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.acceptance_policy_profile_ids import AcceptancePolicyProfileIDs as AcceptancePolicyProfileIds
     from adcp.types._schemas.core.account import Account as Account
     from adcp.types._schemas.core.account import Account as CoreAccount
+    from adcp.types._schemas.core.account import AccountActivationSteps as AccountActivationSteps
+    from adcp.types._schemas.core.account import AccountActivationSteps as CoreSetup
+    from adcp.types._schemas.core.account import AccountActivationSteps as Setup
     from adcp.types._schemas.core.account import Compression as AccountReportingBucketCompression
     from adcp.types._schemas.core.account import Compression as Compression
     from adcp.types._schemas.core.account import CreditLimit as AccountCreditLimit
@@ -17048,7 +17085,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account import ObjUrl as CoreGovernanceAgent
     from adcp.types._schemas.core.account import ReportingBucket as AccountReportingBucket
     from adcp.types._schemas.core.account import ReportingBucket as ReportingBucket
-    from adcp.types._schemas.core.account import Setup as CoreSetup
     from adcp.types._schemas.core.account_authorization import AccountAuthorization as AccountAuthorization
     from adcp.types._schemas.core.account_authorization import StandardScope as StandardScope
     from adcp.types._schemas.core.account_candidate import AccountCandidate as AccountCandidate
@@ -17102,7 +17138,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account_request_changed_webhook import AccountRequestChangedWebhook as AccountRequestChangedWebhook
     from adcp.types._schemas.core.account_request_record import AccountRequest as AccountRequest
     from adcp.types._schemas.core.account_request_record import Item as AccountRequestNotCarriedOverItem
-    from adcp.types._schemas.core.account_request_record import Requested as AccountRequestRequested
+    from adcp.types._schemas.core.account_request_record import RequestedAccount as RequestedAccount
     from adcp.types._schemas.core.account_status_changed_webhook import AccountStatusChangedWebhook as AccountStatusChangedWebhook
     from adcp.types._schemas.core.account_status_changed_webhook import ReasonCode as AccountStatusChangedWebhookReasonCode
     from adcp.types._schemas.core.account_status_changed_webhook import Setup as AccountStatusChangedWebhookSetup
@@ -17125,6 +17161,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.agent_notification_config import AgentNotificationConfig as AgentNotificationConfig
     from adcp.types._schemas.core.agent_notification_config_state import AgentNotificationConfigState as AgentNotificationConfigState
     from adcp.types._schemas.core.agent_notification_config_state import Authentication as AgentNotificationConfigStateAuthentication
+    from adcp.types._schemas.core.agent_onboarding import AgentOnboardingPosture as AgentOnboarding
     from adcp.types._schemas.core.agent_onboarding import AgentOnboardingPosture as AgentOnboardingPosture
     from adcp.types._schemas.core.agent_onboarding_requirement import AgentOnboardingRequirement as AgentOnboardingRequirement
     from adcp.types._schemas.core.agent_onboarding_tier import AgentOnboardingTier as AgentOnboardingTier
@@ -17571,9 +17608,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_format_kind import CanonicalFormatKind as CanonicalFormatKind
     from adcp.types._schemas.core.canonical_format_option import CanonicalFormatOption as CanonicalFormatOption
     from adcp.types._schemas.core.canonical_installment import CanonicalInstallment as CanonicalInstallment
-    from adcp.types._schemas.core.canonical_installment import DerivativeOf as CanonicalInstallmentDerivativeOf
+    from adcp.types._schemas.core.canonical_installment import CanonicalInstallmentDerivation as CanonicalInstallmentDerivation
+    from adcp.types._schemas.core.canonical_installment_ref import CanonicalCollectionReference as CanonicalCollectionReference
     from adcp.types._schemas.core.canonical_installment_ref import CanonicalInstallmentReference as CanonicalInstallmentReference
-    from adcp.types._schemas.core.canonical_installment_ref import CollectionRef as CanonicalInstallmentReferenceCollectionRef
     from adcp.types._schemas.core.canonical_measurement_terms import BillingMeasurement as CanonicalMeasurementTermsBillingMeasurement
     from adcp.types._schemas.core.canonical_measurement_terms import CanonicalMeasurementTerms as CanonicalMeasurementTerms
     from adcp.types._schemas.core.canonical_measurement_terms import MakegoodPolicy as CanonicalMeasurementTermsMakegoodPolicy
@@ -18935,14 +18972,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_adjustment_receipt import ReportingAdjustmentRejectionCode as ReportingAdjustmentRejectionCode
     from adcp.types._schemas.core.reporting_adjustment_receipt import Status as ReportingAdjustmentReceiptStatus
     from adcp.types._schemas.core.reporting_canonical_content_digest import ReportingCanonicalContentDigest as ReportingCanonicalContentDigest
-    from adcp.types._schemas.core.reporting_canonicalization_contract import EmptyReport as EmptyReport
-    from adcp.types._schemas.core.reporting_canonicalization_contract import EmptyReport as ReportingCanonicalizationContractGoldenVectorsEmptyReport
+    from adcp.types._schemas.core.reporting_canonicalization_contract import EmptyReportGoldenVector as EmptyReportGoldenVector
     from adcp.types._schemas.core.reporting_canonicalization_contract import GoldenVectors as GoldenVectors
     from adcp.types._schemas.core.reporting_canonicalization_contract import GoldenVectors as ReportingCanonicalizationContractGoldenVectors
     from adcp.types._schemas.core.reporting_canonicalization_contract import Item as AdditionalItem
     from adcp.types._schemas.core.reporting_canonicalization_contract import Item as ReportingCanonicalizationContractGoldenVectorsAdditionalItem
-    from adcp.types._schemas.core.reporting_canonicalization_contract import OrderingEncoding as OrderingEncoding
-    from adcp.types._schemas.core.reporting_canonicalization_contract import OrderingEncoding as ReportingCanonicalizationContractGoldenVectorsOrderingEncoding
+    from adcp.types._schemas.core.reporting_canonicalization_contract import OrderingEncodingGoldenVector as OrderingEncodingGoldenVector
     from adcp.types._schemas.core.reporting_canonicalization_contract import ReportingCanonicalizationContract as ReportingCanonicalizationContract
     from adcp.types._schemas.core.reporting_canonicalization_contract import ReportingPrimaryKey as ReportingPrimaryKey
     from adcp.types._schemas.core.reporting_capabilities import DateRangeSupport as ReportingCapabilitiesDateRangeSupport
@@ -20060,6 +20095,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.adcp_protocol import AdCPProtocol as VerifiedRole
     from adcp.types._schemas.enums.adjustment_kind import PriceAdjustmentKind as PriceAdjustmentKind
     from adcp.types._schemas.enums.advertiser_industry import AdvertiserIndustry as AdvertiserIndustry
+    from adcp.types._schemas.enums.advertiser_industry import AdvertiserIndustryStandard as AdvertiserIndustryStandard
     from adcp.types._schemas.enums.age_determination_basis import AgeDeterminationBasis as AgeDeterminationBasis
     from adcp.types._schemas.enums.age_verification_method import AgeVerificationMethod as AgeVerificationMethod
     from adcp.types._schemas.enums.agent_onboarding_mode import AgentOnboardingMode as AgentOnboardingMode
@@ -20235,6 +20271,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.pacing import Pacing as Pacing
     from adcp.types._schemas.enums.payment_terms import PaymentTerms as PaymentTerms
     from adcp.types._schemas.enums.pending_action_kind import PendingActionKind as PendingActionKind
+    from adcp.types._schemas.enums.pending_action_kind import PendingActionKindStandard as PendingActionKindStandard
     from adcp.types._schemas.enums.pending_action_party import PendingActionParty as PendingActionParty
     from adcp.types._schemas.enums.performance_baseline import PerformanceBaseline as PerformanceBaseline
     from adcp.types._schemas.enums.performance_standard_metric import PerformanceStandardMetric as PerformanceStandardMetric
@@ -20263,6 +20300,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.reporting_custody import ReportingCustody as ReportingCustody
     from adcp.types._schemas.enums.reporting_destination_setup_state import ReportingDestinationSetupState as ReportingDestinationSetupState
     from adcp.types._schemas.enums.reporting_dimension import ReportingDimension as ReportingDimension
+    from adcp.types._schemas.enums.reporting_dimension import ReportingDimensionStandard as ReportingDimensionStandard
     from adcp.types._schemas.enums.reporting_finality import ReportingFinality as ReportingFinality
     from adcp.types._schemas.enums.reporting_frequency import ReportingFrequency as AvailableReportingFrequency
     from adcp.types._schemas.enums.reporting_frequency import ReportingFrequency as ReportingFrequency
@@ -20340,6 +20378,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.error_details.account_setup_required import AccountSetupRequiredDetails as AccountSetupRequiredDetails
     from adcp.types._schemas.error_details.action_not_allowed import ActionNotAllowedDetails as ActionNotAllowedDetails
     from adcp.types._schemas.error_details.agent_permission_denied import AgentPermissionDeniedDetails as AgentPermissionDeniedDetails
+    from adcp.types._schemas.error_details.agent_permission_denied import AgentPermissionDeniedDetails as GrantAbsentDetails
     from adcp.types._schemas.error_details.agent_permission_denied import AgentPermissionDeniedDetailsReason as AgentPermissionDeniedDetailsReason
     from adcp.types._schemas.error_details.audience_too_small import AudienceTooSmallDetails as AudienceTooSmallDetails
     from adcp.types._schemas.error_details.authorization_required import AuthorizationRequiredDetails as AuthorizationRequiredDetails
@@ -20841,6 +20880,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.acceptance_policy_profile_ref import RegistryAcceptancePolicyProfileReference as RegistryAcceptancePolicyProfileReference
     from adcp.types._schemas.media_buy.acceptance_policy_requirement import AcceptancePolicyRequirement as AcceptancePolicyRequirement
     from adcp.types._schemas.media_buy.acceptance_policy_requirement import AccountSetup as AcceptancePolicyRequirement8
+    from adcp.types._schemas.media_buy.acceptance_policy_requirement import AccountSetup as AccountSetup
     from adcp.types._schemas.media_buy.acceptance_policy_requirement import AdvertiserEligibility as AcceptancePolicyRequirement3
     from adcp.types._schemas.media_buy.acceptance_policy_requirement import AdvertiserEligibility as AdvertiserEligibility
     from adcp.types._schemas.media_buy.acceptance_policy_requirement import AdvertiserVerification as AcceptancePolicyRequirement2
@@ -21438,11 +21478,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.sync_event_sources_request import Item as SyncEventSourcesRequestEventSourcesItem
     from adcp.types._schemas.media_buy.sync_event_sources_request import SyncEventSourcesRequest as SyncEventSourcesRequest
     from adcp.types._schemas.media_buy.sync_event_sources_response import Action as SyncEventSourcesSuccessEventSourcesItemAction
+    from adcp.types._schemas.media_buy.sync_event_sources_response import EventSourceActivationDetails as EventSourceActivationDetails
+    from adcp.types._schemas.media_buy.sync_event_sources_response import EventSourceActivationDetails as SyncEventSourcesSetup
     from adcp.types._schemas.media_buy.sync_event_sources_response import Item as SyncEventSourcesSuccessEventSourcesItem
     from adcp.types._schemas.media_buy.sync_event_sources_response import ManagedBy as SyncEventSourcesSuccessEventSourcesItemManagedBy
-    from adcp.types._schemas.media_buy.sync_event_sources_response import Setup as SyncEventSourcesSetup
-    from adcp.types._schemas.media_buy.sync_event_sources_response import Setup as SyncEventSourcesSuccessEventSourcesItemSetup
-    from adcp.types._schemas.media_buy.sync_event_sources_response import SnippetType as SyncEventSourcesSuccessEventSourcesItemSetupSnippetType
+    from adcp.types._schemas.media_buy.sync_event_sources_response import SnippetType as EventSourceActivationDetailsSnippetType
     from adcp.types._schemas.media_buy.sync_event_sources_response import SyncEventSourcesError as SyncEventSourcesError
     from adcp.types._schemas.media_buy.sync_event_sources_response import SyncEventSourcesError as SyncEventSourcesErrorResponse
     from adcp.types._schemas.media_buy.sync_event_sources_response import SyncEventSourcesError as SyncEventSourcesResponse2
@@ -21532,8 +21572,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.pricing_options.cpv_option import DurationSeconds as DurationSeconds
     from adcp.types._schemas.pricing_options.cpv_option import DurationSeconds as ViewThreshold1
     from adcp.types._schemas.pricing_options.cpv_option import Parameters as CPVPricingOptionParameters
+    from adcp.types._schemas.pricing_options.flat_rate_option import DoohParameters as DoohParameters
     from adcp.types._schemas.pricing_options.flat_rate_option import FlatRatePricingOption as FlatRatePricingOption
-    from adcp.types._schemas.pricing_options.flat_rate_option import Parameters as FlatRatePricingOptionParameters
     from adcp.types._schemas.pricing_options.price_breakdown import Item as Adjustment
     from adcp.types._schemas.pricing_options.price_breakdown import Item as PriceBreakdownAdjustmentsItem
     from adcp.types._schemas.pricing_options.price_breakdown import PriceBreakdown as PriceBreakdown
@@ -21618,7 +21658,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountChangeFeedUnsupported as AccountChangeFeedUnsupported
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountIdentityUpdatesSupported as AccountIdentityUpdatesSupported
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountIdentityUpdatesUnsupported as AccountIdentityUpdatesUnsupported
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountNotifications as GetAdCPCapabilitiesResponseAccountNotifications
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountManagementCapabilities as AccountCapabilities
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountManagementCapabilities as AccountManagementCapabilities
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountManagementCapabilities as CapabilitiesAccount
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountManagementCapabilitiesNotifications as AccountManagementCapabilitiesNotifications
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountNotificationsSupported as AccountNotificationsSupported
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountNotificationsSupported as Notifications2
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountNotificationsSupportedEventTypesItem as AccountNotificationsSupportedEventTypesItem
@@ -21658,8 +21701,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChangesNotifications as GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityReportingDeliveryMethod as CapabilityReportingDeliveryMethod
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityReportingDeliveryMethod as GetAdCPCapabilitiesResponseCapabilityReportingDeliveryMethod
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeFeed as AccountManagementCapabilitiesChangeFeed
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeFeed as ChangeFeed
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeFeed as GetAdCPCapabilitiesResponseAccountChangeFeed
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeableAttributesItem as AccountRequestsSupportedChangeableAttributesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComplianceTesting as ComplianceTesting
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComplianceTesting as GetAdCPCapabilitiesResponseComplianceTesting
@@ -21698,8 +21741,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GeoProximity as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingGeoProximity
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponse as GetAdCPCapabilitiesResponse
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponse as GetAdcpCapabilitiesResponse
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponseAccount as GetAdCPCapabilitiesResponseAccount
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponseMediaBuy as CapabilitiesMediaBuy
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponseMediaBuy as GetAdCPCapabilitiesResponseMediaBuy
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GetAdCPCapabilitiesResponseMediaBuyFeatures as GetAdCPCapabilitiesResponseMediaBuyFeatures
@@ -21714,7 +21755,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdempotencyUnsupported as Idempotency3
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdempotencyUnsupported as IdempotencyUnsupported
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Identity as GetAdCPCapabilitiesResponseIdentity
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as GetAdCPCapabilitiesResponseAccountIdentityUpdates
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as AccountManagementCapabilitiesIdentityUpdates
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as IdentityUpdates
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Implementation as GetAdCPCapabilitiesResponseAdcpImplementation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Implementation as Implementation
@@ -21783,7 +21824,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RepresentationResolution as RepresentationResolution
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RequestSigning as GetAdCPCapabilitiesResponseRequestSigning
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RequestSigning as RequestSigning
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import Requests as GetAdCPCapabilitiesResponseAccountRequests
+    from adcp.types._schemas.protocol.get_adcp_capabilities_response import Requests as AccountManagementCapabilitiesRequests
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RightsAttestations as GetAdCPCapabilitiesResponseMediaBuyRightsAttestations
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RightsAttestations as RightsAttestations
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RightsAttestationsRequirement as GetAdCPCapabilitiesResponseMediaBuyRightsAttestationsRequirement
@@ -22054,10 +22095,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trust.v1.trust import AdCPAgentType as AdCPAgentType
     from adcp.types._schemas.trust.v1.trust import AdCPGrantSource as AdCPGrantSource
     from adcp.types._schemas.trust.v1.trust import AdCPScope as AdCPScope
+    from adcp.types._schemas.trust.v1.trust import Agent as TrustAgent
     from adcp.types._schemas.trust.v1.trust import Agent as TrustJsonAgent
     from adcp.types._schemas.trust.v1.trust import AgentProfiles as TrustJsonAgentProfiles
     from adcp.types._schemas.trust.v1.trust import AgentProfilesAdcp as TrustJsonAgentProfilesAdcp
     from adcp.types._schemas.trust.v1.trust import Domain as Domain
+    from adcp.types._schemas.trust.v1.trust import Grant as Grant
+    from adcp.types._schemas.trust.v1.trust import Grant as TrustGrant
     from adcp.types._schemas.trust.v1.trust import Grant as TrustJsonGrant
     from adcp.types._schemas.trust.v1.trust import GrantProfiles as TrustJsonGrantProfiles
     from adcp.types._schemas.trust.v1.trust import GrantProfilesAdcp as TrustJsonGrantProfilesAdcp

@@ -2768,7 +2768,6 @@ class ADCPClient:
         response_type: type[BaseModel] | Any,
     ) -> TaskResult[Any]:
         """Execute and parse one typed AdCP task with activity events."""
-        response_type = self._identity_response_type(response_type)
         operation_id = self._task_operation_id()
         params = request.model_dump(mode="json", exclude_none=True)
         # AdCP 3.2 mutation inputs are three-state: omitted leaves the stored
@@ -4664,20 +4663,8 @@ class ADCPClient:
             )
         )
 
-        return self.adapter._parse_response(
-            raw_result, self._identity_response_type(GetAdcpCapabilitiesResponse)
-        )
+        return self.adapter._parse_response(raw_result, GetAdcpCapabilitiesResponse)
 
-    def _identity_response_type(self, response_type: type[R]) -> type[R]:
-        """Use the pinned draft response wrappers only for opted-in clients."""
-        if self.experimental_agent_identity:
-            from adcp.types import experimental_identity
-
-            if response_type is GetPrincipalResponse:
-                return cast(type[R], experimental_identity.GetPrincipalResponse)
-            if response_type is GetAdcpCapabilitiesResponse:
-                return cast(type[R], experimental_identity.GetAdcpCapabilitiesResponse)
-        return response_type
 
     @_task_options_method
     async def sync_agent_notification_configs(
@@ -7070,7 +7057,6 @@ class ADCPClient:
                 return cast(TaskResult[AdcpAsyncResponseData], projected)
             response_type = response_type_map.get(task_type)
             if response_type:
-                response_type = self._identity_response_type(response_type)
                 try:
                     parsed_result: Any = parse_json_or_text(result, response_type)
                     metadata: dict[str, Any] = {

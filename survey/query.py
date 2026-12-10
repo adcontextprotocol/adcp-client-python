@@ -84,7 +84,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 #: The bundle every figure in this repository is measured against.  An argument, because D9
 #: forbids a version literal in ``codegen/``; a DEFAULT, because a query whose population
 #: depends on which bundle the caller remembered is the first wrong figure again.
-BUNDLE = ROOT / "schemas" / "cache" / "3.2"
+#:
+#: **MOVED WITH THE BUILD, and a pin left behind does not read as stale -- it RAISES.**
+#: ``nodes`` hands this to ``patch.for_build``, and four sets of ``patch.BUILD`` REPLACE a
+#: document whose ``AUTHORED_AGAINST`` digest is 3.3's, so a 3.2 default made every
+#: instrument built on this module die inside the patch layer rather than measure anything:
+#: ``python -m survey enum_widening`` was unrunnable for that reason alone.
+BUNDLE = ROOT / "schemas" / "cache" / "3.3"
 
 #: Where the compiler writes, and therefore where :func:`class_index` reads.
 EMITTED = "adcp.types._schemas"

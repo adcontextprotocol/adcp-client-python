@@ -33,7 +33,6 @@ from .._schemas.collection.get_collection_list_request import ObjMaxResultsCurso
 from .._schemas.compliance.comply_test_controller_request import PurgeKind as ComplyTestControllerRequestParamsPurgeKind
 from .._schemas.core.account import CreditLimit as AccountCreditLimit
 from .._schemas.core.account import ObjUrl as AccountGovernanceAgentsItem
-from .._schemas.core.account import Setup as AccountSetup
 from .._schemas.core.attribution_window import AttributionWindow as AttributionWindow
 from .._schemas.core.brand_ref import DataSubjectContestation as BrandReferenceDataSubjectContestation
 from .._schemas.core.canonical_metric_qualifier import CanonicalMetricQualifier as CanonicalMetricQualifier
@@ -125,7 +124,6 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 __all__ = [
     'AccountCreditLimit',
     'AccountGovernanceAgentsItem',
-    'AccountSetup',
     'AccountStatus',
     'AgentDeclarationsWebhookSigningAlgorithmsItem',
     'AgenticAdvertisingOrgVerificationTokenClaimsVerificationTokenMode',

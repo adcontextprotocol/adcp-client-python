@@ -22,7 +22,7 @@ from .special import Special
 from .talent import Talent
 
 
-class DerivativeOf(AdCPBaseModel):
+class CanonicalInstallmentDerivation(AdCPBaseModel):
     """
     When this installment is a clip, highlight, or recap derived from a full installment. Unlike the legacy form, the source is a canonical installment_ref, so a derivative may name a source in another collection.
     """
@@ -61,7 +61,7 @@ class CanonicalInstallment(AdCPBaseModel):
     guest_talent: Annotated[list[Talent] | None, Field(description="Installment-specific guests and talent. Additive to the collection's recurring talent.", max_length=100, min_length=1)] = None
     ad_inventory: Annotated[AdInventoryConfiguration | None, Field(description="Break-based ad inventory for this installment. For non-break formats (host reads, integrations), use the product's placements.")] = None
     deadlines: Annotated[InstallmentDeadlines | None, Field(description='Booking, cancellation, and material submission deadlines for this installment. Present when the installment has time-sensitive inventory that requires advance commitment or material delivery.')] = None
-    derivative_of: Annotated[DerivativeOf | None, Field(description='When this installment is a clip, highlight, or recap derived from a full installment. Unlike the legacy form, the source is a canonical installment_ref, so a derivative may name a source in another collection.')] = None
+    derivative_of: Annotated[CanonicalInstallmentDerivation | None, Field(description='When this installment is a clip, highlight, or recap derived from a full installment. Unlike the legacy form, the source is a canonical installment_ref, so a derivative may name a source in another collection.')] = None
     ext: ExtensionObject | None = None
 
 

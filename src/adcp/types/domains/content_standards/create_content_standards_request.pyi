@@ -14,7 +14,7 @@
 # a stub that drifts from what `sys.modules` binds goes RED, not silent.
 from adcp.types._schemas.content_standards.create_content_standards_request import *
 from adcp.types._schemas.content_standards.create_content_standards_request import (
-    CalibrationExemplars as CalibrationExemplars,
+    ObjPassFail as ObjPassFail,
     ObjTypeValueLanguage as ObjTypeValueLanguage,
     Scope as Scope,
     Url as Url,

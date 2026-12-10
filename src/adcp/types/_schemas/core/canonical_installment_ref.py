@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.constraints import BrandDiscoveryCollectionsItemPublisherDomain, StrMinLen1MaxLen255
 
 
-class CollectionRef(AdCPBaseModel):
+class CanonicalCollectionReference(AdCPBaseModel):
     """
     Closed parent collection identity. Collection IDs are scoped to the adagents.json at publisher_domain, so both members participate in identity.
     """
@@ -29,7 +29,7 @@ class CanonicalInstallmentReference(AdCPBaseModel):
         extra='forbid',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-installment-ref.json', pointer='#')
-    collection_ref: Annotated[CollectionRef, Field(description='Closed parent collection identity. Collection IDs are scoped to the adagents.json at publisher_domain, so both members participate in identity.')]
+    collection_ref: Annotated[CanonicalCollectionReference, Field(description='Closed parent collection identity. Collection IDs are scoped to the adagents.json at publisher_domain, so both members participate in identity.')]
     installment_id: Annotated[StrMinLen1MaxLen255, Field(description='Installment ID within the referenced collection.')]
 
 

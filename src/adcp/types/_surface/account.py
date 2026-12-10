@@ -67,6 +67,7 @@ from .._schemas.account.sync_accounts_request import SettingsUpdateMode as Setti
 from .._schemas.account.sync_accounts_request import SyncAccountsRequest as SyncAccountsRequest
 from .._schemas.account.sync_accounts_response import Action as SyncAccountsSuccessAccountsItemAction
 from .._schemas.account.sync_accounts_response import Item as SyncAccountsSuccessAccountsItem
+from .._schemas.account.sync_accounts_response import PendingAccountSetup as PendingAccountSetup
 from .._schemas.account.sync_accounts_response import SyncAccountsError as SyncAccountsError
 from .._schemas.account.sync_accounts_response import SyncAccountsResponse as SyncAccountsResponse
 from .._schemas.account.sync_accounts_response import SyncAccountsSuccess as SyncAccountsSuccess
@@ -107,6 +108,7 @@ __all__ = [
     'ListAccountsRequest',
     'ListAccountsResponse',
     'ObjStatusErrors',
+    'PendingAccountSetup',
     'ProvisioningMode',
     'ReportUsageRequest',
     'ReportUsageRequestUsageItem',

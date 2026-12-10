@@ -35,8 +35,13 @@ import pytest
 from codegen import bundle, patch
 from nodeset import claimed, ratchet
 
-#: The published bundle the patch is stated against.
-PUBLISHED = Path("schemas/cache/3.2")
+#: The published bundle the patch is stated against -- ``fresh.PUBLISHED``, and NOT a pin of
+#: its own.  A patch set is authored against ONE published text and this module grades every
+#: set in ``patch.BUILD``, so a bundle this repository no longer builds from grades them all
+#: against a base none of them was written for: measured on the 3.2 pin, five sets refused on
+#: ``AUTHORED_AGAINST`` and ``patches/capabilities-account-extract`` rewrote NOTHING, because
+#: 3.2 states the node its ``_matches`` selects on differently. The pin moved with the build.
+PUBLISHED = Path("schemas/cache/3.3")
 #: The patch set: a manifest and the documents it adds.
 PATCH_SET = Path("patches/8525")
 

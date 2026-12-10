@@ -10,8 +10,8 @@ from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, 
 from adcp.types._runtime import ConditionalRequired, Dependencies, ForbiddenGroups, Match, Presence, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    AccountAuthorizationAllowedTasksItem,
     CreativesItemAssignmentsReturnedAssignmentCount,
+    LowerAlphanumToken,
     NonEmptyList,
     StrMaxLen255,
 )
@@ -244,7 +244,7 @@ class CreativesItem(BranchDispatchMixin, AdCPBaseModel):
     created_date: Annotated[WireDatetime, Field(description='When the creative was created')]
     updated_date: Annotated[WireDatetime, Field(description='When the creative was last modified')]
     assets: Annotated[dict[str, AssetVariant | NonEmptyList[AssetVariant]] | None, Field(description='Assets for this creative, keyed by asset_id. Each slot value is either a single asset object or an array of asset objects (for slots with `min`/`max > 1`). Each asset value carries an `asset_type` discriminator that selects the matching asset schema.')] = None
-    component_assets: Annotated[dict[AccountAuthorizationAllowedTasksItem, CreativeAssets] | None, Field(description='Preserved component-addressed asset maps for `coordinated_placements`, keyed by coordinated component ID.')] = None
+    component_assets: Annotated[dict[LowerAlphanumToken, CreativeAssets] | None, Field(description='Preserved component-addressed asset maps for `coordinated_placements`, keyed by coordinated component ID.')] = None
     localization: Annotated[CreativeLocalizationReadback | None, Field(description='Authoritative exact materialized locale-variant state. Present for localized creatives when complete. The enclosing creative status is the single review lifecycle for all variants.')] = None
     localization_unavailable: Annotated[LocalizationUnavailable | None, Field(description='Per-creative fail-closed state returned instead of localization when the seller knows the creative is localized but cannot construct complete exact readback. The creative remains in this page and counts toward query_summary.returned and pagination; buyers may continue using the base creative fields but MUST NOT infer locale eligibility.')] = None
     provenance: Annotated[Provenance | None, Field(description="Read-only echo of the creative-level provenance accepted on sync_creatives for the returned revision. Default for assets in this creative; an asset's own provenance replaces it entirely. Omitted when none was declared.")] = None

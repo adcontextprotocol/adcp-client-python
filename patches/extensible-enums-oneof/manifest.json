@@ -1,0 +1,26 @@
+{
+  "issue": "UNFILED",
+  "issue_state": "unfiled",
+  "against": "adcontextprotocol/adcp schemas bundle 3.3",
+  "summary": "Express three x-extensible enums as oneOf(known enum, x-pattern minus the known enum) so the open vocabulary their descriptions require is stated in draft-07's own language. NOT acceptance-preserving BY DESIGN: the patched documents admit the conforming unknown values the published ones refuse, which is the whole defect. Graded by `python -m survey patch_acceptance`, whose verdict changes are the measurement of the widening rather than a refusal of it.",
+  "replacements": [
+    {
+      "document": "enums/advertiser-industry.json",
+      "defect": "the root states `enum` (81 values) beside `x-extensible: true` and `x-pattern` '^[a-z][a-z0-9_]+(\\.[a-z][a-z0-9_]+)?$', and its description explains the open half in prose -- \"Dot-notation subcategories (e.g., 'media_entertainment.podcasts') provide platform-specific precision where needed\". Both extension keys are in a namespace a draft-07 validator ignores, so the document's ACCEPTED SET is the closed `enum` alone and the open vocabulary it describes is unenforceable and unreadable: a generator sees a closed enum, a validator refuses every platform-specific value the prose invites, and the two halves of the same document disagree",
+      "ask": "UNFILED: state the open vocabulary in the schema's own language -- `oneOf: [{enum: [...]}, {pattern: <x-pattern>, not: {enum: [...]}}]` -- so the accepted set is what the description already says it is. The `not` is not decoration: every x-pattern in the bundle also matches its own enum's members, so without it a KNOWN value satisfies both branches and `oneOf`'s exactly-one rule refuses it. Stated this way the document needs no extension-aware reader: a draft-07 validator admits the known value and the conforming unknown one and refuses a malformed one, which is the behaviour `x-extensible` only described.",
+      "authored_against": "sha256:591c50a1c3d010fb932be74708d1e89e0d3ba52521f92b8908a5f4e542f9ca27"
+    },
+    {
+      "document": "enums/pending-action-kind.json",
+      "defect": "the root states `enum` (7 values) beside `x-extensible: true` and `x-pattern` '^[a-z][a-z0-9_]*$', and its description states a NORMATIVE requirement the keywords contradict: \"Receivers MUST accept unknown values and fall back to message and url\". A draft-07 validator ignores both extension keys and refuses every unknown value, so a receiver that obeys the MUST violates the schema and a receiver that obeys the schema violates the MUST",
+      "ask": "UNFILED: state the open vocabulary in the schema's own language -- `oneOf: [{enum: [...]}, {pattern: <x-pattern>, not: {enum: [...]}}]` -- so the accepted set is what the description already says it is. The `not` is not decoration: every x-pattern in the bundle also matches its own enum's members, so without it a KNOWN value satisfies both branches and `oneOf`'s exactly-one rule refuses it. Stated this way the document needs no extension-aware reader: a draft-07 validator admits the known value and the conforming unknown one and refuses a malformed one, which is the behaviour `x-extensible` only described.",
+      "authored_against": "sha256:972afcab42a5b2354d09a7f6be11987c71145d10edf41dc47c4c3f5eb31953e8"
+    },
+    {
+      "document": "enums/reporting-dimension.json",
+      "defect": "the root states `enum` (6 values) beside `x-extensible: true` and `x-pattern` '^[a-z][a-z0-9_]*$', and its description states \"Receivers MUST accept unknown values\" -- a normative requirement the closed `enum` makes unsatisfiable, since a draft-07 validator ignores the extension keys",
+      "ask": "UNFILED: state the open vocabulary in the schema's own language -- `oneOf: [{enum: [...]}, {pattern: <x-pattern>, not: {enum: [...]}}]` -- so the accepted set is what the description already says it is. The `not` is not decoration: every x-pattern in the bundle also matches its own enum's members, so without it a KNOWN value satisfies both branches and `oneOf`'s exactly-one rule refuses it. Stated this way the document needs no extension-aware reader: a draft-07 validator admits the known value and the conforming unknown one and refuses a malformed one, which is the behaviour `x-extensible` only described.",
+      "authored_against": "sha256:990c0cfba4f62e7e4ae78e473f7a2eb99349b22c3aaba82037f8572f7d6483ba"
+    }
+  ]
+}

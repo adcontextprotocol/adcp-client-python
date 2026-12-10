@@ -58,6 +58,7 @@ from adcp.types._schemas.brand.get_brand_identity_response import Fonts as Fonts
 from adcp.types._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequest
 from adcp.types._schemas.brand.verify_brand_claims_response import SignedSuccessPayload as VerifyBrandClaimsSignedSuccessPayload
 from adcp.types._schemas.brand.verify_brand_claims_response import VerifyBrandClaimsError as VerifyBrandClaimsErrorResponse
+from adcp.types._schemas.core.account import AccountActivationSteps as Setup
 from adcp.types._schemas.core.account import CreditLimit as SyncAccountsCreditLimit
 from adcp.types._schemas.core.authorized_agent_base import AuthorizedAgentBaseFields as AuthorizedAgent
 from adcp.types._schemas.core.datetime_range import DatetimeRange as MeasurementPeriod
@@ -273,7 +274,6 @@ from adcp.types.collection import UpdateCollectionListRequest as UpdateCollectio
 from adcp.types.collection import UpdateCollectionListResponse as UpdateCollectionListResponse
 from adcp.types.common import AccountCreditLimit as CoreCreditLimit
 from adcp.types.common import AccountGovernanceAgentsItem as CoreGovernanceAgent
-from adcp.types.common import AccountSetup as CoreSetup
 from adcp.types.common import AuthenticationScheme as AuthenticationScheme
 from adcp.types.common import AuthenticationScheme as Scheme
 from adcp.types.common import BuildCreativeSuccessPreviewPreviewsItemInput as Input
@@ -366,6 +366,7 @@ from adcp.types.content_standards import Verdict as CalibrateContentSuccessRespo
 from adcp.types.core import AcceptancePolicyProfileIDs as AcceptancePolicyProfileIds
 from adcp.types.core import Account as Account
 from adcp.types.core import Account as CoreAccount
+from adcp.types.core import AccountActivationSteps as CoreSetup
 from adcp.types.core import AccountAuthorization as AccountAuthorization
 from adcp.types.core import AccountReference as AccountReference
 from adcp.types.core import AccountReferenceAccountId as AccountIdReference
@@ -918,6 +919,7 @@ from adcp.types.media_buy import DeclineProposalsRequest as DeclineProposalsRequ
 from adcp.types.media_buy import DeclineProposalsResponse as DeclineProposalsResponse
 from adcp.types.media_buy import EffectiveTimingConstraints as EffectiveTimingChangeConstraints
 from adcp.types.media_buy import EffectiveTimingConstraints as MediaBuyChangeTermConstraints4
+from adcp.types.media_buy import EventSourceActivationDetails as SyncEventSourcesSetup
 from adcp.types.media_buy import FlightChangeConstraints as FlightChangeConstraints
 from adcp.types.media_buy import FlightChangeConstraints as MediaBuyChangeTermConstraints2
 from adcp.types.media_buy import GetMediaBuyDeliveryRequest as GetMediaBuyDeliveryRequest
@@ -1034,7 +1036,6 @@ from adcp.types.media_buy import SyncEventSourcesRequest as SyncEventSourcesRequ
 from adcp.types.media_buy import SyncEventSourcesResponse as SyncEventSourcesResponse
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesResponse1
 from adcp.types.media_buy import SyncEventSourcesSuccess as SyncEventSourcesSuccessResponse
-from adcp.types.media_buy import SyncEventSourcesSuccessEventSourcesItemSetup as SyncEventSourcesSetup
 from adcp.types.media_buy import SyncReportingReceiptsRequest as SyncReportingReceiptsRequest
 from adcp.types.media_buy import SyncReportingReceiptsResponse as SyncReportingReceiptsResponse
 from adcp.types.media_buy import SyncReportingStatusRequest as SyncReportingStatusRequest
@@ -1084,6 +1085,7 @@ from adcp.types.property import PropertyListChangedWebhook as PropertyListChange
 from adcp.types.property import PropertyListFilters as PropertyListFilters
 from adcp.types.property import UpdatePropertyListRequest as UpdatePropertyListRequest
 from adcp.types.property import UpdatePropertyListResponse as UpdatePropertyListResponse
+from adcp.types.protocol import AccountManagementCapabilities as CapabilitiesAccount
 from adcp.types.protocol import AppliedPrincipalConfiguration as PrincipalAppliedResult
 from adcp.types.protocol import AppliedPrincipalConfiguration as Result13
 from adcp.types.protocol import AppliedPrincipalConfiguration as _arm0_PrincipalSyncResult
@@ -1098,7 +1100,6 @@ from adcp.types.protocol import FailedPrincipalSync as Result15
 from adcp.types.protocol import FailedPrincipalSync as _arm2_PrincipalSyncResult
 from adcp.types.protocol import GetAdCPCapabilitiesRequest as GetAdcpCapabilitiesRequest
 from adcp.types.protocol import GetAdCPCapabilitiesResponse as GetAdcpCapabilitiesResponse
-from adcp.types.protocol import GetAdCPCapabilitiesResponseAccount as CapabilitiesAccount
 from adcp.types.protocol import GetAdCPCapabilitiesResponseBrand as Brand
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreative as CapabilitiesCreative
 from adcp.types.protocol import GetAdCPCapabilitiesResponseCreativePreviewRoutesItem as CapabilitiesPreviewRoute
@@ -2101,6 +2102,7 @@ __all__ = [
     "SegmentIdActivationKey",
     "SellerAgentReference",
     "SellerPreference",
+    "Setup",
     "SiCapabilities",
     "SiGetOfferingRequest",
     "SiGetOfferingResponse",
@@ -2356,7 +2358,7 @@ __adcp_refused__ = {
     "RefinementApplied": "NO-DOCUMENT-NO-SUBJECT: upstream's expression pins discriminator 'scope': the bare union under it admits a different set",
     "RequestSigningRequiredForItem": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.protocol.get_adcp_capabilities_response.RequiredForItem, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "SignalCoverageRange": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.signals.get_signals_response.Range, which is DOCUMENT-NO-WORD-NO-IDENTITY",
-    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is BOUND-WITHOUT-A-KEY",
+    "SyncAccountsSetup": "DOCUMENT-NO-WORD-NO-IDENTITY: upstream declares it at adcp.types.domains.account.sync_accounts_response.Setup, which is DOCUMENT-NO-WORD-NO-IDENTITY",
     "TagUrlMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "TmpxMacro": "DOCUMENT-NO-WORD-NO-IDENTITY",
     "UrlAssetMacroDeclaration": "DOCUMENT-NO-WORD-NO-IDENTITY",

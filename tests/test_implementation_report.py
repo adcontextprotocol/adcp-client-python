@@ -50,8 +50,8 @@ from adcp.server.implementation import (
 )
 from adcp.server.mcp_tools import create_tool_caller
 from adcp.server.responses import capabilities_response
+from adcp.types import Component
 from adcp.types.domains.protocol.get_adcp_capabilities_response import (
-    Component,
     GetAdcpCapabilitiesResponse,
 )
 from adcp.validation.client_hooks import SERVER_DEFAULT_VALIDATION, ValidationHookConfig

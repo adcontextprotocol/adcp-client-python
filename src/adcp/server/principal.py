@@ -539,15 +539,13 @@ class PrincipalService:
         relationship = await self._relationship_resolver(identity)
         if relationship is None:
             return response
-        from adcp.types.experimental_identity import GetPrincipalResponse as PreviewResponse
-
         envelope = response.model_dump(mode="json", exclude_none=True)
         envelope["result"]["relationship"] = (
             relationship.model_dump(mode="json", exclude_none=True)
             if isinstance(relationship, BaseModel)
             else dict(relationship)
         )
-        return PreviewResponse.model_validate(envelope)
+        return GetPrincipalResponse.model_validate(envelope)
 
     async def _get_principal_state(
         self,

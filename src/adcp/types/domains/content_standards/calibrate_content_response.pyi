@@ -16,8 +16,7 @@ from adcp.types._schemas.content_standards.calibrate_content_response import *
 from adcp.types._schemas.content_standards.calibrate_content_response import (
     CalibrateContentResponse1 as CalibrateContentResponse1,
     CalibrateContentResponse2 as CalibrateContentResponse2,
+    CalibrateContentResponseErrors as CalibrateContentResponseErrors,
     Feature as Feature,
     Item as Item,
-    ObjErrorsContextExt as ObjErrorsContextExt,
-    Verdict as Verdict,
 )

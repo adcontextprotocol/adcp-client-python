@@ -16,7 +16,6 @@ from adcp.types._schemas.content_standards.validate_content_delivery_response im
 from adcp.types._schemas.content_standards.validate_content_delivery_response import (
     Result as Result,
     ResultsItem as ResultsItem,
-    ResultsSummary as ResultsSummary,
     Summary as Summary,
     ValidateContentDeliveryResponse1 as ValidateContentDeliveryResponse1,
     ValidateContentDeliveryResponse2 as ValidateContentDeliveryResponse2,

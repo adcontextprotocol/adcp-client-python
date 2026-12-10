@@ -25,7 +25,7 @@ from .operator_unit import OperatorUnit
 from .pending_action import PendingAction
 
 
-class Requested(AdCPBaseModel):
+class RequestedAccount(AdCPBaseModel):
     """
     Echo of what was requested: for an open, the brand, operator, and attributes; for a change, the account_id and the requested changes. When a repeat request replaced an open request's terms or changes, this shows the replacement. Never echoes billing_entity bank details or other write-only fields.
     """
@@ -86,7 +86,7 @@ class AccountRequest(AdCPBaseModel):
     )
     request_id: Annotated[AccountRequestRequestId, Field(description='Seller-assigned identifier for this request. Stable for the life of the request. It is not an account_id and is never accepted as an AccountRef.')]
     state: AccountRequestState
-    requested: Annotated[Requested, Field(description="Echo of what was requested: for an open, the brand, operator, and attributes; for a change, the account_id and the requested changes. When a repeat request replaced an open request's terms or changes, this shows the replacement. Never echoes billing_entity bank details or other write-only fields.")]
+    requested: Annotated[RequestedAccount, Field(description="Echo of what was requested: for an open, the brand, operator, and attributes; for a change, the account_id and the requested changes. When a repeat request replaced an open request's terms or changes, this shows the replacement. Never echoes billing_entity bank details or other write-only fields.")]
     pending_action: Annotated[PendingAction | None, Field(description='Present when state is in_review. Says whose turn it is and what is needed.')] = None
     account_id: Annotated[StrMaxLen255 | None, Field(description="Present when state is resolved: the account this request resolved to. Never changes for the life of the account. For an open request, it is the account to reference from now on. On a change request that resolves as updated, it equals requested.account_id. On a change request that resolves as created or matched, it is a different account from requested.account_id; the named account is unchanged and stays usable, and whether to use the resolved account for new buys is the buyer's choice. Existing account-scoped calls are not redirected to it.")] = None
     account: Annotated[Account | None, Field(description="Present when state is resolved: the account after the request, including any changed attributes and its revision. Sellers SHOULD include it when resolution is updated. When resolution is matched or created, sellers MUST include it, with the account's money terms (billing, billing_entity without write-only fields, and payment_terms) whenever the account has them, because the account the request resolved to can carry terms other than those requested.")] = None

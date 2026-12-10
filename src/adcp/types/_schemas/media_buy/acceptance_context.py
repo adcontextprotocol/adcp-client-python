@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import PropertyCount, Rule, UniqueItems
-from adcp.types.constraints import AccountAuthorizationAllowedTasksItem
+from adcp.types.constraints import LowerAlphanumToken
 
 from ..core.country_code import CountryCode
 from ..core.ext import ExtensionObject
@@ -22,8 +22,8 @@ class Item(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('subject_facets'),
     )
-    subject_category: AccountAuthorizationAllowedTasksItem
-    subject_facets: Annotated[list[AccountAuthorizationAllowedTasksItem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    subject_category: LowerAlphanumToken
+    subject_facets: Annotated[list[LowerAlphanumToken] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 class AcceptanceContext(AdCPBaseModel):
@@ -41,7 +41,7 @@ class AcceptanceContext(AdCPBaseModel):
         UniqueItems('delivery_jurisdictions'),
     )
     subjects: Annotated[list[Item] | None, Field(min_length=1)] = None
-    advertiser_roles: Annotated[list[AccountAuthorizationAllowedTasksItem] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    advertiser_roles: Annotated[list[LowerAlphanumToken] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     advertiser_industry: AdvertiserIndustry | None = None
     advertiser_jurisdictions: Annotated[list[CountryCode] | None, Field(description='Jurisdictions in which the advertiser is established or legally organized. This is distinct from where an ad will be delivered.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     delivery_jurisdictions: Annotated[list[CountryCode] | None, Field(description="Jurisdictions in which the proposed advertising will be delivered. Seller acceptance rules' jurisdictions and jurisdiction_groups match this field.", json_schema_extra={'uniqueItems': True}, min_length=1)] = None

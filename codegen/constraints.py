@@ -454,6 +454,38 @@ NAMED_CONTAINERS: dict[tuple[str, tuple[tuple[str, Any], ...]], str] = {
     ("array", (("minItems", 1),)): "NonEmptyList",
 }
 
+#: **THE PATTERNS THE SHAPE ITSELF NAMES**, and the reason this table exists rather than
+#: leaving them to :data:`UNSPELLABLE`.
+#:
+#: A regex has no name in words, which is why ``pattern`` is unspellable and why §4's step 3
+#: falls to the DECLARING POSITION for one.  That is right for a pattern peculiar to one
+#: document and wrong for a pattern the whole bundle shares: the shared token shape
+#: ``^[a-z][a-z0-9_]*$`` is stated at many positions, the catalogue correctly collects it ONCE
+#: and reuses it, and step 3 then names that one entity after whichever document declared it
+#: first.  Measured, that produced
+#: ``PendingActionKind = Annotated[PendingActionKindStandard | AccountAuthorizationAllowedTasksItem, ...]``
+#: -- the right type, reused as it should be, under a word borrowed from
+#: ``account-authorization.json`` and meaningless at this node.
+#:
+#: **The owner, 2026-12-10:** *"We need a better more universal name. Like alphanum lowercase
+#: or something."*  So a pattern that is a general token shape is named for the SHAPE, which
+#: is a fact about the regex alone and so keeps the name a function of the constraint -- the
+#: same property :data:`NAMED_CONTAINERS` is keyed for.  Each word says what the regex admits:
+#: lowercase, alphanumeric-with-underscore, and for the dotted form one optional ``.``
+#: segment of the same shape.
+#:
+#: Keyed by the regex SOURCE and not by a parsed reading of it, because two spellings of one
+#: language are two patterns to a validator and this table must not claim otherwise.
+#: **ONE WORD PER LANGUAGE AND NEVER ONE WORD FOR TWO.**  ``^[a-z][a-z0-9_]*$`` admits a
+#: single character and ``^[a-z][a-z0-9_]+$`` does not, so they are different shapes and
+#: sharing a symbol would be an alias that drops a fact -- :func:`symbol`'s one stated failure
+#: mode.  Only patterns measured in this bundle are listed; an unlisted one keeps step 3's
+#: positional name, which is correct for a pattern peculiar to one document.
+NAMED_PATTERNS: dict[str, str] = {
+    r"^[a-z][a-z0-9_]*$": "LowerAlphanumToken",
+    r"^[a-z][a-z0-9_]+(\.[a-z][a-z0-9_]+)?$": "DottedLowerAlphanumToken",
+}
+
 #: The word a scalar ``type`` contributes, in the document's own vocabulary.
 #: ``boolean`` is absent: a boolean carries no constraint keyword, so no shape
 #: reaches this module for one.
@@ -587,12 +619,27 @@ def symbol(
     base = BASE.get(kind)
     if base is None or not (constraints or format):
         return None
-    if set(constraints) - {kw for kw, _ in SPELLING} or set(constraints) & UNSPELLABLE:
+    if set(constraints) - {kw for kw, _ in SPELLING}:
         return None
-    parts = [word + _number(constraints[kw]) for kw, word in SPELLING if kw in constraints]
+    #: **A NAMED PATTERN IS SPELLABLE AND THE REST OF THE SHAPE STILL SPELLS ITSELF**
+    #: (:data:`NAMED_PATTERNS`).  The unspellable test stays for every pattern the table does
+    #: not name, so step 3's positional name still answers for a one-document regex; what
+    #: changes is that a general token shape contributes a WORD and the other keywords keep
+    #: composing around it.  Measured, the shape in play is ``maxLength: 64`` BESIDE the
+    #: pattern, so a table consulted instead of the derivation rather than inside it could not
+    #: name it at all.
+    named_pattern = NAMED_PATTERNS.get(str(constraints.get("pattern", "")))
+    if set(constraints) & UNSPELLABLE and named_pattern is None:
+        return None
+    rest = {kw: v for kw, v in constraints.items() if kw != "pattern"}
+    parts = [word + _number(rest[kw]) for kw, word in SPELLING if kw in rest]
+    if named_pattern is not None:
+        parts.insert(0, named_pattern)
     if format is not None:
         parts.insert(0, "Format" + compiler.class_name(format))
-    name = base + "".join(parts)
+    #: The pattern's word REPLACES the base, because it already says the type: a
+    #: ``LowerAlphanumToken`` is a string and ``StrLowerAlphanumToken`` only stutters.
+    name = ("" if named_pattern is not None else base) + "".join(parts)
     return name if name.isidentifier() else None
 
 

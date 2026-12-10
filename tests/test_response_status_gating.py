@@ -18,7 +18,9 @@ from adcp.compat.versions import convert_payload
 from adcp.server.mcp_tools import _normalize_response_envelope
 from adcp.types.domains.core.protocol_envelope import ProtocolEnvelope
 from adcp.types.domains.media_buy.decline_proposals_response import DeclineProposalsResponse1
-from adcp.types.domains.media_buy.list_products_response import ListProductsResponse1
+from adcp.types.domains.media_buy.list_products_response import (
+    ListProductsResponseListed as ListProductsResponse1,
+)
 from adcp.validation import validate_response
 from adcp.validation._response_envelope import uses_task_status_envelope
 from adcp.validation.schema_loader import _is_protocol_envelope_arm, get_validator

@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, TypeAdapter
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import Dependencies, Rule
-from adcp.types.constraints import AccountAuthorizationAllowedTasksItem, FloatGt0
+from adcp.types.constraints import FloatGt0, LowerAlphanumToken
 
 
 class Constraint(StrEnum):
@@ -59,8 +59,8 @@ class CanvasConstraint(AdCPBaseModel):
         Approximation(document='core/canvas-constraint.json', pointer='#/properties/region/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'unit': {'const': 'percent'}}, 'required': ['unit']}, reason='no-rule-carries-the-conditional'),
     )
     constraint: Constraint
-    state_id: AccountAuthorizationAllowedTasksItem | None = None
-    breakpoint_id: AccountAuthorizationAllowedTasksItem | None = None
+    state_id: LowerAlphanumToken | None = None
+    breakpoint_id: LowerAlphanumToken | None = None
     region: Region
 
 

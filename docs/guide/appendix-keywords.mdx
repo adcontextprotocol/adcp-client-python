@@ -689,7 +689,19 @@ Four need a reason beyond that:
   be narrower than its document (upstream: `adcontextprotocol/adcp#8472`).
 * `x-extensible` and `x-pattern` describe an open vocabulary in a namespace the validator ignores,
   so the document's accepted set is the closed `enum` beside them and a closed `StrEnum` is
-  faithful to it.
+  faithful to it. The repair is the **schema language** rather than a lowering cell for these
+  two keys: an open vocabulary is `oneOf: [{enum: [...]}, {pattern: ...}]`, which validates
+  correctly at the schema level and at the application level, and which this compiler already
+  lowers with no new rule. Both branches declare `type: string`, so the root is a scalar root
+  and D2 gives it a **module-level `Annotated` alias** over the branches' union — no base
+  class and no subclasses, because "there is no class for a string to be an instance of"
+  (`union.states_a_scalar_instance`). Parent-plus-subclasses is the shape for OBJECT branches.
+  The pattern branch needs
+  `not: {enum: [...]}` or a known value matches both branches and `oneOf`'s exactly-one rule
+  refuses it; every pattern in the bundle today also matches its own enum's members. Five
+  documents state `x-extensible` and two of them state no `x-pattern`, so there is no second
+  branch to write for those until the protocol states one. See
+  [the rebuild plan §2](../plan/rebuild-plan.md) for the measurements.
 * `x-canonicalization` reads `"set"` beside the document's own `uniqueItems` and `minItems`, so the
   duplicate half is already the document's own keyword and the order half is not an acceptance
   statement.

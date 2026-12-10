@@ -35,7 +35,10 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     AccountIdentityUpdatesUnsupported as AccountIdentityUpdatesUnsupported,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
-    AccountNotifications as GetAdCPCapabilitiesResponseAccountNotifications,
+    AccountManagementCapabilities as AccountManagementCapabilities,
+)
+from .._schemas.protocol.get_adcp_capabilities_response import (
+    AccountManagementCapabilitiesNotifications as AccountManagementCapabilitiesNotifications,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     AccountNotificationsSupported as AccountNotificationsSupported,
@@ -96,9 +99,7 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     ChangeableAttributesItem as AccountRequestsSupportedChangeableAttributesItem,
 )
-from .._schemas.protocol.get_adcp_capabilities_response import (
-    ChangeFeed as GetAdCPCapabilitiesResponseAccountChangeFeed,
-)
+from .._schemas.protocol.get_adcp_capabilities_response import ChangeFeed as AccountManagementCapabilitiesChangeFeed
 from .._schemas.protocol.get_adcp_capabilities_response import (
     ComplianceTesting as GetAdCPCapabilitiesResponseComplianceTesting,
 )
@@ -153,9 +154,6 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
     GetAdCPCapabilitiesResponse as GetAdCPCapabilitiesResponse,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
-    GetAdCPCapabilitiesResponseAccount as GetAdCPCapabilitiesResponseAccount,
-)
-from .._schemas.protocol.get_adcp_capabilities_response import (
     GetAdCPCapabilitiesResponseMediaBuy as GetAdCPCapabilitiesResponseMediaBuy,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
@@ -173,7 +171,7 @@ from .._schemas.protocol.get_adcp_capabilities_response import IdempotencySuppor
 from .._schemas.protocol.get_adcp_capabilities_response import IdempotencyUnsupported as IdempotencyUnsupported
 from .._schemas.protocol.get_adcp_capabilities_response import Identity as GetAdCPCapabilitiesResponseIdentity
 from .._schemas.protocol.get_adcp_capabilities_response import (
-    IdentityUpdates as GetAdCPCapabilitiesResponseAccountIdentityUpdates,
+    IdentityUpdates as AccountManagementCapabilitiesIdentityUpdates,
 )
 from .._schemas.protocol.get_adcp_capabilities_response import (
     Implementation as GetAdCPCapabilitiesResponseAdcpImplementation,
@@ -271,7 +269,7 @@ from .._schemas.protocol.get_adcp_capabilities_response import (
 from .._schemas.protocol.get_adcp_capabilities_response import (
     RepresentationResolution as GetAdCPCapabilitiesResponseCreativeRepresentationResolution,
 )
-from .._schemas.protocol.get_adcp_capabilities_response import Requests as GetAdCPCapabilitiesResponseAccountRequests
+from .._schemas.protocol.get_adcp_capabilities_response import Requests as AccountManagementCapabilitiesRequests
 from .._schemas.protocol.get_adcp_capabilities_response import (
     RequestSigning as GetAdCPCapabilitiesResponseRequestSigning,
 )
@@ -419,6 +417,11 @@ __all__ = [
     'AccountIdentityUpdatesSupported',
     'AccountIdentityUpdatesSupportedSupportedChangesItem',
     'AccountIdentityUpdatesUnsupported',
+    'AccountManagementCapabilities',
+    'AccountManagementCapabilitiesChangeFeed',
+    'AccountManagementCapabilitiesIdentityUpdates',
+    'AccountManagementCapabilitiesNotifications',
+    'AccountManagementCapabilitiesRequests',
     'AccountNotificationsSupported',
     'AccountNotificationsSupportedEventTypesItem',
     'AccountNotificationsUnsupported',
@@ -449,11 +452,6 @@ __all__ = [
     'GetAdCPCapabilitiesRequest',
     'GetAdCPCapabilitiesRequestProtocolsItem',
     'GetAdCPCapabilitiesResponse',
-    'GetAdCPCapabilitiesResponseAccount',
-    'GetAdCPCapabilitiesResponseAccountChangeFeed',
-    'GetAdCPCapabilitiesResponseAccountIdentityUpdates',
-    'GetAdCPCapabilitiesResponseAccountNotifications',
-    'GetAdCPCapabilitiesResponseAccountRequests',
     'GetAdCPCapabilitiesResponseAdcp',
     'GetAdCPCapabilitiesResponseAdcpCapabilityChanges',
     'GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications',

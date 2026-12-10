@@ -17,5 +17,4 @@ from adcp.types._schemas.content_standards.get_content_standards_response import
     GetContentStandardsResponse1 as GetContentStandardsResponse1,
     GetContentStandardsResponse2 as GetContentStandardsResponse2,
     GetContentStandardsResponseErrors as GetContentStandardsResponseErrors,
-    Success as Success,
 )

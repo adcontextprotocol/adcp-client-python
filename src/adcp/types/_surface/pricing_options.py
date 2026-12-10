@@ -27,8 +27,8 @@ from .._schemas.pricing_options.cpp_option import Parameters as CPPPricingOption
 from .._schemas.pricing_options.cpv_option import CPVPricingOption as CPVPricingOption
 from .._schemas.pricing_options.cpv_option import DurationSeconds as DurationSeconds
 from .._schemas.pricing_options.cpv_option import Parameters as CPVPricingOptionParameters
+from .._schemas.pricing_options.flat_rate_option import DoohParameters as DoohParameters
 from .._schemas.pricing_options.flat_rate_option import FlatRatePricingOption as FlatRatePricingOption
-from .._schemas.pricing_options.flat_rate_option import Parameters as FlatRatePricingOptionParameters
 from .._schemas.pricing_options.price_breakdown import Item as PriceBreakdownAdjustmentsItem
 from .._schemas.pricing_options.price_breakdown import PriceBreakdown as PriceBreakdown
 from .._schemas.pricing_options.price_guidance import PriceGuidance as PriceGuidance
@@ -47,9 +47,9 @@ __all__ = [
     'CPPPricingOptionParameters',
     'CPVPricingOption',
     'CPVPricingOptionParameters',
+    'DoohParameters',
     'DurationSeconds',
     'FlatRatePricingOption',
-    'FlatRatePricingOptionParameters',
     'PriceBreakdown',
     'PriceBreakdownAdjustmentsItem',
     'PriceGuidance',

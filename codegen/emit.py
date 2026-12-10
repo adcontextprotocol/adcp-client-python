@@ -2006,7 +2006,9 @@ def _hop_at(
     sixth kind arriving there is a missing arm here rather than a silently wrong chain.
     """
     if position is Position.PROP:
-        return lower_names.Property(parent, lower_names.entry_key(at))
+        return lower_names.Property(
+            parent, lower_names.entry_key(at), str(node.get("title") or "")
+        )
     if position is Position.ELEM:
         return lower_names.Item(parent)
     if position is Position.MAPV:

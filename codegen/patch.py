@@ -268,6 +268,66 @@ BUILD = (
     #: declaration each entry carries and not a position in this tuple.  Order costs it
     #: nothing either way: no other set of the BUILD names this document.
     "patches/trust-untitled-enum-branches",
+    #: **ONE `title`, ON A SUBJECT THAT OTHERWISE HAS ONLY A KEY.**
+    #: `protocol/get-adcp-capabilities-response.json#/properties/account` is an untitled
+    #: inline object -- NOT a `$ref` to `core/account.json` -- describing "Account
+    #: management capabilities", and its properties are capability declarations
+    #: (`supported_billing`, `required_for_products`, `agent_onboarding`) that no account
+    #: record carries.  Upstream's generator resolves the collision the other way and spells
+    #: this block `Account`, which is also its word for the account itself: one word, two
+    #: subjects.
+    #:
+    #: **AN ADDITION AND NOT AN EXTRACTION, and the difference is what MOVES.**  Extracting
+    #: the block into its own titled document also works and was measured -- but it relocates
+    #: the subject, and the compatibility join keys on `(document, pointer)`, so 22 of
+    #: upstream's words went `BOUND -> DOCUMENT-NO-WORD-NO-IDENTITY` and two needed mapping
+    #: rows no key could write.  An addition leaves the address alone: the node keeps its
+    #: pointer, every word bound there keeps its key, and what changes is one annotation.
+    #: `lower.names.Property` reading its own `title` is what makes that enough.
+    "patches/capabilities-account-title",
+    #: **AN OPEN VOCABULARY, SAID IN DRAFT-07 INSTEAD OF IN A NAMESPACE A VALIDATOR IGNORES.**
+    #: Three documents state `enum` beside `x-extensible: true` and an `x-pattern`, and their
+    #: own descriptions require the open half -- two of them normatively: *"Receivers MUST
+    #: accept unknown values and fall back to message and url"*.  Both extension keys are
+    #: ignored by every draft-07 validator, so the accepted set was the closed `enum` alone
+    #: and a receiver obeying the MUST violated the schema.  Each root becomes
+    #: `oneOf: [{enum: [...]}, {pattern: ..., not: {enum: [...]}}]`.
+    #:
+    #: **THE `not` IS LOAD-BEARING:** every `x-pattern` in this bundle also matches its own
+    #: enum's members, so without it a KNOWN value satisfies both branches and `oneOf`'s
+    #: exactly-one rule refuses it.  With it the branches are disjoint, which is also what the
+    #: union contract needs for a payload to select one branch.
+    #:
+    #: **AND IT IS THE ONE SET OF THIS TABLE THAT IS NOT ACCEPTANCE-PRESERVING, BY DESIGN** --
+    #: the widening IS the repair.  Measured 2026-12-10,
+    #: `python -m survey patch_acceptance --set patches/extensible-enums-oneof`: 509 instances
+    #: put to both texts, **9 changed verdict, every one `refused on enum -> admitted`, and 0
+    #: in the narrowing direction**.  Witnesses through `jsonschema` itself: `automotive` and
+    #: `media_entertainment.podcasts` admitted by both, `spotify_custom_x` refused by the
+    #: published text and admitted by the patched one, `Bad Value!` / `CAPS` / `9bad` refused
+    #: by both.
+    #:
+    #: `enums/agent-onboarding-requirement-kind.json` and `enums/media-buy-action-mode.json`
+    #: state `x-extensible` with NO `x-pattern`, so nothing bounds their open half and there is
+    #: no second branch to write until the protocol states one.  They stay closed.
+    "patches/extensible-enums-oneof",
+    #: **THREE UNTITLED `setup` OBJECTS, AND UPSTREAM SPELLS ALL THREE `Setup`.**  Measured:
+    #: `core/account.json#/properties/setup` and
+    #: `account/sync-accounts-response.json#/oneOf/0/properties/accounts/items/properties/setup`
+    #: state the SAME shape (`url, message, expires_at, waiting_on, kind`) -- an account's
+    #: activation posture, stated inline twice rather than referenced -- while
+    #: `media-buy/sync-event-sources-response.json#/.../event_sources/items/properties/setup`
+    #: states `snippet, snippet_type, instructions`, which is an implementation snippet and a
+    #: different subject sharing only the key.  None carries a `title`, so §4 names each from
+    #: its key and `adcp.types.Setup` had several claimants: the writer refused to choose and
+    #: the word went unpublished, which is why `tests/test_account_v3_wire.py` could not import
+    #: it.  Each title is the node's own description's words.
+    #:
+    #: **THE TWO ACCOUNT NODES REMAIN TWO CLASSES, and a title cannot change that** -- they are
+    #: one subject stated at two positions, so the dedup is an EXTRACTION into one document and
+    #: not a naming question.  Titling them distinctly is what stops the collision; collapsing
+    #: them to one entity is the separate repair.
+    "patches/setup-untitled-objects",
 )
 
 

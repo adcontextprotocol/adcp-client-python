@@ -2996,20 +2996,40 @@
         "kind": {
           "$schema": "http://json-schema.org/draft-07/schema#",
           "description": "What is needed.",
-          "enum": [
-            "review",
-            "sign_up",
-            "accept_terms",
-            "credit_application",
-            "add_payment",
-            "grant",
-            "connect_credentials"
+          "oneOf": [
+            {
+              "description": "A value this release of the vocabulary states.",
+              "enum": [
+                "review",
+                "sign_up",
+                "accept_terms",
+                "credit_application",
+                "add_payment",
+                "grant",
+                "connect_credentials"
+              ],
+              "title": "Pending Action Kind (Standard)"
+            },
+            {
+              "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
+              "not": {
+                "enum": [
+                  "review",
+                  "sign_up",
+                  "accept_terms",
+                  "credit_application",
+                  "add_payment",
+                  "grant",
+                  "connect_credentials"
+                ]
+              },
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "title": "Pending Action Kind (Extension)"
+            }
           ],
           "title": "Pending Action Kind",
           "type": "string",
           "x-added-in": "3.3.0",
-          "x-extensible": true,
-          "x-pattern": "^[a-z][a-z0-9_]*$",
           "x-status": "experimental"
         },
         "message": {
@@ -3037,6 +3057,7 @@
       "required": [
         "message"
       ],
+      "title": "Account Activation Steps",
       "type": "object"
     },
     "status": {

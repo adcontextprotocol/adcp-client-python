@@ -48,7 +48,7 @@ class CreditLimit(AdCPBaseModel):
     currency: CurrencyCode
 
 
-class Setup(AdCPBaseModel):
+class AccountActivationSteps(AdCPBaseModel):
     """
     Present when status is 'pending_approval'. Contains next steps for completing account activation.
     """
@@ -138,7 +138,7 @@ class Account(AdCPBaseModel):
     rate_card: Annotated[str | None, Field(description='Identifier for the rate card applied to this account')] = None
     payment_terms: Annotated[PaymentTerms | None, Field(description='Payment terms agreed for this account. Binding for all invoices when the account is active.')] = None
     credit_limit: Annotated[CreditLimit | None, Field(description='Maximum outstanding balance allowed')] = None
-    setup: Annotated[Setup | None, Field(description="Present when status is 'pending_approval'. Contains next steps for completing account activation.")] = None
+    setup: Annotated[AccountActivationSteps | None, Field(description="Present when status is 'pending_approval'. Contains next steps for completing account activation.")] = None
     account_scope: AccountScope | None = None
     governance_agents: Annotated[list[ObjUrl] | None, Field(description="Governance agent endpoint registered on this account. Exactly one entry per sync_governance's one-agent-per-account invariant. The array shape is preserved for wire compatibility with 3.0; `maxItems: 1` is load-bearing and mirrors the singular `governance_context` on the protocol envelope. Authentication credentials are write-only and not included in responses — use sync_governance to set or update credentials.", max_length=1, min_length=1)] = None
     reporting_bucket: Annotated[ReportingBucket | None, Field(description="Cloud storage bucket where the seller delivers offline reporting files for this account. Seller provisions a dedicated bucket or a per-account prefix within a shared bucket, and grants the buyer read access out-of-band. Access MUST be scoped at the IAM layer so each account can only read its own prefix — bucket-wide grants are non-compliant even with per-account prefixes. Seller MUST revoke access when the account's status transitions to inactive, suspended, or closed. See security considerations for offline delivery in docs/media-buy/media-buys/optimization-reporting. Only present when the seller supports offline delivery (reporting_delivery_methods includes 'offline' in capabilities).")] = None
@@ -152,4 +152,7 @@ class Account(AdCPBaseModel):
 GovernanceAgent = ObjUrl
 
 
-__all__ = ["Account", "CreditLimit", "ObjUrl", "ReportingBucket", "Setup"]
+Setup = AccountActivationSteps
+
+
+__all__ = ["Account", "AccountActivationSteps", "CreditLimit", "ObjUrl", "ReportingBucket"]

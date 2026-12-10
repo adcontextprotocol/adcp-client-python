@@ -177,6 +177,7 @@ from .._schemas.content_standards.validate_content_delivery_response import (
     ValidateContentDeliveryResponse2 as ValidateContentDeliveryResponse2,
 )
 from .._schemas.core.acceptance_policy_profile_ids import AcceptancePolicyProfileIds as AcceptancePolicyProfileIds
+from .._schemas.core.account import Setup as Setup
 from .._schemas.core.account_identity_change import AccountIdentityChange1 as AccountIdentityChange1
 from .._schemas.core.account_identity_change import AccountIdentityChange2 as AccountIdentityChange2
 from .._schemas.core.account_identity_change_preview import (
@@ -968,6 +969,7 @@ from .account import (
 from .account import ListAccountsRequest as ListAccountsRequest
 from .account import ListAccountsResponse as ListAccountsResponse
 from .account import ObjStatusErrors as ObjStatusErrors
+from .account import PendingAccountSetup as PendingAccountSetup
 from .account import ProvisioningMode as ProvisioningMode
 from .account import ReportUsageRequest as ReportUsageRequest
 from .account import ReportUsageRequestUsageItem as ReportUsageRequestUsageItem
@@ -1496,6 +1498,7 @@ from .core import US as US
 from .core import VAST as VAST
 from .core import AcceptancePolicyProfileIDs as AcceptancePolicyProfileIDs
 from .core import Account as Account
+from .core import AccountActivationSteps as AccountActivationSteps
 from .core import AccountAuthorization as AccountAuthorization
 from .core import AccountCandidate as AccountCandidate
 from .core import AccountChange as AccountChange
@@ -1533,7 +1536,6 @@ from .core import AccountReportingBucketCompression as AccountReportingBucketCom
 from .core import AccountRequest as AccountRequest
 from .core import AccountRequestChangedWebhook as AccountRequestChangedWebhook
 from .core import AccountRequestNotCarriedOverItem as AccountRequestNotCarriedOverItem
-from .core import AccountRequestRequested as AccountRequestRequested
 from .core import AccountStatusChangedWebhook as AccountStatusChangedWebhook
 from .core import AccountStatusChangedWebhookReasonCode as AccountStatusChangedWebhookReasonCode
 from .core import AccountStatusChangedWebhookSetup as AccountStatusChangedWebhookSetup
@@ -1761,6 +1763,7 @@ from .core import CanonicalAudienceEvidenceSelection as CanonicalAudienceEvidenc
 from .core import CanonicalBudgetAllocation as CanonicalBudgetAllocation
 from .core import CanonicalBudgetAllocationFixed as CanonicalBudgetAllocationFixed
 from .core import CanonicalBudgetAllocationSellerOptimized as CanonicalBudgetAllocationSellerOptimized
+from .core import CanonicalCollectionReference as CanonicalCollectionReference
 from .core import CanonicalDeliveryForecast as CanonicalDeliveryForecast
 from .core import CanonicalForecastPoint as CanonicalForecastPoint
 from .core import CanonicalForecastPointMetrics as CanonicalForecastPointMetrics
@@ -1770,9 +1773,8 @@ from .core import CanonicalFormatKind as CanonicalFormatKind
 from .core import CanonicalFormatManifest as CanonicalFormatManifest
 from .core import CanonicalFormatOption as CanonicalFormatOption
 from .core import CanonicalInstallment as CanonicalInstallment
-from .core import CanonicalInstallmentDerivativeOf as CanonicalInstallmentDerivativeOf
+from .core import CanonicalInstallmentDerivation as CanonicalInstallmentDerivation
 from .core import CanonicalInstallmentReference as CanonicalInstallmentReference
-from .core import CanonicalInstallmentReferenceCollectionRef as CanonicalInstallmentReferenceCollectionRef
 from .core import CanonicalMeasurementTerms as CanonicalMeasurementTerms
 from .core import CanonicalMeasurementTermsBillingMeasurement as CanonicalMeasurementTermsBillingMeasurement
 from .core import CanonicalMeasurementTermsMakegoodPolicy as CanonicalMeasurementTermsMakegoodPolicy
@@ -2108,6 +2110,7 @@ from .core import EducationItem as EducationItem
 from .core import EducationItemDegreeType as EducationItemDegreeType
 from .core import EducationItemLevel as EducationItemLevel
 from .core import EducationItemModality as EducationItemModality
+from .core import EmptyReportGoldenVector as EmptyReportGoldenVector
 from .core import EndHourStartHour as EndHourStartHour
 from .core import EndTimeStartTime as EndTimeStartTime
 from .core import Error as Error
@@ -2475,6 +2478,7 @@ from .core import OptimizationGoalMetricTarget as OptimizationGoalMetricTarget
 from .core import OptimizationGoalMetricTargetFrequency as OptimizationGoalMetricTargetFrequency
 from .core import OptimizationGoalVendorMetric as OptimizationGoalVendorMetric
 from .core import OptimizationGoalVendorMetricTarget as OptimizationGoalVendorMetricTarget
+from .core import OrderingEncodingGoldenVector as OrderingEncodingGoldenVector
 from .core import Origin as Origin
 from .core import OutcomeMeasurement as OutcomeMeasurement
 from .core import OutcomeTargetCostPer as OutcomeTargetCostPer
@@ -2811,12 +2815,6 @@ from .core import ReportingCanonicalizationContractGoldenVectors as ReportingCan
 from .core import (
     ReportingCanonicalizationContractGoldenVectorsAdditionalItem as ReportingCanonicalizationContractGoldenVectorsAdditionalItem,
 )
-from .core import (
-    ReportingCanonicalizationContractGoldenVectorsEmptyReport as ReportingCanonicalizationContractGoldenVectorsEmptyReport,
-)
-from .core import (
-    ReportingCanonicalizationContractGoldenVectorsOrderingEncoding as ReportingCanonicalizationContractGoldenVectorsOrderingEncoding,
-)
 from .core import ReportingCapabilities as ReportingCapabilities
 from .core import ReportingCapabilitiesDateRangeSupport as ReportingCapabilitiesDateRangeSupport
 from .core import ReportingCapabilitiesVendorMetricsItem as ReportingCapabilitiesVendorMetricsItem
@@ -2970,6 +2968,7 @@ from .core import RepresentationRejection as RepresentationRejection
 from .core import RepresentationRejectionCode as RepresentationRejectionCode
 from .core import RepresentationSelection as RepresentationSelection
 from .core import RepresentationSelectionResolvedBy as RepresentationSelectionResolvedBy
+from .core import RequestedAccount as RequestedAccount
 from .core import RequestProposalsAsyncSubmitted as RequestProposalsAsyncSubmitted
 from .core import RequestProposalsResponseCompactTaskSubmitted as RequestProposalsResponseCompactTaskSubmitted
 from .core import (
@@ -3438,6 +3437,7 @@ from .enums import ActionSource as ActionSource
 from .enums import AdCPProtocol as AdCPProtocol
 from .enums import AdCPSpecialism as AdCPSpecialism
 from .enums import AdvertiserIndustry as AdvertiserIndustry
+from .enums import AdvertiserIndustryStandard as AdvertiserIndustryStandard
 from .enums import AgeDeterminationBasis as AgeDeterminationBasis
 from .enums import AgentOnboardingMode as AgentOnboardingMode
 from .enums import AgentOnboardingRequirementKind as AgentOnboardingRequirementKind
@@ -3578,6 +3578,7 @@ from .enums import OutcomeType as OutcomeType
 from .enums import Pacing as Pacing
 from .enums import PaymentTerms as PaymentTerms
 from .enums import PendingActionKind as PendingActionKind
+from .enums import PendingActionKindStandard as PendingActionKindStandard
 from .enums import PendingActionParty as PendingActionParty
 from .enums import PerformanceBaseline as PerformanceBaseline
 from .enums import PerformanceStandardMetric as PerformanceStandardMetric
@@ -3605,6 +3606,7 @@ from .enums import ReachUnit as ReachUnit
 from .enums import ReportingCustody as ReportingCustody
 from .enums import ReportingDestinationSetupState as ReportingDestinationSetupState
 from .enums import ReportingDimension as ReportingDimension
+from .enums import ReportingDimensionStandard as ReportingDimensionStandard
 from .enums import ReportingFinality as ReportingFinality
 from .enums import ReportingFrequency as ReportingFrequency
 from .enums import ReportingHealth as ReportingHealth
@@ -4037,6 +4039,7 @@ from .media_buy import AcceptProposalRequestOpportunity as AcceptProposalRequest
 from .media_buy import AcceptProposalResponse as AcceptProposalResponse
 from .media_buy import AcceptProposalSubmitted as AcceptProposalSubmitted
 from .media_buy import AcceptProposalWorking as AcceptProposalWorking
+from .media_buy import AccountSetup as AccountSetup
 from .media_buy import AdvertiserEligibility as AdvertiserEligibility
 from .media_buy import AdvertiserVerification as AdvertiserVerification
 from .media_buy import AgencyEstimateNumber as AgencyEstimateNumber
@@ -4157,6 +4160,8 @@ from .media_buy import DestinationRestriction as DestinationRestriction
 from .media_buy import Disclosure as Disclosure
 from .media_buy import EffectiveTimingConstraints as EffectiveTimingConstraints
 from .media_buy import EndTime as EndTime
+from .media_buy import EventSourceActivationDetails as EventSourceActivationDetails
+from .media_buy import EventSourceActivationDetailsSnippetType as EventSourceActivationDetailsSnippetType
 from .media_buy import ExplicitPackagesWithFixedAllocation as ExplicitPackagesWithFixedAllocation
 from .media_buy import (
     ExplicitPackagesWithFixedAllocationPackagesItem as ExplicitPackagesWithFixedAllocationPackagesItem,
@@ -4518,10 +4523,6 @@ from .media_buy import SyncEventSourcesSuccessEventSourcesItemAction as SyncEven
 from .media_buy import (
     SyncEventSourcesSuccessEventSourcesItemManagedBy as SyncEventSourcesSuccessEventSourcesItemManagedBy,
 )
-from .media_buy import SyncEventSourcesSuccessEventSourcesItemSetup as SyncEventSourcesSuccessEventSourcesItemSetup
-from .media_buy import (
-    SyncEventSourcesSuccessEventSourcesItemSetupSnippetType as SyncEventSourcesSuccessEventSourcesItemSetupSnippetType,
-)
 from .media_buy import SyncReportingReceiptsRequest as SyncReportingReceiptsRequest
 from .media_buy import (
     SyncReportingReceiptsRequestAdjustmentReceiptsItem as SyncReportingReceiptsRequestAdjustmentReceiptsItem,
@@ -4566,9 +4567,9 @@ from .pricing_options import CPPPricingOption as CPPPricingOption
 from .pricing_options import CPPPricingOptionParameters as CPPPricingOptionParameters
 from .pricing_options import CPVPricingOption as CPVPricingOption
 from .pricing_options import CPVPricingOptionParameters as CPVPricingOptionParameters
+from .pricing_options import DoohParameters as DoohParameters
 from .pricing_options import DurationSeconds as DurationSeconds
 from .pricing_options import FlatRatePricingOption as FlatRatePricingOption
-from .pricing_options import FlatRatePricingOptionParameters as FlatRatePricingOptionParameters
 from .pricing_options import PriceBreakdown as PriceBreakdown
 from .pricing_options import PriceBreakdownAdjustmentsItem as PriceBreakdownAdjustmentsItem
 from .pricing_options import PriceGuidance as PriceGuidance
@@ -4627,6 +4628,11 @@ from .protocol import (
     AccountIdentityUpdatesSupportedSupportedChangesItem as AccountIdentityUpdatesSupportedSupportedChangesItem,
 )
 from .protocol import AccountIdentityUpdatesUnsupported as AccountIdentityUpdatesUnsupported
+from .protocol import AccountManagementCapabilities as AccountManagementCapabilities
+from .protocol import AccountManagementCapabilitiesChangeFeed as AccountManagementCapabilitiesChangeFeed
+from .protocol import AccountManagementCapabilitiesIdentityUpdates as AccountManagementCapabilitiesIdentityUpdates
+from .protocol import AccountManagementCapabilitiesNotifications as AccountManagementCapabilitiesNotifications
+from .protocol import AccountManagementCapabilitiesRequests as AccountManagementCapabilitiesRequests
 from .protocol import AccountNotificationsSupported as AccountNotificationsSupported
 from .protocol import AccountNotificationsSupportedEventTypesItem as AccountNotificationsSupportedEventTypesItem
 from .protocol import AccountNotificationsUnsupported as AccountNotificationsUnsupported
@@ -4666,13 +4672,6 @@ from .protocol import FailedPrincipalSync as FailedPrincipalSync
 from .protocol import GetAdCPCapabilitiesRequest as GetAdCPCapabilitiesRequest
 from .protocol import GetAdCPCapabilitiesRequestProtocolsItem as GetAdCPCapabilitiesRequestProtocolsItem
 from .protocol import GetAdCPCapabilitiesResponse as GetAdCPCapabilitiesResponse
-from .protocol import GetAdCPCapabilitiesResponseAccount as GetAdCPCapabilitiesResponseAccount
-from .protocol import GetAdCPCapabilitiesResponseAccountChangeFeed as GetAdCPCapabilitiesResponseAccountChangeFeed
-from .protocol import (
-    GetAdCPCapabilitiesResponseAccountIdentityUpdates as GetAdCPCapabilitiesResponseAccountIdentityUpdates,
-)
-from .protocol import GetAdCPCapabilitiesResponseAccountNotifications as GetAdCPCapabilitiesResponseAccountNotifications
-from .protocol import GetAdCPCapabilitiesResponseAccountRequests as GetAdCPCapabilitiesResponseAccountRequests
 from .protocol import GetAdCPCapabilitiesResponseAdcp as GetAdCPCapabilitiesResponseAdcp
 from .protocol import (
     GetAdCPCapabilitiesResponseAdcpCapabilityChanges as GetAdCPCapabilitiesResponseAdcpCapabilityChanges,
@@ -5222,6 +5221,7 @@ __all__ = [
     'AccessibilityViolationDetails',
     'AccessibilityViolationDetailsViolationsItem',
     'Account',
+    'AccountActivationSteps',
     'AccountAmbiguousDetails',
     'AccountAuthorization',
     'AccountCandidate',
@@ -5261,6 +5261,11 @@ __all__ = [
     'AccountIdentityUpdatesSupported',
     'AccountIdentityUpdatesSupportedSupportedChangesItem',
     'AccountIdentityUpdatesUnsupported',
+    'AccountManagementCapabilities',
+    'AccountManagementCapabilitiesChangeFeed',
+    'AccountManagementCapabilitiesIdentityUpdates',
+    'AccountManagementCapabilitiesNotifications',
+    'AccountManagementCapabilitiesRequests',
     'AccountMovedDetails',
     'AccountNotificationsSupported',
     'AccountNotificationsSupportedEventTypesItem',
@@ -5275,13 +5280,13 @@ __all__ = [
     'AccountRequest',
     'AccountRequestChangedWebhook',
     'AccountRequestNotCarriedOverItem',
-    'AccountRequestRequested',
     'AccountRequestResolution',
     'AccountRequestState',
     'AccountRequestsSupported',
     'AccountRequestsSupportedChangeableAttributesItem',
     'AccountRequestsUnsupported',
     'AccountScope',
+    'AccountSetup',
     'AccountSetupRequiredDetails',
     'AccountStatus',
     'AccountStatusChangedWebhook',
@@ -5372,6 +5377,7 @@ __all__ = [
     'AdjustmentMagnitudeItem',
     'AdvertiserEligibility',
     'AdvertiserIndustry',
+    'AdvertiserIndustryStandard',
     'AdvertiserVerification',
     'AgeContinuousBounds',
     'AgeDeterminationBasis',
@@ -5940,6 +5946,7 @@ __all__ = [
     'CanonicalBudgetAllocation2',
     'CanonicalBudgetAllocationFixed',
     'CanonicalBudgetAllocationSellerOptimized',
+    'CanonicalCollectionReference',
     'CanonicalDeliveryForecast',
     'CanonicalForecastPoint',
     'CanonicalForecastPointMetrics',
@@ -6031,9 +6038,8 @@ __all__ = [
     'CanonicalFormatVastAudio',
     'CanonicalFormatVastVideo',
     'CanonicalInstallment',
-    'CanonicalInstallmentDerivativeOf',
+    'CanonicalInstallmentDerivation',
     'CanonicalInstallmentReference',
-    'CanonicalInstallmentReferenceCollectionRef',
     'CanonicalMeasurementTerms',
     'CanonicalMeasurementTermsBillingMeasurement',
     'CanonicalMeasurementTermsMakegoodPolicy',
@@ -6676,6 +6682,7 @@ __all__ = [
     'DomainName',
     'DoohInventorySummary',
     'DoohMotionType',
+    'DoohParameters',
     'DownstreamConnectionExecutionRequirement',
     'DownstreamConnectionExecutionRequirementConnection',
     'DownstreamConnectionRequirement',
@@ -6693,6 +6700,7 @@ __all__ = [
     'Effect1',
     'EffectiveTimingConstraints',
     'EmbeddedProvenanceMethod',
+    'EmptyReportGoldenVector',
     'EndHourStartHour',
     'EndTime',
     'EndTimeStartTime',
@@ -6722,6 +6730,8 @@ __all__ = [
     'Event',
     'EventCustomData',
     'EventCustomDataContentsItem',
+    'EventSourceActivationDetails',
+    'EventSourceActivationDetailsSnippetType',
     'EventSourceExecutionRequirement',
     'EventSourceHealth',
     'EventSourceHealthDetail',
@@ -6786,7 +6796,6 @@ __all__ = [
     'FlatFeePricingPeriod',
     'FlatRate',
     'FlatRatePricingOption',
-    'FlatRatePricingOptionParameters',
     'FlightChangeConstraints',
     'FlightItem',
     'FlightItemDestination',
@@ -6886,11 +6895,6 @@ __all__ = [
     'GetAdCPCapabilitiesRequest',
     'GetAdCPCapabilitiesRequestProtocolsItem',
     'GetAdCPCapabilitiesResponse',
-    'GetAdCPCapabilitiesResponseAccount',
-    'GetAdCPCapabilitiesResponseAccountChangeFeed',
-    'GetAdCPCapabilitiesResponseAccountIdentityUpdates',
-    'GetAdCPCapabilitiesResponseAccountNotifications',
-    'GetAdCPCapabilitiesResponseAccountRequests',
     'GetAdCPCapabilitiesResponseAdcp',
     'GetAdCPCapabilitiesResponseAdcpCapabilityChanges',
     'GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications',
@@ -7695,6 +7699,7 @@ __all__ = [
     'OptimizationGoalVendorMetricTarget',
     'OptimizationGoals',
     'Option',
+    'OrderingEncodingGoldenVector',
     'Origin',
     'OutcomeMeasurement',
     'OutcomeTarget',
@@ -7758,8 +7763,10 @@ __all__ = [
     'Payload23',
     'Payload24',
     'PaymentTerms',
+    'PendingAccountSetup',
     'PendingAction',
     'PendingActionKind',
+    'PendingActionKindStandard',
     'PendingActionParty',
     'PerAdSpend',
     'PerDimension',
@@ -8318,8 +8325,6 @@ __all__ = [
     'ReportingCanonicalizationContract',
     'ReportingCanonicalizationContractGoldenVectors',
     'ReportingCanonicalizationContractGoldenVectorsAdditionalItem',
-    'ReportingCanonicalizationContractGoldenVectorsEmptyReport',
-    'ReportingCanonicalizationContractGoldenVectorsOrderingEncoding',
     'ReportingCapabilities',
     'ReportingCapabilitiesDateRangeSupport',
     'ReportingCapabilitiesVendorMetricsItem',
@@ -8373,6 +8378,7 @@ __all__ = [
     'ReportingDestinationOffering',
     'ReportingDestinationSetupState',
     'ReportingDimension',
+    'ReportingDimensionStandard',
     'ReportingDimensionSystems',
     'ReportingFileCompression',
     'ReportingFileEntry',
@@ -8496,6 +8502,7 @@ __all__ = [
     'RequestProposalsWorking',
     'RequestSigningErrorCode',
     'RequestStatus',
+    'RequestedAccount',
     'Require',
     'RequiredDisclosure',
     'RequiredPerformanceStandard',
@@ -8651,6 +8658,7 @@ __all__ = [
     'SellerRenderedStatefulDisplayFormatDeclaration',
     'ServiceAccount',
     'SettingsUpdateMode',
+    'Setup',
     'SharedSlot',
     'SiCapabilities',
     'SiComponentCatalog',
@@ -8918,8 +8926,6 @@ __all__ = [
     'SyncEventSourcesSuccessEventSourcesItem',
     'SyncEventSourcesSuccessEventSourcesItemAction',
     'SyncEventSourcesSuccessEventSourcesItemManagedBy',
-    'SyncEventSourcesSuccessEventSourcesItemSetup',
-    'SyncEventSourcesSuccessEventSourcesItemSetupSnippetType',
     'SyncGovernanceError',
     'SyncGovernanceRequest',
     'SyncGovernanceRequestAccountsItem',
@@ -9428,7 +9434,6 @@ __all__ = [
 #: module (``adcp.types.core`` and its siblings) is the
 #: only one that can say which of the two a caller meant.
 __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
-    'AccountSetup': ('common', 'media_buy'),
     'AgentPlacement': ('adagents', 'core', 'formats'),
     'AgentUrl': ('core', 'governance'),
     'AudienceSource': ('core', 'enums'),

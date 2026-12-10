@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
-from adcp.types.constraints import AccountAuthorizationAllowedTasksItem, StrMinLen1
+from adcp.types.constraints import LowerAlphanumToken, StrMinLen1
 
 from ..enums.restricted_attribute import RestrictedAttribute
 
@@ -16,7 +16,7 @@ class FacetsItem(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-category-definition.json', pointer='#/properties/facets/items')
-    facet_id: AccountAuthorizationAllowedTasksItem
+    facet_id: LowerAlphanumToken
     name: StrMinLen1
     description: StrMinLen1
 
@@ -40,7 +40,7 @@ class PolicyCategoryDefinition(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='governance/policy-category-definition.json', pointer='#')
-    category_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Unique identifier for this category. Used in plan.policy_categories, signal-definition.policy_categories, and policy-entry.policy_categories.')]
+    category_id: Annotated[LowerAlphanumToken, Field(description='Unique identifier for this category. Used in plan.policy_categories, signal-definition.policy_categories, and policy-entry.policy_categories.')]
     name: Annotated[str, Field(description="Human-readable name (e.g., 'Children-Directed Content').")]
     description: Annotated[str, Field(description='What this category covers. Defines the boundary — what campaigns or data fall under this category.')]
     facets: Annotated[list[FacetsItem] | None, Field(description='Registry-defined distinctions within the category that materially affect policy applicability or seller acceptance. Facets refine a category without creating a new top-level policy category.', min_length=1)] = None

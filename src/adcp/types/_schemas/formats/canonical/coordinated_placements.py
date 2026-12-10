@@ -9,10 +9,10 @@ from pydantic import AfterValidator, ConfigDict, Field, NonNegativeInt, StrictBo
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import AtLeastOne, ForbiddenGroups, Rule, UniqueItems
 from adcp.types.constraints import (
-    AccountAuthorizationAllowedTasksItem,
     BrandDiscoveryAgentId,
     CanonicalFormatBaseMigrationTargetVersion,
     IntMin1,
+    LowerAlphanumToken,
 )
 
 from ...core.canvas_constraint import CanvasConstraint
@@ -55,7 +55,7 @@ class ComponentsItem(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "anyOf"
-    component_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Stable coordination-local component identifier. Values MUST be unique within `components[]`.')]
+    component_id: Annotated[LowerAlphanumToken, Field(description='Stable coordination-local component identifier. Values MUST be unique within `components[]`.')]
     placement_ref: Annotated[PlacementReference, Field(description="Public product placement this component supplies. MUST resolve against the containing product's `placements[]`.")]
     required: StrictBool
     sequence: Annotated[IntMin1 | None, Field(description='Declared presentation order for sequential-messaging coordinated buys. Components sharing a sequence value present simultaneously; absent means unordered/simultaneous (default). Sequence declares seller-rendered ordering, not buyer-controlled timing.')] = None

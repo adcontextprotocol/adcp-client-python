@@ -643,14 +643,14 @@ from .._schemas.media_buy.sync_catalogs_response import SyncCatalogsSuccess as S
 from .._schemas.media_buy.sync_event_sources_request import Item as SyncEventSourcesRequestEventSourcesItem
 from .._schemas.media_buy.sync_event_sources_request import SyncEventSourcesRequest as SyncEventSourcesRequest
 from .._schemas.media_buy.sync_event_sources_response import Action as SyncEventSourcesSuccessEventSourcesItemAction
+from .._schemas.media_buy.sync_event_sources_response import (
+    EventSourceActivationDetails as EventSourceActivationDetails,
+)
 from .._schemas.media_buy.sync_event_sources_response import Item as SyncEventSourcesSuccessEventSourcesItem
 from .._schemas.media_buy.sync_event_sources_response import (
     ManagedBy as SyncEventSourcesSuccessEventSourcesItemManagedBy,
 )
-from .._schemas.media_buy.sync_event_sources_response import Setup as SyncEventSourcesSuccessEventSourcesItemSetup
-from .._schemas.media_buy.sync_event_sources_response import (
-    SnippetType as SyncEventSourcesSuccessEventSourcesItemSetupSnippetType,
-)
+from .._schemas.media_buy.sync_event_sources_response import SnippetType as EventSourceActivationDetailsSnippetType
 from .._schemas.media_buy.sync_event_sources_response import SyncEventSourcesError as SyncEventSourcesError
 from .._schemas.media_buy.sync_event_sources_response import SyncEventSourcesResponse as SyncEventSourcesResponse
 from .._schemas.media_buy.sync_event_sources_response import SyncEventSourcesSuccess as SyncEventSourcesSuccess
@@ -843,6 +843,8 @@ __all__ = [
     'Disclosure',
     'EffectiveTimingConstraints',
     'EndTime',
+    'EventSourceActivationDetails',
+    'EventSourceActivationDetailsSnippetType',
     'ExplicitPackagesWithFixedAllocation',
     'ExplicitPackagesWithFixedAllocationPackagesItem',
     'ExplicitPackagesWithSellerOptimizedAllocation',
@@ -1118,8 +1120,6 @@ __all__ = [
     'SyncEventSourcesSuccessEventSourcesItem',
     'SyncEventSourcesSuccessEventSourcesItemAction',
     'SyncEventSourcesSuccessEventSourcesItemManagedBy',
-    'SyncEventSourcesSuccessEventSourcesItemSetup',
-    'SyncEventSourcesSuccessEventSourcesItemSetupSnippetType',
     'SyncReportingReceiptsRequest',
     'SyncReportingReceiptsRequestAdjustmentReceiptsItem',
     'SyncReportingReceiptsRequestReceiptsItem',

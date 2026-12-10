@@ -14,7 +14,6 @@
 # a stub that drifts from what `sys.modules` binds goes RED, not silent.
 from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import *
 from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import (
-    ArtifactsMediaBuyId as ArtifactsMediaBuyId,
     BrandContext as BrandContext,
     CollectionInfo as CollectionInfo,
     GetMediaBuyArtifactsResponse1 as GetMediaBuyArtifactsResponse1,

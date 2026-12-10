@@ -232,7 +232,9 @@ def fields(
             # turns it into ``<Parent><Property>``.  The child's own pointer is the key,
             # which for a key that came from an ``allOf`` conjunct is the conjunct's
             # (``declared_at``) and never this node's.
-            mod.hops[child.pointer] = names.Property(pointer, key)
+            mod.hops[child.pointer] = names.Property(
+                pointer, key, str(child.annotations.get("title") or "")
+            )
             decided_type = compiler.lower_node(child, mod)
             if isinstance(decided_type, Refusal):
                 return decided_type

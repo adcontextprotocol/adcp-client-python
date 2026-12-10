@@ -1150,6 +1150,69 @@ def _fields(schema: str) -> frozenset[str] | None:
 #: parent now exists.  ``at`` restricts an entry to the addresses whose binding is the union:
 #: ``adcp.types.registry.AuthorizedAgent`` is a different, document-less subject and keeps it.
 ASSERTED: dict[str, dict[str, object]] = {
+    #: **THE FIVE WORDS `adcp.types.experimental_identity` PUBLISHED**, which upstream 10.2.1
+    #: declares and which this tree stopped shadowing when that hand-written module was
+    #: deleted (the owner, 2026-12-10: *"We cannot have any manually created class that
+    #: describes a type from the JSON schema"*).  Sixteen of its twenty-one words bind through
+    #: the ordinary keys; these five do not, and for two different reasons -- both of which
+    #: this table is the stated answer to:
+    #:
+    #: * `AccountCapabilities`, `AgentOnboarding` and `GrantAbsentDetails` read
+    #:   `NO-DOCUMENT-NO-SUBJECT`, because UPSTREAM composes them locally too -- each is a
+    #:   hand-written subclass with no schema of its own on their side, so no structural key
+    #:   has a node to join on.  The subject is nonetheless emitted here, from the document
+    #:   each `why` names;
+    #: * `TrustAgent` and `TrustGrant` were BOUND and unreachable: their home module was
+    #:   `adcp.types.experimental_identity`, and with it gone the confinement rule served that
+    #:   module's words at the compat roots under upstream's OTHER spelling for the same
+    #:   class (`Agent`, `Grant`).  Naming the class directly is what outlives the layer.
+    #:
+    #: `GrantAbsentDetails` is worth reading as the collapsed-disjunction case §2's defaults
+    #: table names: upstream pins `reason="grant_absent"`, ONE of the two values
+    #: `error-details/agent-permission-denied.json`'s own enum admits, so their word is a
+    #: pre-selected branch of a document we emit once and whole.
+    #: **A NUMBERED BRANCH NAME WHOSE TABLE TARGET NAMED ITSELF.**  Upstream publishes
+    #: `ListProductsResponse1` for `media-buy/list-products-response.json#/oneOf/0`; the join
+    #: bound it to `adcp.types.domains.media_buy.list_products_response.ListProductsResponse1`
+    #: -- a word THIS tree does not declare, so the row read `BOUND` and the import raised.
+    #: Measured, that module declares `ListProductsResponseListed` at `#/oneOf/0` and
+    #: `ListProductsResponseUnchanged` at `#/oneOf/1`; the first branch is the subject, which
+    #: is also what `tests/test_response_status_gating.py` instantiates it with (`LISTED`).
+    #: Its sibling `DeclineProposalsResponse1` needs no entry: that module declares the word
+    #: itself, beside `DeclineProposalsResponseCompleted`, at the same `#/anyOf/0` node.
+    "ListProductsResponse1": {
+        "ours": "adcp.types._schemas.media_buy.list_products_response.ListProductsResponseListed",
+        "why": "media-buy/list-products-response.json#/oneOf/0, the LISTED branch",
+    },
+    "AccountCapabilities": {
+        "ours": "adcp.types._schemas.protocol.get_adcp_capabilities_response."
+        "AccountManagementCapabilities",
+        "why": "protocol/get-adcp-capabilities-response.json#/properties/account -- the "
+        "account-management CAPABILITY block (supported_billing, required_for_products, "
+        "agent_onboarding), not an account record. Titled by patches/capabilities-account-title "
+        "from the block's own description, which is why the class is no longer spelled after "
+        "the response root",
+    },
+    "AgentOnboarding": {
+        "ours": "adcp.types._schemas.core.agent_onboarding.AgentOnboardingPosture",
+        "why": "core/agent-onboarding.json#, whose own title is 'Agent Onboarding Posture'",
+    },
+    "GrantAbsentDetails": {
+        "ours": "adcp.types._schemas.error_details.agent_permission_denied."
+        "AgentPermissionDeniedDetails",
+        "why": "error-details/agent-permission-denied.json#, titled 'Agent Permission Denied "
+        "Details', required ['scope', 'reason'] with reason enum ['sandbox_only', "
+        "'grant_absent']. Upstream's class pins one of the two values; this tree emits the "
+        "document once with both",
+    },
+    "TrustAgent": {
+        "ours": "adcp.types._schemas.trust.v1.trust.Agent",
+        "why": "trust/v1/trust.json#/definitions/agent",
+    },
+    "TrustGrant": {
+        "ours": "adcp.types._schemas.trust.v1.trust.Grant",
+        "why": "trust/v1/trust.json#/definitions/grant",
+    },
     "FormatId": {
         "ours": "adcp.types._schemas.core.format_id.FormatReferenceStructuredObject",
         "why": "core/format-id.json#, titled 'Format Reference (Structured Object)' with "
@@ -3807,6 +3870,25 @@ COMPAT_ROOTS = frozenset(
         #: alias is a second spelling of one object", that generator's own first paragraph.
         "adcp.types.legacy_names",
         "adcp.types.capabilities",
+        #: **UPSTREAM'S OPT-IN IDENTITY MODULE, and it is `capabilities`' kind and not
+        #: `buyer`'s.**  Upstream 10.2.1 publishes 21 words at `adcp.types.experimental_identity`
+        #: -- `AccountCapabilities`, `TrustAgent`, `GrantAbsentDetails` and 18 more -- and every
+        #: one is a second spelling of a class this tree emits from a document.  That is what a
+        #: compat root IS; the module is not a curated partial surface of roles the way
+        #: `buyer` and `seller` are, and nothing about it presents to a reader as a DOMAIN.
+        #:
+        #: **MEASURED 2026-12-10, and leaving it out is what cost the words.**  This tree used
+        #: to carry a HAND-WRITTEN `experimental_identity.py` whose six locally-composed
+        #: classes shadowed the layer; deleting it (the owner: *"We cannot have any manually
+        #: created class that describes a type from the JSON schema"*) left 16 of the 21 words
+        #: resolving through the ordinary keys and 5 bound only by :data:`ASSERTED`. With this
+        #: path outside the set, :func:`_confined` confined all 27 of the module's rows away
+        #: from it, the writer then refused a module with no rows left ("every one of its 0
+        #: rows is refused"), and upstream's words reached nothing -- while the run REPORTED
+        #: them served, naming our class's own path (`AccountCapabilities ->
+        #: adcp.types.protocol.AccountManagementCapabilities`) rather than a binding of the
+        #: word a consumer actually imports.
+        "adcp.types.experimental_identity",
         "adcp.types._generated",
         "adcp.types.compat",
     }

@@ -18,7 +18,9 @@ from adcp.types._schemas.governance.check_governance_request import (
     Baseline as Baseline,
     CheckGovernanceRequestDeliveryMetrics as CheckGovernanceRequestDeliveryMetrics,
     DeliveryMetricsPacing as DeliveryMetricsPacing,
+    ExecutionCommitment as ExecutionCommitment,
     Item as Item,
     Pacing as Pacing,
+    ProposedCommitment as ProposedCommitment,
     Subject as Subject,
 )

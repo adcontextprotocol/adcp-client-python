@@ -8,10 +8,11 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Dependencies, ForbiddenGroups, Match, NegatedConditional, Rule
-from adcp.types.constraints import IntMin1, StrMinLen1, StrMinLen1MaxLen128
+from adcp.types._wire import WireDatetime
+from adcp.types.constraints import HostedWireUrl, IntMin1, StrMinLen1, StrMinLen1MaxLen128
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
-from ..core.account import CreditLimit, Setup
+from ..core.account import CreditLimit
 from ..core.account_authorization import AccountAuthorization
 from ..core.account_identity_change import AccountIdentityChange
 from ..core.account_identity_change_preview import AccountIdentityChangePreview
@@ -31,6 +32,8 @@ from ..enums.account_scope import AccountScope
 from ..enums.account_status import AccountStatus
 from ..enums.billing_party import BillingParty
 from ..enums.payment_terms import PaymentTerms
+from ..enums.pending_action_kind import PendingActionKind
+from ..enums.pending_action_party import PendingActionParty
 
 
 class SyncAccountsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
@@ -48,6 +51,9 @@ class SyncAccountsResponse(BranchDispatchMixin, ProtocolEnvelope, AdcpResponse):
     def _branch_combinator(cls) -> str:
         return "oneOf"
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['request_id']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dry_run': {'const': True}}, 'required': ['dry_run']}, reason='no-rule-carries-the-conditional'),
     )
@@ -67,6 +73,26 @@ class Action(StrEnum):
     failed = MemberAlias('FAILED')
 
 
+class PendingAccountSetup(AdCPBaseModel):
+    """
+    Setup information for pending accounts. Provides the agent (or human) with next steps to complete account activation.
+    """
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup')
+    __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
+    )
+    url: Annotated[HostedWireUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds)')] = None
+    message: Annotated[str, Field(description="Human-readable description of what's needed")]
+    expires_at: Annotated[WireDatetime | None, Field(description='When this setup link expires')] = None
+    waiting_on: Annotated[PendingActionParty | None, Field(description='Whose turn it is.')] = None
+    kind: Annotated[PendingActionKind | None, Field(description='What is needed.')] = None
+
+
 class Item(AdCPBaseModel):
     model_config = ConfigDict(
         extra='allow',
@@ -84,6 +110,9 @@ class Item(AdCPBaseModel):
         ConditionalRequired((Match('resolution', True, None),), require=('account_id',), forbid=()),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['request_id']}, reason='no-rule-carries-the-conditional'),
     )
     account_id: Annotated[str | None, Field(description="Seller-assigned account identifier and the account's identity. A seller never issues an account_id it might later change. Sellers MUST return it on every non-failed provisioning result, except a pending_approval row that may still resolve to a different account: that row carries request_id (experimental, account.requests) and no account_id. Sellers MUST accept account_id as an AccountRef on every account-scoped task and MUST NOT change it for the life of the account. Buyers store it and send it on subsequent create_media_buy and other account-scoped operations.")] = None
@@ -104,7 +133,7 @@ class Item(AdCPBaseModel):
     billing: Annotated[BillingParty | None, Field(description='Who is invoiced on this account. Matches the requested billing model.')] = None
     billing_entity: Annotated[BusinessEntity | None, Field(description='Current canonical business entity for the party responsible for payment. Sellers MAY add verified fields, but MUST NOT return data from a different entity. During an operator-domain handoff this remains the current entity until approval applies atomically; destination_billing_entity is staged and write-only. Bank details are omitted (write-only).')] = None
     account_scope: AccountScope | None = None
-    setup: Annotated[Setup | None, Field(description='Setup information for pending accounts. Provides the agent (or human) with next steps to complete account activation.')] = None
+    setup: Annotated[PendingAccountSetup | None, Field(description='Setup information for pending accounts. Provides the agent (or human) with next steps to complete account activation.')] = None
     rate_card: Annotated[str | None, Field(description='Rate card applied to this account')] = None
     payment_terms: Annotated[PaymentTerms | None, Field(description='Payment terms agreed for this account. When the account is active, these are the binding terms for all invoices on this account.')] = None
     credit_limit: CreditLimit | None = None
@@ -128,6 +157,9 @@ class SyncAccountsSuccess(SyncAccountsResponse):
         ForbiddenGroups((('errors',),)),
     )
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'host_required': True, 'allowed_schemes': ['http', 'https']}}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
+        Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/allOf/2', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['request_id']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dry_run': {'const': True}}, 'required': ['dry_run']}, reason='no-rule-carries-the-conditional'),
     )

@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pending Action Kind",
+  "x-status": "experimental",
+  "x-added-in": "3.3.0",
+  "description": "What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.",
+  "type": "string",
+  "oneOf": [
+    {
+      "title": "Pending Action Kind (Standard)",
+      "enum": [
+        "review",
+        "sign_up",
+        "accept_terms",
+        "credit_application",
+        "add_payment",
+        "grant",
+        "connect_credentials"
+      ],
+      "description": "A value this release of the vocabulary states."
+    },
+    {
+      "title": "Pending Action Kind (Extension)",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "not": {
+        "enum": [
+          "review",
+          "sign_up",
+          "accept_terms",
+          "credit_application",
+          "add_payment",
+          "grant",
+          "connect_credentials"
+        ]
+      },
+      "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description."
+    }
+  ]
+}

@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Annotated
+
+from pydantic import AfterValidator, Field
 
 from adcp.types._base import MemberAlias, SchemaRef, strict_alias
+from adcp.types._runtime import NotValue
+from adcp.types.constraints import LowerAlphanumToken
 
-__adcp_schema__ = SchemaRef(document='enums/pending-action-kind.json', pointer='#')
 
-class PendingActionKind(StrEnum):
+class PendingActionKindStandard(StrEnum):
     """
-    What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.
+    A value this release of the vocabulary states.
     """
     REVIEW = 'review'
     review = MemberAlias('REVIEW')
@@ -25,6 +29,11 @@ class PendingActionKind(StrEnum):
     grant = MemberAlias('GRANT')
     CONNECT_CREDENTIALS = 'connect_credentials'
     connect_credentials = MemberAlias('CONNECT_CREDENTIALS')
+
+
+__adcp_schema__ = SchemaRef(document='enums/pending-action-kind.json', pointer='#')
+
+PendingActionKind = Annotated[PendingActionKindStandard | Annotated[LowerAlphanumToken, AfterValidator(NotValue(('review', 'sign_up', 'accept_terms', 'credit_application', 'add_payment', 'grant', 'connect_credentials')))], Field(description='What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.')]
 
 
 strict_validate = strict_alias(__adcp_schema__, "PendingActionKind", PendingActionKind)

@@ -16,6 +16,8 @@ from adcp.types._schemas.brand.get_brand_identity_response import *
 from adcp.types._schemas.brand.get_brand_identity_response import (
     Asset as Asset,
     AssetsItem as AssetsItem,
+    AvailableFieldsItem as AvailableFieldsItem,
+    CollectionsItem as CollectionsItem,
     Colors as Colors,
     FontRole2 as FontRole2,
     Fonts as Fonts,
@@ -26,7 +28,6 @@ from adcp.types._schemas.brand.get_brand_identity_response import (
     GetBrandIdentitySuccess as GetBrandIdentitySuccess,
     House as House,
     LogosItem as LogosItem,
-    ObjDomainName as ObjDomainName,
     Rights as Rights,
     Tone as Tone,
     VoiceSynthesis as VoiceSynthesis,

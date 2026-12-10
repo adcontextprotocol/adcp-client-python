@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from .._schemas.core.acceptance_policy_profile_ids import AcceptancePolicyProfileIDs as AcceptancePolicyProfileIDs
 from .._schemas.core.account import Account as Account
+from .._schemas.core.account import AccountActivationSteps as AccountActivationSteps
 from .._schemas.core.account import Compression as AccountReportingBucketCompression
 from .._schemas.core.account import ReportingBucket as AccountReportingBucket
 from .._schemas.core.account_authorization import AccountAuthorization as AccountAuthorization
@@ -62,7 +63,7 @@ from .._schemas.core.account_ref import AccountReferenceBrandOperator as Account
 from .._schemas.core.account_request_changed_webhook import AccountRequestChangedWebhook as AccountRequestChangedWebhook
 from .._schemas.core.account_request_record import AccountRequest as AccountRequest
 from .._schemas.core.account_request_record import Item as AccountRequestNotCarriedOverItem
-from .._schemas.core.account_request_record import Requested as AccountRequestRequested
+from .._schemas.core.account_request_record import RequestedAccount as RequestedAccount
 from .._schemas.core.account_status_changed_webhook import AccountStatusChangedWebhook as AccountStatusChangedWebhook
 from .._schemas.core.account_status_changed_webhook import ReasonCode as AccountStatusChangedWebhookReasonCode
 from .._schemas.core.account_status_changed_webhook import Setup as AccountStatusChangedWebhookSetup
@@ -448,9 +449,9 @@ from .._schemas.core.canonical_forecast_vendor_metric_value import (
 from .._schemas.core.canonical_format_kind import CanonicalFormatKind as CanonicalFormatKind
 from .._schemas.core.canonical_format_option import CanonicalFormatOption as CanonicalFormatOption
 from .._schemas.core.canonical_installment import CanonicalInstallment as CanonicalInstallment
-from .._schemas.core.canonical_installment import DerivativeOf as CanonicalInstallmentDerivativeOf
+from .._schemas.core.canonical_installment import CanonicalInstallmentDerivation as CanonicalInstallmentDerivation
+from .._schemas.core.canonical_installment_ref import CanonicalCollectionReference as CanonicalCollectionReference
 from .._schemas.core.canonical_installment_ref import CanonicalInstallmentReference as CanonicalInstallmentReference
-from .._schemas.core.canonical_installment_ref import CollectionRef as CanonicalInstallmentReferenceCollectionRef
 from .._schemas.core.canonical_measurement_terms import (
     BillingMeasurement as CanonicalMeasurementTermsBillingMeasurement,
 )
@@ -1550,9 +1551,7 @@ from .._schemas.core.reporting_adjustment_receipt import Status as ReportingAdju
 from .._schemas.core.reporting_canonical_content_digest import (
     ReportingCanonicalContentDigest as ReportingCanonicalContentDigest,
 )
-from .._schemas.core.reporting_canonicalization_contract import (
-    EmptyReport as ReportingCanonicalizationContractGoldenVectorsEmptyReport,
-)
+from .._schemas.core.reporting_canonicalization_contract import EmptyReportGoldenVector as EmptyReportGoldenVector
 from .._schemas.core.reporting_canonicalization_contract import (
     GoldenVectors as ReportingCanonicalizationContractGoldenVectors,
 )
@@ -1560,7 +1559,7 @@ from .._schemas.core.reporting_canonicalization_contract import (
     Item as ReportingCanonicalizationContractGoldenVectorsAdditionalItem,
 )
 from .._schemas.core.reporting_canonicalization_contract import (
-    OrderingEncoding as ReportingCanonicalizationContractGoldenVectorsOrderingEncoding,
+    OrderingEncodingGoldenVector as OrderingEncodingGoldenVector,
 )
 from .._schemas.core.reporting_canonicalization_contract import (
     ReportingCanonicalizationContract as ReportingCanonicalizationContract,
@@ -2209,6 +2208,7 @@ __all__ = [
     'AUPostcode',
     'AcceptancePolicyProfileIDs',
     'Account',
+    'AccountActivationSteps',
     'AccountAuthorization',
     'AccountCandidate',
     'AccountChange',
@@ -2242,7 +2242,6 @@ __all__ = [
     'AccountRequest',
     'AccountRequestChangedWebhook',
     'AccountRequestNotCarriedOverItem',
-    'AccountRequestRequested',
     'AccountStatusChangedWebhook',
     'AccountStatusChangedWebhookReasonCode',
     'AccountStatusChangedWebhookSetup',
@@ -2463,6 +2462,7 @@ __all__ = [
     'CanonicalBudgetAllocation',
     'CanonicalBudgetAllocationFixed',
     'CanonicalBudgetAllocationSellerOptimized',
+    'CanonicalCollectionReference',
     'CanonicalDeliveryForecast',
     'CanonicalForecastPoint',
     'CanonicalForecastPointMetrics',
@@ -2472,9 +2472,8 @@ __all__ = [
     'CanonicalFormatManifest',
     'CanonicalFormatOption',
     'CanonicalInstallment',
-    'CanonicalInstallmentDerivativeOf',
+    'CanonicalInstallmentDerivation',
     'CanonicalInstallmentReference',
-    'CanonicalInstallmentReferenceCollectionRef',
     'CanonicalMeasurementTerms',
     'CanonicalMeasurementTermsBillingMeasurement',
     'CanonicalMeasurementTermsMakegoodPolicy',
@@ -2779,6 +2778,7 @@ __all__ = [
     'EducationItemDegreeType',
     'EducationItemLevel',
     'EducationItemModality',
+    'EmptyReportGoldenVector',
     'EndHourStartHour',
     'EndTimeStartTime',
     'Error',
@@ -3153,6 +3153,7 @@ __all__ = [
     'OptimizationGoalMetricTargetFrequency',
     'OptimizationGoalVendorMetric',
     'OptimizationGoalVendorMetricTarget',
+    'OrderingEncodingGoldenVector',
     'Origin',
     'OutcomeMeasurement',
     'OutcomeTargetCostPer',
@@ -3468,8 +3469,6 @@ __all__ = [
     'ReportingCanonicalizationContract',
     'ReportingCanonicalizationContractGoldenVectors',
     'ReportingCanonicalizationContractGoldenVectorsAdditionalItem',
-    'ReportingCanonicalizationContractGoldenVectorsEmptyReport',
-    'ReportingCanonicalizationContractGoldenVectorsOrderingEncoding',
     'ReportingCapabilities',
     'ReportingCapabilitiesDateRangeSupport',
     'ReportingCapabilitiesVendorMetricsItem',
@@ -3603,6 +3602,7 @@ __all__ = [
     'RequestProposalsResponseProductsAvailableCompleted',
     'RequestProposalsResponseProposedCompleted',
     'RequestProposalsResponseRejectedCompleted',
+    'RequestedAccount',
     'Require',
     'ResolvedAssets',
     'ResponseCollection',

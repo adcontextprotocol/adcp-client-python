@@ -99,9 +99,13 @@ def _offered_by_the_harness(node: dict) -> list[Any]:
 
 #: The bundle a RUN reads: the published one with every patch set of ``patch.BUILD`` applied.
 PATCHED = fresh.BUNDLE
-#: The bundle the patch sets are written against, and the one the tree used to be emitted
-#: from.  Spelled as ``tests/fresh.py`` spells the other, so the two are one checkout's paths.
-PUBLISHED = fresh.REPO / "schemas" / "cache" / "3.2"
+#: The bundle the patch sets are written against, and the one :data:`PATCHED` is
+#: ``patch.BUILD`` applied to.  **``fresh.PUBLISHED`` and not a pin of its own**: this module
+#: applies every set of the BUILD to it, and four of them REPLACE a document whose
+#: ``AUTHORED_AGAINST`` digest is 3.3's, so a 3.2 pin here does not grade a stale bundle --
+#: it dies inside ``patch.replacements`` before any clause runs.  The pin moved with the
+#: build (``fresh.BUNDLE`` is already 3.3 one line above, which is how the two came apart).
+PUBLISHED = fresh.PUBLISHED
 
 
 def _classes(files: dict[str, str]) -> dict[tuple[str, str], set[str]]:

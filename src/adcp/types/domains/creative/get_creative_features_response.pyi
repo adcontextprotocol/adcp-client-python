@@ -19,5 +19,5 @@ from adcp.types._schemas.creative.get_creative_features_response import (
     GetCreativeFeaturesResponse1 as GetCreativeFeaturesResponse1,
     GetCreativeFeaturesResponse2 as GetCreativeFeaturesResponse2,
     GetCreativeFeaturesResponse3 as GetCreativeFeaturesResponse3,
-    GetCreativeFeaturesResponseSubmitted as GetCreativeFeaturesResponseSubmitted,
+    GetCreativeFeaturesResponseAsync as GetCreativeFeaturesResponseAsync,
 )

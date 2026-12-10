@@ -1,0 +1,32 @@
+{
+  "issue": "UNFILED",
+  "issue_state": "unfiled",
+  "against": "adcontextprotocol/adcp schemas bundle 3.3",
+  "summary": "Title the three untitled `setup` objects from their own descriptions. One annotation per node; no document is added and no site becomes a reference, so every node keeps its address and every name bound at it keeps its key.",
+  "additions": [
+    {
+      "document": "core/account.json",
+      "pointer": "/properties/setup",
+      "keyword": "title",
+      "value": "Account Activation Steps",
+      "defect": "untitled inline object whose description is 'Present when status is 'pending_approval'. Contains next steps for completing account activation.' -- the subject is named in prose and by no keyword, so the emitted name falls to the key",
+      "ask": "UNFILED: state the title each node's own description already gives it. All three are untitled inline objects, so the only name a reader or a generator has for them is the key `setup`, and upstream's generator spells all three `Setup` -- one word for an account's activation posture and for an event source's implementation snippet."
+    },
+    {
+      "document": "account/sync-accounts-response.json",
+      "pointer": "/oneOf/0/properties/accounts/items/properties/setup",
+      "keyword": "title",
+      "value": "Pending Account Setup",
+      "defect": "untitled inline object, description 'Setup information for pending accounts. Provides the agent (or human) with next steps to complete account activation.' -- the same SHAPE as core/account.json#/properties/setup (url, message, expires_at, waiting_on, kind) stated inline a second time rather than referenced",
+      "ask": "UNFILED: state the title each node's own description already gives it. All three are untitled inline objects, so the only name a reader or a generator has for them is the key `setup`, and upstream's generator spells all three `Setup` -- one word for an account's activation posture and for an event source's implementation snippet."
+    },
+    {
+      "document": "media-buy/sync-event-sources-response.json",
+      "pointer": "/oneOf/0/properties/event_sources/items/properties/setup",
+      "keyword": "title",
+      "value": "Event Source Activation Details",
+      "defect": "untitled inline object, description 'Implementation details for activating this event source (e.g. JavaScript tag, pixel URL)' -- a DIFFERENT subject from the two account `setup` nodes (snippet, snippet_type, instructions), sharing only the key",
+      "ask": "UNFILED: state the title each node's own description already gives it. All three are untitled inline objects, so the only name a reader or a generator has for them is the key `setup`, and upstream's generator spells all three `Setup` -- one word for an account's activation posture and for an event source's implementation snippet."
+    }
+  ]
+}

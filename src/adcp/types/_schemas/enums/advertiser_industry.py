@@ -2,420 +2,186 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Annotated
+
+from pydantic import AfterValidator, Field
 
 from adcp.types._base import MemberAlias, SchemaRef, strict_alias
+from adcp.types._runtime import NotValue
+from adcp.types.constraints import AdvertiserIndustryExtension
+
+
+class AdvertiserIndustryStandard(StrEnum):
+    """
+    A value this release of the vocabulary states.
+    """
+    AUTOMOTIVE = 'automotive'
+    automotive = MemberAlias('AUTOMOTIVE')
+    AUTOMOTIVE_ELECTRIC_VEHICLES = 'automotive.electric_vehicles'
+    automotive_electric_vehicles = MemberAlias('AUTOMOTIVE_ELECTRIC_VEHICLES')
+    AUTOMOTIVE_PARTS_ACCESSORIES = 'automotive.parts_accessories'
+    automotive_parts_accessories = MemberAlias('AUTOMOTIVE_PARTS_ACCESSORIES')
+    AUTOMOTIVE_LUXURY = 'automotive.luxury'
+    automotive_luxury = MemberAlias('AUTOMOTIVE_LUXURY')
+    BEAUTY_COSMETICS = 'beauty_cosmetics'
+    beauty_cosmetics = MemberAlias('BEAUTY_COSMETICS')
+    BEAUTY_COSMETICS_SKINCARE = 'beauty_cosmetics.skincare'
+    beauty_cosmetics_skincare = MemberAlias('BEAUTY_COSMETICS_SKINCARE')
+    BEAUTY_COSMETICS_FRAGRANCE = 'beauty_cosmetics.fragrance'
+    beauty_cosmetics_fragrance = MemberAlias('BEAUTY_COSMETICS_FRAGRANCE')
+    BEAUTY_COSMETICS_HAIRCARE = 'beauty_cosmetics.haircare'
+    beauty_cosmetics_haircare = MemberAlias('BEAUTY_COSMETICS_HAIRCARE')
+    CANNABIS = 'cannabis'
+    cannabis = MemberAlias('CANNABIS')
+    CPG = 'cpg'
+    cpg = MemberAlias('CPG')
+    CPG_PERSONAL_CARE = 'cpg.personal_care'
+    cpg_personal_care = MemberAlias('CPG_PERSONAL_CARE')
+    CPG_HOUSEHOLD = 'cpg.household'
+    cpg_household = MemberAlias('CPG_HOUSEHOLD')
+    DATING = 'dating'
+    dating = MemberAlias('DATING')
+    EDUCATION = 'education'
+    education = MemberAlias('EDUCATION')
+    EDUCATION_HIGHER_EDUCATION = 'education.higher_education'
+    education_higher_education = MemberAlias('EDUCATION_HIGHER_EDUCATION')
+    EDUCATION_ONLINE_LEARNING = 'education.online_learning'
+    education_online_learning = MemberAlias('EDUCATION_ONLINE_LEARNING')
+    EDUCATION_K12 = 'education.k12'
+    education_k12 = MemberAlias('EDUCATION_K12')
+    ENERGY_UTILITIES = 'energy_utilities'
+    energy_utilities = MemberAlias('ENERGY_UTILITIES')
+    ENERGY_UTILITIES_RENEWABLE = 'energy_utilities.renewable'
+    energy_utilities_renewable = MemberAlias('ENERGY_UTILITIES_RENEWABLE')
+    FASHION_APPAREL = 'fashion_apparel'
+    fashion_apparel = MemberAlias('FASHION_APPAREL')
+    FASHION_APPAREL_LUXURY = 'fashion_apparel.luxury'
+    fashion_apparel_luxury = MemberAlias('FASHION_APPAREL_LUXURY')
+    FASHION_APPAREL_SPORTSWEAR = 'fashion_apparel.sportswear'
+    fashion_apparel_sportswear = MemberAlias('FASHION_APPAREL_SPORTSWEAR')
+    FINANCE = 'finance'
+    finance = MemberAlias('FINANCE')
+    FINANCE_BANKING = 'finance.banking'
+    finance_banking = MemberAlias('FINANCE_BANKING')
+    FINANCE_INSURANCE = 'finance.insurance'
+    finance_insurance = MemberAlias('FINANCE_INSURANCE')
+    FINANCE_INVESTMENT = 'finance.investment'
+    finance_investment = MemberAlias('FINANCE_INVESTMENT')
+    FINANCE_CRYPTOCURRENCY = 'finance.cryptocurrency'
+    finance_cryptocurrency = MemberAlias('FINANCE_CRYPTOCURRENCY')
+    FOOD_BEVERAGE = 'food_beverage'
+    food_beverage = MemberAlias('FOOD_BEVERAGE')
+    FOOD_BEVERAGE_ALCOHOL = 'food_beverage.alcohol'
+    food_beverage_alcohol = MemberAlias('FOOD_BEVERAGE_ALCOHOL')
+    FOOD_BEVERAGE_RESTAURANTS = 'food_beverage.restaurants'
+    food_beverage_restaurants = MemberAlias('FOOD_BEVERAGE_RESTAURANTS')
+    FOOD_BEVERAGE_PACKAGED_GOODS = 'food_beverage.packaged_goods'
+    food_beverage_packaged_goods = MemberAlias('FOOD_BEVERAGE_PACKAGED_GOODS')
+    GAMBLING_BETTING = 'gambling_betting'
+    gambling_betting = MemberAlias('GAMBLING_BETTING')
+    GAMBLING_BETTING_SPORTS_BETTING = 'gambling_betting.sports_betting'
+    gambling_betting_sports_betting = MemberAlias('GAMBLING_BETTING_SPORTS_BETTING')
+    GAMBLING_BETTING_CASINO = 'gambling_betting.casino'
+    gambling_betting_casino = MemberAlias('GAMBLING_BETTING_CASINO')
+    GAMING = 'gaming'
+    gaming = MemberAlias('GAMING')
+    GAMING_MOBILE = 'gaming.mobile'
+    gaming_mobile = MemberAlias('GAMING_MOBILE')
+    GAMING_CONSOLE_PC = 'gaming.console_pc'
+    gaming_console_pc = MemberAlias('GAMING_CONSOLE_PC')
+    GAMING_ESPORTS = 'gaming.esports'
+    gaming_esports = MemberAlias('GAMING_ESPORTS')
+    GOVERNMENT_NONPROFIT = 'government_nonprofit'
+    government_nonprofit = MemberAlias('GOVERNMENT_NONPROFIT')
+    GOVERNMENT_NONPROFIT_POLITICAL = 'government_nonprofit.political'
+    government_nonprofit_political = MemberAlias('GOVERNMENT_NONPROFIT_POLITICAL')
+    GOVERNMENT_NONPROFIT_CHARITY = 'government_nonprofit.charity'
+    government_nonprofit_charity = MemberAlias('GOVERNMENT_NONPROFIT_CHARITY')
+    HEALTHCARE = 'healthcare'
+    healthcare = MemberAlias('HEALTHCARE')
+    HEALTHCARE_PHARMACEUTICAL = 'healthcare.pharmaceutical'
+    healthcare_pharmaceutical = MemberAlias('HEALTHCARE_PHARMACEUTICAL')
+    HEALTHCARE_MEDICAL_DEVICES = 'healthcare.medical_devices'
+    healthcare_medical_devices = MemberAlias('HEALTHCARE_MEDICAL_DEVICES')
+    HEALTHCARE_WELLNESS = 'healthcare.wellness'
+    healthcare_wellness = MemberAlias('HEALTHCARE_WELLNESS')
+    HOME_GARDEN = 'home_garden'
+    home_garden = MemberAlias('HOME_GARDEN')
+    HOME_GARDEN_FURNITURE = 'home_garden.furniture'
+    home_garden_furniture = MemberAlias('HOME_GARDEN_FURNITURE')
+    HOME_GARDEN_HOME_IMPROVEMENT = 'home_garden.home_improvement'
+    home_garden_home_improvement = MemberAlias('HOME_GARDEN_HOME_IMPROVEMENT')
+    MEDIA_ENTERTAINMENT = 'media_entertainment'
+    media_entertainment = MemberAlias('MEDIA_ENTERTAINMENT')
+    MEDIA_ENTERTAINMENT_PODCASTS = 'media_entertainment.podcasts'
+    media_entertainment_podcasts = MemberAlias('MEDIA_ENTERTAINMENT_PODCASTS')
+    MEDIA_ENTERTAINMENT_MUSIC = 'media_entertainment.music'
+    media_entertainment_music = MemberAlias('MEDIA_ENTERTAINMENT_MUSIC')
+    MEDIA_ENTERTAINMENT_FILM_TV = 'media_entertainment.film_tv'
+    media_entertainment_film_tv = MemberAlias('MEDIA_ENTERTAINMENT_FILM_TV')
+    MEDIA_ENTERTAINMENT_PUBLISHING = 'media_entertainment.publishing'
+    media_entertainment_publishing = MemberAlias('MEDIA_ENTERTAINMENT_PUBLISHING')
+    MEDIA_ENTERTAINMENT_LIVE_EVENTS = 'media_entertainment.live_events'
+    media_entertainment_live_events = MemberAlias('MEDIA_ENTERTAINMENT_LIVE_EVENTS')
+    PETS = 'pets'
+    pets = MemberAlias('PETS')
+    PROFESSIONAL_SERVICES = 'professional_services'
+    professional_services = MemberAlias('PROFESSIONAL_SERVICES')
+    PROFESSIONAL_SERVICES_LEGAL = 'professional_services.legal'
+    professional_services_legal = MemberAlias('PROFESSIONAL_SERVICES_LEGAL')
+    PROFESSIONAL_SERVICES_CONSULTING = 'professional_services.consulting'
+    professional_services_consulting = MemberAlias('PROFESSIONAL_SERVICES_CONSULTING')
+    REAL_ESTATE = 'real_estate'
+    real_estate = MemberAlias('REAL_ESTATE')
+    REAL_ESTATE_RESIDENTIAL = 'real_estate.residential'
+    real_estate_residential = MemberAlias('REAL_ESTATE_RESIDENTIAL')
+    REAL_ESTATE_COMMERCIAL = 'real_estate.commercial'
+    real_estate_commercial = MemberAlias('REAL_ESTATE_COMMERCIAL')
+    RECRUITMENT_HR = 'recruitment_hr'
+    recruitment_hr = MemberAlias('RECRUITMENT_HR')
+    RETAIL = 'retail'
+    retail = MemberAlias('RETAIL')
+    RETAIL_ECOMMERCE = 'retail.ecommerce'
+    retail_ecommerce = MemberAlias('RETAIL_ECOMMERCE')
+    RETAIL_DEPARTMENT_STORES = 'retail.department_stores'
+    retail_department_stores = MemberAlias('RETAIL_DEPARTMENT_STORES')
+    SPORTS_FITNESS = 'sports_fitness'
+    sports_fitness = MemberAlias('SPORTS_FITNESS')
+    SPORTS_FITNESS_EQUIPMENT = 'sports_fitness.equipment'
+    sports_fitness_equipment = MemberAlias('SPORTS_FITNESS_EQUIPMENT')
+    SPORTS_FITNESS_TEAMS_LEAGUES = 'sports_fitness.teams_leagues'
+    sports_fitness_teams_leagues = MemberAlias('SPORTS_FITNESS_TEAMS_LEAGUES')
+    TECHNOLOGY = 'technology'
+    technology = MemberAlias('TECHNOLOGY')
+    TECHNOLOGY_SOFTWARE = 'technology.software'
+    technology_software = MemberAlias('TECHNOLOGY_SOFTWARE')
+    TECHNOLOGY_HARDWARE = 'technology.hardware'
+    technology_hardware = MemberAlias('TECHNOLOGY_HARDWARE')
+    TECHNOLOGY_AI_ML = 'technology.ai_ml'
+    technology_ai_ml = MemberAlias('TECHNOLOGY_AI_ML')
+    TELECOM = 'telecom'
+    telecom = MemberAlias('TELECOM')
+    TELECOM_MOBILE_CARRIERS = 'telecom.mobile_carriers'
+    telecom_mobile_carriers = MemberAlias('TELECOM_MOBILE_CARRIERS')
+    TELECOM_INTERNET_PROVIDERS = 'telecom.internet_providers'
+    telecom_internet_providers = MemberAlias('TELECOM_INTERNET_PROVIDERS')
+    TRANSPORTATION_LOGISTICS = 'transportation_logistics'
+    transportation_logistics = MemberAlias('TRANSPORTATION_LOGISTICS')
+    TRAVEL_HOSPITALITY = 'travel_hospitality'
+    travel_hospitality = MemberAlias('TRAVEL_HOSPITALITY')
+    TRAVEL_HOSPITALITY_AIRLINES = 'travel_hospitality.airlines'
+    travel_hospitality_airlines = MemberAlias('TRAVEL_HOSPITALITY_AIRLINES')
+    TRAVEL_HOSPITALITY_HOTELS = 'travel_hospitality.hotels'
+    travel_hospitality_hotels = MemberAlias('TRAVEL_HOSPITALITY_HOTELS')
+    TRAVEL_HOSPITALITY_CRUISE = 'travel_hospitality.cruise'
+    travel_hospitality_cruise = MemberAlias('TRAVEL_HOSPITALITY_CRUISE')
+    TRAVEL_HOSPITALITY_TOURISM = 'travel_hospitality.tourism'
+    travel_hospitality_tourism = MemberAlias('TRAVEL_HOSPITALITY_TOURISM')
+
 
 __adcp_schema__ = SchemaRef(document='enums/advertiser-industry.json', pointer='#')
 
-class AdvertiserIndustry(StrEnum):
-    """
-    Standardized advertiser industry classification. Top-level categories classify the advertiser's primary business. Dot-notation subcategories (e.g., 'media_entertainment.podcasts') provide platform-specific precision where needed. Sellers map these to platform-native codes (Spotify ADV categories, LinkedIn industry IDs, IAB Content Taxonomy, etc.). Sellers MUST accept unknown values gracefully — treat unrecognized values as the parent category (strip the subcategory) or as uncategorized. This ensures forward compatibility as the taxonomy evolves.
-    """
-    AUTOMOTIVE = 'automotive'
-    """Automotive manufacturers, dealerships, and auto industry"""
-
-
-    automotive = MemberAlias('AUTOMOTIVE')
-    AUTOMOTIVE_ELECTRIC_VEHICLES = 'automotive.electric_vehicles'
-    """Electric vehicle manufacturers and charging infrastructure"""
-
-
-    automotive_electric_vehicles = MemberAlias('AUTOMOTIVE_ELECTRIC_VEHICLES')
-    AUTOMOTIVE_PARTS_ACCESSORIES = 'automotive.parts_accessories'
-    """Auto parts, accessories, and aftermarket products"""
-
-
-    automotive_parts_accessories = MemberAlias('AUTOMOTIVE_PARTS_ACCESSORIES')
-    AUTOMOTIVE_LUXURY = 'automotive.luxury'
-    """Luxury and premium automotive brands"""
-
-
-    automotive_luxury = MemberAlias('AUTOMOTIVE_LUXURY')
-    BEAUTY_COSMETICS = 'beauty_cosmetics'
-    """Beauty, cosmetics, and prestige skincare brands. Distinct from cpg.personal_care — use beauty_cosmetics for brands whose identity is rooted in beauty (L'Oreal Paris, Estee Lauder, Sephora) and cpg.personal_care for mass-market personal hygiene (Dove, Colgate)"""
-
-
-    beauty_cosmetics = MemberAlias('BEAUTY_COSMETICS')
-    BEAUTY_COSMETICS_SKINCARE = 'beauty_cosmetics.skincare'
-    """Skincare brands and dermatological products"""
-
-
-    beauty_cosmetics_skincare = MemberAlias('BEAUTY_COSMETICS_SKINCARE')
-    BEAUTY_COSMETICS_FRAGRANCE = 'beauty_cosmetics.fragrance'
-    """Perfume and fragrance brands"""
-
-
-    beauty_cosmetics_fragrance = MemberAlias('BEAUTY_COSMETICS_FRAGRANCE')
-    BEAUTY_COSMETICS_HAIRCARE = 'beauty_cosmetics.haircare'
-    """Professional and prestige haircare brands"""
-
-
-    beauty_cosmetics_haircare = MemberAlias('BEAUTY_COSMETICS_HAIRCARE')
-    CANNABIS = 'cannabis'
-    """Cannabis products and dispensaries. Subject to heavy platform restrictions — most platforms require explicit category declaration for ad acceptance"""
-
-
-    cannabis = MemberAlias('CANNABIS')
-    CPG = 'cpg'
-    """Consumer packaged goods — mass-market products sold through retail. For food and beverage manufacturers, use food_beverage. For prestige beauty, use beauty_cosmetics"""
-
-
-    cpg = MemberAlias('CPG')
-    CPG_PERSONAL_CARE = 'cpg.personal_care'
-    """Mass-market personal care and hygiene products (deodorant, toothpaste, soap). For prestige beauty brands, use beauty_cosmetics"""
-
-
-    cpg_personal_care = MemberAlias('CPG_PERSONAL_CARE')
-    CPG_HOUSEHOLD = 'cpg.household'
-    """Household cleaning and maintenance products"""
-
-
-    cpg_household = MemberAlias('CPG_HOUSEHOLD')
-    DATING = 'dating'
-    """Dating apps and matchmaking services. Subject to platform restrictions similar to gambling_betting"""
-
-
-    dating = MemberAlias('DATING')
-    EDUCATION = 'education'
-    """Educational institutions and learning services"""
-
-
-    education = MemberAlias('EDUCATION')
-    EDUCATION_HIGHER_EDUCATION = 'education.higher_education'
-    """Universities, colleges, and graduate programs"""
-
-
-    education_higher_education = MemberAlias('EDUCATION_HIGHER_EDUCATION')
-    EDUCATION_ONLINE_LEARNING = 'education.online_learning'
-    """Online courses, MOOCs, and digital education platforms"""
-
-
-    education_online_learning = MemberAlias('EDUCATION_ONLINE_LEARNING')
-    EDUCATION_K12 = 'education.k12'
-    """Primary and secondary education"""
-
-
-    education_k12 = MemberAlias('EDUCATION_K12')
-    ENERGY_UTILITIES = 'energy_utilities'
-    """Energy companies and utilities"""
-
-
-    energy_utilities = MemberAlias('ENERGY_UTILITIES')
-    ENERGY_UTILITIES_RENEWABLE = 'energy_utilities.renewable'
-    """Renewable energy, solar, wind, and clean technology"""
-
-
-    energy_utilities_renewable = MemberAlias('ENERGY_UTILITIES_RENEWABLE')
-    FASHION_APPAREL = 'fashion_apparel'
-    """Clothing, footwear, and fashion accessories"""
-
-
-    fashion_apparel = MemberAlias('FASHION_APPAREL')
-    FASHION_APPAREL_LUXURY = 'fashion_apparel.luxury'
-    """Luxury fashion and designer brands"""
-
-
-    fashion_apparel_luxury = MemberAlias('FASHION_APPAREL_LUXURY')
-    FASHION_APPAREL_SPORTSWEAR = 'fashion_apparel.sportswear'
-    """Athletic and sportswear brands"""
-
-
-    fashion_apparel_sportswear = MemberAlias('FASHION_APPAREL_SPORTSWEAR')
-    FINANCE = 'finance'
-    """Financial services, banking, and insurance"""
-
-
-    finance = MemberAlias('FINANCE')
-    FINANCE_BANKING = 'finance.banking'
-    """Retail and commercial banking"""
-
-
-    finance_banking = MemberAlias('FINANCE_BANKING')
-    FINANCE_INSURANCE = 'finance.insurance'
-    """Insurance products and services"""
-
-
-    finance_insurance = MemberAlias('FINANCE_INSURANCE')
-    FINANCE_INVESTMENT = 'finance.investment'
-    """Investment, wealth management, and brokerage"""
-
-
-    finance_investment = MemberAlias('FINANCE_INVESTMENT')
-    FINANCE_CRYPTOCURRENCY = 'finance.cryptocurrency'
-    """Cryptocurrency exchanges and blockchain financial products"""
-
-
-    finance_cryptocurrency = MemberAlias('FINANCE_CRYPTOCURRENCY')
-    FOOD_BEVERAGE = 'food_beverage'
-    """Food and beverage companies — manufacturers (Coca-Cola, Nestle), restaurants, and alcohol brands. For non-food packaged goods, use cpg"""
-
-
-    food_beverage = MemberAlias('FOOD_BEVERAGE')
-    FOOD_BEVERAGE_ALCOHOL = 'food_beverage.alcohol'
-    """Alcoholic beverages (beer, wine, spirits). Subject to platform age-gating and regional restrictions"""
-
-
-    food_beverage_alcohol = MemberAlias('FOOD_BEVERAGE_ALCOHOL')
-    FOOD_BEVERAGE_RESTAURANTS = 'food_beverage.restaurants'
-    """Restaurants, fast food, and food delivery"""
-
-
-    food_beverage_restaurants = MemberAlias('FOOD_BEVERAGE_RESTAURANTS')
-    FOOD_BEVERAGE_PACKAGED_GOODS = 'food_beverage.packaged_goods'
-    """Packaged food and non-alcoholic beverages"""
-
-
-    food_beverage_packaged_goods = MemberAlias('FOOD_BEVERAGE_PACKAGED_GOODS')
-    GAMBLING_BETTING = 'gambling_betting'
-    """Gambling, sports betting, and wagering. Subject to heavy platform restrictions — most platforms require explicit category declaration"""
-
-
-    gambling_betting = MemberAlias('GAMBLING_BETTING')
-    GAMBLING_BETTING_SPORTS_BETTING = 'gambling_betting.sports_betting'
-    """Sports betting and daily fantasy sports"""
-
-
-    gambling_betting_sports_betting = MemberAlias('GAMBLING_BETTING_SPORTS_BETTING')
-    GAMBLING_BETTING_CASINO = 'gambling_betting.casino'
-    """Online casinos and traditional gambling"""
-
-
-    gambling_betting_casino = MemberAlias('GAMBLING_BETTING_CASINO')
-    GAMING = 'gaming'
-    """Video games and interactive entertainment"""
-
-
-    gaming = MemberAlias('GAMING')
-    GAMING_MOBILE = 'gaming.mobile'
-    """Mobile gaming"""
-
-
-    gaming_mobile = MemberAlias('GAMING_MOBILE')
-    GAMING_CONSOLE_PC = 'gaming.console_pc'
-    """Console and PC gaming"""
-
-
-    gaming_console_pc = MemberAlias('GAMING_CONSOLE_PC')
-    GAMING_ESPORTS = 'gaming.esports'
-    """Esports teams, tournaments, and streaming"""
-
-
-    gaming_esports = MemberAlias('GAMING_ESPORTS')
-    GOVERNMENT_NONPROFIT = 'government_nonprofit'
-    """Government agencies and nonprofit organizations"""
-
-
-    government_nonprofit = MemberAlias('GOVERNMENT_NONPROFIT')
-    GOVERNMENT_NONPROFIT_POLITICAL = 'government_nonprofit.political'
-    """Political advertising and advocacy. Subject to platform transparency and disclosure requirements"""
-
-
-    government_nonprofit_political = MemberAlias('GOVERNMENT_NONPROFIT_POLITICAL')
-    GOVERNMENT_NONPROFIT_CHARITY = 'government_nonprofit.charity'
-    """Charitable organizations and fundraising"""
-
-
-    government_nonprofit_charity = MemberAlias('GOVERNMENT_NONPROFIT_CHARITY')
-    HEALTHCARE = 'healthcare'
-    """Healthcare, pharmaceuticals, and medical"""
-
-
-    healthcare = MemberAlias('HEALTHCARE')
-    HEALTHCARE_PHARMACEUTICAL = 'healthcare.pharmaceutical'
-    """Pharmaceutical and biotech companies. Subject to platform restrictions on drug advertising"""
-
-
-    healthcare_pharmaceutical = MemberAlias('HEALTHCARE_PHARMACEUTICAL')
-    HEALTHCARE_MEDICAL_DEVICES = 'healthcare.medical_devices'
-    """Medical devices and health technology"""
-
-
-    healthcare_medical_devices = MemberAlias('HEALTHCARE_MEDICAL_DEVICES')
-    HEALTHCARE_WELLNESS = 'healthcare.wellness'
-    """Wellness, supplements, and alternative health"""
-
-
-    healthcare_wellness = MemberAlias('HEALTHCARE_WELLNESS')
-    HOME_GARDEN = 'home_garden'
-    """Home furnishing, improvement, and garden"""
-
-
-    home_garden = MemberAlias('HOME_GARDEN')
-    HOME_GARDEN_FURNITURE = 'home_garden.furniture'
-    """Furniture and home decor"""
-
-
-    home_garden_furniture = MemberAlias('HOME_GARDEN_FURNITURE')
-    HOME_GARDEN_HOME_IMPROVEMENT = 'home_garden.home_improvement'
-    """Home improvement, tools, and renovation"""
-
-
-    home_garden_home_improvement = MemberAlias('HOME_GARDEN_HOME_IMPROVEMENT')
-    MEDIA_ENTERTAINMENT = 'media_entertainment'
-    """Media, entertainment, and content"""
-
-
-    media_entertainment = MemberAlias('MEDIA_ENTERTAINMENT')
-    MEDIA_ENTERTAINMENT_PODCASTS = 'media_entertainment.podcasts'
-    """Podcast networks and podcast-first brands"""
-
-
-    media_entertainment_podcasts = MemberAlias('MEDIA_ENTERTAINMENT_PODCASTS')
-    MEDIA_ENTERTAINMENT_MUSIC = 'media_entertainment.music'
-    """Music labels, streaming, and artists"""
-
-
-    media_entertainment_music = MemberAlias('MEDIA_ENTERTAINMENT_MUSIC')
-    MEDIA_ENTERTAINMENT_FILM_TV = 'media_entertainment.film_tv'
-    """Film studios, TV networks, and streaming services"""
-
-
-    media_entertainment_film_tv = MemberAlias('MEDIA_ENTERTAINMENT_FILM_TV')
-    MEDIA_ENTERTAINMENT_PUBLISHING = 'media_entertainment.publishing'
-    """Book publishers, magazines, and digital publications"""
-
-
-    media_entertainment_publishing = MemberAlias('MEDIA_ENTERTAINMENT_PUBLISHING')
-    MEDIA_ENTERTAINMENT_LIVE_EVENTS = 'media_entertainment.live_events'
-    """Concerts, festivals, and live entertainment"""
-
-
-    media_entertainment_live_events = MemberAlias('MEDIA_ENTERTAINMENT_LIVE_EVENTS')
-    PETS = 'pets'
-    """Pet food, supplies, and veterinary services"""
-
-
-    pets = MemberAlias('PETS')
-    PROFESSIONAL_SERVICES = 'professional_services'
-    """Professional and business services"""
-
-
-    professional_services = MemberAlias('PROFESSIONAL_SERVICES')
-    PROFESSIONAL_SERVICES_LEGAL = 'professional_services.legal'
-    """Law firms and legal services"""
-
-
-    professional_services_legal = MemberAlias('PROFESSIONAL_SERVICES_LEGAL')
-    PROFESSIONAL_SERVICES_CONSULTING = 'professional_services.consulting'
-    """Management and business consulting"""
-
-
-    professional_services_consulting = MemberAlias('PROFESSIONAL_SERVICES_CONSULTING')
-    REAL_ESTATE = 'real_estate'
-    """Real estate, property, and construction"""
-
-
-    real_estate = MemberAlias('REAL_ESTATE')
-    REAL_ESTATE_RESIDENTIAL = 'real_estate.residential'
-    """Residential real estate and housing"""
-
-
-    real_estate_residential = MemberAlias('REAL_ESTATE_RESIDENTIAL')
-    REAL_ESTATE_COMMERCIAL = 'real_estate.commercial'
-    """Commercial real estate and property management"""
-
-
-    real_estate_commercial = MemberAlias('REAL_ESTATE_COMMERCIAL')
-    RECRUITMENT_HR = 'recruitment_hr'
-    """Job boards, staffing agencies, and HR technology"""
-
-
-    recruitment_hr = MemberAlias('RECRUITMENT_HR')
-    RETAIL = 'retail'
-    """Retail stores and e-commerce"""
-
-
-    retail = MemberAlias('RETAIL')
-    RETAIL_ECOMMERCE = 'retail.ecommerce'
-    """Online-first retailers and marketplaces"""
-
-
-    retail_ecommerce = MemberAlias('RETAIL_ECOMMERCE')
-    RETAIL_DEPARTMENT_STORES = 'retail.department_stores'
-    """Department stores and multi-brand retailers"""
-
-
-    retail_department_stores = MemberAlias('RETAIL_DEPARTMENT_STORES')
-    SPORTS_FITNESS = 'sports_fitness'
-    """Sports, fitness, and athletics"""
-
-
-    sports_fitness = MemberAlias('SPORTS_FITNESS')
-    SPORTS_FITNESS_EQUIPMENT = 'sports_fitness.equipment'
-    """Sports and fitness equipment"""
-
-
-    sports_fitness_equipment = MemberAlias('SPORTS_FITNESS_EQUIPMENT')
-    SPORTS_FITNESS_TEAMS_LEAGUES = 'sports_fitness.teams_leagues'
-    """Professional sports teams and leagues"""
-
-
-    sports_fitness_teams_leagues = MemberAlias('SPORTS_FITNESS_TEAMS_LEAGUES')
-    TECHNOLOGY = 'technology'
-    """Technology companies and digital services"""
-
-
-    technology = MemberAlias('TECHNOLOGY')
-    TECHNOLOGY_SOFTWARE = 'technology.software'
-    """Software products, platforms, and SaaS"""
-
-
-    technology_software = MemberAlias('TECHNOLOGY_SOFTWARE')
-    TECHNOLOGY_HARDWARE = 'technology.hardware'
-    """Consumer electronics and hardware"""
-
-
-    technology_hardware = MemberAlias('TECHNOLOGY_HARDWARE')
-    TECHNOLOGY_AI_ML = 'technology.ai_ml'
-    """Artificial intelligence and machine learning companies"""
-
-
-    technology_ai_ml = MemberAlias('TECHNOLOGY_AI_ML')
-    TELECOM = 'telecom'
-    """Telecommunications and connectivity"""
-
-
-    telecom = MemberAlias('TELECOM')
-    TELECOM_MOBILE_CARRIERS = 'telecom.mobile_carriers'
-    """Mobile network operators"""
-
-
-    telecom_mobile_carriers = MemberAlias('TELECOM_MOBILE_CARRIERS')
-    TELECOM_INTERNET_PROVIDERS = 'telecom.internet_providers'
-    """Internet service providers and broadband"""
-
-
-    telecom_internet_providers = MemberAlias('TELECOM_INTERNET_PROVIDERS')
-    TRANSPORTATION_LOGISTICS = 'transportation_logistics'
-    """Shipping, logistics, and freight services"""
-
-
-    transportation_logistics = MemberAlias('TRANSPORTATION_LOGISTICS')
-    TRAVEL_HOSPITALITY = 'travel_hospitality'
-    """Travel, hospitality, and tourism"""
-
-
-    travel_hospitality = MemberAlias('TRAVEL_HOSPITALITY')
-    TRAVEL_HOSPITALITY_AIRLINES = 'travel_hospitality.airlines'
-    """Airlines and air travel"""
-
-
-    travel_hospitality_airlines = MemberAlias('TRAVEL_HOSPITALITY_AIRLINES')
-    TRAVEL_HOSPITALITY_HOTELS = 'travel_hospitality.hotels'
-    """Hotels, resorts, and accommodation"""
-
-
-    travel_hospitality_hotels = MemberAlias('TRAVEL_HOSPITALITY_HOTELS')
-    TRAVEL_HOSPITALITY_CRUISE = 'travel_hospitality.cruise'
-    """Cruise lines and ocean travel"""
-
-
-    travel_hospitality_cruise = MemberAlias('TRAVEL_HOSPITALITY_CRUISE')
-    TRAVEL_HOSPITALITY_TOURISM = 'travel_hospitality.tourism'
-    """Tourism boards and travel agencies"""
-
-
-    travel_hospitality_tourism = MemberAlias('TRAVEL_HOSPITALITY_TOURISM')
+AdvertiserIndustry = Annotated[AdvertiserIndustryStandard | Annotated[AdvertiserIndustryExtension, AfterValidator(NotValue(('automotive', 'automotive.electric_vehicles', 'automotive.parts_accessories', 'automotive.luxury', 'beauty_cosmetics', 'beauty_cosmetics.skincare', 'beauty_cosmetics.fragrance', 'beauty_cosmetics.haircare', 'cannabis', 'cpg', 'cpg.personal_care', 'cpg.household', 'dating', 'education', 'education.higher_education', 'education.online_learning', 'education.k12', 'energy_utilities', 'energy_utilities.renewable', 'fashion_apparel', 'fashion_apparel.luxury', 'fashion_apparel.sportswear', 'finance', 'finance.banking', 'finance.insurance', 'finance.investment', 'finance.cryptocurrency', 'food_beverage', 'food_beverage.alcohol', 'food_beverage.restaurants', 'food_beverage.packaged_goods', 'gambling_betting', 'gambling_betting.sports_betting', 'gambling_betting.casino', 'gaming', 'gaming.mobile', 'gaming.console_pc', 'gaming.esports', 'government_nonprofit', 'government_nonprofit.political', 'government_nonprofit.charity', 'healthcare', 'healthcare.pharmaceutical', 'healthcare.medical_devices', 'healthcare.wellness', 'home_garden', 'home_garden.furniture', 'home_garden.home_improvement', 'media_entertainment', 'media_entertainment.podcasts', 'media_entertainment.music', 'media_entertainment.film_tv', 'media_entertainment.publishing', 'media_entertainment.live_events', 'pets', 'professional_services', 'professional_services.legal', 'professional_services.consulting', 'real_estate', 'real_estate.residential', 'real_estate.commercial', 'recruitment_hr', 'retail', 'retail.ecommerce', 'retail.department_stores', 'sports_fitness', 'sports_fitness.equipment', 'sports_fitness.teams_leagues', 'technology', 'technology.software', 'technology.hardware', 'technology.ai_ml', 'telecom', 'telecom.mobile_carriers', 'telecom.internet_providers', 'transportation_logistics', 'travel_hospitality', 'travel_hospitality.airlines', 'travel_hospitality.hotels', 'travel_hospitality.cruise', 'travel_hospitality.tourism')))], Field(description="Standardized advertiser industry classification. Top-level categories classify the advertiser's primary business. Dot-notation subcategories (e.g., 'media_entertainment.podcasts') provide platform-specific precision where needed. Sellers map these to platform-native codes (Spotify ADV categories, LinkedIn industry IDs, IAB Content Taxonomy, etc.). Sellers MUST accept unknown values gracefully — treat unrecognized values as the parent category (strip the subcategory) or as uncategorized. This ensures forward compatibility as the taxonomy evolves.")]
 
 
 strict_validate = strict_alias(__adcp_schema__, "AdvertiserIndustry", AdvertiserIndustry)

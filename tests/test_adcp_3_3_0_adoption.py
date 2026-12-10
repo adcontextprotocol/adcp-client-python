@@ -258,9 +258,13 @@ def test_metric_id_stays_off_performance_standards():
 
 
 def test_reporting_dimension_has_postal_area():
-    from adcp.types.domains.enums.reporting_dimension import ReportingDimension
+    # ``ReportingDimension`` is the document's OPEN vocabulary -- `oneOf(enum, pattern not
+    # enum)` since `patches/extensible-enums-oneof` -- so the word is the union a field
+    # annotates with and the known values are the enum branch beside it. The dimension this
+    # asserts is still standard; what moved is which object holds the members.
+    from adcp.types.domains.enums.reporting_dimension import ReportingDimensionStandard
 
-    assert ReportingDimension.postal_area.value == "postal_area"
+    assert ReportingDimensionStandard.postal_area.value == "postal_area"
 
 
 def test_proposal_terms_changed_is_correctable():

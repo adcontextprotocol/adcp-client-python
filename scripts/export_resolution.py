@@ -40,7 +40,6 @@ def snapshot_modules() -> tuple[tuple[str, str], ...]:
         ("adcp.types", "adcp.types"),
         ("adcp.types._generated", "adcp.types._generated"),
         ("adcp.signing", "adcp.signing"),
-        ("adcp.types.experimental_identity", "adcp.types.experimental_identity"),
         ("adcp.reporting", "adcp.reporting"),
         ("adcp.reporting.ledger", "adcp.reporting.ledger"),
         ("adcp_reporting_storage", "adcp_reporting_storage"),

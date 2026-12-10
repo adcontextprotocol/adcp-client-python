@@ -2169,7 +2169,51 @@ Four need a reason beyond that:
   be narrower than its document (upstream: `adcontextprotocol/adcp#8472`).
 - `x-extensible` and `x-pattern` describe an open vocabulary in a namespace the validator ignores,
   so the document's accepted set is the closed `enum` beside them and a closed `StrEnum` is
-  faithful to it.
+  faithful to it. **THE REPAIR IS THE SCHEMA LANGUAGE AND NOT A CELL FOR THESE TWO KEYS**
+  (the owner, 2026-12-10): the correct expression of an open vocabulary is
+  `oneOf: [{enum: [...]}, {pattern: ...}]`, and then validation is right at the schema level
+  and at the application level with nothing extension-aware anywhere. What it needs is the
+  documents patched; the compiler needs nothing.
+
+  **AND IT MINTS NO BASE AND NO SUBCLASSES, which is what makes this the SIMPLE shape and not
+  the elaborate one.** Both branches declare `type: string`, so
+  `union.states_a_scalar_instance` is true and D2's row for the root is *"a root scalar or
+  mapping -> a module-level alias"* — `union._alias`, which binds `Annotated[<StrEnum> |
+  <PatternScalar>, ...]` and nothing else. That function's own sentence is the reason: *"there
+  is no class for a string to be an instance of."* The parent-plus-one-subclass-per-branch
+  shape and §3a's four obligations are for a root whose branches are OBJECTS, and
+  `union.declares_a_class` is the per-branch half of the same reading — a branch whose applied
+  `type` is not an object cannot be a class whatever else it states. So the open enum lowers
+  to exactly the `<type> | <extension type>` union a reader would write by hand, and the two
+  union shapes are told apart by the branches' own declared `type` rather than by anything
+  this decision adds.
+
+  **THE TWO BRANCHES MUST BE DISJOINT OR THE `oneOf` REFUSES EVERY KNOWN VALUE.** Measured
+  over the three nodes that state both keys: every pattern also matches its own enum's
+  members — `automotive` satisfies `advertiser-industry`'s
+  `^[a-z][a-z0-9_]+(\.[a-z][a-z0-9_]+)?$`, and `pending-action-kind` and
+  `reporting-dimension` state `^[a-z][a-z0-9_]*$`, which every snake_case member matches. So
+  a known value satisfies BOTH branches and `oneOf`'s exactly-one rule fails it. The pattern
+  branch therefore carries `not: {enum: [...]}`, which makes the branches genuinely disjoint:
+  a known value selects the enum branch, an unknown conforming one selects the pattern branch,
+  and a malformed one is refused by both. That is also what the union contract needs — a
+  payload handed to the parent selects one branch — so the disjointness is the SDK's
+  requirement and the validator's at once.
+
+  **AND A PATTERN THAT ONLY SAYS `snake_case` DOES NOT NAMESPACE THE EXTENSION.** At two of
+  the three, an unknown value is shape-valid and indistinguishable from a value the next
+  release will standardise. `advertiser-industry`'s dotted form is the only one that separates
+  them. If an extension is to be recognisable as one, the pattern has to say so; that is a
+  protocol decision and no SDK can derive it.
+
+  **FIVE DOCUMENTS STATE `x-extensible`** — `enums/advertiser-industry.json`,
+  `enums/agent-onboarding-requirement-kind.json`, `enums/media-buy-action-mode.json`,
+  `enums/pending-action-kind.json`, `enums/reporting-dimension.json` — and two of them
+  (`agent-onboarding-requirement-kind`, `media-buy-action-mode`) state NO `x-pattern`, so
+  nothing bounds their open half and there is no second branch to write until the protocol
+  states one. Three of the five carry the MUST in prose: *"Receivers MUST accept unknown
+  values and fall back to message and url"*, which is the sentence the `oneOf` makes
+  enforceable.
 - `x-canonicalization` reads `"set"` beside the document's own `uniqueItems` and `minItems`, so
   the duplicate half is already the document's own keyword and the order half is not an
   acceptance statement.

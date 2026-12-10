@@ -28,6 +28,7 @@ from .._schemas.enums.activation_method import CreativeActivationMethod as Creat
 from .._schemas.enums.adcp_protocol import AdCPProtocol as AdCPProtocol
 from .._schemas.enums.adjustment_kind import PriceAdjustmentKind as PriceAdjustmentKind
 from .._schemas.enums.advertiser_industry import AdvertiserIndustry as AdvertiserIndustry
+from .._schemas.enums.advertiser_industry import AdvertiserIndustryStandard as AdvertiserIndustryStandard
 from .._schemas.enums.age_determination_basis import AgeDeterminationBasis as AgeDeterminationBasis
 from .._schemas.enums.age_verification_method import AgeVerificationMethod as AgeVerificationMethod
 from .._schemas.enums.agent_onboarding_mode import AgentOnboardingMode as AgentOnboardingMode
@@ -175,6 +176,7 @@ from .._schemas.enums.outcome_type import OutcomeType as OutcomeType
 from .._schemas.enums.pacing import Pacing as Pacing
 from .._schemas.enums.payment_terms import PaymentTerms as PaymentTerms
 from .._schemas.enums.pending_action_kind import PendingActionKind as PendingActionKind
+from .._schemas.enums.pending_action_kind import PendingActionKindStandard as PendingActionKindStandard
 from .._schemas.enums.pending_action_party import PendingActionParty as PendingActionParty
 from .._schemas.enums.performance_baseline import PerformanceBaseline as PerformanceBaseline
 from .._schemas.enums.performance_standard_metric import PerformanceStandardMetric as PerformanceStandardMetric
@@ -202,6 +204,7 @@ from .._schemas.enums.reporting_destination_setup_state import (
     ReportingDestinationSetupState as ReportingDestinationSetupState,
 )
 from .._schemas.enums.reporting_dimension import ReportingDimension as ReportingDimension
+from .._schemas.enums.reporting_dimension import ReportingDimensionStandard as ReportingDimensionStandard
 from .._schemas.enums.reporting_finality import ReportingFinality as ReportingFinality
 from .._schemas.enums.reporting_frequency import ReportingFrequency as ReportingFrequency
 from .._schemas.enums.reporting_health import ReportingHealth as ReportingHealth
@@ -264,6 +267,7 @@ __all__ = [
     'AdCPProtocol',
     'AdCPSpecialism',
     'AdvertiserIndustry',
+    'AdvertiserIndustryStandard',
     'AgeDeterminationBasis',
     'AgeVerificationMethod',
     'AgentOnboardingMode',
@@ -405,6 +409,7 @@ __all__ = [
     'Pacing',
     'PaymentTerms',
     'PendingActionKind',
+    'PendingActionKindStandard',
     'PendingActionParty',
     'PerformanceBaseline',
     'PerformanceStandardMetric',
@@ -432,6 +437,7 @@ __all__ = [
     'ReportingCustody',
     'ReportingDestinationSetupState',
     'ReportingDimension',
+    'ReportingDimensionStandard',
     'ReportingFinality',
     'ReportingFrequency',
     'ReportingHealth',

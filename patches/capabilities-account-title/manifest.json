@@ -1,0 +1,16 @@
+{
+  "issue": "UNFILED",
+  "issue_state": "unfiled",
+  "against": "adcontextprotocol/adcp schemas bundle 3.3",
+  "summary": "State the title the account-management capability block's own description already gives it. One annotation at one pointer; no document is added and no site becomes a reference, so the node keeps its address and every name bound at it keeps its key.",
+  "additions": [
+    {
+      "document": "protocol/get-adcp-capabilities-response.json",
+      "pointer": "/properties/account",
+      "keyword": "title",
+      "value": "Account Management Capabilities",
+      "defect": "the block is an inline untitled object, so the only name a reader or a generator has for it is the key `account` under the response root -- the same word core/account.json titles for a different subject (the advertiser account itself: account_id, name, advertiser, billing, status, brand, operator, operator_unit). Two subjects, one word, and the capability block is the one with no title; upstream's own generated surface publishes it as `Account` in the capabilities module, where the word already means the other thing",
+      "ask": "UNFILED: state the title the block's own description already names (\"Account management capabilities. Describes how accounts are established, what billing models are supported, and whether an account is required before browsing products.\"), as the 16 sibling capability blocks of the same document also need"
+    }
+  ]
+}

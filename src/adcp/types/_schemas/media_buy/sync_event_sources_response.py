@@ -63,7 +63,7 @@ class SnippetType(StrEnum):
     server_only = MemberAlias('SERVER_ONLY')
 
 
-class Setup(AdCPBaseModel):
+class EventSourceActivationDetails(AdCPBaseModel):
     """
     Implementation details for activating this event source (e.g. JavaScript tag, pixel URL)
     """
@@ -111,7 +111,7 @@ class Item(AdCPBaseModel):
     action_source: Annotated[ActionSource | None, Field(description='Type of event source (website pixel, app SDK, in-store, etc.)')] = None
     surface: Annotated[EventSurface | None, Field(description='Optional structured surface this source represents, such as an owned channel, profile, feed, podcast, newsletter list, website, app, or store. Complements `action_source`; use it when optimization-relevant source meaning would otherwise live only in platform-specific `ext` metadata.')] = None
     managed_by: Annotated[ManagedBy | None, Field(description="Who manages this event source. 'buyer' = configured via this sync. 'seller' = always-on, managed by the seller (e.g. Amazon sales attribution for Amazon advertisers).")] = None
-    setup: Annotated[Setup | None, Field(description='Implementation details for activating this event source (e.g. JavaScript tag, pixel URL)')] = None
+    setup: Annotated[EventSourceActivationDetails | None, Field(description='Implementation details for activating this event source (e.g. JavaScript tag, pixel URL)')] = None
     action: Annotated[Action, Field(description='Action taken for this event source. `archived` reports a source newly archived by an `archived: true` request item. Undoing an archive reports `updated`. Archiving an already archived source, or undoing an archive on an active one, reports `unchanged`. Sellers return `archived` only to callers that sent `archived`. An archived source that this call did not change, such as in a discovery-only call, reports `unchanged`.')]
     archived: Annotated[StrictBool | None, Field(description='Whether the source is archived. Archived sources keep their configuration but stop accepting events and stop resolving for new optimization goals. Sellers MAY omit it for sources that are not archived.')] = None
     health: Annotated[EventSourceHealth | None, Field(description='Health assessment for this event source. Reflects event volume, data quality, and parameter completeness. Sellers that support health scoring include this on every source (buyer-managed and seller-managed). Absent when the seller does not evaluate event source health.')] = None

@@ -9,13 +9,13 @@ from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool, TypeAdapter
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Presence, PresenceGroups, Rule, UniqueItems
 from adcp.types.constraints import (
-    AccountAuthorizationAllowedTasksItem,
     BrandDiscoveryAgentId,
     CanonicalFormatBaseMigrationTargetVersion,
     CanonicalFormatImageAspectRatio,
     FloatGt0,
     FloatMin0Max100,
     IntMin1,
+    LowerAlphanumToken,
     StatesItemBreakpointsItemViewportHeightPercent,
 )
 
@@ -83,7 +83,7 @@ class BreakpointsItem(AdCPBaseModel):
         PresenceGroups((Presence(require=(('width',),), forbid=(('width_range',), ('width_mode',))), Presence(require=(('width_range',),), forbid=(('width',), ('width_mode',))), Presence(require=(('width_mode',),), forbid=(('width',), ('width_range',)))), 'anyOf'),
         PresenceGroups((Presence(require=(('height',),), forbid=(('height_range',), ('viewport_height_percent',))), Presence(require=(('height_range',),), forbid=(('height',), ('viewport_height_percent',))), Presence(require=(('viewport_height_percent',),), forbid=(('height',), ('height_range',)))), 'anyOf'),
     )
-    breakpoint_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Stable identifier used by `state_canvases[].breakpoint_id`.')]
+    breakpoint_id: Annotated[LowerAlphanumToken, Field(description='Stable identifier used by `state_canvases[].breakpoint_id`.')]
     width: IntMin1 | None = None
     width_range: Annotated[list[IntMin1] | None, Field(description='Inclusive [minimum, maximum] accepted canvas width. The first value MUST be no greater than the second; semantic validators enforce ordering.', max_length=2, min_length=2)] = None
     width_mode: Annotated[WidthMode | None, Field(description='Fluid width classes. `full_bleed`: edge-to-edge viewport width (IAB adhesion, topscroll). `gutter_residual`: the margin remaining beside the page content column (desktop skins). Fluid breakpoints cannot be targeted by `rendered_canvases` supply — semantic validation rejects that pairing.')] = None
@@ -101,7 +101,7 @@ class StatesItem(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('slot_bindings'),
     )
-    state_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Stable identifier used by `state_canvases[].state_id` and `state_click_urls[].state_id`.')]
+    state_id: Annotated[LowerAlphanumToken, Field(description='Stable identifier used by `state_canvases[].state_id` and `state_click_urls[].state_id`.')]
     anchoring: Annotated[Anchoring, Field(description='`underlay` renders the canvas beneath page content, which scrolls over it (IAB New Ad Portfolio underlay class: skins, reveal units). Transitions into `overlay`/`fullscreen_overlay` states SHOULD be user-initiated; non-user-action entries emit LEAN policy warnings.')]
     slot_bindings: Annotated[list[BrandDiscoveryAgentId] | None, Field(description='Asset group IDs rendered in this state (components mode). Makes the template executable: given components and bindings, assembly is deterministic. Every value MUST resolve to a declared slot. Omitted means all supplied component slots may render.', json_schema_extra={'uniqueItems': True})] = None
     motion: Annotated[Motion | None, Field(description='Whether the seller-rendered layout animates within this state (attract loops, load animations). Intra-state animation is seller-rendered; buyer canvases stay static images.', json_schema_extra={'default': 'static'})] = Field(default_factory=lambda: TypeAdapter(Motion).validate_python('static'))
@@ -217,9 +217,9 @@ class TransitionsItem(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
-    transition_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='Stable transition identifier for preview and reporting.')]
-    from_state_id: AccountAuthorizationAllowedTasksItem
-    to_state_id: AccountAuthorizationAllowedTasksItem
+    transition_id: Annotated[LowerAlphanumToken, Field(description='Stable transition identifier for preview and reporting.')]
+    from_state_id: LowerAlphanumToken
+    to_state_id: LowerAlphanumToken
     trigger: Annotated[Trigger, Field(description='Cause of the transition. `timer` counts from state entry; `in_view_timer` counts viewable time in the current state (industry auto-collapse is N seconds in view). `media_event` fires on `video_main` playback milestones. The outcome is expressed separately by `to_state_id`.')]
     input: Annotated[Input | None, Field(description='Input driving a user or scroll transition. `hover` expansion is disallowed by IAB NAP guidance and emits a LEAN policy warning visible to buyers.')] = None
     media_event: Annotated[MediaEvent | None, Field(description='Playback milestone of `video_main` driving a `media_event` transition (endframes, collapse-on-complete).')] = None
@@ -391,7 +391,7 @@ class CanonicalFormatSellerRenderedStatefulDisplay(CanonicalFormatBase):
     supply_mode: Annotated[SupplyMode | None, Field(description='Which end of the template contract the buyer feeds. `components`: buyer supplies component slots; seller renders states (no `state_canvases`/`layered_source` assets allowed). `rendered_canvases`: buyer supplies exactly one `state_canvases` image per declared state × breakpoint pair. `layered_source`: buyer ships design source (+ optional `font_files`); seller production derives states (`production_window_business_days` applies) — transitional for sellers without executable templates.', json_schema_extra={'default': 'components'})] = Field(default_factory=lambda: TypeAdapter(SupplyMode).validate_python('components'))
     slots: Annotated[list[Item] | None, Field(description='Default manifest slots; which are consumed depends on `supply_mode`. `state_canvases` images MUST carry `state_id` and `breakpoint_id`, and `state_click_urls` entries MUST carry `state_id` (semantic validators resolve the bindings). Component images SHOULD carry `focal_point` for deterministic seller cropping. `landing_page_url` is the default destination (see `clickthrough`). `font_files` MUST contain only buyer-licensed fonts; publisher-proprietary fonts never travel in manifests. Only image, video, text, url, zip, and pixel_tracker slot asset types are accepted — executable types (javascript, html, css, webhook) are rejected even via `slots` overrides.', json_schema_extra={'default': [{'asset_group_id': 'state_canvases', 'asset_type': 'image', 'required': False, 'min': 1}, {'asset_group_id': 'logo', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'imagery', 'asset_type': 'image', 'required': False, 'min': 0}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'messaging', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'legal_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'video_main', 'asset_type': 'video', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'state_click_urls', 'asset_type': 'url', 'required': False, 'min': 0}, {'asset_group_id': 'layered_source', 'asset_type': 'zip', 'required': False}, {'asset_group_id': 'font_files', 'asset_type': 'zip', 'required': False}]})] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'state_canvases', 'asset_type': 'image', 'required': False, 'min': 1}, {'asset_group_id': 'logo', 'asset_type': 'image', 'required': False}, {'asset_group_id': 'imagery', 'asset_type': 'image', 'required': False, 'min': 0}, {'asset_group_id': 'headline', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'messaging', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'cta', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'legal_text', 'asset_type': 'text', 'required': False}, {'asset_group_id': 'video_main', 'asset_type': 'video', 'required': False}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': True}, {'asset_group_id': 'state_click_urls', 'asset_type': 'url', 'required': False, 'min': 0}, {'asset_group_id': 'layered_source', 'asset_type': 'zip', 'required': False}, {'asset_group_id': 'font_files', 'asset_type': 'zip', 'required': False}]))
     states: Annotated[list[StatesItem], Field(description='Finite visual states known at buy time; state and breakpoint IDs form the canvas-key matrix. Runtime causes live in `transitions[]`. A single-state unit (topscroll, interscroller, skin) declares one state, no transitions, and typically a `reveal` mechanic.', min_length=1)]
-    initial_state_id: Annotated[AccountAuthorizationAllowedTasksItem, Field(description='State rendered when the unit first becomes visible. MUST resolve to `states[].state_id`; for a single-state unit it MUST equal the sole state.')]
+    initial_state_id: Annotated[LowerAlphanumToken, Field(description='State rendered when the unit first becomes visible. MUST resolve to `states[].state_id`; for a single-state unit it MUST equal the sole state.')]
     reveal: Annotated[Reveal | None, Field(description='How the unit enters view, distinct from state changes. `clip_window`: canvas fixed and progressively exposed through a scrolling window (interscroller, topscroll). `scroll_parallax`: canvas moves at a different rate than content. Reveal is presentation of one canvas, not a transition; do not fabricate a second state to express it.', json_schema_extra={'default': 'none'})] = Field(default_factory=lambda: TypeAdapter(Reveal).validate_python('none'))
     transitions: Annotated[list[TransitionsItem] | None, Field(description='Bounded seller-rendered transitions between declared visual states. Required when `states` has more than one entry; MUST be omitted for single-state units. Every non-initial state MUST be reachable from `initial_state_id`. Dismissal is terminal unit behavior declared by `user_controls.dismissible`, not a hidden visual state.', min_length=1)] = None
     clickthrough: Annotated[CoBrandingRequirement | None, Field(description='Destination policy. `required` (default): manifest MUST supply `landing_page_url`. `optional`: click-optional units (in-feed brand units) may omit it. `none`: unit is non-clickable; manifests MUST NOT supply `landing_page_url` or `state_click_urls`. Per-state overrides via `state_click_urls` entries carrying `state_id`; `landing_page_url` is the fallback for unlisted states.')] = 'required'

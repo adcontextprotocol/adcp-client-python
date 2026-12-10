@@ -24,6 +24,7 @@ from adcp.types._schemas.governance.sync_plans_request import (
     DelegationsItem as DelegationsItem,
     MixTargets as MixTargets,
     MixTargetsValue as MixTargetsValue,
+    PeriodsItem as PeriodsItem,
     PlansItem as PlansItem,
     Portfolio as Portfolio,
     ReallocationThreshold as ReallocationThreshold,

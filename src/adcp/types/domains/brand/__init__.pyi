@@ -66,7 +66,6 @@ from adcp.types._schemas.brand import (
     Realism as Realism,
     Relationship as Relationship,
     Scale as Scale,
-    Scope as Scope,
     ScopesItem as ScopesItem,
     Separator as Separator,
     SeparatorType as SeparatorType,

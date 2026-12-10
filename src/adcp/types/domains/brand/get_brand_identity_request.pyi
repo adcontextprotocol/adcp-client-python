@@ -14,6 +14,6 @@
 # a stub that drifts from what `sys.modules` binds goes RED, not silent.
 from adcp.types._schemas.brand.get_brand_identity_request import *
 from adcp.types._schemas.brand.get_brand_identity_request import (
-    BrandIdentityField as BrandIdentityField,
     Field1 as Field1,
+    Item as Item,
 )

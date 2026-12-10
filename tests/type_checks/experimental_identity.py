@@ -11,7 +11,7 @@ from adcp.signing import (
     SignerKeyResolver,
     WbaSignerKeyResolver,
 )
-from adcp.types.domains.core.principal_changed_webhook import Reason
+from adcp.types.domains.core.principal_changed_webhook import PrincipalChangedWebhookReason
 from adcp.types.domains.protocol.get_adcp_capabilities_response import Profile
 from adcp.types.domains.protocol.get_principal_response import PrincipalReadFailedResult
 from adcp.types.experimental_identity import (
@@ -65,7 +65,7 @@ def requirement_kind(requirement: AgentOnboardingRequirement) -> str:
 
 
 def webhook_reason(event: PrincipalChangedWebhook) -> str:
-    assert_type(event.reason, Reason)
+    assert_type(event.reason, PrincipalChangedWebhookReason)
     return event.reason
 
 
