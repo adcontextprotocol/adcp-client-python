@@ -2,24 +2,51 @@
 # Run a suite and KEEP the run. pytest already writes the files; the only rule is that a
 # run never overwrites another one, so the name carries the commit and the clock.
 #
-#   scripts/suite.sh sdk
+#   scripts/suite.sh harness
 #   scripts/suite.sh emission
+#   scripts/suite.sh sdk
 #   scripts/suite.sh sdk tests/test_backward_compat.py      # a subset, still recorded
+#
+# `make suites-run` runs all three and prints the table, and that is the ONE command to
+# reach for; this script is what it calls once per suite.
 #
 # Everything lands in test-results/runs/<UTC>-<sha>-<suite>.{txt,json,xml}.
 # The history is `ls test-results/runs/`. There is no ledger and no index: the filenames
 # are the index, and pytest's own --json-report holds every per-test outcome and duration.
-set -euo pipefail
+#
+# **THE `harness` ARM IS NAMED AND IS NOT THE DEFAULT, which is the repair of 2026-12-10.**
+# `scripts/suites.py` reads a harness run by looking for the `verdicts over N graded pairs`
+# line, and only `./verify` writes it. With no arm of its own, `suite.sh harness <path>`
+# fell through to the pytest default, ran a pytest file instead, kept a `-harness` run with
+# no such line, and `suites.py` DROPPED THE ROW -- so the table printed two suites of three
+# and read as though the harness had not been run at all. A suite the runner does not know
+# must not be answered by the default arm.
+#
+# **NO `pipefail` ON THE SUITE ITSELF.** A suite with failures exits non-zero, which is the
+# normal case, and the caller running all three must not stop at the first one.
+set -uo pipefail
 cd "$(dirname "$0")/.."
 eval "$(scripts/worktree_env.sh --export)"
 
-suite="${1:?usage: suite.sh <sdk|emission> [pytest args...]}"; shift || true
+suite="${1:?usage: suite.sh <harness|emission|sdk> [pytest args...]}"; shift || true
+case "$suite" in
+  harness | emission | sdk) ;;
+  *)
+    echo "suite.sh: unknown suite '$suite'. One of: harness, emission, sdk." >&2
+    exit 2
+    ;;
+esac
 stamp="$(date -u +%y%m%d-%H%M)-$(git rev-parse --short=9 HEAD)"
 [ -n "$(git status --porcelain)" ] && stamp="$stamp-dirty"
 out="test-results/runs/$stamp-$suite"
 mkdir -p test-results/runs
 
 case "$suite" in
+  harness)
+    # `./verify` and never pytest: the `verdicts over N graded pairs` line it writes is what
+    # `scripts/suites.py` reads a harness run from, and nothing else emits it.
+    ./verify 2>&1 | tee "$out.txt"
+    ;;
   emission)
     make emit-suite 2>&1 | tee "$out.txt"
     # the per-subject reports the emission suite writes are the run; keep them with it

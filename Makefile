@@ -484,6 +484,19 @@ check-schema-drift: ## Check if schemas are out of sync with upstream
 # Help users understand what to run
 .DEFAULT_GOAL := help
 
+# THE ONE COMMAND. Run all three suites, keep every run, then print the table.
+#
+# This is the duty after finishing anything, and it is one target because it used to be
+# three invocations with three spellings -- `./verify`, `make emit-suite`, `python -m pytest
+# tests/` -- so a report could name two suites of three and look complete. Each suite exits
+# non-zero when it has failures, which is the normal case, so `-` keeps the next one running
+# and the table at the end is the result.
+suites-run: ## THE ONE COMMAND: run harness + emission + SDK, keep the runs, print the table
+	-@scripts/suite.sh harness
+	-@scripts/suite.sh emission
+	-@scripts/suite.sh sdk
+	@python scripts/suites.py
+
 # print the three suites as a table, from the kept runs
 suites: ## The three suite figures: harness, emission, SDK -- from test-results/runs/
 	@python scripts/suites.py
