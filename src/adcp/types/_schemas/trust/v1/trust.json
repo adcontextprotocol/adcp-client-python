@@ -525,7 +525,6 @@
             "adcp:adagents",
             "adcp:trust"
           ],
-          "title": "AdCP Grant Source",
           "type": "string"
         }
       ],
@@ -1323,7 +1322,6 @@
             "adcp:buying",
             "adcp:signals"
           ],
-          "title": "AdCP Agent Type",
           "type": "string"
         }
       ],
@@ -1349,7 +1347,6 @@
             "adcp:agent_operations",
             "adcp:brand_identity"
           ],
-          "title": "AdCP Scope",
           "type": "string"
         }
       ],

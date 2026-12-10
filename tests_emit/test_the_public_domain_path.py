@@ -47,6 +47,7 @@ import pytest
 from nodeset import claimed
 
 from codegen import bundle, catalogue, emit
+from codegen.mirror import compositions
 
 from compiled import compiled
 
@@ -66,7 +67,8 @@ CLIENT_TYPES = TYPES.parent / "core.py"
 #: measures that ``core`` is the only domain of the compiler's whose word names a module
 #: upstream hand-wrote outside the generated tree, which is this lane's own reading of
 #: ``survey/upstream-machinery-9.6.1.tsv``'s six restored rows plus ``core``.
-COMPOSES_MACHINERY = "core"
+#: Read from the producer, so the one domain that composes machinery is named once.
+COMPOSES_MACHINERY = compositions.COMPOSES_MACHINERY
 
 
 def domains() -> list[str]:
@@ -96,142 +98,24 @@ def domains() -> list[str]:
     )
 
 
-def machinery() -> list[str]:
-    """The names ``adcp/core.py`` makes public, from its own source.
-
-    A module-scope ``class``, ``def`` or assignment whose name is public, plus an
-    ``X as X`` import -- which is upstream's own re-export of
-    ``DEFAULT_MAX_RESPONSE_BYTES`` and is the one form PEP 484 reads as public.  A plain
-    ``import`` is machinery the module needed and not a name it offers, and a ``TypeVar``
-    is dropped for ``test_emit._is_type_variable``'s reason: it is a parameter, never
-    imported anywhere, and counting it would put a name in the composition that no
-    consumer writes.
-    """
-    found: set[str] = set()
-    for node in ast.parse(CLIENT_TYPES.read_text(encoding="utf8")).body:
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            if not node.name.startswith("_"):
-                found.add(node.name)
-        elif isinstance(node, ast.Assign):
-            value = node.value
-            if isinstance(value, ast.Call) and getattr(value.func, "id", "") == "TypeVar":
-                continue
-            found.update(
-                t.id for t in node.targets if isinstance(t, ast.Name) and not t.id.startswith("_")
-            )
-        elif isinstance(node, ast.ImportFrom):
-            found.update(
-                a.name for a in node.names if a.asname == a.name and not a.name.startswith("_")
-            )
-    return sorted(found)
-
-
-#: The derived docstring of a DOMAIN's public composition, with ``{domain}`` left for the
-#: name.  A module constant beside :data:`_SHARED_COMPOSITION` so the two headers sit at one
-#: indent and neither is a nested literal the other has to be read against.
-_DOMAIN_COMPOSITION = (
-    '"""The public path of the ``{domain}`` domain: §1\'s one import path for its classes.',
-    "",
-    "The names are the compiler's, re-exported in one line from the aggregator it owns",
-    "outright and compares byte for byte, ``adcp.types._surface.{domain}``.  This file is the",
-    "COMPOSITION: it declares nothing, lists nothing, and the object reached at a name here",
-    "is the class the private per-document module built.  Why the aggregator is a second",
-    "file rather than this one is in ``adcp.types``' own docstring and in the ruling",
-    "``codegen/emit.py``'s ``SURFACE`` carries.",
-)
-
-
-#: The derived docstring of the SHARED namespace's public composition.
-#:
-#: **§3a's SHARED NAMESPACE IS NOT A DOMAIN AND THE DERIVED TEXT MUST NOT SAY IT IS**
-#: (the owner's ruling of 2026-11-26).  Every other composition is the public path of ONE
-#: domain's documents; this one is the public path of the namespace §3a homes an entry in
-#: when no single domain contains it, so the first sentence of the 23 -- "its classes",
-#: "the ``core`` domain" -- is false of it.  A module constant and not a second function,
-#: for ``restored``'s own reason: ONE derivation, so the composition cannot come to differ
-#: between the namespace that needs other words and the 23 that do not.
-_SHARED_COMPOSITION = (
-    '"""The public path of the SHARED namespace: §1\'s one import path for a cross-domain type.',
-    "",
-    "**NOT a domain, and that is the only way this file differs from its 23 siblings.**",
-    "Each of those is the public path of one domain; this is the public path of the",
-    "namespace §3a homes an entry in when no single domain contains it -- \"an entry lives",
-    "in the NARROWEST namespace that contains every position referencing it ... from more",
-    'than one domain -> the shared namespace".  A value set or a structure the bundle',
-    "states in two domains' documents is ONE type, and publishing it from either domain",
-    "would be wrong about the other.",
-    "",
-    "**THE OWNER'S RULING OF 2026-11-26, OPTION A** (``docs/plan/rebuild-plan.md`` §2):",
-    "the promotion applies, and an entry stated at a document ROOT moves like any other.",
-    "A word this module publishes was published from a domain module such as",
-    "``adcp.types.core`` before the ruling; the compatibility layer answers the old flat",
-    "spelling, and the object is unmoved -- the DECLARATION is still in the private module",
-    "of the document that is the entry's home.",
-    "",
-    "The names are the compiler's, re-exported in one line from the aggregator it owns",
-    "outright and compares byte for byte, ``adcp.types._surface.common``.  This file is the",
-    "COMPOSITION: it declares nothing, lists nothing, and the object reached at a name here",
-    "is the class the private per-document module built.  Why the aggregator is a second",
-    "file rather than this one is in ``adcp.types``' own docstring and in the ruling",
-    "``codegen/emit.py``'s ``SURFACE`` carries.",
-    )
+#: **THE DERIVATION LIVES IN THE PRODUCER AND THIS FILE READS IT**
+#: (:mod:`codegen.mirror.compositions`).  It was stated here, which made this gate the only
+#: place that said what a composition should contain -- and nothing wrote them: the ``trust``
+#: domain gained documents, the compiler aggregated it, ``_surface/trust.py`` was written and
+#: ``src/adcp/types/trust.py`` was not, so four clauses of two gates went red for one missing
+#: file.  A clause that reddens on drift is not a producer.  The text moved, so a new domain
+#: is written and graded from ONE statement.
+machinery = compositions.machinery
 
 
 def composition(domain: str, restored: list[str]) -> str:
-    """The WHOLE TEXT of ``src/adcp/types/<domain>.py``, derived.
+    """:func:`codegen.mirror.compositions.composition`, with §3a's shared namespace named.
 
-    Two statements for every domain -- the star import, which is the eager half the
-    ruling requires, and the aggregator's own ``__all__``, which is what makes the public
-    module advertise exactly §1's export set.  Neither names a type.
-
-    ``restored`` is the machinery the domain composes, in the ``X as X`` form.  Empty for
-    every domain but one, and the text is one function so that the composition cannot
-    come to differ between the domain that needs the extra statements and the 22 that do
-    not.
+    A thin seam and not a second reading: the shared namespace is :data:`catalogue.SHARED`
+    here exactly as it is in the writer's own ``main``, so the two cannot disagree about
+    which of the 25 public modules is not a domain.
     """
-    if domain == catalogue.SHARED:
-        lines = list(_SHARED_COMPOSITION)
-    else:
-        lines = [line.format(domain=domain) for line in _DOMAIN_COMPOSITION]
-    if restored:
-        lines += [
-            "",
-            "**AND THIS IS THE ONE DOMAIN WHOSE WORD UPSTREAM ALSO USED FOR HAND-WRITTEN",
-            "MACHINERY.**  Upstream's module at this path was 444 lines of the SDK's own types --",
-            "``TaskResult``, ``AgentConfig``, ``DebugInfo``, ``Member`` -- and no bundle document",
-            "states any of them.  They are restored at ``adcp.core``, the SDK's own",
-            "namespace, and re-exported below in the ``X as X`` form a type checker reads as a",
-            "re-export, so that ``from adcp.types.core import TaskResult`` resolves to upstream's",
-            "class and not to something invented for the word.",
-            "",
-            "**They are deliberately NOT in ``__all__``, and the reason is another gate's",
-            "reading rather than taste.**  ``__all__`` here is the aggregator's, which is the",
-            'COMPILER\'s export set: ``tests_emit/test_the_domain_surface.py`` reads it as "every',
-            'name resolves at exactly one private path and IS the object that path holds", and a',
-            "name with no document behind it answers neither half.  A name is importable here",
-            "and advertised only where the compiler put it.",
-            "",
-            "**``TaskStatus`` and ``Protocol`` are the same WORD as ours and a different concept,",
-            "and nothing is aliased between them.**  Upstream's ``TaskStatus`` has five members",
-            "including ``needs_input``; ours, from ``enums/task-status.json``, has nine including",
-            "``input-required``, and neither set contains the other.  Ours stays at",
-            "``adcp.types.enums`` and upstream's resolves here.  Upstream's ``Protocol`` is",
-            "``{a2a, mcp}``, a transport selector, against a protocol-domain enumeration of ours",
-            "with no shared value.  See ``docs/migration-from-upstream.md`` §5, which is written",
-            "from this exact case.",
-        ]
-    lines += ['"""', ""]
-    body = [
-        f"from ._surface.{domain} import *  # noqa: F403",
-        f"from ._surface.{domain} import __all__ as __all__",
-    ]
-    if restored:
-        body = [
-            *(f"from ..core import {name} as {name}" for name in restored),
-            "",
-            *body,
-        ]
-    return "\n".join([*lines, *body, ""])
+    return compositions.composition(domain, restored, shared=catalogue.SHARED)
 
 
 def expected(domain: str) -> str:

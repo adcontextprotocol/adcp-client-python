@@ -163,7 +163,7 @@ class Radius(AdCPBaseModel):
     unit: Annotated[DistanceUnit, Field(description='Distance unit.')]
 
 
-class GeometryType(StrEnum):
+class ProximityBoundaryGeometryType(StrEnum):
     """
     GeoJSON geometry type.
     """
@@ -173,7 +173,7 @@ class GeometryType(StrEnum):
     MultiPolygon = MemberAlias('MULTIPOLYGON')
 
 
-class ObjTypeCoordinates(AdCPBaseModel):
+class ProximityBoundaryGeometry(AdCPBaseModel):
     """
     Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.
     """
@@ -181,7 +181,7 @@ class ObjTypeCoordinates(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#/properties/geo_proximity/items/properties/geometry')
-    type: Annotated[GeometryType, Field(description='GeoJSON geometry type.')]
+    type: Annotated[ProximityBoundaryGeometryType, Field(description='GeoJSON geometry type.')]
     coordinates: Annotated[list[Any], Field(description='GeoJSON coordinates array. For Polygon: array of linear rings. For MultiPolygon: array of polygons.')]
 
 
@@ -203,7 +203,7 @@ class GeoProximityItem(BranchDispatchMixin, AdCPBaseModel):
     travel_time: Annotated[TravelTime | None, Field(description='Travel time limit for isochrone calculation. The platform resolves this to a geographic boundary based on actual transportation networks.')] = None
     transport_mode: Annotated[TransportMode | None, Field(description='Transportation mode for isochrone calculation. Required when travel_time is provided.')] = None
     radius: Annotated[Radius | None, Field(description='Simple radius from the point. The platform draws a circle of this distance around the coordinates.')] = None
-    geometry: Annotated[ObjTypeCoordinates | None, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.')] = None
+    geometry: Annotated[ProximityBoundaryGeometry | None, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.')] = None
     ext: ExtensionObject | None = None
 
 
@@ -242,7 +242,7 @@ class TargetingOverlayGeoProximityItemGeometry(GeoProximityItem):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('travel_time',), ('radius',))),
     )
-    geometry: Annotated[ObjTypeCoordinates, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.')]
+    geometry: Annotated[ProximityBoundaryGeometry, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary. Use when the buyer has already calculated isochrones (via TravelTime, Mapbox, etc.) or has custom boundaries. When geometry is provided, lat/lng are not required.')]
 
 
 GeoProximityItem._branch_models = (TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime, TargetingOverlayGeoProximityItemLatLngRadius, TargetingOverlayGeoProximityItemGeometry,)
@@ -309,7 +309,7 @@ class TargetingOverlay(AdCPBaseModel):
     negative_keywords: Annotated[list[NegativeKeyword] | None, Field(description='Keywords to exclude from delivery. Queries matching these keywords will not trigger the ad. Each negative keyword is identified by the tuple (keyword, match_type). Seller must declare support in get_adcp_capabilities.', min_length=1)] = None
 
 
-Geometry = ObjTypeCoordinates
+Geometry = ProximityBoundaryGeometry
 
 
 StoreCatchment = StoreCatchmentsItem

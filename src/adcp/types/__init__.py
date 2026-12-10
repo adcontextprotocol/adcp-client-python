@@ -335,7 +335,6 @@ __all__ = [
     "ActivationKey1",
     "ActivationKey2",
     "ActivityRevision",
-    "AdCPAgentType",
     "AdCPAgentsAuthorization",
     "AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem",
     "AdCPAgentsAuthorizationCommunityFormatRegistryContact",
@@ -355,11 +354,9 @@ __all__ = [
     "AdCPExtensionFileSchema",
     "AdCPExtensionRegistry",
     "AdCPFormatShapeVocabularyRegistry",
-    "AdCPGrantSource",
     "AdCPOwnedExtensions",
     "AdCPProtocol",
     "AdCPRootModel",
-    "AdCPScope",
     "AdCPSpecialism",
     "AdCPVersionEnvelope",
     "AdInventoryConfiguration",
@@ -2477,6 +2474,7 @@ __all__ = [
     "Grant",
     "GrantAbsentDetails",
     "GrantSource",
+    "GrantSourceString",
     "GroupAudioAsset",
     "GroupBriefAsset",
     "GroupCardAsset",
@@ -3636,6 +3634,8 @@ __all__ = [
     "ProvisionRecipientProvider",
     "ProvisionRecipientRecipient",
     "ProvisioningMode",
+    "ProximityBoundaryGeometry",
+    "ProximityBoundaryGeometryType",
     "Public",
     "PublishedPost",
     "PublishedPostAsset",
@@ -4096,6 +4096,7 @@ __all__ = [
     "RightsTerms",
     "RightsTermsExclusivity",
     "Role",
+    "RoleString",
     "RollupTruncated",
     "Route",
     "RuntimeAttestation",
@@ -4170,6 +4171,7 @@ __all__ = [
     "SchemaVariant",
     "Scheme",
     "Scope",
+    "ScopeString",
     "ScopedCreativeApproval",
     "ScrollProgressScrollScrollLinked",
     "ScrollThresholdScroll",
@@ -4590,7 +4592,6 @@ __all__ = [
     "TargetingOverlayGeoProximity",
     "TargetingOverlayGeoProximityItem",
     "TargetingOverlayGeoProximityItemGeometry",
-    "TargetingOverlayGeoProximityItemGeometryType",
     "TargetingOverlayGeoProximityItemLatLngRadius",
     "TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime",
     "TargetingOverlayGeoProximityItemRadius",
@@ -8882,12 +8883,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.talent": ("Talent",),
     "adcp.types._schemas.core.targeting": (
         "Geometry",
+        "ProximityBoundaryGeometry",
+        "ProximityBoundaryGeometryType",
         "StoreCatchment",
         "TargetingOverlay",
         "TargetingOverlayAgeRestriction",
         "TargetingOverlayGeoProximityItem",
         "TargetingOverlayGeoProximityItemGeometry",
-        "TargetingOverlayGeoProximityItemGeometryType",
         "TargetingOverlayGeoProximityItemLatLngRadius",
         "TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime",
         "TargetingOverlayGeoProximityItemRadius",
@@ -11767,16 +11769,16 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SiUiElement",
     ),
     "adcp.types._schemas.trust.v1.trust": (
-        "AdCPAgentType",
-        "AdCPGrantSource",
-        "AdCPScope",
         "Domain",
         "Grant",
         "GrantSource",
+        "GrantSourceString",
         "NamespacedToken",
         "OpenProfiles",
         "Role",
+        "RoleString",
         "Scope",
+        "ScopeString",
         "TrustAgent",
         "TrustGrant",
         "TrustJson",
@@ -13159,7 +13161,7 @@ _SPELLED: dict[str, str] = {
     "GeographicPlaceResolverAuth": "Auth",
     "GeographicRegionRequirementCountriesValue": "Value",
     "GeographicRegionSupportCountriesValue": "Value",
-    "Geometry": "ObjTypeCoordinates",
+    "Geometry": "ProximityBoundaryGeometry",
     "GetAccountFinancialsErrorResponse": "GetAccountFinancialsError",
     "GetAccountFinancialsResponse1": "GetAccountFinancialsSuccess",
     "GetAccountFinancialsResponse2": "GetAccountFinancialsError",
@@ -14615,8 +14617,6 @@ _SPELLED: dict[str, str] = {
     "TargetingModification2": "RemoveTargetingSetValues",
     "TargetingOverlayAgeRestriction": "AgeRestriction",
     "TargetingOverlayGeoProximityItem": "GeoProximityItem",
-    "TargetingOverlayGeoProximityItemGeometry": "ObjTypeCoordinates",
-    "TargetingOverlayGeoProximityItemGeometryType": "GeometryType",
     "TargetingOverlayGeoProximityItemRadius": "Radius",
     "TargetingOverlayGeoProximityItemTravelTime": "TravelTime",
     "TargetingOverlayStoreCatchmentsItem": "StoreCatchmentsItem",
@@ -15824,6 +15824,7 @@ _NAMES_A_MODULE: dict[str, str] = {
     "transport_mode": "adcp.types._schemas.enums.transport_mode",
     "travel_time_unit": "adcp.types._schemas.enums.travel_time_unit",
     "truncation_sentinel": "adcp.types._schemas.core.truncation_sentinel",
+    "trust": "adcp.types.trust",
     "trusted_match": "adcp.types.trusted_match",
     "uid_type": "adcp.types._schemas.enums.uid_type",
     "universal_macro": "adcp.types._schemas.enums.universal_macro",
@@ -15955,6 +15956,7 @@ if TYPE_CHECKING:
     from adcp.types import registries as registries
     from adcp.types import registry as registry
     from adcp.types import signals as signals
+    from adcp.types import trust as trust
     from adcp.types import trusted_match as trusted_match
     from adcp.types import variants as variants
     from adcp.types._adapter import GetProductsResponseUnion as GetProductsResponseUnion
@@ -19411,13 +19413,14 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.talent import Talent as Talent
     from adcp.types._schemas.core.targeting import AgeRestriction as TargetingOverlayAgeRestriction
     from adcp.types._schemas.core.targeting import GeoProximityItem as TargetingOverlayGeoProximityItem
-    from adcp.types._schemas.core.targeting import GeometryType as TargetingOverlayGeoProximityItemGeometryType
-    from adcp.types._schemas.core.targeting import ObjTypeCoordinates as Geometry
-    from adcp.types._schemas.core.targeting import ObjTypeCoordinates as TargetingOverlayGeoProximityItemGeometry
+    from adcp.types._schemas.core.targeting import ProximityBoundaryGeometry as Geometry
+    from adcp.types._schemas.core.targeting import ProximityBoundaryGeometry as ProximityBoundaryGeometry
+    from adcp.types._schemas.core.targeting import ProximityBoundaryGeometryType as ProximityBoundaryGeometryType
     from adcp.types._schemas.core.targeting import Radius as TargetingOverlayGeoProximityItemRadius
     from adcp.types._schemas.core.targeting import StoreCatchmentsItem as StoreCatchment
     from adcp.types._schemas.core.targeting import StoreCatchmentsItem as TargetingOverlayStoreCatchmentsItem
     from adcp.types._schemas.core.targeting import TargetingOverlay as TargetingOverlay
+    from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximityItemGeometry as TargetingOverlayGeoProximityItemGeometry
     from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximityItemLatLngRadius as TargetingOverlayGeoProximityItemLatLngRadius
     from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime as TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime
     from adcp.types._schemas.core.targeting import TravelTime as TargetingOverlayGeoProximityItemTravelTime
@@ -22092,9 +22095,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trust.v1.trust import Acknowledgement as TrustJsonAcknowledgement
     from adcp.types._schemas.trust.v1.trust import AcknowledgementProfiles as TrustJsonAcknowledgementProfiles
     from adcp.types._schemas.trust.v1.trust import AcknowledgementProfilesAdcp as TrustJsonAcknowledgementProfilesAdcp
-    from adcp.types._schemas.trust.v1.trust import AdCPAgentType as AdCPAgentType
-    from adcp.types._schemas.trust.v1.trust import AdCPGrantSource as AdCPGrantSource
-    from adcp.types._schemas.trust.v1.trust import AdCPScope as AdCPScope
     from adcp.types._schemas.trust.v1.trust import Agent as TrustAgent
     from adcp.types._schemas.trust.v1.trust import Agent as TrustJsonAgent
     from adcp.types._schemas.trust.v1.trust import AgentProfiles as TrustJsonAgentProfiles
@@ -22106,13 +22106,16 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trust.v1.trust import GrantProfiles as TrustJsonGrantProfiles
     from adcp.types._schemas.trust.v1.trust import GrantProfilesAdcp as TrustJsonGrantProfilesAdcp
     from adcp.types._schemas.trust.v1.trust import GrantSource as GrantSource
+    from adcp.types._schemas.trust.v1.trust import GrantSourceString as GrantSourceString
     from adcp.types._schemas.trust.v1.trust import GrantedAgent as TrustJsonGrantedAgent
     from adcp.types._schemas.trust.v1.trust import NamespacedToken as NamespacedToken
     from adcp.types._schemas.trust.v1.trust import OpenProfiles as OpenProfiles
     from adcp.types._schemas.trust.v1.trust import RecordProfiles as TrustJsonRecordProfiles
     from adcp.types._schemas.trust.v1.trust import RecordProfilesAdcp as TrustJsonRecordProfilesAdcp
     from adcp.types._schemas.trust.v1.trust import Role as Role
+    from adcp.types._schemas.trust.v1.trust import RoleString as RoleString
     from adcp.types._schemas.trust.v1.trust import Scope as Scope
+    from adcp.types._schemas.trust.v1.trust import ScopeString as ScopeString
     from adcp.types._schemas.trust.v1.trust import TrustJson as TrustJson
     from adcp.types._schemas.trust.v1.trust import TrustRecord as TrustRecord
     from adcp.types._schemas.trust.v1.trust_acknowledgements import TrustJsonAcknowledgementsSubDocument as TrustJsonAcknowledgementsSubDocument

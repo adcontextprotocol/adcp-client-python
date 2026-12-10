@@ -1967,7 +1967,6 @@ from .._schemas.core.targeting import DeviceTypeExclude as DeviceTypeExclude
 from .._schemas.core.targeting import GeoCountries as GeoCountries
 from .._schemas.core.targeting import GeoCountriesExclude as GeoCountriesExclude
 from .._schemas.core.targeting import GeoMetrosExclude as GeoMetrosExclude
-from .._schemas.core.targeting import GeometryType as TargetingOverlayGeoProximityItemGeometryType
 from .._schemas.core.targeting import GeoPlaces as GeoPlaces
 from .._schemas.core.targeting import GeoPlacesExclude as GeoPlacesExclude
 from .._schemas.core.targeting import GeoPostalAreas as GeoPostalAreas
@@ -1976,7 +1975,8 @@ from .._schemas.core.targeting import GeoProximityItem as TargetingOverlayGeoPro
 from .._schemas.core.targeting import GeoRegions as GeoRegions
 from .._schemas.core.targeting import GeoRegionsExclude as GeoRegionsExclude
 from .._schemas.core.targeting import GeoValueLabels as GeoValueLabels
-from .._schemas.core.targeting import ObjTypeCoordinates as TargetingOverlayGeoProximityItemGeometry
+from .._schemas.core.targeting import ProximityBoundaryGeometry as ProximityBoundaryGeometry
+from .._schemas.core.targeting import ProximityBoundaryGeometryType as ProximityBoundaryGeometryType
 from .._schemas.core.targeting import Radius as TargetingOverlayGeoProximityItemRadius
 from .._schemas.core.targeting import StoreCatchments as StoreCatchments
 from .._schemas.core.targeting import StoreCatchmentsItem as TargetingOverlayStoreCatchmentsItem
@@ -1984,6 +1984,9 @@ from .._schemas.core.targeting import TargetingOverlay as TargetingOverlay
 from .._schemas.core.targeting import TargetingOverlayDevicePlatform as TargetingOverlayDevicePlatform
 from .._schemas.core.targeting import TargetingOverlayDeviceType as TargetingOverlayDeviceType
 from .._schemas.core.targeting import TargetingOverlayGeoProximity as TargetingOverlayGeoProximity
+from .._schemas.core.targeting import (
+    TargetingOverlayGeoProximityItemGeometry as TargetingOverlayGeoProximityItemGeometry,
+)
 from .._schemas.core.targeting import (
     TargetingOverlayGeoProximityItemLatLngRadius as TargetingOverlayGeoProximityItemLatLngRadius,
 )
@@ -3383,6 +3386,8 @@ __all__ = [
     'ProvisionRecipient',
     'ProvisionRecipientProvider',
     'ProvisionRecipientRecipient',
+    'ProximityBoundaryGeometry',
+    'ProximityBoundaryGeometryType',
     'Public',
     'PublishedPost',
     'PublishedPostAsset',
@@ -3756,7 +3761,6 @@ __all__ = [
     'TargetingOverlayGeoProximity',
     'TargetingOverlayGeoProximityItem',
     'TargetingOverlayGeoProximityItemGeometry',
-    'TargetingOverlayGeoProximityItemGeometryType',
     'TargetingOverlayGeoProximityItemLatLngRadius',
     'TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime',
     'TargetingOverlayGeoProximityItemRadius',

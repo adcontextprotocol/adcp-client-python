@@ -262,12 +262,23 @@ BUILD = (
     "patches/9302",
     "patches/9354",
     "patches/reliability-evidence-example",
-    #: **THE ONE SET WHOSE DOCUMENT ONLY THE SECOND BUNDLE HOLDS** (:data:`ADDED_IN`).
-    #: ``trust/v1/trust.json`` is ``x-added-in: 3.3.0``, so its three entries APPLY against
-    #: ``schemas/cache/3.3`` and are SKIPPED against ``schemas/cache/3.2`` -- which is a
-    #: declaration each entry carries and not a position in this tuple.  Order costs it
-    #: nothing either way: no other set of the BUILD names this document.
-    "patches/trust-untitled-enum-branches",
+    #: **`patches/trust-untitled-enum-branches` WAS HERE AND IS DELETED, because its ask
+    #: cannot be satisfied by a title.**  Its three entries titled
+    #: ``trust/v1/trust.json#/definitions/{role,scope,grant_source}/anyOf/N`` so that "the
+    #: public word is the document's and not a fall-back derived from its ``type``".  There is
+    #: no word either way: each node is a SCALAR branch (``type`` + ``enum``) of an ``anyOf``,
+    #: so ``union.states_a_scalar_instance`` holds, D2 gives the root a module-level
+    #: ``Annotated`` alias, and no branch class is declared for a title to name.  The set
+    #: applied cleanly and changed nothing in the emitted tree --
+    #: ``tests_emit/test_a_patch_set_reaches_the_tree.py`` is the gate that says so, and an
+    #: inert set is the defect that file exists for.
+    #:
+    #: **The subject is real and the repair is a different one.**
+    #: ``#/definitions/role`` is already ``anyOf: [namespaced token NOT ``^adcp:``,
+    #: enum of eight ``adcp:`` values]`` -- the protocol's own open-vocabulary shape, and the
+    #: model `patches/extensible-enums-oneof` follows.  Naming its halves is the
+    #: collect-define-compose work of giving that union named member TYPES, not an annotation
+    #: at a position that declares nothing.
     #: **ONE `title`, ON A SUBJECT THAT OTHERWISE HAS ONLY A KEY.**
     #: `protocol/get-adcp-capabilities-response.json#/properties/account` is an untitled
     #: inline object -- NOT a `$ref` to `core/account.json` -- describing "Account
@@ -328,6 +339,15 @@ BUILD = (
     #: not a naming question.  Titling them distinctly is what stops the collision; collapsing
     #: them to one entity is the separate repair.
     "patches/setup-untitled-objects",
+    #: **AN UNTITLED OBJECT WHOSE KEY CHAIN IS A WORD THE ENCLOSING UNION ALSO DERIVES.**
+    #: `core/targeting.json#/properties/geo_proximity/items/properties/geometry` is a GeoJSON
+    #: geometry (`type: Polygon|MultiPolygon`, `coordinates`) and states no `title`, so §4
+    #: names it from its chain -- and `geo_proximity/items` is a `oneOf` one of whose branches
+    #: derives the same `TargetingOverlayGeoProximityItemGeometry`.  Two declarations of one
+    #: domain wanted one word, which `tests_emit/test_the_domain_surface.py` refuses on §1's
+    #: behalf ("ONCE means one name on the whole surface, not one per domain").  The title is
+    #: the node's own description's words and gives it a one-segment chain of its own.
+    "patches/proximity-geometry-title",
 )
 
 

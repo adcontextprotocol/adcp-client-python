@@ -2724,6 +2724,8 @@ from .core import ProvisionBinding as ProvisionBinding
 from .core import ProvisionRecipient as ProvisionRecipient
 from .core import ProvisionRecipientProvider as ProvisionRecipientProvider
 from .core import ProvisionRecipientRecipient as ProvisionRecipientRecipient
+from .core import ProximityBoundaryGeometry as ProximityBoundaryGeometry
+from .core import ProximityBoundaryGeometryType as ProximityBoundaryGeometryType
 from .core import Public as Public
 from .core import PublishedPost as PublishedPost
 from .core import PublishedPostAsset as PublishedPostAsset
@@ -3128,7 +3130,6 @@ from .core import TargetingOverlayDeviceType as TargetingOverlayDeviceType
 from .core import TargetingOverlayGeoProximity as TargetingOverlayGeoProximity
 from .core import TargetingOverlayGeoProximityItem as TargetingOverlayGeoProximityItem
 from .core import TargetingOverlayGeoProximityItemGeometry as TargetingOverlayGeoProximityItemGeometry
-from .core import TargetingOverlayGeoProximityItemGeometryType as TargetingOverlayGeoProximityItemGeometryType
 from .core import TargetingOverlayGeoProximityItemLatLngRadius as TargetingOverlayGeoProximityItemLatLngRadius
 from .core import (
     TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime as TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime,
@@ -5062,15 +5063,15 @@ from .sponsored_intelligence import SITerminateSessionResponseFollowUpAction as 
 from .sponsored_intelligence import SIUIElement as SIUIElement
 from .sponsored_intelligence import SIUIElementType as SIUIElementType
 from .sponsored_intelligence import Voice as Voice
-from .trust import AdCPAgentType as AdCPAgentType
-from .trust import AdCPGrantSource as AdCPGrantSource
-from .trust import AdCPScope as AdCPScope
 from .trust import Domain as Domain
 from .trust import GrantSource as GrantSource
+from .trust import GrantSourceString as GrantSourceString
 from .trust import NamespacedToken as NamespacedToken
 from .trust import OpenProfiles as OpenProfiles
 from .trust import Role as Role
+from .trust import RoleString as RoleString
 from .trust import Scope as Scope
+from .trust import ScopeString as ScopeString
 from .trust import TrustJson as TrustJson
 from .trust import TrustJsonAcknowledgement as TrustJsonAcknowledgement
 from .trust import TrustJsonAcknowledgementProfiles as TrustJsonAcknowledgementProfiles
@@ -5332,7 +5333,6 @@ __all__ = [
     'ActivationKey',
     'ActivationKey1',
     'ActivationKey2',
-    'AdCPAgentType',
     'AdCPAgentsAuthorization',
     'AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem',
     'AdCPAgentsAuthorizationCommunityFormatRegistryContact',
@@ -5351,10 +5351,8 @@ __all__ = [
     'AdCPExtensionFileSchema',
     'AdCPExtensionRegistry',
     'AdCPFormatShapeVocabularyRegistry',
-    'AdCPGrantSource',
     'AdCPOwnedExtensions',
     'AdCPProtocol',
-    'AdCPScope',
     'AdCPSpecialism',
     'AdCPVersionEnvelope',
     'AdInventoryConfiguration',
@@ -7200,6 +7198,7 @@ __all__ = [
     'GovernancePhase',
     'GovernedAction',
     'GrantSource',
+    'GrantSourceString',
     'GroupAudioAsset',
     'GroupBriefAsset',
     'GroupCardAsset',
@@ -8151,6 +8150,8 @@ __all__ = [
     'ProvisionRecipientProvider',
     'ProvisionRecipientRecipient',
     'ProvisioningMode',
+    'ProximityBoundaryGeometry',
+    'ProximityBoundaryGeometryType',
     'Public',
     'PublishedPost',
     'PublishedPostAsset',
@@ -8567,6 +8568,7 @@ __all__ = [
     'RightsTerms',
     'RightsTermsExclusivity',
     'Role',
+    'RoleString',
     'RuntimeAttestation',
     'RuntimeAttestationEvaluation',
     'SHA256PhysicalChecksum',
@@ -8631,6 +8633,7 @@ __all__ = [
     'SalesAssisted',
     'ScanType',
     'Scope',
+    'ScopeString',
     'ScopedCreativeApproval',
     'ScrollProgressScrollScrollLinked',
     'ScrollThresholdScroll',
@@ -8997,7 +9000,6 @@ __all__ = [
     'TargetingOverlayGeoProximity',
     'TargetingOverlayGeoProximityItem',
     'TargetingOverlayGeoProximityItemGeometry',
-    'TargetingOverlayGeoProximityItemGeometryType',
     'TargetingOverlayGeoProximityItemLatLngRadius',
     'TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime',
     'TargetingOverlayGeoProximityItemRadius',

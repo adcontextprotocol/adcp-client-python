@@ -48,7 +48,7 @@ from .media_buy_features import MediaBuyFeatures
 from .performance_standard import PerformanceStandard
 from .postal_area import PostalArea
 from .signal_targeting import SignalTargetingBinary, SignalTargetingCategorical, SignalTargetingNumeric
-from .targeting import ObjTypeCoordinates, Radius, TravelTime
+from .targeting import ProximityBoundaryGeometry, Radius, TravelTime
 from .vendor_metric_id import VendorMetricID
 
 
@@ -277,7 +277,7 @@ class GeoProximityItem(BranchDispatchMixin, AdCPBaseModel):
     travel_time: Annotated[TravelTime | None, Field(description='Travel time limit for isochrone calculation')] = None
     transport_mode: Annotated[TransportMode | None, Field(description='Transportation mode for isochrone calculation. Required when travel_time is provided.')] = None
     radius: Annotated[Radius | None, Field(description='Simple radius from the point')] = None
-    geometry: Annotated[ObjTypeCoordinates | None, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary')] = None
+    geometry: Annotated[ProximityBoundaryGeometry | None, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary')] = None
 
 
 class ProductFiltersGeoProximityItemLatLngTransportModeTravelTime(GeoProximityItem):
@@ -315,7 +315,7 @@ class ProductFiltersGeoProximityItemGeometry(GeoProximityItem):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('travel_time',), ('radius',))),
     )
-    geometry: Annotated[ObjTypeCoordinates, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary')]
+    geometry: Annotated[ProximityBoundaryGeometry, Field(description='Pre-computed GeoJSON geometry defining the proximity boundary')]
 
 
 GeoProximityItem._branch_models = (ProductFiltersGeoProximityItemLatLngTransportModeTravelTime, ProductFiltersGeoProximityItemLatLngRadius, ProductFiltersGeoProximityItemGeometry,)

@@ -1,0 +1,16 @@
+{
+  "issue": "UNFILED",
+  "issue_state": "unfiled",
+  "against": "adcontextprotocol/adcp schemas bundle 3.3",
+  "summary": "Title the GeoJSON geometry object of core/targeting.json's geo_proximity items. One annotation at one node; the node keeps its address.",
+  "additions": [
+    {
+      "document": "core/targeting.json",
+      "pointer": "/properties/geo_proximity/items/properties/geometry",
+      "keyword": "title",
+      "value": "Proximity Boundary Geometry",
+      "defect": "an untitled inline object (type: Polygon|MultiPolygon, coordinates) whose description names it -- 'Pre-computed GeoJSON geometry defining the proximity boundary'. Untitled, \u00a74 names it from its key chain, and the resulting word `TargetingOverlayGeoProximityItemGeometry` is ALSO derived by a branch of the enclosing `geo_proximity/items` oneOf: two declarations of one domain both want it, which \u00a71 forbids ('ONCE means one name on the whole surface')",
+      "ask": "UNFILED: state the title the node's own description already gives it, so the object has a name of its own rather than a chain the enclosing union also derives"
+    }
+  ]
+}

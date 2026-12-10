@@ -2733,6 +2733,7 @@
               "type",
               "coordinates"
             ],
+            "title": "Proximity Boundary Geometry",
             "type": "object"
           },
           "label": {

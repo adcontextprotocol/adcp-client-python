@@ -21,9 +21,6 @@ from __future__ import annotations
 from .._schemas.trust.v1.trust import Acknowledgement as TrustJsonAcknowledgement
 from .._schemas.trust.v1.trust import AcknowledgementProfiles as TrustJsonAcknowledgementProfiles
 from .._schemas.trust.v1.trust import AcknowledgementProfilesAdcp as TrustJsonAcknowledgementProfilesAdcp
-from .._schemas.trust.v1.trust import AdCPAgentType as AdCPAgentType
-from .._schemas.trust.v1.trust import AdCPGrantSource as AdCPGrantSource
-from .._schemas.trust.v1.trust import AdCPScope as AdCPScope
 from .._schemas.trust.v1.trust import Agent as TrustJsonAgent
 from .._schemas.trust.v1.trust import AgentProfiles as TrustJsonAgentProfiles
 from .._schemas.trust.v1.trust import AgentProfilesAdcp as TrustJsonAgentProfilesAdcp
@@ -34,12 +31,15 @@ from .._schemas.trust.v1.trust import GrantedAgent as TrustJsonGrantedAgent
 from .._schemas.trust.v1.trust import GrantProfiles as TrustJsonGrantProfiles
 from .._schemas.trust.v1.trust import GrantProfilesAdcp as TrustJsonGrantProfilesAdcp
 from .._schemas.trust.v1.trust import GrantSource as GrantSource
+from .._schemas.trust.v1.trust import GrantSourceString as GrantSourceString
 from .._schemas.trust.v1.trust import NamespacedToken as NamespacedToken
 from .._schemas.trust.v1.trust import OpenProfiles as OpenProfiles
 from .._schemas.trust.v1.trust import RecordProfiles as TrustJsonRecordProfiles
 from .._schemas.trust.v1.trust import RecordProfilesAdcp as TrustJsonRecordProfilesAdcp
 from .._schemas.trust.v1.trust import Role as Role
+from .._schemas.trust.v1.trust import RoleString as RoleString
 from .._schemas.trust.v1.trust import Scope as Scope
+from .._schemas.trust.v1.trust import ScopeString as ScopeString
 from .._schemas.trust.v1.trust import TrustJson as TrustJson
 from .._schemas.trust.v1.trust import TrustRecord as TrustRecord
 from .._schemas.trust.v1.trust_acknowledgements import (
@@ -47,16 +47,16 @@ from .._schemas.trust.v1.trust_acknowledgements import (
 )
 
 __all__ = [
-    'AdCPAgentType',
-    'AdCPGrantSource',
-    'AdCPScope',
     'AuthoritativeLocationRedirect',
     'Domain',
     'GrantSource',
+    'GrantSourceString',
     'NamespacedToken',
     'OpenProfiles',
     'Role',
+    'RoleString',
     'Scope',
+    'ScopeString',
     'TrustJson',
     'TrustJsonAcknowledgement',
     'TrustJsonAcknowledgementProfiles',

@@ -36,11 +36,6 @@ from __future__ import annotations
 #: elsewhere (`survey/alias_surface.py`'s own `MODULE_MARKER`).
 __adcp_restates_upstream__ = "adcp 9.6.1 + 10.2.1"
 
-from adcp.types import TrustJsonAgent as Agent
-from adcp.types import TrustJsonAgent as TrustAgent
-from adcp.types import TrustJsonGrant as Grant
-from adcp.types import TrustJsonGrant as TrustGrant
-from adcp.types import TrustRecord as TrustRecord
 from adcp.types.core import AgentOnboardingPosture as AgentOnboarding
 from adcp.types.core import AgentOnboardingRequirement as AgentOnboardingRequirement
 from adcp.types.core import AgentOnboardingTier as AgentOnboardingTier
@@ -63,6 +58,11 @@ from adcp.types.protocol import GetPrincipalResponseResult as Result
 from adcp.types.protocol import RecognizedPrincipalWithoutStandingConfiguration as PrincipalRecognizedResult
 from adcp.types.protocol import RecognizedPrincipalWithoutStandingConfiguration as Result3
 from adcp.types.protocol import UnconfiguredPrincipal as Result4
+from adcp.types.trust import TrustJsonAgent as Agent
+from adcp.types.trust import TrustJsonAgent as TrustAgent
+from adcp.types.trust import TrustJsonGrant as Grant
+from adcp.types.trust import TrustJsonGrant as TrustGrant
+from adcp.types.trust import TrustRecord as TrustRecord
 
 __all__ = [
     "AccountCapabilities",

@@ -59,7 +59,7 @@ class AuthoritativeLocationRedirect(TrustJson):
 NamespacedToken = Annotated[TrustJsonNamespacedToken, Field(description="A '<namespace>:<name>' token. Each namespace is defined by the protocol that owns it (e.g. 'adcp:' by AdCP). Consumers MUST ignore tokens in namespaces they do not implement.")]
 
 
-class AdCPAgentType(StrEnum):
+class RoleString(StrEnum):
     ADCP_BRAND = 'adcp:brand'
     adcp_brand = MemberAlias('ADCP_BRAND')
     ADCP_RIGHTS = 'adcp:rights'
@@ -78,7 +78,7 @@ class AdCPAgentType(StrEnum):
     adcp_signals = MemberAlias('ADCP_SIGNALS')
 
 
-Role = Annotated[NamespacedToken | AdCPAgentType, Field(description='Functional role of an agent. Tokens in the adcp namespace MUST be one of the AdCP agent types.')]
+Role = Annotated[NamespacedToken | RoleString, Field(description='Functional role of an agent. Tokens in the adcp namespace MUST be one of the AdCP agent types.')]
 
 
 OpenProfiles = Annotated[dict[OpenProfilesKey, dict[str, Any]], Field(description='Per-protocol data keyed by namespace. Consumers MUST ignore namespaces they do not implement. Nothing in profiles is key material or authority for another namespace.')]
@@ -145,7 +145,7 @@ class GrantedAgent(AdCPBaseModel):
     url: HTTPSURL
 
 
-class AdCPScope(StrEnum):
+class ScopeString(StrEnum):
     ADCP_ALL = 'adcp:all'
     adcp_all = MemberAlias('ADCP_ALL')
     ADCP_MEDIA_BUYING = 'adcp:media_buying'
@@ -164,7 +164,7 @@ class AdCPScope(StrEnum):
     adcp_brand_identity = MemberAlias('ADCP_BRAND_IDENTITY')
 
 
-Scope = Annotated[Literal['*'] | NamespacedToken | AdCPScope, Field(description="An activity a grant covers. Tokens in the adcp namespace MUST be one of the AdCP scopes (brand.json authorized_operator scopes plus 'adcp:brand_identity'). The bare token '*' covers every scope in every namespace.")]
+Scope = Annotated[Literal['*'] | NamespacedToken | ScopeString, Field(description="An activity a grant covers. Tokens in the adcp namespace MUST be one of the AdCP scopes (brand.json authorized_operator scopes plus 'adcp:brand_identity'). The bare token '*' covers every scope in every namespace.")]
 
 
 class GrantProfilesAdcp(AdCPBaseModel):
@@ -211,14 +211,14 @@ class Grant(AdCPBaseModel):
     last_updated: WireDatetime | None = None
 
 
-class AdCPGrantSource(StrEnum):
+class GrantSourceString(StrEnum):
     ADCP_ADAGENTS = 'adcp:adagents'
     adcp_adagents = MemberAlias('ADCP_ADAGENTS')
     ADCP_TRUST = 'adcp:trust'
     adcp_trust = MemberAlias('ADCP_TRUST')
 
 
-GrantSource = Annotated[NamespacedToken | AdCPGrantSource, Field(description="Where the grantor publishes the grant being acknowledged. Tokens in the adcp namespace MUST be a grant source AdCP defines: 'adcp:adagents' (the grantor's /.well-known/adagents.json authorized_agents[]) or 'adcp:trust' (the grantor's /.well-known/trust.json grants[]).")]
+GrantSource = Annotated[NamespacedToken | GrantSourceString, Field(description="Where the grantor publishes the grant being acknowledged. Tokens in the adcp namespace MUST be a grant source AdCP defines: 'adcp:adagents' (the grantor's /.well-known/adagents.json authorized_agents[]) or 'adcp:trust' (the grantor's /.well-known/trust.json grants[]).")]
 
 
 class AcknowledgementProfilesAdcp(AdCPBaseModel):
