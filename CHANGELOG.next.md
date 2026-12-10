@@ -1,5 +1,15 @@
 # Changelog
 
+## [10.3.3](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.2...v10.3.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **reporting-storage:** bound provisional producer lock waits ([#2060](https://github.com/adcontextprotocol/adcp-client-python/issues/2060)) ([15276c6](https://github.com/adcontextprotocol/adcp-client-python/commit/15276c6b2fb301c91150c0b8da20bb4a55df0948))
+* **reporting-storage:** project account status outside account lock ([#2063](https://github.com/adcontextprotocol/adcp-client-python/issues/2063)) ([3047be2](https://github.com/adcontextprotocol/adcp-client-python/commit/3047be2a55c3e3b81019e97d3e04233268c75268))
+* **reporting-storage:** shorten consumer status lock hold ([#2065](https://github.com/adcontextprotocol/adcp-client-python/issues/2065)) ([2fb5f4e](https://github.com/adcontextprotocol/adcp-client-python/commit/2fb5f4e8321cf5b523b1447f1a134f064ac87ca5))
+* **reporting:** prevent historical retries from starving current periods ([#2066](https://github.com/adcontextprotocol/adcp-client-python/issues/2066)) ([2935dea](https://github.com/adcontextprotocol/adcp-client-python/commit/2935deae44096aba389d729d2dcf76807243ed09))
+
 ## [10.3.2](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.1...v10.3.2) (2026-12-09)
 
 
