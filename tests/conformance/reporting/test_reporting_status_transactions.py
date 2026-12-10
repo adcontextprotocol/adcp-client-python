@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from threading import Event
 from typing import Any
 
 import pytest
@@ -128,6 +129,19 @@ async def test_due_backlog_commits_one_ordered_deadline_per_run() -> None:
         }
 
 
+async def test_due_turn_acknowledges_a_lease_satisfied_by_another_scope() -> None:
+    async with _status_backlog(count=1) as (_, status, clock, _, _):
+        clock.live = True
+        first = await status.claim_due(account_id="acct_a", lease_seconds=30)
+        second = await status.claim_due(account_id="acct_a", lease_seconds=30)
+        assert first is not None and second is not None and first.scope != second.scope
+        assert (await status.complete_due(first)).did_work
+        completed = await status.complete_due(second)
+        assert completed.did_work and completed.events == 0
+        checkpoints = await status.checkpoints(account_id="acct_a")
+        assert all(checkpoint.lease_token is None for checkpoint in checkpoints)
+
+
 async def test_dirty_backlog_commits_progress_and_releases_the_account_lock(
     monkeypatch,
 ) -> None:
@@ -148,16 +162,16 @@ async def test_dirty_backlog_commits_progress_and_releases_the_account_lock(
         lease = await status.claim_due(account_id="acct_a", lease_seconds=0.5)
         assert lease is not None
         entered = asyncio.Event()
-        original = status._project_on
+        original = status._commit_boundary_on
 
-        async def measured_project(connection, account_id):
-            turn = await original(connection, account_id)
-            if turn.did_work:
+        async def measured_commit(connection, boundary):
+            turn = await original(connection, boundary)
+            if turn is not None and turn.did_work:
                 entered.set()
                 await connection.execute("SELECT pg_sleep(0.05)")
             return turn
 
-        monkeypatch.setattr(status, "_project_on", measured_project)
+        monkeypatch.setattr(status, "_commit_boundary_on", measured_commit)
         completion = asyncio.create_task(status.complete_due(lease))
         await asyncio.wait_for(entered.wait(), 2)
         concurrent = replace(configs[0], delivery_config_id="concurrent")
@@ -195,6 +209,200 @@ async def test_dirty_backlog_commits_progress_and_releases_the_account_lock(
             if event.cause.scope.reporting_obligation_id == obligation.reporting_obligation_id
         ]
         assert obligation_health == expected_health
+
+
+async def test_consumer_status_write_commits_while_status_projection_is_running(
+    monkeypatch,
+) -> None:
+    from adcp_reporting_storage.outbox import status_pg
+
+    async with _status_backlog(count=1) as (ledger, status, clock, _, obligations):
+        obligation = obligations[0]
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        clock.live = True
+        original = status_pg.project_status_scope
+        projecting = Event()
+        resumed = False
+
+        def slow_projection(*args, **kwargs):
+            nonlocal resumed
+            if not resumed:
+                resumed = True
+                projecting.set()
+                time.sleep(0.5)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(status_pg, "project_status_scope", slow_projection)
+        projection = asyncio.create_task(status.project_one(account_id="acct_a"))
+        while not projecting.is_set():
+            await asyncio.sleep(0.01)
+        write = asyncio.create_task(
+            ledger.record_consumer_status(
+                replace(
+                    statement(obligation),
+                    reporting_revision_id=revision.reporting_revision_id,
+                    observed_revision_content_sha256=revision.revision_content_sha256,
+                )
+            )
+        )
+        await asyncio.wait_for(write, 0.4)
+        assert not projection.done()
+        assert (await asyncio.wait_for(projection, 2)).did_work
+        assert (await status.project_one(account_id="acct_a")).did_work
+        async with ledger._pool.connection() as connection:
+            cursor = await (
+                await connection.execute(
+                    "SELECT dirty_sequence FROM reporting_status_accounts WHERE account_id=%s",
+                    ("acct_a",),
+                )
+            ).fetchone()
+            head = await (
+                await connection.execute(
+                    "SELECT max_sequence FROM reporting_status_dirty_heads WHERE account_id=%s",
+                    ("acct_a",),
+                )
+            ).fetchone()
+        assert cursor == head
+        assert not (await status.project_one(account_id="acct_a")).did_work
+
+
+async def test_consumer_status_write_commits_while_due_turn_projects_a_boundary(
+    monkeypatch,
+) -> None:
+    from adcp_reporting_storage.outbox import status_pg
+
+    async with _status_backlog(count=1) as (ledger, status, clock, _, obligations):
+        clock.live = True
+        lease = await status.claim_due(account_id="acct_a", lease_seconds=30)
+        assert lease is not None
+        obligation = obligations[0]
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        original = status_pg.project_status_scope
+        projecting = Event()
+        resumed = False
+
+        def slow_projection(*args, **kwargs):
+            nonlocal resumed
+            if not resumed:
+                resumed = True
+                projecting.set()
+                time.sleep(0.5)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(status_pg, "project_status_scope", slow_projection)
+        projection = asyncio.create_task(status.complete_due(lease))
+        while not projecting.is_set():
+            await asyncio.sleep(0.01)
+        write = asyncio.create_task(
+            ledger.record_consumer_status(
+                replace(
+                    statement(obligation),
+                    reporting_revision_id=revision.reporting_revision_id,
+                    observed_revision_content_sha256=revision.revision_content_sha256,
+                )
+            )
+        )
+        await asyncio.wait_for(write, 0.4)
+        assert not projection.done()
+        assert (await asyncio.wait_for(projection, 2)).did_work
+
+
+async def test_concurrent_projectors_fence_stale_checkpoint_writes(monkeypatch) -> None:
+    from adcp_reporting_storage.outbox import status_pg
+
+    async with _status_backlog(count=1) as (ledger, status, _, _, obligations):
+        revision, rows = revision_for(obligations[0])
+        await ledger.commit_revision(revision, rows)
+        entered = Event()
+        release = Event()
+        blocked = False
+        original = status_pg._prepare_status_boundary
+
+        def pause_first(*args, **kwargs):
+            nonlocal blocked
+            if not blocked:
+                blocked = True
+                entered.set()
+                assert release.wait(2)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(status_pg, "_prepare_status_boundary", pause_first)
+        stale = asyncio.create_task(status.project_one(account_id="acct_a"))
+        while not entered.is_set():
+            await asyncio.sleep(0.01)
+        winner = PgStatusNotificationStore(ledger)
+        assert (await winner.project_one(account_id="acct_a")).did_work
+        release.set()
+        assert not (await asyncio.wait_for(stale, 2)).did_work
+        events = await status.outbox.list_events(account_id="acct_a")
+        assert len(events) == 2
+        assert len({event.cause_id for event in events}) == 2
+
+
+async def test_staging_sized_projection_bounds_account_lock_hold(
+    monkeypatch, record_property
+) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        ledger = PgReportingLedgerStore(pool=pool, notifications=True)
+        await ledger.create_schema()
+        status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        first_status = statement(obligation)
+        await ledger.record_consumer_status(first_status)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_configurations"
+                " SELECT (jsonb_populate_record(NULL::reporting_configurations,"
+                " to_jsonb(c) || jsonb_build_object("
+                " 'delivery_config_id', 'daily-' || g::text,"
+                " 'content_sha256', repeat('0', 64)))).*"
+                " FROM reporting_configurations c CROSS JOIN generate_series(1,346) g"
+                " WHERE c.account_id=%s AND c.delivery_config_id=%s",
+                (config.account_id, config.delivery_config_id),
+            )
+            await connection.execute(
+                "INSERT INTO reporting_consumer_statuses"
+                " SELECT (jsonb_populate_record(NULL::reporting_consumer_statuses,"
+                " to_jsonb(s) || jsonb_build_object("
+                " 'reporting_status_id', 'bulk-' || g::text,"
+                " 'period_start', s.period_start + g * interval '1 hour',"
+                " 'period_end', s.period_end + g * interval '1 hour',"
+                " 'reporting_obligation_id', NULL))).*"
+                " FROM reporting_consumer_statuses s CROSS JOIN generate_series(1,411) g"
+                " WHERE s.reporting_status_id=%s",
+                (first_status.reporting_status_id,),
+            )
+            counts = await (
+                await connection.execute(
+                    "SELECT (SELECT count(*) FROM reporting_configurations),"
+                    " (SELECT count(*) FROM reporting_consumer_statuses)"
+                )
+            ).fetchone()
+        assert counts == (347, 412)
+        await status.baseline(account_id=config.account_id)
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        lock_holds = []
+        original = status._transaction
+
+        @asynccontextmanager
+        async def measured_transaction(account_id):
+            async with original(account_id) as connection:
+                started = time.perf_counter()
+                yield connection
+            lock_holds.append(time.perf_counter() - started)
+
+        monkeypatch.setattr(status, "_transaction", measured_transaction)
+        assert (await status.project_one(account_id=config.account_id)).did_work
+        assert len(lock_holds) == 1
+        held = lock_holds[0]
+        record_property("status_projection_account_lock_seconds", held)
+        assert held < 1, f"staging-sized projection held the account lock for {held:.3f}s"
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):
@@ -249,7 +457,6 @@ async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatc
                 replace(statement(obligation), consumer_status="unreadable")
             )
             snapshot = await ledger.read_status_snapshot(caller=OwnershipCaller("acct_a", "buyer"))
-            await asyncio.wait_for(status.project_one(account_id="acct_a"), 5)
             handler = ReportingStatusHandler(ledger, consumer_status_enabled=True)
             response = handler.render_snapshot(
                 {}, caller=ReportingStatusCaller("acct_a", "buyer"), snapshot=snapshot
@@ -258,6 +465,8 @@ async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatc
                 "acct_a", config.generation_key, consumer_id="buyer", feed_purpose="analytics"
             )
             projected = project_status_scope(StatusProjectionInput(snapshot, scope))
+            queries.clear()
+            await asyncio.wait_for(status.project_one(account_id="acct_a"), 5)
             checkpoint = next(
                 c for c in await status.checkpoints(account_id="acct_a") if c.scope == scope
             )
@@ -269,6 +478,7 @@ async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatc
             )
             assert len({pid for pid, _ in queries}) == 1
             sql = [query for _, query in queries]
+            boundary = next(i for i, q in enumerate(sql) if "reporting_status_boundaries" in q)
             lock = next(i for i, q in enumerate(sql) if "pg_advisory_xact_lock" in q)
             cursor = next(
                 i
@@ -280,8 +490,7 @@ async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatc
                 for i, q in enumerate(sql)
                 if "reporting_status_scope_checkpoints" in q and "FOR UPDATE" in q
             )
-            evidence = next(i for i, q in enumerate(sql) if "FROM reporting_consumer_statuses" in q)
-            assert lock < cursor < scopes < evidence
+            assert boundary < lock < cursor < scopes
             assert any("clock_timestamp()" in q for q in sql)
             assert not acquired
 

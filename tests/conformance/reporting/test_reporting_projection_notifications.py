@@ -1,17 +1,24 @@
 """New status queue identity, old-worker exclusion and same-transaction rollback."""
 
+import asyncio
+import time
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from threading import Event
 
 import pytest
 
 from adcp.reporting.ledger import revision_content_sha256
-from adcp.reporting.outbox import ReportingStatusScope
+from adcp.reporting.ledger.notification_models import decode_status_scope
+from adcp.reporting.outbox import ReportingStatusScope, StatusDueLease
 from adcp.reporting.outbox.status_memory import InMemoryReportingStatusOutbox
+from adcp.reporting.projection.capture import decode_projection_input
 
 from ._generation_support import END, configuration, obligation_for, revision_for
-from ._projection_support import projection_harness
+from ._projection_support import drain, projection_harness
 from ._receipt_support import receipt_case, request_for
+from .test_reporting_notification_outbox import statement
 
 
 def _revision(obligation, *, empty, finality="snapshot", suffix="status"):
@@ -59,6 +66,185 @@ async def _projection_without_revision(h, *, overdue=False):
 
 async def _events(h, account_id):
     return await h.projection.outbox.list_events(account_id=account_id)
+
+
+def _slow_once(monkeypatch, module, name):
+    entered = Event()
+    original = getattr(module, name)
+    paused = False
+
+    def slow(*args, **kwargs):
+        nonlocal paused
+        if not paused:
+            paused = True
+            entered.set()
+            time.sleep(0.75)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, slow)
+    return entered
+
+
+def _measure_account_locks(monkeypatch, projection):
+    held = []
+    transaction = projection._transaction
+
+    @asynccontextmanager
+    async def measured(account_id):
+        async with transaction(account_id) as connection:
+            started = time.perf_counter()
+            yield connection
+        held.append(time.perf_counter() - started)
+
+    monkeypatch.setattr(projection, "_transaction", measured)
+    return held
+
+
+async def _wait_for_projection_work(entered, task):
+    deadline = asyncio.get_running_loop().time() + 0.5
+    while not entered.is_set():
+        if task.done():
+            await task
+            raise AssertionError("projection completed before preparing its boundary")
+        if asyncio.get_running_loop().time() >= deadline:
+            raise AssertionError("projection did not begin preparing its boundary")
+        await asyncio.sleep(0.01)
+
+
+async def _write_status(h, case, *, suffix):
+    value = replace(
+        statement(case.obligation, consumer=case.binding.consumer_id, suffix=suffix),
+        recorded_at=h.clock(),
+        status_as_of=h.clock(),
+    )
+    await h.store.record_consumer_status(value)
+    return value
+
+
+async def _assert_projection_caught_up(h, account, status_id):
+    async with h.pool.connection() as connection:
+        row = await (
+            await connection.execute(
+                "SELECT cursor=max_sequence,current_input"
+                " FROM reporting_projection_accounts WHERE account_id=%s",
+                (account,),
+            )
+        ).fetchone()
+    assert row[0]
+    current = decode_projection_input(row[1])
+    assert status_id in {status.reporting_status_id for status in current.core.statuses}
+
+
+async def test_v2_project_turn_builds_outside_the_account_lock(monkeypatch):
+    from adcp_reporting_storage.projection import pg
+
+    async with projection_harness("postgres", notifications=True, feedback=True) as h:
+        case = await receipt_case(h)
+        account = case.obligation.account_id
+        await h.projection.activate(account_id=account)
+        await h.store.ingest_receipt_batch(request_for(case), caller=case.binding.principal)
+        held = _measure_account_locks(monkeypatch, h.projection)
+        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
+
+        projection = asyncio.create_task(h.projection.project_one(account_id=account))
+        await _wait_for_projection_work(entered, projection)
+        write = asyncio.create_task(_write_status(h, case, suffix="project-concurrent"))
+
+        written = await asyncio.wait_for(write, 0.5)
+        assert not projection.done()
+        assert (await asyncio.wait_for(projection, 2)).did_work
+        assert held and max(held) < 0.5
+        await drain(h.projection, account)
+        await _assert_projection_caught_up(h, account, written.reporting_status_id)
+
+
+async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
+    from adcp_reporting_storage.projection import pg
+
+    async with projection_harness("postgres", notifications=True, feedback=True) as h:
+        case = await receipt_case(h)
+        account = case.obligation.account_id
+        await h.projection.activate(account_id=account)
+        token = "due-turn-lock-probe"
+        async with h.projection._transaction(account) as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT current_as_of,clock_timestamp()"
+                    " FROM reporting_projection_accounts"
+                    " WHERE account_id=%s",
+                    (account,),
+                )
+            ).fetchone()
+            assert row is not None
+            due_at = max(row)
+            h.clock.now = due_at
+            selected = await (
+                await connection.execute(
+                    "SELECT account_id,consumer_namespace,delivery_config_id,version,"
+                    " scope_kind,obligation_namespace,offering_id,scope"
+                    " FROM reporting_status_scope_checkpoints"
+                    " WHERE account_id=%s ORDER BY consumer_namespace,delivery_config_id,"
+                    " version,scope_kind,obligation_namespace,offering_id LIMIT 1",
+                    (account,),
+                )
+            ).fetchone()
+            assert selected is not None
+            scope = decode_status_scope(selected[7])
+            expires_at = due_at + timedelta(seconds=30)
+            await connection.execute(
+                "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s"
+                " WHERE account_id=%s",
+                (due_at, account),
+            )
+            claimed = await connection.execute(
+                "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s,"
+                " lease_token=%s,lease_expires_at=%s WHERE account_id=%s"
+                " AND consumer_namespace=%s AND delivery_config_id=%s AND version=%s"
+                " AND scope_kind=%s AND obligation_namespace=%s AND offering_id=%s",
+                (due_at, token, expires_at, *selected[:7]),
+            )
+            assert claimed.rowcount == 1
+        lease = StatusDueLease(scope, token, expires_at, due_at)
+        async with h.projection._transaction(account) as connection:
+            assert await h.projection._held_on(connection, lease)
+        held = _measure_account_locks(monkeypatch, h.projection)
+        entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
+
+        projection = asyncio.create_task(h.projection.complete_due(lease))
+        await _wait_for_projection_work(entered, projection)
+        write = asyncio.create_task(_write_status(h, case, suffix="due-concurrent"))
+
+        written = await asyncio.wait_for(write, 0.5)
+        assert not projection.done()
+        turn = await asyncio.wait_for(projection, 2)
+        assert turn.did_work
+        assert held and max(held) < 0.5
+        checkpoints = await h.projection.checkpoints(account_id=account)
+        assert all(checkpoint.lease_token is None for checkpoint in checkpoints)
+        await drain(h.projection, account)
+        await _assert_projection_caught_up(h, account, written.reporting_status_id)
+
+
+async def test_v2_activation_replay_builds_outside_the_account_lock(monkeypatch):
+    from adcp_reporting_storage.projection import pg
+
+    async with projection_harness("postgres", notifications=True, feedback=True) as h:
+        case = await receipt_case(h)
+        account = case.obligation.account_id
+        await h.store.ingest_receipt_batch(request_for(case), caller=case.binding.principal)
+        held = _measure_account_locks(monkeypatch, h.projection)
+        entered = _slow_once(monkeypatch, pg, "project_boundary")
+
+        activation = asyncio.create_task(h.projection.activate(account_id=account))
+        await _wait_for_projection_work(entered, activation)
+        write = asyncio.create_task(_write_status(h, case, suffix="activation-concurrent"))
+
+        written = await asyncio.wait_for(write, 0.5)
+        assert not activation.done()
+        assert await asyncio.wait_for(activation, 3)
+        assert held and max(held) < 0.5
+        await drain(h.projection, account)
+        await _assert_projection_caught_up(h, account, written.reporting_status_id)
 
 
 @pytest.mark.parametrize("backend", ["memory", "postgres"])
@@ -207,7 +393,7 @@ async def test_empty_first_snapshot_retry_preserves_firstness(backend, monkeypat
                     raise RuntimeError("injected projection failure")
 
             else:
-                original = h.projection._apply_value_on
+                original = h.projection._commit_prepared_status_on
 
                 async def fail(*args, **kwargs):
                     await original(*args, **kwargs)
@@ -215,7 +401,7 @@ async def test_empty_first_snapshot_retry_preserves_firstness(backend, monkeypat
 
             patch.setattr(
                 h.projection,
-                "_apply_value" if backend == "memory" else "_apply_value_on",
+                "_apply_value" if backend == "memory" else "_commit_prepared_status_on",
                 fail,
             )
             with pytest.raises(RuntimeError, match="injected projection failure"):

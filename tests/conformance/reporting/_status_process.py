@@ -87,6 +87,7 @@ async def run_status_role(role, settings, *, barrier, emit, bounded, receiver, i
             import adcp_reporting_storage.outbox.status_pg as module
 
         enqueue, apply = module._enqueue_on, status._apply_on
+        persist = getattr(module, "persist_replay_lifecycles_on", None)
 
         async def enqueue_at_boundary(connection, event):
             await enqueue(connection, event)
@@ -104,8 +105,16 @@ async def run_status_role(role, settings, *, barrier, emit, bounded, receiver, i
                 )
             return count
 
+        async def persist_at_boundary(*args, **kwargs):
+            assert persist is not None
+            await persist(*args, **kwargs)
+            connection = args[1]
+            await stop("after_lifecycle_intent_pre_event", backend_pid=connection.info.backend_pid)
+
         module._enqueue_on = enqueue_at_boundary
         status._apply_on = apply_at_boundary
+        if persist is not None:
+            module.persist_replay_lifecycles_on = persist_at_boundary
 
         if role == "status_http_worker":
             from adcp.reporting.outbox import ReportingEnvelopeCipher, ReportingNotificationWorker

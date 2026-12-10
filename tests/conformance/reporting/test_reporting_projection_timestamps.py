@@ -8,9 +8,10 @@ import pytest
 
 from adcp.reporting._timestamp import aware_timestamp
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
+from adcp.reporting.ledger.models import ReportingIssueLifecycle
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
-from adcp.reporting.projection.capture import decode_projection_input
+from adcp.reporting.projection.capture import decode_projection_input, with_projection_core
 from adcp.validation.schema_loader import get_named_validator
 
 from ._generation_support import configuration
@@ -82,6 +83,39 @@ async def test_actual_pg_json_precision_and_offset_survive_captured_decode(micro
         field = validator.evolve(schema=validator.schema["properties"]["activated_at"])
         assert field.is_valid(timestamp) is (zone != "Europe/Paris")
         assert canonical_json_utf8_v1(document) == raw
+
+
+async def test_sql_replay_lifecycle_timestamps_round_trip_as_json():
+    opened_at = datetime(2026, 9, 1, 12, 0, 0, 123456, tzinfo=timezone.utc)
+    retired_at = opened_at + timedelta(minutes=5)
+    async with projection_harness("postgres") as h:
+        async with h.pool.connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT reporting_projection_document('acct_a',%s)",
+                    (retired_at,),
+                )
+            ).fetchone()
+        assert row is not None
+        captured = decode_projection_input(row[0])
+        lifecycle = ReportingIssueLifecycle(
+            "condition-a",
+            "issue-a",
+            "acct_a",
+            opened_at,
+            issue_state="resolved",
+            retired_at=retired_at,
+        )
+
+        replayed = with_projection_core(
+            captured,
+            replace(captured.core, lifecycles=(lifecycle,)),
+        )
+
+        assert replayed.core.lifecycles == (lifecycle,)
+        stored = replayed.core.lifecycles[0]
+        assert stored.opened_at == opened_at
+        assert stored.retired_at == retired_at
 
 
 @pytest.mark.parametrize(

@@ -318,7 +318,12 @@ async def test_crash_before_fence_or_final_mark_commit_is_restartable(
         destination_operation_12 = await h.status.rebuild_one()
         assert (destination_operation_12).did_work
     before = await h.status.checkpoints(account_id="acct_a")
-    name = "_rebuild" if isinstance(h.ledger, InMemoryReportingLedgerStore) else "_rebuild_on"
+    if isinstance(h.ledger, InMemoryReportingLedgerStore):
+        name = "_rebuild"
+    elif phase == "fence":
+        name = "_rebuild_on"
+    else:
+        name = "_commit_boundary_on"
     original = getattr(h.status, name)
 
     def memory_crash(*args):

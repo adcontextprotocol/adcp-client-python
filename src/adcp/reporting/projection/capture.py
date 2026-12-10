@@ -17,6 +17,7 @@ from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.evidence import aware_utc
 from adcp.reporting.ledger._delivery_state import decode_record, payload, principal, record_identity
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryRecord
+from adcp.reporting.ledger.models import ReportingIssueLifecycle, ledger_asdict
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
 from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
@@ -25,6 +26,11 @@ from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
 @deferred_adapter
 def _core_adapter() -> TypeAdapter[ReportingStatusSnapshot]:
     return TypeAdapter(ReportingStatusSnapshot)
+
+
+@deferred_adapter
+def _lifecycle_adapter() -> TypeAdapter[ReportingIssueLifecycle]:
+    return TypeAdapter(ReportingIssueLifecycle)
 
 
 _COLLECTIONS = (
@@ -185,11 +191,20 @@ def with_projection_core(
 ) -> ReportingProjectionInput:
     """Runtime replay state is separate from each immutable source boundary."""
     raw = json.loads(value.document)
-    raw.update(
-        core_format="typed-v1",
-        core=_core_adapter().dump_python(core, mode="json"),
-        as_of=core.as_of.isoformat(),
-    )
+    if raw["core_format"] == "sql-v1":
+        raw["core"].update(
+            as_of=core.as_of.isoformat(),
+            lifecycles=[
+                _lifecycle_adapter().dump_python(issue, mode="json") for issue in core.lifecycles
+            ],
+            issue_scopes=[
+                {"issue_id": issue_id, "scope": ledger_asdict(scope)}
+                for issue_id, scope in core.issue_scopes
+            ],
+        )
+    else:
+        raw["core"] = _core_adapter().dump_python(core, mode="json")
+    raw["as_of"] = core.as_of.isoformat()
     raw["counts"] = {
         k: len(raw["reconciliation"]) if k == "reconciliation" else len(raw["core"][k])
         for k in _COLLECTIONS

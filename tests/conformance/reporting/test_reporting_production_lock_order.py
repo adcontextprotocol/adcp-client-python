@@ -37,14 +37,14 @@ async def test_activation_and_producer_actual_trigger_lock_order(
         detected_deadlocks = []
         producer_victims = []
         retry_transactions = []
-        original_step = support.projection._activation_step_on
+        original_step = support.projection._commit_prepared_status_on
         original_execute = psycopg.AsyncConnection.execute
         original_lease = store.lease_period_close.__func__
         tasks = []
         activation = None
         producer = None
 
-        async def activation_step(connection, account_id):
+        async def activation_step(connection, prepared):
             # This phase already owns the real account lock and will acquire
             # configuration FK locks while installing the live checkpoints.
             # Earlier activation phases commit their own bounded transactions.
@@ -52,7 +52,7 @@ async def test_activation_and_producer_actual_trigger_lock_order(
                 pids["activation"] = connection.info.backend_pid
                 locked.set()
                 await asyncio.wait_for(release.wait(), 5)
-            return await original_step(connection, account_id)
+            return await original_step(connection, prepared)
 
         async def observe(connection, query, *args, **kwargs):
             if isinstance(query, str) and query.startswith(
@@ -113,7 +113,7 @@ async def test_activation_and_producer_actual_trigger_lock_order(
             ).fetchone()
             assert trigger[0] == "O" and "pg_advisory_xact_lock" in trigger[1]
         with monkeypatch.context() as patch:
-            patch.setattr(support.projection, "_activation_step_on", activation_step)
+            patch.setattr(support.projection, "_commit_prepared_status_on", activation_step)
             patch.setattr(psycopg.AsyncConnection, "execute", observe)
             if wrong_order:
                 # Restore the actual predecessor acquisition; do not emulate
