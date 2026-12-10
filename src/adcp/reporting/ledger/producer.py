@@ -1263,7 +1263,7 @@ class ReportingProducer:
             return
         refused: ReportingRowCoverageError | None = None
         acquired = 0
-        for boundary in self._elapsed_periods(configuration, now=now):
+        for boundary in await self._fair_elapsed_periods(configuration, now=now):
             obligation = await self._store.find_obligation(
                 account_id=configuration.account_id,
                 consumer_id=configuration.consumer_id,
@@ -1352,6 +1352,45 @@ class ReportingProducer:
                 break
         if refused is not None:
             raise refused
+
+    async def _fair_elapsed_periods(
+        self, configuration: ReportingConfiguration, *, now: datetime
+    ) -> list[ReportingPeriodBoundary]:
+        """Prioritize the latest period while cycling through earlier periods."""
+        boundaries = self._elapsed_periods(configuration, now=now)
+        if len(boundaries) < 2:
+            return boundaries
+        key = self._acquisition_turn_key(configuration)
+        retained = await self._get_retry(key)
+        turn = retained.attempt if retained is not None else 0
+        await self._record_retry(
+            RetryScheduleEntry(key, _utc(now), turn + 1, recorded_at=_utc(now))
+        )
+        latest = boundaries[-1]
+        earlier = boundaries[:-1]
+        capacity = max(1, self._max_periods_per_turn)
+        if capacity == 1:
+            offset = (turn // 2) % len(earlier)
+            cycled = earlier[offset:] + earlier[:offset]
+            return [latest, *cycled] if turn % 2 == 0 else [*cycled, latest]
+        offset = (turn * (capacity - 1)) % len(earlier)
+        return [latest, *earlier[offset:], *earlier[:offset]]
+
+    @staticmethod
+    def _acquisition_turn_key(configuration: ReportingConfiguration) -> str:
+        generation = configuration.generation_key
+        digest = hashlib.sha256(
+            canonical_json_utf8_v1(
+                [
+                    generation.account_id,
+                    generation.consumer_id,
+                    generation.delivery_config_id,
+                    generation.delivery_config_version,
+                    generation.offering_id,
+                ]
+            )
+        ).hexdigest()
+        return f"acquisition-turn:{digest}"
 
     async def _acquire_owed_set(
         self, configuration: ReportingConfiguration, turn: WorkerTurn, *, now: datetime
