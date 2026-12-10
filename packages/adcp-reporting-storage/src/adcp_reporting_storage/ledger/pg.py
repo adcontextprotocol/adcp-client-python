@@ -3314,28 +3314,39 @@ class PgReportingLedgerStore:
         self, status: ConsumerStatusRecord
     ) -> tuple[ConsumerStatusRecord, bool]:
         from adcp.reporting.evidence import consumer_reference
+        from adcp.reporting.ledger.status_snapshot import validate_status_evidence
+        from adcp_reporting_storage.ledger.status_snapshot import read_status_evidence_on
 
         consumer_reference(status.consumer_id)
         key = status.generation_key
         digest = _fingerprint(_consumer_status_payload(status))
+        prepared: ReportingStatusSnapshot | None = None
+        if self._notifications_enabled and self._standalone_producer_wait():
+            async with self._connection() as connection, self._snapshot_read(connection):
+                evidence = await read_status_evidence_on(connection, status, clock=self._clock)
+                try:
+                    validate_status_evidence(status, evidence)
+                except LedgerConflictError:
+                    pass
+                else:
+                    prepared = evidence
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, status.account_id)
             replay = await self._replay(connection, status, digest)
             if replay is not None:
                 return replay, False
 
-            from adcp.reporting.ledger.status_snapshot import validate_status_evidence
-            from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_on
-
-            validate_status_evidence(
-                status,
-                await read_snapshot_on(
-                    connection,
-                    account_id=status.account_id,
-                    clock=self._clock,
-                    include_issue_scopes=await self._issue_scope_storage_on(connection),
-                ),
-            )
+            current = await read_status_evidence_on(connection, status, clock=self._clock)
+            # The earlier check remains valid only for the same seller evidence.
+            # A later clock cannot invalidate a status that was already timely.
+            if (
+                prepared is None
+                or current.as_of < prepared.as_of
+                or current.configurations != prepared.configurations
+                or current.obligations != prepared.obligations
+                or current.revisions != prepared.revisions
+            ):
+                validate_status_evidence(status, current)
 
             leaf = await (
                 await connection.execute(
@@ -3419,9 +3430,6 @@ class PgReportingLedgerStore:
                 status.reporting_status_id,
                 consumer_id=status.consumer_id,
             )
-            from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
-
-            await settle_snapshot_on(self, connection, account_id=status.account_id)
             if self._notifications_enabled:
                 await self._dirty_status(
                     connection,
@@ -3439,6 +3447,10 @@ class PgReportingLedgerStore:
                         supersedes_id=status.supersedes_reporting_status_id,
                     ),
                 )
+            else:
+                from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
+
+                await settle_snapshot_on(self, connection, account_id=status.account_id)
         return status, True
 
     async def record_consumer_status_with_lifecycle(

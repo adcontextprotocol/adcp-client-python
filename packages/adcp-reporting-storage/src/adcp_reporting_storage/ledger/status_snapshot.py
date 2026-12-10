@@ -27,7 +27,7 @@ from adcp.reporting.ledger.status_snapshot import (
 )
 
 if TYPE_CHECKING:
-    from adcp.reporting.ledger.models import ReportingCaller
+    from adcp.reporting.ledger.models import ConsumerStatusRecord, ReportingCaller
     from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
 
 __all__ = [
@@ -35,6 +35,7 @@ __all__ = [
     "persist_replay_lifecycles_on",
     "project_snapshot_on",
     "read_exact_revision_on",
+    "read_status_evidence_on",
     "read_settled_snapshot_on",
     "read_snapshot_on",
     "settle_snapshot_on",
@@ -53,6 +54,80 @@ _TABLES = {
     "changes": "reporting_ledger_changes",
     "consumers": "reporting_reconciliation_heads",
 }
+
+
+async def read_status_evidence_on(
+    connection: Any,
+    status: ConsumerStatusRecord,
+    *,
+    clock: Callable[[], datetime] | None = None,
+) -> ReportingStatusSnapshot:
+    """Read only the generation and seller evidence a status statement can name."""
+    from adcp.reporting.ledger._record_rows import (
+        _CONFIGURATION_COLUMNS,
+        _OBLIGATION_COLUMNS,
+        _REVISION_COLUMNS,
+        _configuration_from_row,
+        _obligation_from_row,
+        _revision_from_row,
+    )
+    from adcp_reporting_storage.outbox.pg import database_now
+
+    key = status.generation_key
+    configuration_rows = await (
+        await connection.execute(
+            f"SELECT {_CONFIGURATION_COLUMNS} FROM reporting_configurations"  # noqa: S608  # nosec B608
+            " WHERE account_id=%s AND consumer_id=%s AND delivery_config_id=%s"
+            " AND delivery_config_version=%s AND offering_id=%s",
+            (
+                key.account_id,
+                key.consumer_id,
+                key.delivery_config_id,
+                key.delivery_config_version,
+                key.offering_id or "",
+            ),
+        )
+    ).fetchall()
+    obligation_rows = await (
+        await connection.execute(
+            f"SELECT {_OBLIGATION_COLUMNS} FROM reporting_obligations"  # noqa: S608  # nosec B608
+            " WHERE account_id=%s AND (reporting_obligation_id=%s OR"
+            " (consumer_id=%s AND delivery_config_id=%s AND delivery_config_version=%s"
+            " AND offering_id=%s AND report_definition_id=%s"
+            " AND period_start=%s AND period_end=%s))",
+            (
+                status.account_id,
+                status.reporting_obligation_id,
+                key.consumer_id,
+                key.delivery_config_id,
+                key.delivery_config_version,
+                key.offering_id or "",
+                status.report_definition_id,
+                status.period_start,
+                status.period_end,
+            ),
+        )
+    ).fetchall()
+    obligations = tuple(_obligation_from_row(row) for row in obligation_rows)
+    revision_rows = await (
+        await connection.execute(
+            f"SELECT {_REVISION_COLUMNS} FROM reporting_revisions"  # noqa: S608  # nosec B608
+            " WHERE account_id=%s AND (reporting_obligation_id=ANY(%s)"
+            " OR reporting_revision_id=%s)",
+            (
+                status.account_id,
+                [obligation.reporting_obligation_id for obligation in obligations],
+                status.reporting_revision_id,
+            ),
+        )
+    ).fetchall()
+    return ReportingStatusSnapshot(
+        account_id=status.account_id,
+        as_of=await database_now(connection, clock),
+        configurations=tuple(_configuration_from_row(row) for row in configuration_rows),
+        obligations=obligations,
+        revisions=tuple(_revision_from_row(row) for row in revision_rows),
+    )
 
 
 async def read_exact_revision_on(
