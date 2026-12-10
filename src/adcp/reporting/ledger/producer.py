@@ -1360,6 +1360,9 @@ class ReportingProducer:
         boundaries = self._elapsed_periods(configuration, now=now)
         if len(boundaries) < 2:
             return boundaries
+        capacity = max(1, self._max_periods_per_turn)
+        if len(boundaries) <= capacity:
+            return boundaries
         key = self._acquisition_turn_key(configuration)
         retained = await self._get_retry(key)
         turn = retained.attempt if retained is not None else 0
@@ -1368,7 +1371,6 @@ class ReportingProducer:
         )
         latest = boundaries[-1]
         earlier = boundaries[:-1]
-        capacity = max(1, self._max_periods_per_turn)
         if capacity == 1:
             offset = (turn // 2) % len(earlier)
             cycled = earlier[offset:] + earlier[:offset]
