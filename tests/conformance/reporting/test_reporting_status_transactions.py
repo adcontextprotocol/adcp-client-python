@@ -20,6 +20,7 @@ from adcp.reporting.ledger.status_projection import (
     mismatch_key,
     project_status_scope,
 )
+from adcp.reporting.ledger.store import LedgerConflictError
 from adcp.reporting.outbox import ReportingStatusScope, ReportingStatusSweeper
 
 from . import test_reporting_status_projection_contract as _contract
@@ -267,6 +268,183 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
         assert not (await status.project_one(account_id="acct_a")).did_work
 
 
+async def test_consumer_status_ingest_settles_once_before_dirtying(monkeypatch) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with _status_backlog(count=1) as (ledger, _, clock, _, obligations):
+        clock.live = True
+        calls = 0
+        original = status_snapshot.settle_snapshot_on
+
+        async def counted_settlement(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            return await original(*args, **kwargs)
+
+        monkeypatch.setattr(status_snapshot, "settle_snapshot_on", counted_settlement)
+        _, recorded = await ledger.record_consumer_status(statement(obligations[0]))
+
+        assert recorded
+        assert calls == 1
+
+
+async def test_consumer_status_evidence_avoids_full_account_snapshot(monkeypatch) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with _status_backlog(count=1) as (ledger, _, clock, _, obligations):
+        clock.live = True
+        reads = 0
+        original = status_snapshot.read_snapshot_on
+
+        async def counted_snapshot(*args, **kwargs):
+            nonlocal reads
+            reads += 1
+            return await original(*args, **kwargs)
+
+        monkeypatch.setattr(status_snapshot, "read_snapshot_on", counted_snapshot)
+        _, recorded = await ledger.record_consumer_status(statement(obligations[0]))
+
+        assert recorded
+        assert reads == 1
+
+
+async def test_consumer_status_evidence_preparation_does_not_hold_account_lock(
+    monkeypatch,
+) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with _status_backlog(count=1) as (ledger, _, clock, configs, obligations):
+        clock.live = True
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = status_snapshot.read_status_evidence_on
+        calls = 0
+
+        async def paused_evidence(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                entered.set()
+                await release.wait()
+            return await original(*args, **kwargs)
+
+        monkeypatch.setattr(status_snapshot, "read_status_evidence_on", paused_evidence)
+        ingest = asyncio.create_task(ledger.record_consumer_status(statement(obligations[0])))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            concurrent = replace(configs[0], delivery_config_id="concurrent")
+            await asyncio.wait_for(ledger.put_configuration(concurrent), 1)
+        finally:
+            release.set()
+        _, recorded = await asyncio.wait_for(ingest, 5)
+        assert recorded and calls >= 2
+        async with ledger._pool.connection() as connection:
+            reasons = await (
+                await connection.execute(
+                    "SELECT reason FROM reporting_status_dirty WHERE account_id=%s"
+                    " ORDER BY sequence DESC LIMIT 2",
+                    (configs[0].account_id,),
+                )
+            ).fetchall()
+        assert {row[0] for row in reasons} == {"configuration", "consumer_status"}
+
+
+async def test_consumer_status_rechecks_unmarked_generation_change(monkeypatch) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with _status_backlog(count=1) as (ledger, _, clock, configs, obligations):
+        clock.live = True
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = status_snapshot.read_status_evidence_on
+        calls = 0
+
+        async def paused_evidence(*args, **kwargs):
+            nonlocal calls
+            evidence = await original(*args, **kwargs)
+            calls += 1
+            if calls == 1:
+                entered.set()
+                await release.wait()
+            return evidence
+
+        monkeypatch.setattr(status_snapshot, "read_status_evidence_on", paused_evidence)
+        ingest = asyncio.create_task(ledger.record_consumer_status(statement(obligations[0])))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            unmarked = PgReportingLedgerStore(pool=ledger._pool, notifications=False)
+            await unmarked.put_configuration(replace(configs[0], deactivated_at=START))
+        finally:
+            release.set()
+        with pytest.raises(LedgerConflictError, match="status period is outside") as error:
+            await asyncio.wait_for(ingest, 5)
+        assert error.value.code == "INVALID_STATUS_PERIOD"
+        assert calls >= 2
+        assert not await ledger.list_consumer_statuses(
+            account_id=configs[0].account_id, consumer_id=configs[0].consumer_id
+        )
+
+
+async def test_consumer_status_rechecks_unmarked_revision_restatement(monkeypatch) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with _status_backlog(count=1) as (ledger, _, clock, _, obligations):
+        clock.live = True
+        obligation = obligations[0]
+        first, rows = revision_for(obligation)
+        await ledger.commit_revision(first, rows)
+        mismatch = replace(
+            statement(obligation),
+            consumer_status="content_mismatch",
+            reporting_revision_id=first.reporting_revision_id,
+            observed_revision_content_sha256=first.revision_content_sha256,
+            mismatch_code="metric_missing",
+        )
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = status_snapshot.read_status_evidence_on
+        calls = 0
+
+        async def paused_evidence(*args, **kwargs):
+            nonlocal calls
+            evidence = await original(*args, **kwargs)
+            calls += 1
+            if calls == 1:
+                entered.set()
+                await release.wait()
+            return evidence
+
+        monkeypatch.setattr(status_snapshot, "read_status_evidence_on", paused_evidence)
+        ingest = asyncio.create_task(ledger.record_consumer_status(mismatch))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            restated, restated_rows = revision_for(obligation, suffix="restated")
+            restated = replace(
+                restated,
+                supersedes_reporting_revision_id=first.reporting_revision_id,
+            )
+            unmarked = PgReportingLedgerStore(pool=ledger._pool, notifications=False)
+            await unmarked.commit_revision(restated, restated_rows)
+        finally:
+            release.set()
+        with pytest.raises(LedgerConflictError, match="revision is no longer required") as error:
+            await asyncio.wait_for(ingest, 5)
+        assert error.value.code == "REVISION_NOT_CURRENTLY_REQUIRED"
+        assert calls >= 2
+        assert not await ledger.list_consumer_statuses(
+            account_id=obligation.account_id, consumer_id=obligation.consumer_id
+        )
+        async with ledger._pool.connection() as connection:
+            dirty = await (
+                await connection.execute(
+                    "SELECT count(*) FROM reporting_status_dirty"
+                    " WHERE account_id=%s AND reason='consumer_status'",
+                    (obligation.account_id,),
+                )
+            ).fetchone()
+        assert dirty == (0,)
+
+
 async def test_consumer_status_write_commits_while_due_turn_projects_a_boundary(
     monkeypatch,
 ) -> None:
@@ -403,6 +581,146 @@ async def test_staging_sized_projection_bounds_account_lock_hold(
         held = lock_holds[0]
         record_property("status_projection_account_lock_seconds", held)
         assert held < 1, f"staging-sized projection held the account lock for {held:.3f}s"
+
+
+async def test_staging_sized_source_ingest_bounds_lock_and_keeps_concurrent_write(
+    monkeypatch, record_property
+) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        ledger = PgReportingLedgerStore(pool=pool, notifications=True)
+        await ledger.create_schema()
+        status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        first_status = statement(obligation)
+        await ledger.record_consumer_status(first_status)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_configurations"
+                " SELECT (jsonb_populate_record(NULL::reporting_configurations,"
+                " to_jsonb(c) || jsonb_build_object("
+                " 'delivery_config_id', 'daily-' || g::text,"
+                " 'content_sha256', repeat('0', 64)))).*"
+                " FROM reporting_configurations c CROSS JOIN generate_series(1,346) g"
+                " WHERE c.account_id=%s AND c.delivery_config_id=%s",
+                (config.account_id, config.delivery_config_id),
+            )
+            await connection.execute(
+                "INSERT INTO reporting_consumer_statuses"
+                " SELECT (jsonb_populate_record(NULL::reporting_consumer_statuses,"
+                " to_jsonb(s) || jsonb_build_object("
+                " 'reporting_status_id', 'bulk-' || g::text,"
+                " 'period_start', s.period_start + g * interval '1 hour',"
+                " 'period_end', s.period_end + g * interval '1 hour',"
+                " 'reporting_obligation_id', NULL))).*"
+                " FROM reporting_consumer_statuses s CROSS JOIN generate_series(1,411) g"
+                " WHERE s.reporting_status_id=%s",
+                (first_status.reporting_status_id,),
+            )
+        await status.baseline(account_id=config.account_id)
+
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_obligations"
+                " SELECT (jsonb_populate_record(NULL::reporting_obligations,"
+                " to_jsonb(o) || jsonb_build_object("
+                " 'reporting_obligation_id', 'bulk-obligation-' || g::text,"
+                " 'period_key', 'bulk-period-' || g::text,"
+                " 'period_start', o.period_start + g * interval '1 hour',"
+                " 'period_end', o.period_end + g * interval '1 hour',"
+                " 'expected_at', o.expected_at + g * interval '1 hour',"
+                " 'scope_resolved_at', o.scope_resolved_at + g * interval '1 hour',"
+                " 'automated_recovery_deadline_at',"
+                " o.automated_recovery_deadline_at + g * interval '1 hour',"
+                " 'created_at', o.created_at + g * interval '1 hour'))).*"
+                " FROM reporting_obligations o CROSS JOIN generate_series(2,998) g"
+                " WHERE o.reporting_obligation_id=%s",
+                (obligation.reporting_obligation_id,),
+            )
+            await connection.execute(
+                "INSERT INTO reporting_consumer_statuses"
+                " SELECT (jsonb_populate_record(NULL::reporting_consumer_statuses,"
+                " to_jsonb(s) || jsonb_build_object("
+                " 'reporting_status_id', 'bulk-extra-' || g::text,"
+                " 'period_start', s.period_start + g * interval '1 hour',"
+                " 'period_end', s.period_end + g * interval '1 hour',"
+                " 'reporting_obligation_id', NULL, 'superseded', TRUE))).*"
+                " FROM reporting_consumer_statuses s CROSS JOIN generate_series(412,1499) g"
+                " WHERE s.reporting_status_id=%s",
+                (first_status.reporting_status_id,),
+            )
+
+        period = derive_period(config.schedule, account_timezone=config.account_timezone, ordinal=1)
+        contender = replace(
+            obligation_for(config),
+            reporting_obligation_id="rpo-concurrent",
+            period=period,
+            scope_resolved_at=period.end,
+            automated_recovery_deadline_at=period.expected_at + config.automated_recovery_window,
+            created_at=period.end,
+        )
+        next_status = replace(
+            first_status,
+            reporting_status_id="consumer-status-buyer-next",
+            supersedes_reporting_status_id=first_status.reporting_status_id,
+        )
+        acquired = asyncio.Event()
+        times: dict[str, float] = {}
+        original = ledger._lock_account
+        ingest: asyncio.Task[Any] | None = None
+        producer: asyncio.Task[Any] | None = None
+
+        async def measured_lock(connection, account_id, **kwargs):
+            await original(connection, account_id, **kwargs)
+            if asyncio.current_task() is ingest and "ingest" not in times:
+                times["ingest"] = time.perf_counter()
+                acquired.set()
+            elif asyncio.current_task() is producer and "producer" not in times:
+                times["producer"] = time.perf_counter()
+
+        monkeypatch.setattr(ledger, "_lock_account", measured_lock)
+        ingest = asyncio.create_task(ledger.record_consumer_status(next_status))
+        await asyncio.wait_for(acquired.wait(), 10)
+        producer = asyncio.create_task(ledger.commit_obligation(contender))
+        (stored, recorded), _ = await asyncio.wait_for(asyncio.gather(ingest, producer), 15)
+        held = times["producer"] - times["ingest"]
+        record_property("source_ingest_account_lock_seconds", held)
+        assert held < 1, f"staging-sized ingest held the account lock for {held:.3f}s"
+        assert recorded and stored.reporting_status_id == next_status.reporting_status_id
+        assert (
+            await ledger.get_obligation(
+                account_id=config.account_id,
+                reporting_obligation_id=contender.reporting_obligation_id,
+            )
+        ) == contender
+        async with pool.connection() as connection:
+            reasons = await (
+                await connection.execute(
+                    "SELECT reason FROM reporting_status_dirty WHERE account_id=%s"
+                    " ORDER BY sequence DESC LIMIT 2",
+                    (config.account_id,),
+                )
+            ).fetchall()
+            captured = await (
+                await connection.execute(
+                    "SELECT"
+                    " EXISTS (SELECT 1 FROM jsonb_array_elements(input->'statuses') s"
+                    " WHERE s->>'reporting_status_id'=%s),"
+                    " EXISTS (SELECT 1 FROM jsonb_array_elements(input->'obligations') o"
+                    " WHERE o->>'reporting_obligation_id'=%s)"
+                    " FROM reporting_status_boundaries WHERE account_id=%s"
+                    " ORDER BY through DESC LIMIT 1",
+                    (
+                        next_status.reporting_status_id,
+                        contender.reporting_obligation_id,
+                        config.account_id,
+                    ),
+                )
+            ).fetchone()
+        assert {row[0] for row in reasons} == {"consumer_status", "obligation"}
+        assert captured == (True, True)
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):
