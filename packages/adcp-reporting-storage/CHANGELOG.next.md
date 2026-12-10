@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.17](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.16...adcp-reporting-storage-v0.2.0-beta.17) (2026-12-10)
+
+
+### Bug Fixes
+
+* **reporting-storage:** project account status outside account lock ([#2063](https://github.com/adcontextprotocol/adcp-client-python/issues/2063)) ([3047be2](https://github.com/adcontextprotocol/adcp-client-python/commit/3047be2a55c3e3b81019e97d3e04233268c75268))
+
 ## [0.2.0-beta.16](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.15...adcp-reporting-storage-v0.2.0-beta.16) (2026-12-09)
 
 
