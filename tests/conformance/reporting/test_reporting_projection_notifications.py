@@ -169,13 +169,15 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         async with h.projection._transaction(account) as connection:
             row = await (
                 await connection.execute(
-                    "SELECT current_as_of FROM reporting_projection_accounts"
+                    "SELECT current_as_of,clock_timestamp()"
+                    " FROM reporting_projection_accounts"
                     " WHERE account_id=%s",
                     (account,),
                 )
             ).fetchone()
             assert row is not None
-            h.clock.now = row[0] + timedelta(seconds=1)
+            due_at = max(row)
+            h.clock.now = due_at
             selected = await (
                 await connection.execute(
                     "SELECT account_id,consumer_namespace,delivery_config_id,version,"
@@ -188,21 +190,21 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
             ).fetchone()
             assert selected is not None
             scope = decode_status_scope(selected[7])
-            expires_at = h.clock() + timedelta(seconds=30)
+            expires_at = due_at + timedelta(seconds=30)
             await connection.execute(
                 "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s"
                 " WHERE account_id=%s",
-                (h.clock(), account),
+                (due_at, account),
             )
             claimed = await connection.execute(
                 "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s,"
                 " lease_token=%s,lease_expires_at=%s WHERE account_id=%s"
                 " AND consumer_namespace=%s AND delivery_config_id=%s AND version=%s"
                 " AND scope_kind=%s AND obligation_namespace=%s AND offering_id=%s",
-                (h.clock(), token, expires_at, *selected[:7]),
+                (due_at, token, expires_at, *selected[:7]),
             )
             assert claimed.rowcount == 1
-        lease = StatusDueLease(scope, token, expires_at, h.clock())
+        lease = StatusDueLease(scope, token, expires_at, due_at)
         async with h.projection._transaction(account) as connection:
             assert await h.projection._held_on(connection, lease)
         held = _measure_account_locks(monkeypatch, h.projection)
