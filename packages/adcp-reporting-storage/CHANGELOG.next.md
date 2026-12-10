@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.18](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.17...adcp-reporting-storage-v0.2.0-beta.18) (2026-12-10)
+
+
+### Bug Fixes
+
+* **reporting-storage:** shorten consumer status lock hold ([#2065](https://github.com/adcontextprotocol/adcp-client-python/issues/2065)) ([2fb5f4e](https://github.com/adcontextprotocol/adcp-client-python/commit/2fb5f4e8321cf5b523b1447f1a134f064ac87ca5))
+
 ## [0.2.0-beta.17](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.16...adcp-reporting-storage-v0.2.0-beta.17) (2026-12-10)
 
 
