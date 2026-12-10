@@ -17,7 +17,7 @@ from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.evidence import aware_utc
 from adcp.reporting.ledger._delivery_state import decode_record, payload, principal, record_identity
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryRecord
-from adcp.reporting.ledger.models import ledger_asdict
+from adcp.reporting.ledger.models import ReportingIssueLifecycle, ledger_asdict
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
 from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
@@ -26,6 +26,11 @@ from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
 @deferred_adapter
 def _core_adapter() -> TypeAdapter[ReportingStatusSnapshot]:
     return TypeAdapter(ReportingStatusSnapshot)
+
+
+@deferred_adapter
+def _lifecycle_adapter() -> TypeAdapter[ReportingIssueLifecycle]:
+    return TypeAdapter(ReportingIssueLifecycle)
 
 
 _COLLECTIONS = (
@@ -169,8 +174,8 @@ def decode_projection_input(value: Any) -> ReportingProjectionInput:
             if any(row.account_id != core.account_id for row in getattr(core, name)):
                 raise ValueError
         return ReportingProjectionInput(core, tuple(records), canonical_json_utf8_v1(value))
-    except (ValueError, TypeError, KeyError, AttributeError, ValidationError) as error:
-        raise ReportingNotificationError("status_projection_history_corrupt") from error
+    except (ValueError, TypeError, KeyError, AttributeError, ValidationError):
+        raise ReportingNotificationError("status_projection_history_corrupt") from None
 
 
 def source_identity(value: ReportingProjectionInput) -> bytes:
@@ -189,7 +194,9 @@ def with_projection_core(
     if raw["core_format"] == "sql-v1":
         raw["core"].update(
             as_of=core.as_of.isoformat(),
-            lifecycles=[ledger_asdict(issue) for issue in core.lifecycles],
+            lifecycles=[
+                _lifecycle_adapter().dump_python(issue, mode="json") for issue in core.lifecycles
+            ],
             issue_scopes=[
                 {"issue_id": issue_id, "scope": ledger_asdict(scope)}
                 for issue_id, scope in core.issue_scopes

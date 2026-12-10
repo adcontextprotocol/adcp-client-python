@@ -10,7 +10,8 @@ from threading import Event
 import pytest
 
 from adcp.reporting.ledger import revision_content_sha256
-from adcp.reporting.outbox import ReportingStatusScope
+from adcp.reporting.ledger.notification_models import decode_status_scope
+from adcp.reporting.outbox import ReportingStatusScope, StatusDueLease
 from adcp.reporting.outbox.status_memory import InMemoryReportingStatusOutbox
 from adcp.reporting.projection.capture import decode_projection_input
 
@@ -164,6 +165,7 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         case = await receipt_case(h)
         account = case.obligation.account_id
         await h.projection.activate(account_id=account)
+        token = "due-turn-lock-probe"
         async with h.projection._transaction(account) as connection:
             row = await (
                 await connection.execute(
@@ -174,13 +176,25 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
             ).fetchone()
             assert row is not None
             h.clock.now = row[0] + timedelta(seconds=1)
+            selected = await (
+                await connection.execute(
+                    "SELECT scope FROM reporting_status_scope_checkpoints"
+                    " WHERE account_id=%s ORDER BY consumer_namespace,delivery_config_id,"
+                    " version,scope_kind,obligation_namespace,offering_id LIMIT 1",
+                    (account,),
+                )
+            ).fetchone()
+            assert selected is not None
+            scope = decode_status_scope(selected[0])
+            expires_at = h.clock() + timedelta(seconds=30)
             await connection.execute(
-                "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s"
-                " WHERE account_id=%s",
-                (h.clock(), account),
+                "UPDATE reporting_status_scope_checkpoints SET next_due_at=%s,"
+                " lease_token=%s,lease_expires_at=%s WHERE account_id=%s"
+                " AND consumer_namespace=%s AND delivery_config_id=%s AND version=%s"
+                " AND scope_kind=%s AND obligation_namespace=%s AND offering_id=%s",
+                (h.clock(), token, expires_at, *scope.checkpoint_key),
             )
-        lease = await h.projection.claim_due(account_id=account, lease_seconds=30)
-        assert lease is not None
+        lease = StatusDueLease(scope, token, expires_at, h.clock())
         held = _measure_account_locks(monkeypatch, h.projection)
         entered = _slow_once(monkeypatch, pg, "_prepare_status_boundary")
 
