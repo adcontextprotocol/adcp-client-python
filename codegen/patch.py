@@ -373,7 +373,7 @@ BUILD = (
     #: wildcard. Over 40,000 generated strings plus hand cases, four of them admit a STRICT
     #: SUBSET of the canonical type, so each becomes that type conjoined with its own
     #: narrowing and no accepted value moves. The wildcard site is left alone: `*.example.com`
-    #: is outside the canonical type, so referencing it there would NARROW the document.
+    #: is outside the canonical type, so referencing it there NARROWS the document.
     #:
     #: Three sites that merely look like domains are left alone too, because they are other
     #: subjects: `core/account.json`'s `reporting_bucket` (which admits `a..b`),
