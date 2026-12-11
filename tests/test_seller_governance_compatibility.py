@@ -70,13 +70,15 @@ async def test_default_sdk_refuses_to_broaden_legacy_category_scope():
     assert caught.value.errors[0].code == "VERSION_UNSUPPORTED"
 
 
-async def test_demo_does_not_accept_categories_on_the_current_contract():
+async def test_demo_does_not_apply_extension_categories_on_the_current_contract():
     request = legacy_request()
     request.pop("adcp_major_version")
     request["adcp_version"] = "3.2"
-    with pytest.raises(ADCPTaskError) as caught:
-        await caller(demo_policy=True)(request)
-    assert caught.value.errors[0].code == "VALIDATION_ERROR"
+    response = await caller(demo_policy=True)(request)
+
+    assert response["accounts"][0]["governance_agents"] == [
+        {"url": "https://governance.example/mcp"}
+    ]
 
 
 async def test_demo_does_not_collapse_multiple_legacy_governance_agents():

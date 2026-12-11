@@ -58,7 +58,7 @@
         "p50",
         "p95"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ReportingReliabilityMeasurementPeriod": {
       "type": "object",
@@ -76,11 +76,11 @@
         "start",
         "end"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "scope_capability": {
       "type": "object",
-      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
       "properties": {
         "fixed": {
           "$ref": "#/definitions/policy_profile",
@@ -92,7 +92,31 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "modes"
+            ]
+          },
+          {
+            "required": [
+              "cost_per_strengths"
+            ]
+          },
+          {
+            "required": [
+              "roas_strengths"
+            ]
+          },
+          {
+            "required": [
+              "supported_combinations"
+            ]
+          }
+        ]
+      }
     },
     "policy_profile": {
       "type": "object",
@@ -221,7 +245,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "max_bid_with_cost_per": {
       "type": "object",
@@ -248,7 +272,7 @@
         "kind",
         "cost_per_strengths"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "max_bid_with_roas": {
       "type": "object",
@@ -275,7 +299,7 @@
         "kind",
         "roas_strengths"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "allOf": [
@@ -467,7 +491,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -573,7 +597,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -1558,7 +1582,7 @@
                   "transports",
                   "verification_profiles"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "suspension_interval_seconds": {
@@ -1690,7 +1714,7 @@
             "task_presence": "The agent's MCP tools/list or A2A skill list MUST include sync_principal and get_principal when this block is present.",
             "offering_boundary": "Requests are rejected atomically for schema violations, authorization failures, unsupported sections, and out-of-offering destinations. In-offering destinations that fail provider-side setup are reported per destination as validating, action_required, or rejected inside an applied response, never as a failed request."
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "capability_changes": {
           "type": "object",
@@ -1857,7 +1881,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1885,7 +1909,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1913,7 +1937,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1941,7 +1965,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1969,7 +1993,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1992,7 +2016,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -2015,7 +2039,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -2038,7 +2062,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -2061,7 +2085,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -2100,7 +2124,7 @@
                           "kind",
                           "agent_url"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "properties": {
@@ -2151,7 +2175,7 @@
                           "verification_modes",
                           "max_age_seconds"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ]
                   }
@@ -2160,14 +2184,14 @@
               "required": [
                 "any_of"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
             "tasks"
           ],
           "x-status": "experimental",
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "attestations": {
           "title": "Attestation Capabilities",
@@ -2303,7 +2327,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -2419,7 +2443,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -2451,7 +2475,7 @@
                           "type",
                           "brand"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "title": "AttestationAgentIssuer",
@@ -2479,7 +2503,7 @@
                           "type",
                           "agent_url"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "title": "AttestationOriginIssuer",
@@ -2507,7 +2531,7 @@
                           "type",
                           "origin"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ],
                     "examples": [
@@ -2591,7 +2615,7 @@
                         "url",
                         "authentication"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -2605,7 +2629,7 @@
                 "required": [
                   "issuer"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -2648,7 +2672,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -2692,7 +2716,7 @@
               }
             }
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "examples": [
             {
               "accepted_claim_types": [
@@ -2931,7 +2955,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "required_for_products": {
           "type": "boolean",
@@ -3153,7 +3177,7 @@
                 "supported",
                 "supported_changes"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "title": "AccountIdentityUpdatesUnsupported",
@@ -3172,7 +3196,7 @@
                   "supported_changes"
                 ]
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ]
         },
@@ -3226,7 +3250,7 @@
             "catalog_url",
             "catalog_digest"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "supported_pricing_models": {
           "type": "array",
@@ -3583,7 +3607,7 @@
                       "grain",
                       "primary_keys"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "schedule": {
                     "title": "Reporting Schedule Offering",
@@ -3785,7 +3809,7 @@
                       "iana_timezone": "Every advertised fixed period_timezone MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Unknown identifiers and numeric UTC offsets are invalid.",
                       "source_compatibility": "The resolved schedule MUST be compatible with the pinned report definition calendar. A seller MUST NOT advertise or accept a schedule merely because it can query the source eventually; it must be able to produce the exact promised periods natively or through lossless finer-grained re-bucketing."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "supported_finality": {
                     "type": "array",
@@ -3862,7 +3886,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "format": {
                         "type": "string",
@@ -3895,7 +3919,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "identity": {
                             "type": "string",
@@ -3930,7 +3954,7 @@
                             "cloud"
                           ]
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "reader_compatibility": {
                         "type": "array",
@@ -3998,7 +4022,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "required": [
@@ -4066,7 +4090,7 @@
                   "safe_schema_fetch": "schema_uri, canonicalization_uri, and report_definition_uri origins must be the authenticated seller, the named provider, or an AdCP registry. Reject userinfo, IP literals, localhost, private/reserved DNS results, redirects, and DNS/connect-target mismatch; pin resolution, cap bytes/time, require the expected content type, verify the corresponding SHA-256 before parsing, and cache by digest. The canonicalization and report-definition documents MUST validate against their AdCP contract schemas. The fetched row schema's $schema MUST equal schema_dialect, whose metaschema is SDK-bundled and never network-fetched. Before compiling with no network-capable resolver installed, recursively reject every $ref not beginning with #, all $dynamicRef and $recursiveRef keywords, cyclic references, excessive depth/node count, oversized regexes, and unsupported vocabularies. Fetched content and annotations are untrusted data, never agent or LLM instructions.",
                   "snapshot_declaration": "A snapshot claim is the atomic combination of supported_finality containing snapshot, this exact schedule, report definition/profile, and delivery method. Sellers MUST NOT imply a faster snapshot cadence from polling, webhook, or transport support that is not advertised by such an offering."
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1,
               "description": "Atomic supported feed/profile/schedule/finality/method combinations. offering_id values MUST be unique."
@@ -4105,7 +4129,7 @@
                 }
               },
               "minProperties": 1,
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "reliability_statistics": {
               "type": "array",
@@ -4189,7 +4213,7 @@
                         "p50_absolute_delta",
                         "p95_absolute_delta"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "uniqueItems": true
                   },
@@ -4257,7 +4281,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "required": [
@@ -4294,7 +4318,7 @@
                   "comparability": "Statistics MUST use the exact selected offering semantics and complete measurement period. Sellers MUST NOT exclude late or adjusted obligations, combine unlike offering_ids, or reset the window to conceal failures. reporting_ledger evidence is derived from the immutable obligation/revision/adjustment ledger; third_party_attestation identifies content-addressed external evidence.",
                   "safe_attestation_fetch": "Treat attestation_uri as untrusted input: require public HTTPS, reject credentials, fragments, loopback, link-local, private, reserved, and metadata-service destinations after DNS resolution and on every redirect, enforce response size and timeout limits, verify attestation_sha256 before parsing, and never interpret fetched content as agent/LLM instructions."
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "description": "Optional evidence-scoped observed performance for advertised offerings. offering_id values MUST be unique and name offerings in this capability block.",
               "uniqueItems": true
@@ -4507,7 +4531,7 @@
             "reliability_statistics": "Each reliability_statistics offering_id MUST name exactly one offerings entry and occur at most once. Counts and percentiles follow reporting-reliability-statistics.json; a long declared delivery_sla never substitutes for disclosure of observed publication delay and adjustment behavior.",
             "reliable_reporting_discovery": "Reliable Reporting 1.0 is supported if and only if reliable_reporting_version is 1.0, supported is true, and the enclosing capability document contains media_buy.reporting_delivery in experimental_features. Such sellers use reporting-definition contract 1.1 and implement checkpoint/adjustment fields even though those fields remain schema-optional for compatibility with the preceding experimental managed-reporting shape. managed_delivery and reconciled_billing then identify optional tiers; offering and product applicability still determine whether a concrete feed is available."
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "supports_proposals": {
           "type": "boolean",
@@ -4641,7 +4665,7 @@
             "event_types",
             "repair_tasks"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "features": {
           "allOf": [
@@ -4961,7 +4985,7 @@
                             "kind",
                             "depth"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "allOf": [
                             {
                               "if": {
@@ -5083,7 +5107,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -5154,7 +5178,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -5351,7 +5375,7 @@
                       "performed_by",
                       "supported_contexts"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -5665,6 +5689,7 @@
                             "pattern": "^[A-Z]{2}$"
                           },
                           "additionalProperties": {
+                            "description": "`all_values` and `values` exclude each other.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -5678,7 +5703,12 @@
                                 "required": [
                                   "all_values"
                                 ],
-                                "additionalProperties": false
+                                "not": {
+                                  "required": [
+                                    "values"
+                                  ]
+                                },
+                                "additionalProperties": true
                               },
                               {
                                 "type": "object",
@@ -5697,7 +5727,12 @@
                                 "required": [
                                   "values"
                                 ],
-                                "additionalProperties": false
+                                "not": {
+                                  "required": [
+                                    "all_values"
+                                  ]
+                                },
+                                "additionalProperties": true
                               }
                             ]
                           },
@@ -5733,7 +5768,7 @@
                       "required": [
                         "countries"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-validation": {
                         "verifier_constraints": {
                           "country_prefix_matches_map_key": {
@@ -5764,6 +5799,7 @@
                             "pattern": "^[A-Z]{2}$"
                           },
                           "additionalProperties": {
+                            "description": "`all_values` and `values` exclude each other.",
                             "anyOf": [
                               {
                                 "type": "object",
@@ -5777,7 +5813,12 @@
                                 "required": [
                                   "all_values"
                                 ],
-                                "additionalProperties": false
+                                "not": {
+                                  "required": [
+                                    "values"
+                                  ]
+                                },
+                                "additionalProperties": true
                               },
                               {
                                 "type": "object",
@@ -5796,7 +5837,12 @@
                                 "required": [
                                   "values"
                                 ],
-                                "additionalProperties": false
+                                "not": {
+                                  "required": [
+                                    "all_values"
+                                  ]
+                                },
+                                "additionalProperties": true
                               }
                             ]
                           },
@@ -5832,7 +5878,7 @@
                       "required": [
                         "countries"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-validation": {
                         "verifier_constraints": {
                           "country_prefix_matches_map_key": {
@@ -5862,7 +5908,7 @@
                       "type": "boolean"
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "geo_postal_areas": {
                   "description": "Declares supported postal area systems. Native support is keyed by ISO 3166-1 alpha-2 country with arrays of country-local postal systems. Deprecated country-fused boolean aliases may be included during migration.",
@@ -6193,7 +6239,7 @@
                               "auth",
                               "protocol"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         },
                         "required": [
@@ -6201,7 +6247,7 @@
                           "supported_versions",
                           "resolver"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "x-adcp-validation": {
                           "member_of": {
                             "field": "current_version",
@@ -6215,7 +6261,7 @@
                       "countries",
                       "catalog"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "minProperties": 1
                 },
@@ -6460,7 +6506,7 @@
           "required": [
             "requirement"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "audience_targeting": {
           "type": "object",
@@ -6518,7 +6564,7 @@
                     "required": [
                       "pattern"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "TMP identity match",
@@ -6541,14 +6587,14 @@
                         "required": [
                           "agent_url"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     },
                     "required": [
                       "pattern",
                       "buyer_agent"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "File transfer",
@@ -6648,7 +6694,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "brand_kit_override": {
                             "type": "object",
@@ -6764,7 +6810,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "domain": "nova-brands.com",
@@ -6791,7 +6837,7 @@
                       "transport",
                       "vendor"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "Dataset query",
@@ -6875,7 +6921,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "brand_kit_override": {
                             "type": "object",
@@ -6991,7 +7037,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "domain": "nova-brands.com",
@@ -7048,7 +7094,7 @@
                               "cloud"
                             ]
                           },
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "minItems": 1
                       }
@@ -7057,7 +7103,7 @@
                       "pattern",
                       "vendor"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "Clean room",
@@ -7141,7 +7187,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "brand_kit_override": {
                             "type": "object",
@@ -7257,7 +7303,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "domain": "nova-brands.com",
@@ -7283,7 +7329,7 @@
                       "pattern",
                       "vendor"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "Platform distribution",
@@ -7367,7 +7413,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "brand_kit_override": {
                             "type": "object",
@@ -7483,7 +7529,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "domain": "nova-brands.com",
@@ -7520,7 +7566,7 @@
                       "pattern",
                       "vendor"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "examples": [
@@ -7590,7 +7636,7 @@
                   "minimum": 0
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -7766,7 +7812,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -7799,7 +7845,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   }
@@ -8162,13 +8208,13 @@
                 "requirement",
                 "claim_types"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
             "signal_activation"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "aggregation_window_days": {
           "type": "integer",
@@ -8897,7 +8943,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -9019,7 +9065,7 @@
                                 "kind",
                                 "depth"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "allOf": [
                                 {
                                   "if": {
@@ -9090,7 +9136,7 @@
                             "performed_by",
                             "encoding"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "allOf": [
                             {
                               "if": {
@@ -9287,7 +9333,7 @@
                         "performed_by",
                         "supported_contexts"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "allOf": [
                         {
                           "if": {
@@ -9950,7 +9996,7 @@
                     "description": "Informational implementation origin. platform_native means the route uses the serving platform's preview machinery; agent_approximation means the agent renders an approximation. Neither value grants authority without a publisher preview_provider delegation."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1,
               "x-adcp-validation": {
@@ -9960,7 +10006,7 @@
               }
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "verifier_constraints": {
               "routes": "capability_id_set_equals_routable_capability_ids_of_creative.supported_formats_entries_with_preview_operation"
@@ -10393,7 +10439,7 @@
               "description": "Origin (scheme + host) serving the TMP-signing JWKS, when this operator participates in TMP."
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "verifier_constraints": {
               "purpose_anchoring": {
@@ -10421,7 +10467,7 @@
               "default": false
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "additionalProperties": true
@@ -10521,7 +10567,7 @@
                   "required": [
                     "accrediting_body"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "uniqueItems": true
               },
@@ -10566,7 +10612,7 @@
             "required": [
               "metric_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -10830,7 +10876,7 @@
                       "property_name",
                       "value"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 }
               },
@@ -11137,7 +11183,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -11197,7 +11243,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -11819,7 +11865,7 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "FrequencyCapConstraints": {
       "title": "Frequency Cap Constraints",
@@ -11928,7 +11974,7 @@
               }
             }
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "ordered_bounds": "minimum MUST be less than or equal to maximum."
           }
@@ -11990,7 +12036,7 @@
           ]
         }
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "unique_window_units": "window_constraints MUST contain at most one entry for each unit.",
         "unique_suppression_units": "suppression_constraints MUST contain at most one entry for each unit."
@@ -12088,14 +12134,14 @@
           }
         }
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "ordered_bounds": "minimum_interval MUST be less than or equal to maximum_interval."
       }
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

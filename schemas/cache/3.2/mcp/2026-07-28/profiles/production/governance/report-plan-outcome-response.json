@@ -63,7 +63,7 @@
           "severity",
           "explanation"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "plan_summary": {
@@ -76,7 +76,7 @@
           "type": "number"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "replayed": {
       "type": "boolean",

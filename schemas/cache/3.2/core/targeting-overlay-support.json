@@ -23,13 +23,13 @@
               "description": "Maximum number of country values accepted in this targeting field on one package."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "required": [
             "max_values_per_package"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -44,7 +44,7 @@
             "systems": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/metro-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/metro-system.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -59,13 +59,13 @@
               "description": "Optional maximum number of independently targeted packages the seller will create from this configured product."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "required": [
             "systems"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -81,7 +81,7 @@
           "additionalProperties": {
             "type": "array",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-type.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-type.json"
             },
             "minItems": 1,
             "uniqueItems": true
@@ -104,7 +104,7 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
         }
       },
       "required": [
@@ -112,7 +112,7 @@
         "current_version",
         "system_versions"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "member_of": {
           "field": "current_version",
@@ -128,7 +128,7 @@
         "systems": {
           "type": "object",
           "propertyNames": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-system.json"
           },
           "additionalProperties": {
             "$ref": "#/definitions/placeCatalogSupport"
@@ -145,13 +145,13 @@
           "description": "Optional maximum number of independently place-targeted packages the seller will create from this configured product."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
         }
       },
       "required": [
         "systems"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "keywordSupport": {
       "anyOf": [
@@ -164,19 +164,19 @@
             "supported_match_types": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/match-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/match-type.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "required": [
             "supported_match_types"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -192,19 +192,19 @@
             "families": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/browser-family.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/browser-family.json"
               },
               "minItems": 1,
               "uniqueItems": true
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "required": [
             "families"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -222,7 +222,7 @@
             "timezone_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/daypart-timezone-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/daypart-timezone-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -237,7 +237,7 @@
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/iana-timezone.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/iana-timezone.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
@@ -245,7 +245,7 @@
               ]
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "required": [
@@ -279,7 +279,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -297,7 +297,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-region-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-region-support.json"
         }
       ]
     },
@@ -307,7 +307,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-region-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-region-support.json"
         }
       ]
     },
@@ -329,7 +329,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/positive-postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/positive-postal-area-support.json"
         }
       ]
     },
@@ -339,7 +339,7 @@
           "$ref": "#/definitions/supported"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/positive-postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/positive-postal-area-support.json"
         }
       ]
     },
@@ -363,7 +363,7 @@
             "transport_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/transport-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/transport-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -374,7 +374,7 @@
               "description": "Maximum number of proximity entries accepted on one package."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "anyOf": [
@@ -399,7 +399,7 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -427,7 +427,7 @@
               "$ref": "#/definitions/supported"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "required": [
@@ -443,7 +443,7 @@
     "frequency_cap_support": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/frequency-cap-constraints.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/frequency-cap-constraints.json"
         }
       ],
       "description": "Independently positive constrained package-cap support. Mutually exclusive with legacy frequency_cap: a product declares one form or the other."
@@ -477,11 +477,11 @@
               "minimum": 1
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
             }
           },
           "minProperties": 1,
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -519,7 +519,7 @@
       "$ref": "#/definitions/keywordSupport"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "minProperties": 1,

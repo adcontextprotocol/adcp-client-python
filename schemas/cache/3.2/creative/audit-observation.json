@@ -68,7 +68,7 @@
             "human_oversight",
             "disclosure_required"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "observed_value": {
           "description": "Verifier observation relevant to the claim, when applicable.",
@@ -95,10 +95,10 @@
         "agent_url",
         "claimed_value"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -109,5 +109,5 @@
     "message",
     "details"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

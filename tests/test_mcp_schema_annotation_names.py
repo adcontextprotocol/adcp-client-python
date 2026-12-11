@@ -244,9 +244,7 @@ def test_list_products_keeps_product_description_property(version: str | None) -
 
     assert product["properties"]["description"] == {"type": "string"}
     if version == "3.2":
-        # The 3.2 product is closed, so a dropped ``description`` property would
-        # make every product carrying it invalid. The default pin's is open.
-        assert product["additionalProperties"] is False
+        assert product["additionalProperties"] is True
 
 
 # -- end to end through the served schema -------------------------------------
@@ -310,8 +308,7 @@ def test_served_get_products_output_schema_accepts_product_description() -> None
 
 def test_served_list_products_output_schema_accepts_product_description() -> None:
     # Unlike ``get_products``, the ``list_products`` output schema is the
-    # compact sync schema, where #1900 dropped ``description`` from a closed
-    # product and made this valid response fail.
+    # compact sync schema where #1900 dropped ``description``.
     tools = mcp_tools.get_tools_for_handler(
         ADCPHandler(), advertise_all=True, adcp_version="3.2", advertise_output_schemas=True
     )
@@ -320,7 +317,7 @@ def test_served_list_products_output_schema_accepts_product_description() -> Non
 
     product_def = output_schema["$defs"][CANONICAL_PRODUCT]
     assert product_def["properties"]["description"] == {"type": "string"}
-    assert product_def["additionalProperties"] is False
+    assert product_def["additionalProperties"] is True
 
     response = {
         "outcome": "listed",

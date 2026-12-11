@@ -193,7 +193,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -299,7 +299,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -465,6 +465,7 @@
     "results": {
       "type": "array",
       "items": {
+        "description": "A result carries a receipt or an adjustment receipt, never both, and a failed result carries neither.",
         "anyOf": [
           {
             "title": "Recorded reporting receipt",
@@ -570,7 +571,7 @@
                                 "value",
                                 "value_type"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "DecimalReportingControlTotal",
@@ -603,7 +604,7 @@
                                 "value",
                                 "value_type"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ]
                         },
@@ -646,7 +647,7 @@
                           "canonicalization_uri",
                           "canonicalization_sha256"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "observed_manifest_sha256": {
                         "type": "string",
@@ -785,7 +786,7 @@
                       "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
                       "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "required": [
@@ -799,7 +800,12 @@
               "result",
               "receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "adjustment_receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Unchanged reporting receipt",
@@ -905,7 +911,7 @@
                                 "value",
                                 "value_type"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "DecimalReportingControlTotal",
@@ -938,7 +944,7 @@
                                 "value",
                                 "value_type"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ]
                         },
@@ -981,7 +987,7 @@
                           "canonicalization_uri",
                           "canonicalization_sha256"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "observed_manifest_sha256": {
                         "type": "string",
@@ -1120,7 +1126,7 @@
                       "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
                       "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "required": [
@@ -1134,7 +1140,12 @@
               "result",
               "receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "adjustment_receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Recorded reporting adjustment receipt",
@@ -1250,7 +1261,7 @@
                       "acceptance_match": "accepted requires observed_adjustment_sha256 to equal the referenced adjustment's canonical_adjustment_sha256 and adjusts_reporting_revision_id to equal its target. A digest or semantic disagreement is rejected with stable rejection_codes.",
                       "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A new ID may supersede only the current rejected receipt for this adjustment; history remains append-only and an accepted current leaf is terminal."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "required": [
@@ -1264,7 +1275,12 @@
               "result",
               "adjustment_receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Unchanged reporting adjustment receipt",
@@ -1380,7 +1396,7 @@
                       "acceptance_match": "accepted requires observed_adjustment_sha256 to equal the referenced adjustment's canonical_adjustment_sha256 and adjusts_reporting_revision_id to equal its target. A digest or semantic disagreement is rejected with stable rejection_codes.",
                       "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A new ID may supersede only the current rejected receipt for this adjustment; history remains append-only and an accepted current leaf is terminal."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "required": [
@@ -1394,7 +1410,12 @@
               "result",
               "adjustment_receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Failed reporting receipt",
@@ -1514,7 +1535,7 @@
                                 "property_name",
                                 "value"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           }
                         },
@@ -1573,7 +1594,21 @@
               "reporting_receipt_id",
               "errors"
             ],
-            "additionalProperties": false
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "receipt"
+                  ]
+                },
+                {
+                  "required": [
+                    "adjustment_receipt"
+                  ]
+                }
+              ]
+            },
+            "additionalProperties": true
           }
         ]
       },
@@ -1620,7 +1655,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

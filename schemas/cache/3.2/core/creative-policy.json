@@ -5,11 +5,11 @@
   "type": "object",
   "properties": {
     "co_branding": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/co-branding-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/co-branding-requirement.json",
       "description": "Co-branding requirement"
     },
     "landing_page": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/landing-page-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/landing-page-requirement.json",
       "description": "Landing page requirements"
     },
     "templates_available": {
@@ -73,7 +73,7 @@
         "required": [
           "agent_url"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     }
   },

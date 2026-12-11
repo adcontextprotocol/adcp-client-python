@@ -5,15 +5,15 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/protocol-envelope.json"
     }
   ],
   "properties": {
     "list": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/collection/collection-list.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/collection/collection-list.json",
       "description": "The collection list metadata (always returned)"
     },
     "collections": {
@@ -46,7 +46,7 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/distribution-identifier-type.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/distribution-identifier-type.json",
                   "description": "Type of distribution identifier"
                 },
                 "value": {
@@ -58,7 +58,7 @@
                 "type",
                 "value"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "not": {
                 "required": [
                   "type"
@@ -72,7 +72,7 @@
             }
           },
           "content_rating": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/content-rating.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/content-rating.json",
             "description": "Baseline content rating for this collection"
           },
           "genre": {
@@ -83,21 +83,21 @@
             }
           },
           "genre_taxonomy": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/genre-taxonomy.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/genre-taxonomy.json",
             "description": "Taxonomy system for genre values"
           },
           "kind": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/collection-kind.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/collection-kind.json"
           }
         },
         "required": [
           "name"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "pagination": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/pagination-response.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/pagination-response.json"
     },
     "resolved_at": {
       "type": "string",
@@ -118,7 +118,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/distribution-identifier-type.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/distribution-identifier-type.json",
               "description": "Type of distribution identifier"
             },
             "value": {
@@ -130,7 +130,7 @@
             "type",
             "value"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "not": {
             "required": [
               "type"
@@ -145,10 +145,10 @@
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

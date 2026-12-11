@@ -216,7 +216,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "advertiser_industry": {
                       "title": "Advertiser Industry",
@@ -1024,7 +1024,7 @@
                                         "system",
                                         "values"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   },
@@ -1050,7 +1050,7 @@
                                         "system",
                                         "values"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   },
@@ -1240,9 +1240,10 @@
                                             "system",
                                             "values"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
+                                          "description": "Rejects `country`: the fused legacy system already names the country.",
                                           "title": "PostalAreaWithFusedSystem",
                                           "deprecated": true,
                                           "type": "object",
@@ -1263,7 +1264,12 @@
                                             "system",
                                             "values"
                                           ],
-                                          "additionalProperties": false
+                                          "not": {
+                                            "required": [
+                                              "country"
+                                            ]
+                                          },
+                                          "additionalProperties": true
                                         }
                                       ]
                                     },
@@ -1455,9 +1461,10 @@
                                             "system",
                                             "values"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
+                                          "description": "Rejects `country`: the fused legacy system already names the country.",
                                           "title": "PostalAreaWithFusedSystem",
                                           "deprecated": true,
                                           "type": "object",
@@ -1478,7 +1485,12 @@
                                             "system",
                                             "values"
                                           ],
-                                          "additionalProperties": false
+                                          "not": {
+                                            "required": [
+                                              "country"
+                                            ]
+                                          },
+                                          "additionalProperties": true
                                         }
                                       ]
                                     },
@@ -1635,7 +1647,7 @@
                                           }
                                         }
                                       ],
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                                     },
                                     "minItems": 1
@@ -1791,7 +1803,7 @@
                                           }
                                         }
                                       ],
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                                     },
                                     "minItems": 1
@@ -1871,7 +1883,7 @@
                                         "start_hour",
                                         "end_hour"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   },
@@ -3542,7 +3554,7 @@
                                               "interval",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           }
                                         ],
                                         "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -3594,7 +3606,7 @@
                                               "interval",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           }
                                         ],
                                         "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -3656,7 +3668,7 @@
                                       "agent_url",
                                       "list_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "property_list_exclude": {
                                     "title": "Property List Reference",
@@ -3683,7 +3695,7 @@
                                       "agent_url",
                                       "list_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "collection_list": {
                                     "title": "Collection List Reference",
@@ -3710,7 +3722,7 @@
                                       "agent_url",
                                       "list_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "collection_list_exclude": {
                                     "title": "Collection List Reference",
@@ -3737,7 +3749,7 @@
                                       "agent_url",
                                       "list_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "placement_selection": {
                                     "title": "Placement Selection",
@@ -3818,7 +3830,7 @@
                                                         "publisher_domain",
                                                         "placement_id"
                                                       ],
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     {
                                                       "title": "Seller inline placement identity",
@@ -3849,7 +3861,7 @@
                                                           "required": [
                                                             "agent_url"
                                                           ],
-                                                          "additionalProperties": false,
+                                                          "additionalProperties": true,
                                                           "examples": [
                                                             {
                                                               "agent_url": "https://agent.acme.example"
@@ -3868,7 +3880,7 @@
                                                         "seller_agent",
                                                         "placement_id"
                                                       ],
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     }
                                                   ]
                                                 }
@@ -3888,9 +3900,10 @@
                                           "mode",
                                           "placement_refs"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
+                                        "description": "Rejects `placement_refs`: the default mode names no placements.",
                                         "title": "Product default placements",
                                         "type": "object",
                                         "properties": {
@@ -3908,7 +3921,12 @@
                                         "required": [
                                           "mode"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true,
+                                        "not": {
+                                          "required": [
+                                            "placement_refs"
+                                          ]
+                                        }
                                       }
                                     ]
                                   },
@@ -3979,7 +3997,7 @@
                                           "mode",
                                           "collections"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "Product default collections",
@@ -3999,7 +4017,7 @@
                                         "required": [
                                           "mode"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -4030,7 +4048,7 @@
                                     "required": [
                                       "min"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "device_platform": {
                                     "type": "array",
@@ -4165,7 +4183,7 @@
                                             "value",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "transport_mode": {
                                           "title": "Transport Mode",
@@ -4213,7 +4231,7 @@
                                             "value",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "geometry": {
                                           "type": "object",
@@ -4236,7 +4254,7 @@
                                             "type",
                                             "coordinates"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "ext": {
                                           "title": "Extension Object",
@@ -4368,7 +4386,7 @@
                                         "keyword",
                                         "match_type"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   },
@@ -4394,7 +4412,7 @@
                                         "keyword",
                                         "match_type"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   }
@@ -4551,7 +4569,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "reach_unit": {
                                           "$ref": "#/$defs/ReachUnit"
@@ -4593,7 +4611,7 @@
                                                 "interval",
                                                 "unit"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             }
                                           },
                                           "required": [
@@ -4611,7 +4629,7 @@
                                               ]
                                             }
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "view_duration_seconds": {
                                           "type": "number",
@@ -4633,7 +4651,7 @@
                                             "kind",
                                             "value"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "priority": {
                                           "type": "integer",
@@ -4703,7 +4721,7 @@
                                           }
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -4742,7 +4760,7 @@
                                               "event_source_id",
                                               "event_type"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "minItems": 1
                                         },
@@ -4757,7 +4775,7 @@
                                           "required": [
                                             "kind"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "attribution_window": {
                                           "title": "Attribution Window",
@@ -4792,7 +4810,7 @@
                                                     "interval",
                                                     "unit"
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 }
                                               ],
                                               "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -4825,7 +4843,7 @@
                                                     "interval",
                                                     "unit"
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 }
                                               ],
                                               "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -4845,7 +4863,7 @@
                                         "kind",
                                         "event_sources"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -4892,7 +4910,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "metric_id": {
                                           "title": "Vendor Metric ID",
@@ -4926,7 +4944,7 @@
                                             "kind",
                                             "value"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "priority": {
                                           "type": "integer",
@@ -4938,7 +4956,7 @@
                                         "vendor",
                                         "metric_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ]
                                 },
@@ -5032,7 +5050,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   },
@@ -5076,7 +5094,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "minItems": 1
                                   },
@@ -5148,7 +5166,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "properties": {
@@ -5224,7 +5242,7 @@
                                               "required": [
                                                 "domain"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             },
                                             "ext": {
                                               "title": "Extension Object",
@@ -5237,7 +5255,7 @@
                                             "type",
                                             "brand"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "type": "object",
@@ -5262,7 +5280,7 @@
                                             "type",
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "type": "object",
@@ -5287,7 +5305,7 @@
                                             "type",
                                             "origin"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ]
                                     },
@@ -5333,7 +5351,7 @@
                                     }
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "audience_evidence_pins": {
                                 "type": "array",
@@ -5373,7 +5391,7 @@
                                     "version",
                                     "content_digest"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "minItems": 1,
                                 "description": "Exact immutable audience-evidence snapshots selected for package construction."
@@ -5441,7 +5459,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "max_variance_percent": {
                                         "type": "number",
@@ -5566,7 +5584,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   },
                                   "required": [
@@ -5704,7 +5722,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -5756,7 +5774,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -5918,7 +5936,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "reach_unit": {
                                         "$ref": "#/$defs/ReachUnit"
@@ -5960,7 +5978,7 @@
                                               "interval",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           }
                                         },
                                         "required": [
@@ -5978,7 +5996,7 @@
                                             ]
                                           }
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "view_duration_seconds": {
                                         "type": "number",
@@ -6000,7 +6018,7 @@
                                           "kind",
                                           "value"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "priority": {
                                         "type": "integer",
@@ -6070,7 +6088,7 @@
                                         }
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -6109,7 +6127,7 @@
                                             "event_source_id",
                                             "event_type"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "minItems": 1
                                       },
@@ -6124,7 +6142,7 @@
                                         "required": [
                                           "kind"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "attribution_window": {
                                         "title": "Attribution Window",
@@ -6159,7 +6177,7 @@
                                                   "interval",
                                                   "unit"
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               }
                                             ],
                                             "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -6192,7 +6210,7 @@
                                                   "interval",
                                                   "unit"
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               }
                                             ],
                                             "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -6212,7 +6230,7 @@
                                       "kind",
                                       "event_sources"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -6259,7 +6277,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "metric_id": {
                                         "title": "Vendor Metric ID",
@@ -6293,7 +6311,7 @@
                                           "kind",
                                           "value"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "priority": {
                                         "type": "integer",
@@ -6305,7 +6323,7 @@
                                       "vendor",
                                       "metric_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ]
                               },
@@ -6510,7 +6528,7 @@
                             "postal_code",
                             "country"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "contacts": {
                           "type": "array",
@@ -6552,7 +6570,7 @@
                             "required": [
                               "role"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "maxItems": 10
                         },
@@ -6590,7 +6608,7 @@
                           "required": [
                             "account_holder"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "ext": {
                           "title": "Extension Object",
@@ -6602,7 +6620,7 @@
                       "required": [
                         "legal_name"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "examples": [
                         {
                           "description": "German agency with full B2B details",
@@ -6789,7 +6807,7 @@
                                             "interval",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "lift_dimension": {
                                           "$ref": "#/$defs/LiftDimension"
@@ -6852,7 +6870,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "metric_id": {
                                       "title": "Vendor Metric ID",
@@ -6910,7 +6928,7 @@
                                             "interval",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "lift_dimension": {
                                           "$ref": "#/$defs/LiftDimension"
@@ -7206,7 +7224,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "earliest_result": {
                                     "type": "string",
@@ -7244,7 +7262,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 },
                                 "required": [
@@ -7354,7 +7372,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "earliest_effective_at": {
                                     "type": "string",
@@ -7565,7 +7583,7 @@
                       ]
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "forecast": {
                   "allOf": [
@@ -8506,7 +8524,7 @@
                                     "required": [
                                       "domain"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "measurable_impressions": {
                                     "title": "Forecast Range",
@@ -8675,7 +8693,7 @@
                                     "$ref": "#/$defs/ViewabilityStandard"
                                   }
                                 },
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "anyOf": [
                                   {
                                     "not": {
@@ -8755,7 +8773,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "metric_id": {
                                       "title": "Vendor Metric ID",
@@ -8858,14 +8876,14 @@
                                     "metric_id",
                                     "value"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               }
                             },
                             "required": [
                               "metrics"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "minItems": 1
                         },
@@ -8967,7 +8985,7 @@
                         "method",
                         "currency"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Aggregate forecasted delivery for the proposal. For outcome_target requests, points carry the goal's metric or event key in metrics; with cost_per, that is the goal volume planned under the commercial_terms.bidding policy, and currency equals cost_per.currency."
@@ -9061,7 +9079,7 @@
                   }
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "properties": {
@@ -9122,7 +9140,7 @@
               "product_id",
               "package_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -9147,7 +9165,7 @@
                 "allOf": [
                   {
                     "title": "Canonical Media Buy Action Fields",
-                    "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                    "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                     "type": "object",
                     "properties": {
                       "task": {
@@ -9226,7 +9244,7 @@
                       "action",
                       "mode"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "required": [
@@ -9266,7 +9284,7 @@
                 "allOf": [
                   {
                     "title": "Canonical Media Buy Action Fields",
-                    "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                    "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                     "type": "object",
                     "properties": {
                       "task": {
@@ -9345,7 +9363,7 @@
                       "action",
                       "mode"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "required": [
@@ -9380,7 +9398,7 @@
                 "allOf": [
                   {
                     "title": "Canonical Media Buy Action Fields",
-                    "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                    "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                     "type": "object",
                     "properties": {
                       "task": {
@@ -9459,7 +9477,7 @@
                       "action",
                       "mode"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "required": [
@@ -9616,7 +9634,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "details": {
                     "type": "object",
@@ -9744,7 +9762,7 @@
         "purchase_bindings",
         "available_actions"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
         "required": [
           "errors"
@@ -9862,7 +9880,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -9935,10 +9953,19 @@
         "status",
         "errors"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
-        "required": [
-          "media_buy_id"
+        "anyOf": [
+          {
+            "required": [
+              "media_buy_id"
+            ]
+          },
+          {
+            "required": [
+              "warnings"
+            ]
+          }
         ]
       }
     },
@@ -10062,7 +10089,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -10134,10 +10161,19 @@
         "status",
         "task_id"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
-        "required": [
-          "media_buy_id"
+        "anyOf": [
+          {
+            "required": [
+              "media_buy_id"
+            ]
+          },
+          {
+            "required": [
+              "warnings"
+            ]
+          }
         ]
       }
     }
@@ -10529,7 +10565,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

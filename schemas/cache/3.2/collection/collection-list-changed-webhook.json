@@ -42,7 +42,7 @@
           "description": "Total collections in the resolved list"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "resolved_at": {
       "type": "string",
@@ -59,7 +59,7 @@
       "description": "HMAC-SHA256 webhook signature over {unix_timestamp}.{raw_http_body_bytes} using the secret exchanged out-of-band when the seller registered with the governance agent. Recipients MUST verify against the X-ADCP-Signature and X-ADCP-Timestamp headers using timing-safe comparison and MUST reject requests where |now - timestamp| > 300 seconds. The body copy of this field is a convenience only \u2014 the headers are authoritative. See docs/building/by-layer/L1/security#webhook-security."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -69,5 +69,5 @@
     "resolved_at",
     "signature"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

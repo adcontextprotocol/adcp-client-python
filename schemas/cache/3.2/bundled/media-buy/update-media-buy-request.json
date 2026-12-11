@@ -218,7 +218,41 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -295,7 +329,7 @@
                       ]
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "brand_kit_override": {
                   "type": "object",
@@ -411,7 +445,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "domain": "nova-brands.com",
@@ -461,7 +495,7 @@
               "required": [
                 "id"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "id": "234284238",
@@ -493,7 +527,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -606,7 +645,7 @@
         "amount",
         "currency"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "daily_budget_cap": {
       "type": [
@@ -656,7 +695,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -708,7 +747,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -1622,7 +1661,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -1738,7 +1777,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -1812,7 +1851,7 @@
                                 "interval",
                                 "unit"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -2106,7 +2145,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -2139,7 +2178,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -2246,7 +2285,7 @@
                               ]
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "brand_kit_override": {
                           "type": "object",
@@ -2362,7 +2401,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "examples": [
                         {
                           "domain": "nova-brands.com",
@@ -2566,7 +2605,7 @@
                     "system",
                     "values"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
@@ -2594,7 +2633,7 @@
                         "system",
                         "values"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -2791,9 +2830,10 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `country`: the fused legacy system already names the country.",
                           "title": "PostalAreaWithFusedSystem",
                           "deprecated": true,
                           "type": "object",
@@ -2814,7 +2854,12 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "not": {
+                            "required": [
+                              "country"
+                            ]
+                          },
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -3013,9 +3058,10 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `country`: the fused legacy system already names the country.",
                           "title": "PostalAreaWithFusedSystem",
                           "deprecated": true,
                           "type": "object",
@@ -3036,7 +3082,12 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "not": {
+                            "required": [
+                              "country"
+                            ]
+                          },
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -3200,7 +3251,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                     },
                     "minItems": 1
@@ -3363,7 +3414,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                     },
                     "minItems": 1
@@ -3439,7 +3490,7 @@
                         "start_hour",
                         "end_hour"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -5150,7 +5201,7 @@
                               "interval",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -5202,7 +5253,7 @@
                               "interval",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -5271,7 +5322,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -5305,7 +5356,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -5339,7 +5390,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -5373,7 +5424,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -5461,7 +5512,7 @@
                                         "publisher_domain",
                                         "placement_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "title": "Seller inline placement identity",
@@ -5492,7 +5543,7 @@
                                           "required": [
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false,
+                                          "additionalProperties": true,
                                           "examples": [
                                             {
                                               "agent_url": "https://agent.acme.example"
@@ -5511,7 +5562,7 @@
                                         "seller_agent",
                                         "placement_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ]
                                 }
@@ -5531,9 +5582,10 @@
                           "mode",
                           "placement_refs"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
+                        "description": "Rejects `placement_refs`: the default mode names no placements.",
                         "title": "Product default placements",
                         "type": "object",
                         "properties": {
@@ -5551,7 +5603,12 @@
                         "required": [
                           "mode"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true,
+                        "not": {
+                          "required": [
+                            "placement_refs"
+                          ]
+                        }
                       }
                     ]
                   },
@@ -5629,7 +5686,7 @@
                           "mode",
                           "collections"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "title": "Product default collections",
@@ -5649,7 +5706,7 @@
                         "required": [
                           "mode"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ]
                   },
@@ -5687,7 +5744,7 @@
                     "required": [
                       "min"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -5868,7 +5925,7 @@
                             "value",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "transport_mode": {
                           "$ref": "#/$defs/TransportMode"
@@ -5890,7 +5947,7 @@
                             "value",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "geometry": {
                           "type": "object",
@@ -5913,7 +5970,7 @@
                             "type",
                             "coordinates"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "ext": {
                           "title": "Extension Object",
@@ -6056,7 +6113,7 @@
                     "keyword",
                     "match_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
@@ -6085,7 +6142,7 @@
                     "keyword",
                     "match_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               }
@@ -6194,7 +6251,7 @@
                 "keyword",
                 "match_type"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
@@ -6217,7 +6274,7 @@
                 "keyword",
                 "match_type"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
@@ -6240,7 +6297,7 @@
                 "keyword",
                 "match_type"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
@@ -6263,7 +6320,7 @@
                 "keyword",
                 "match_type"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
@@ -6642,7 +6699,7 @@
                         "selected_output_digest",
                         "resolved_by"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "assets": {
                       "type": "object",
@@ -6906,7 +6963,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -7022,7 +7079,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -7147,7 +7204,7 @@
                                 }
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "creative_approval_required": {
                             "type": "boolean",
@@ -7171,7 +7228,7 @@
                               "allOf": [
                                 {
                                   "title": "Attestation Reference",
-                                  "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                                  "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                                   "type": "object",
                                   "properties": {
                                     "issuer": {
@@ -7263,7 +7320,7 @@
                                                       ]
                                                     }
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 },
                                                 "brand_kit_override": {
                                                   "type": "object",
@@ -7379,7 +7436,7 @@
                                               "required": [
                                                 "domain"
                                               ],
-                                              "additionalProperties": false,
+                                              "additionalProperties": true,
                                               "examples": [
                                                 {
                                                   "domain": "nova-brands.com",
@@ -7411,7 +7468,7 @@
                                             "type",
                                             "brand"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationAgentIssuer",
@@ -7439,7 +7496,7 @@
                                             "type",
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationOriginIssuer",
@@ -7467,7 +7524,7 @@
                                             "type",
                                             "origin"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ],
                                       "examples": [
@@ -7581,7 +7638,7 @@
                                                       ]
                                                     }
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 },
                                                 "brand_kit_override": {
                                                   "type": "object",
@@ -7697,7 +7754,7 @@
                                               "required": [
                                                 "domain"
                                               ],
-                                              "additionalProperties": false,
+                                              "additionalProperties": true,
                                               "examples": [
                                                 {
                                                   "domain": "nova-brands.com",
@@ -7729,7 +7786,7 @@
                                             "type",
                                             "brand"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationAgentSubject",
@@ -7756,7 +7813,7 @@
                                             "type",
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationResourceSubject",
@@ -7800,7 +7857,7 @@
                                             "namespace",
                                             "id"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ],
                                       "examples": [
@@ -7850,7 +7907,7 @@
                                             "type",
                                             "credential_uri"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationIssuerCredentialIdLocator",
@@ -7886,7 +7943,7 @@
                                             "credential_id",
                                             "resolver_id"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ]
                                     },
@@ -7918,7 +7975,7 @@
                                         "format",
                                         "value"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "content_digest": {
                                       "type": "string",
@@ -7944,7 +8001,7 @@
                                           "format": "date-time"
                                         }
                                       },
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "minProperties": 1
                                     },
                                     "verify_agent": {
@@ -7960,7 +8017,7 @@
                                       "required": [
                                         "agent_url"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "ext": {
                                       "title": "Extension Object",
@@ -8001,7 +8058,21 @@
                                       }
                                     }
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
+                                  "not": {
+                                    "anyOf": [
+                                      {
+                                        "required": [
+                                          "decision"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "confidence"
+                                        ]
+                                      }
+                                    ]
+                                  },
                                   "examples": [
                                     {
                                       "issuer": {
@@ -8107,7 +8178,7 @@
                                                   ]
                                                 }
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             },
                                             "brand_kit_override": {
                                               "type": "object",
@@ -8223,7 +8294,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false,
+                                          "additionalProperties": true,
                                           "examples": [
                                             {
                                               "domain": "nova-brands.com",
@@ -8606,7 +8677,7 @@
             "postal_code",
             "country"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "contacts": {
           "type": "array",
@@ -8648,7 +8719,7 @@
             "required": [
               "role"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "maxItems": 10
         },
@@ -8686,7 +8757,7 @@
           "required": [
             "account_holder"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ext": {
           "title": "Extension Object",
@@ -8698,7 +8769,7 @@
       "required": [
         "legal_name"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "examples": [
         {
           "description": "German agency with full B2B details",
@@ -9680,7 +9751,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -9796,7 +9867,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -9870,7 +9941,7 @@
                                 "interval",
                                 "unit"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -10164,7 +10235,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -10197,7 +10268,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -10304,7 +10375,7 @@
                               ]
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "brand_kit_override": {
                           "type": "object",
@@ -10420,7 +10491,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "examples": [
                         {
                           "domain": "nova-brands.com",
@@ -10624,7 +10695,7 @@
                     "system",
                     "values"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
@@ -10652,7 +10723,7 @@
                         "system",
                         "values"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -10849,9 +10920,10 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `country`: the fused legacy system already names the country.",
                           "title": "PostalAreaWithFusedSystem",
                           "deprecated": true,
                           "type": "object",
@@ -10872,7 +10944,12 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "not": {
+                            "required": [
+                              "country"
+                            ]
+                          },
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -11071,9 +11148,10 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `country`: the fused legacy system already names the country.",
                           "title": "PostalAreaWithFusedSystem",
                           "deprecated": true,
                           "type": "object",
@@ -11094,7 +11172,12 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "not": {
+                            "required": [
+                              "country"
+                            ]
+                          },
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -11258,7 +11341,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                     },
                     "minItems": 1
@@ -11421,7 +11504,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                     },
                     "minItems": 1
@@ -11497,7 +11580,7 @@
                         "start_hour",
                         "end_hour"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -13208,7 +13291,7 @@
                               "interval",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -13260,7 +13343,7 @@
                               "interval",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -13329,7 +13412,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -13363,7 +13446,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -13397,7 +13480,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -13431,7 +13514,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -13519,7 +13602,7 @@
                                         "publisher_domain",
                                         "placement_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "title": "Seller inline placement identity",
@@ -13550,7 +13633,7 @@
                                           "required": [
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false,
+                                          "additionalProperties": true,
                                           "examples": [
                                             {
                                               "agent_url": "https://agent.acme.example"
@@ -13569,7 +13652,7 @@
                                         "seller_agent",
                                         "placement_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ]
                                 }
@@ -13589,9 +13672,10 @@
                           "mode",
                           "placement_refs"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
+                        "description": "Rejects `placement_refs`: the default mode names no placements.",
                         "title": "Product default placements",
                         "type": "object",
                         "properties": {
@@ -13609,7 +13693,12 @@
                         "required": [
                           "mode"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true,
+                        "not": {
+                          "required": [
+                            "placement_refs"
+                          ]
+                        }
                       }
                     ]
                   },
@@ -13687,7 +13776,7 @@
                           "mode",
                           "collections"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "title": "Product default collections",
@@ -13707,7 +13796,7 @@
                         "required": [
                           "mode"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ]
                   },
@@ -13745,7 +13834,7 @@
                     "required": [
                       "min"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "type": "null"
@@ -13926,7 +14015,7 @@
                             "value",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "transport_mode": {
                           "$ref": "#/$defs/TransportMode"
@@ -13948,7 +14037,7 @@
                             "value",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "geometry": {
                           "type": "object",
@@ -13971,7 +14060,7 @@
                             "type",
                             "coordinates"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "ext": {
                           "title": "Extension Object",
@@ -14114,7 +14203,7 @@
                     "keyword",
                     "match_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
@@ -14143,7 +14232,7 @@
                     "keyword",
                     "match_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               }
@@ -14355,7 +14444,7 @@
                           ]
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "brand_kit_override": {
                       "type": "object",
@@ -14471,7 +14560,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "examples": [
                     {
                       "domain": "nova-brands.com",
@@ -14570,7 +14659,7 @@
                           ]
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "brand_kit_override": {
                       "type": "object",
@@ -14686,7 +14775,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "examples": [
                     {
                       "domain": "nova-brands.com",
@@ -14778,7 +14867,7 @@
                       "interval",
                       "unit"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -14896,7 +14985,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -15012,7 +15101,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -15044,7 +15133,7 @@
                         "type",
                         "brand"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "title": "AttestationAgentIssuer",
@@ -15072,7 +15161,7 @@
                         "type",
                         "agent_url"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "title": "AttestationOriginIssuer",
@@ -15100,7 +15189,7 @@
                         "type",
                         "origin"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "examples": [
@@ -15165,7 +15254,7 @@
                 }
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "audience_evidence_pins": {
             "type": "array",
@@ -15206,7 +15295,7 @@
                 "version",
                 "content_digest"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
@@ -15292,7 +15381,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -15408,7 +15497,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -15603,7 +15692,7 @@
                           ]
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "brand_kit_override": {
                       "type": "object",
@@ -15719,7 +15808,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "examples": [
                     {
                       "domain": "nova-brands.com",
@@ -15808,7 +15897,7 @@
                             "interval",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "lift_dimension": {
                           "$ref": "#/$defs/LiftDimension"
@@ -15821,7 +15910,7 @@
                     "scope",
                     "metric_id"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
                   "properties": {
@@ -15903,7 +15992,7 @@
                               ]
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "brand_kit_override": {
                           "type": "object",
@@ -16019,7 +16108,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "examples": [
                         {
                           "domain": "nova-brands.com",
@@ -16099,7 +16188,7 @@
                             "interval",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "lift_dimension": {
                           "$ref": "#/$defs/LiftDimension"
@@ -16113,7 +16202,7 @@
                     "vendor",
                     "metric_id"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ]
             },
@@ -16495,7 +16584,7 @@
                         "selected_output_digest",
                         "resolved_by"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "assets": {
                       "type": "object",
@@ -16759,7 +16848,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -16875,7 +16964,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -17000,7 +17089,7 @@
                                 }
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "creative_approval_required": {
                             "type": "boolean",
@@ -17024,7 +17113,7 @@
                               "allOf": [
                                 {
                                   "title": "Attestation Reference",
-                                  "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                                  "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                                   "type": "object",
                                   "properties": {
                                     "issuer": {
@@ -17116,7 +17205,7 @@
                                                       ]
                                                     }
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 },
                                                 "brand_kit_override": {
                                                   "type": "object",
@@ -17232,7 +17321,7 @@
                                               "required": [
                                                 "domain"
                                               ],
-                                              "additionalProperties": false,
+                                              "additionalProperties": true,
                                               "examples": [
                                                 {
                                                   "domain": "nova-brands.com",
@@ -17264,7 +17353,7 @@
                                             "type",
                                             "brand"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationAgentIssuer",
@@ -17292,7 +17381,7 @@
                                             "type",
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationOriginIssuer",
@@ -17320,7 +17409,7 @@
                                             "type",
                                             "origin"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ],
                                       "examples": [
@@ -17434,7 +17523,7 @@
                                                       ]
                                                     }
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 },
                                                 "brand_kit_override": {
                                                   "type": "object",
@@ -17550,7 +17639,7 @@
                                               "required": [
                                                 "domain"
                                               ],
-                                              "additionalProperties": false,
+                                              "additionalProperties": true,
                                               "examples": [
                                                 {
                                                   "domain": "nova-brands.com",
@@ -17582,7 +17671,7 @@
                                             "type",
                                             "brand"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationAgentSubject",
@@ -17609,7 +17698,7 @@
                                             "type",
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationResourceSubject",
@@ -17653,7 +17742,7 @@
                                             "namespace",
                                             "id"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ],
                                       "examples": [
@@ -17703,7 +17792,7 @@
                                             "type",
                                             "credential_uri"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "AttestationIssuerCredentialIdLocator",
@@ -17739,7 +17828,7 @@
                                             "credential_id",
                                             "resolver_id"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ]
                                     },
@@ -17771,7 +17860,7 @@
                                         "format",
                                         "value"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "content_digest": {
                                       "type": "string",
@@ -17797,7 +17886,7 @@
                                           "format": "date-time"
                                         }
                                       },
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "minProperties": 1
                                     },
                                     "verify_agent": {
@@ -17813,7 +17902,7 @@
                                       "required": [
                                         "agent_url"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "ext": {
                                       "title": "Extension Object",
@@ -17854,7 +17943,21 @@
                                       }
                                     }
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
+                                  "not": {
+                                    "anyOf": [
+                                      {
+                                        "required": [
+                                          "decision"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "confidence"
+                                        ]
+                                      }
+                                    ]
+                                  },
                                   "examples": [
                                     {
                                       "issuer": {
@@ -17960,7 +18063,7 @@
                                                   ]
                                                 }
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             },
                                             "brand_kit_override": {
                                               "type": "object",
@@ -18076,7 +18179,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false,
+                                          "additionalProperties": true,
                                           "examples": [
                                             {
                                               "domain": "nova-brands.com",
@@ -18354,7 +18457,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "reporting_frequency": {
           "type": "string",
@@ -18429,7 +18532,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -18640,7 +18743,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -18700,7 +18803,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -20073,7 +20176,7 @@
           "required": [
             "mode"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -20204,7 +20307,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "brand_kit_override": {
                                     "type": "object",
@@ -20320,7 +20423,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "domain": "nova-brands.com",
@@ -20394,7 +20497,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -20688,7 +20791,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -20721,7 +20824,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -20828,7 +20931,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -20944,7 +21047,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -21076,7 +21179,7 @@
             "mode",
             "optimization_goals"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -21549,7 +21652,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -21620,7 +21723,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -21836,7 +21939,7 @@
                       "occurrence",
                       "context"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "encoding": {
                     "title": "Macro Encoding",
@@ -21860,7 +21963,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -21948,7 +22051,7 @@
                   "required",
                   "unavailable_behavior"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -22694,7 +22797,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -22765,7 +22868,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -22981,7 +23084,7 @@
                       "occurrence",
                       "context"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "encoding": {
                     "title": "Macro Encoding",
@@ -23005,7 +23108,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -23093,7 +23196,7 @@
                   "required",
                   "unavailable_behavior"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -23729,7 +23832,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -23800,7 +23903,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -24016,7 +24119,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -24040,7 +24143,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -24128,7 +24231,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -24820,7 +24923,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -24891,7 +24994,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -25107,7 +25210,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -25131,7 +25234,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -25219,7 +25322,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -25904,7 +26007,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -25975,7 +26078,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -26191,7 +26294,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -26215,7 +26318,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -26303,7 +26406,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -27078,7 +27181,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -27149,7 +27252,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -27365,7 +27468,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -27389,7 +27492,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -27477,7 +27580,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -28482,7 +28585,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -28553,7 +28656,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -28769,7 +28872,7 @@
                       "occurrence",
                       "context"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "encoding": {
                     "title": "Macro Encoding",
@@ -28793,7 +28896,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -28881,7 +28984,7 @@
                   "required",
                   "unavailable_behavior"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -30611,7 +30714,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -30682,7 +30785,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -30898,7 +31001,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -30922,7 +31025,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -31010,7 +31113,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -31743,7 +31846,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -31814,7 +31917,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -32030,7 +32133,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -32054,7 +32157,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -32142,7 +32245,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -32908,7 +33011,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -32979,7 +33082,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -33195,7 +33298,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -33219,7 +33322,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -33307,7 +33410,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -34038,7 +34141,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -34109,7 +34212,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -34325,7 +34428,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -34349,7 +34452,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -34437,7 +34540,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -34997,7 +35100,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

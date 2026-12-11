@@ -186,7 +186,7 @@
                 "required": [
                   "schemes"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "active": {
                 "type": "boolean",
@@ -243,7 +243,7 @@
                 "all_authorized_accounts"
               ]
             },
-            "additionalProperties": false,
+            "additionalProperties": true,
             "examples": [
               {
                 "description": "Registry subscriber receiving capability-change invalidations",
@@ -327,7 +327,7 @@
     }
   ],
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

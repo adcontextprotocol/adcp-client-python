@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
       "if": {
@@ -241,7 +241,7 @@
         "amount",
         "currency"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "reason": {
       "type": "string",
@@ -289,7 +289,7 @@
         "digest",
         "issued_at"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "idempotency_key": {
       "type": "string",
@@ -299,10 +299,10 @@
       "description": "Caller-generated retry key. Exact replays return the original report or review; reuse with another payload is rejected."
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

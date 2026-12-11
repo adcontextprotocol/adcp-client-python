@@ -193,7 +193,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -299,7 +299,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -710,7 +710,7 @@
               "delivery_config_version",
               "feed_purpose"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "uniqueItems": true
         },
@@ -771,7 +771,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "health": {
       "$ref": "#/$defs/ReportingHealth"
@@ -892,7 +892,7 @@
               "reason",
               "media_buy_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         }
       },
@@ -915,7 +915,7 @@
         "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
         "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "data_through": {
       "type": [
@@ -971,7 +971,7 @@
         "action_required",
         "complete"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "issues": {
       "type": "array",
@@ -1210,7 +1210,7 @@
           "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
           "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when the revision's status_retention_days window ends. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "periods": {
@@ -1392,7 +1392,7 @@
                     "reason",
                     "media_buy_id"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -1415,7 +1415,7 @@
               "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
               "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "period": {
             "type": "object",
@@ -1438,7 +1438,7 @@
               "end",
               "source_timezone"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "expected_at": {
             "type": "string",
@@ -1543,7 +1543,7 @@
               "iana_timezone": "Every period_timezone and echoed period.source_timezone value MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Reject unknown identifiers before accepting a configuration; do not silently substitute the host timezone or a numeric offset.",
               "source_compatibility": "Before accepting a configuration, the seller MUST prove that its upstream source can produce every configured half-open period exactly, either natively or by lossless re-bucketing from finer-grained source data. source_timezone MUST equal the upstream reporting calendar used by the pinned report definition. A structural incompatibility MUST fail configuration validation and MUST NOT be represented as indefinitely waiting reporting. If incompatibility is discovered after acceptance, the configuration becomes action_required with the seller responsible."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "destination_ref": {
             "type": "string",
@@ -1883,7 +1883,7 @@
                 "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
                 "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when the revision's status_retention_days window ends. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "resource_retained_until": {
@@ -2216,7 +2216,7 @@
           "core_readability": "For a Core (API-delivered) obligation \u2014 no destination_ref \u2014 healthy and complete assert an authoritative readable revision: production_status published, at least one immutable revision retained per status_retention_days, and readable through the existing get_media_buy_delivery and reporting_webhook transports. An open REVISION_UNREADABLE issue for any revision of the obligation also blocks healthy and complete. Managed-delivery obligations additionally require at least one successful retained materialization.",
           "consumer_mismatch": "Consumer status is separately attributed and never satisfies production or billing reconciliation. A current statement that conflicts with the seller's otherwise healthy/complete projection degrades only this authenticated caller/account view with a CONSUMER_STATUS_MISMATCH issue carrying opened_at and the causing reporting_status_id. Conflicts are obligation_missing, revision_missing, unreadable, content_mismatch, and received naming a revision that is no longer the current required revision after a seller restatement. Every conflict except that last one is immediately action_required. A received statement made stale only by a seller restatement is delayed until the grace deadline defined by get-reporting-status-response.json stale_received_grace \u2014 the first superseding revision's created_at plus the configuration generation's schedule.delivery_sla, or automated_recovery_window_seconds when that SLA resolves to zero \u2014 and action_required at or after it, because the buyer consumed exactly what the seller then required and has not yet had a bounded chance to re-read. Later restatements do not restart that window, and an advertised consumer_mismatch_escalation_seconds boundary takes precedence over it. The issue keeps one issue_id and one opened_at across that severity change, and is retired only under reporting-status-issue.json consumer_mismatch_lifecycle. An exact bilateral waiver retires the issue and restores this obligation's underlying seller health even while current_consumer_status_id continues to name the immutable causing statement; a later statement or materially different conflict is evaluated independently. The seller assigns responsible_party from the diagnosed cause; an uncorroborated consumer statement or waiver never changes another caller's view or seller-advertised reliability_statistics. Absence of consumer status is never a conflict: after expected_at plus automated_recovery_window_seconds it is counted in the response's obligation_counts.consumer_status_pending and changes no health."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "revisions": {
@@ -2224,7 +2224,7 @@
       "items": {
         "title": "Reporting Revision",
         "x-status": "experimental",
-        "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments.",
+        "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments. Rejects `destination_ref`: a revision is destination-independent.",
         "type": "object",
         "properties": {
           "reporting_revision_id": {
@@ -2421,7 +2421,7 @@
                     "reason",
                     "media_buy_id"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -2444,7 +2444,7 @@
               "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
               "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "period": {
             "type": "object",
@@ -2468,7 +2468,7 @@
               "end",
               "source_timezone"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "finality": {
             "$ref": "#/$defs/ReportingFinality"
@@ -2566,7 +2566,7 @@
                     "value",
                     "value_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
                   "title": "DecimalReportingControlTotal",
@@ -2599,7 +2599,7 @@
                     "value",
                     "value_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ]
             },
@@ -2643,7 +2643,7 @@
               "canonicalization_uri",
               "canonicalization_sha256"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "created_at": {
             "type": "string",
@@ -2752,7 +2752,12 @@
           "set_ordering": "media_buy_ids is a mathematical set and MUST be serialized in ascending Unicode code-point order so equivalent denominators have one representation.",
           "digest_requirement": "revision_content_sha256 is required for every revision and is SHA-256 of RFC 8785 JCS for {reporting_revision_id,row_count,control_totals,reporting_rows}. Exact revision reads MUST return metadata, rows, ID, count, totals, and this digest identically to status. canonical_content_digest is separate external-materialization evidence: it is optional for non-billing delivery profiles and mandatory when a referenced materialization selects canonical_digest and for every billing obligation."
         },
-        "additionalProperties": false
+        "additionalProperties": true,
+        "not": {
+          "required": [
+            "destination_ref"
+          ]
+        }
       },
       "description": "Revision ledger records on this page. Pagination is over the flat union of obligations, revisions, adjustments, materializations, consumer status statements, revision receipts, and adjustment receipts, avoiding unbounded nested history."
     },
@@ -2814,7 +2819,7 @@
               "start",
               "end"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "control_total_deltas": {
             "type": "array",
@@ -2854,7 +2859,7 @@
                     "value",
                     "value_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
                   "title": "DecimalReportingControlTotal",
@@ -2887,7 +2892,7 @@
                     "value",
                     "value_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ]
             },
@@ -2924,7 +2929,7 @@
           "ordering": "correction_observed_at MUST be no earlier than the adjusted revision's finalized_at and no later than created_at.",
           "canonical_evidence": "When the adjusted revision belongs to an obligation whose selected atomic offering uses reconciliation_mode: consumer_receipt (the Reconciled Billing tier), the adjustment MUST include canonical_adjustment_sha256 computed over the complete immutable adjustment object with only canonical_adjustment_sha256 omitted, using RFC 8785 JCS UTF-8 bytes and SHA-256. A seller's separate Core or Managed Delivery obligations do not inherit this requirement merely because the seller also advertises reconciled_billing: true; their adjustments do not require digest or receipt code and MAY omit this field."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "description": "Immutable post-official accounting corrections on this page. They preserve the original invoice-to-revision binding and are included in flat ledger pagination."
     },
@@ -2993,7 +2998,7 @@
               "end",
               "source_timezone"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "reporting_obligation_id": {
             "type": "string",
@@ -3294,7 +3299,7 @@
           "snapshot_provenance": "When seller_ledger_snapshot_id is present, the seller MUST resolve it and require seller_ledger_as_of to exactly match the issued snapshot for this authenticated caller, account, and applicable filter scope. Unknown, unauthorized, cross-account, cross-caller, expired, or mismatched snapshot identities fail with the same unavailable result.",
           "time": "status_as_of MUST be no earlier than the superseded statement's status_as_of and no later than recorded_at except for the seller's documented clock-skew tolerance. Sellers reject unreasonable future timestamps and retain the submitted value as consumer-attributed evidence rather than rewriting it."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "description": "Authenticated caller's append-only reporting status history on this page. Current leaves are identified by obligation current_consumer_status_id or, for a missing seller obligation, by the supersession chain over configuration generation, report definition, and period. No other consumer's status is disclosed."
     },
@@ -3404,7 +3409,7 @@
           "acceptance_match": "accepted requires observed_adjustment_sha256 to equal the referenced adjustment's canonical_adjustment_sha256 and adjusts_reporting_revision_id to equal its target. A digest or semantic disagreement is rejected with stable rejection_codes.",
           "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A new ID may supersede only the current rejected receipt for this adjustment; history remains append-only and an accepted current leaf is terminal."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "description": "Authenticated Reconciled Billing outcomes for adjustments on this page."
     },
@@ -3430,12 +3435,12 @@
       "required": [
         "has_more"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "revision": {
       "title": "Reporting Revision",
       "x-status": "experimental",
-      "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments.",
+      "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments. Rejects `destination_ref`: a revision is destination-independent.",
       "type": "object",
       "properties": {
         "reporting_revision_id": {
@@ -3632,7 +3637,7 @@
                   "reason",
                   "media_buy_id"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             }
           },
@@ -3655,7 +3660,7 @@
             "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
             "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "period": {
           "type": "object",
@@ -3679,7 +3684,7 @@
             "end",
             "source_timezone"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "finality": {
           "$ref": "#/$defs/ReportingFinality"
@@ -3777,7 +3782,7 @@
                   "value",
                   "value_type"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "title": "DecimalReportingControlTotal",
@@ -3810,7 +3815,7 @@
                   "value",
                   "value_type"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             ]
           },
@@ -3854,7 +3859,7 @@
             "canonicalization_uri",
             "canonicalization_sha256"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "created_at": {
           "type": "string",
@@ -3963,7 +3968,12 @@
         "set_ordering": "media_buy_ids is a mathematical set and MUST be serialized in ascending Unicode code-point order so equivalent denominators have one representation.",
         "digest_requirement": "revision_content_sha256 is required for every revision and is SHA-256 of RFC 8785 JCS for {reporting_revision_id,row_count,control_totals,reporting_rows}. Exact revision reads MUST return metadata, rows, ID, count, totals, and this digest identically to status. canonical_content_digest is separate external-materialization evidence: it is optional for non-billing delivery profiles and mandatory when a referenced materialization selects canonical_digest and for every billing obligation."
       },
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "destination_ref"
+        ]
+      }
     },
     "materializations": {
       "type": "array",
@@ -4177,7 +4187,7 @@
             "x-adcp-validation": {
               "retention": "expires_at MUST be no earlier than the owning obligation.resource_retained_until and publication plus advertised resource_retention_days. A completed obligation cannot rely on deterministic rematerialization in place of a readable exact resource."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "verification": {
             "title": "Reporting Verification",
@@ -4245,7 +4255,7 @@
                         "value",
                         "value_type"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "title": "DecimalReportingControlTotal",
@@ -4278,7 +4288,7 @@
                         "value",
                         "value_type"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ]
                 },
@@ -4322,7 +4332,7 @@
                   "canonicalization_uri",
                   "canonicalization_sha256"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "physical_checksums": {
                 "type": "array",
@@ -4355,7 +4365,7 @@
                         "algorithm",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "title": "SHA-512 physical checksum",
@@ -4383,7 +4393,7 @@
                         "algorithm",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ]
                 },
@@ -4413,7 +4423,7 @@
                   "native_version_ref",
                   "observed_through"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "required": [
@@ -4482,7 +4492,7 @@
               "native_version_match": "When native_commit_evidence is present, native_version_ref MUST equal resource.native_version_ref and observed_through MUST match the consumer/destination verification path.",
               "checksum_binding": "Every physical_checksums.object_ref MUST be an object selected by this exact immutable resource/manifest; algorithm and value length MUST agree."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "created_at": {
             "type": "string",
@@ -4676,7 +4686,7 @@
           "obligation_match": "reporting_obligation_id, delivery_config_id, delivery_config_version, destination_ref, feed_purpose, and method MUST match one caller/account-bound obligation. This join is what permits one revision to fan out to many destinations and principals.",
           "authorization": "The caller MUST be authorized for the referenced account and destination binding. Cross-caller and cross-account identifiers MUST be rejected without revealing whether they exist."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "receipts": {
@@ -4775,7 +4785,7 @@
                     "value",
                     "value_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
                   "title": "DecimalReportingControlTotal",
@@ -4808,7 +4818,7 @@
                     "value",
                     "value_type"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ]
             },
@@ -4851,7 +4861,7 @@
               "canonicalization_uri",
               "canonicalization_sha256"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "observed_manifest_sha256": {
             "type": "string",
@@ -4990,7 +5000,7 @@
           "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
           "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
         },
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "description": "Authenticated caller's durable reconciliation receipts. Receipts from another consumer principal are never disclosed."
     },
@@ -5097,7 +5107,7 @@
                       "property_name",
                       "value"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 }
               },
@@ -5420,6 +5430,7 @@
       ],
       "oneOf": [
         {
+          "description": "Every unknown or unauthorized identifier returns this one shape: its message and error are constants, and the branch and its error objects are closed, so it carries nothing that tells an unknown identifier from an unauthorized one.",
           "title": "Unavailable lookup",
           "type": "object",
           "properties": {
@@ -5654,7 +5665,7 @@
                             "property_name",
                             "value"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       }
                     },
@@ -5807,7 +5818,7 @@
                               "property_name",
                               "value"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         }
                       },
@@ -5866,7 +5877,7 @@
             "failure_kind",
             "errors"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -5991,7 +6002,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

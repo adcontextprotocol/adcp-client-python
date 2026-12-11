@@ -88,7 +88,7 @@
         "amount",
         "currency"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Positive adjustment amount in the plan currency."
     },
     "reason": {
@@ -135,7 +135,7 @@
         "digest",
         "issued_at"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "description": "Integrity-bound commercial source record supplied by the seller. Its evidence_type must correspond to adjustment_type."
     },
     "idempotency_key": {

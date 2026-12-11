@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Canonical Product Action",
-  "description": "Fine-grained action template advertised on a compact product. The resulting MediaBuy exposes the authoritative routed task in available_actions.",
+  "description": "Fine-grained action template advertised on a compact product. The resulting MediaBuy exposes the authoritative routed task in available_actions. Rejects `review_sla`: a product's review commitment is creative_policy.review_sla.",
   "x-adcp-validation": {
     "verifier_constraints": {
       "constraint_action_compatibility": "The constraints.kind is compatible with action under change-term-constraints.json. Product constraints are advisory and a proposal must restate binding bounds."
@@ -10,12 +10,12 @@
   "type": "object",
   "properties": {
     "action": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/canonical-media-buy-action.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/canonical-media-buy-action.json"
     },
     "modes": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/canonical-media-buy-action-mode.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/canonical-media-buy-action-mode.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -23,16 +23,16 @@
     "allowed_statuses": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/media-buy-status.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/media-buy-status.json"
       },
       "minItems": 1,
       "uniqueItems": true
     },
     "sla": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/sla-window.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/sla-window.json"
     },
     "constraints": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/change-term-constraints.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/media-buy/change-term-constraints.json",
       "description": "Advisory machine-readable bounds for product selection; proposal change terms restate binding bounds."
     },
     "terms_ref": {
@@ -44,5 +44,10 @@
     "action",
     "modes"
   ],
-  "additionalProperties": false
+  "additionalProperties": true,
+  "not": {
+    "required": [
+      "review_sla"
+    ]
+  }
 }

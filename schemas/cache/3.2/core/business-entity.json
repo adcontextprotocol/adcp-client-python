@@ -58,7 +58,7 @@
         "postal_code",
         "country"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "contacts": {
       "type": "array",
@@ -100,7 +100,7 @@
         "required": [
           "role"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "maxItems": 10
     },
@@ -138,16 +138,16 @@
       "required": [
         "account_holder"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
     "legal_name"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "German agency with full B2B details",

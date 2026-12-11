@@ -80,8 +80,7 @@
           "account",
           "vendor_cost",
           "currency"
-        ],
-        "additionalProperties": true
+        ]
       }
     },
     "context": {
@@ -93,7 +92,6 @@
     "reporting_period",
     "usage"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:core/datetime-range.json": {
       "type": "object",
@@ -108,8 +106,7 @@
       "required": [
         "start",
         "end"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/account-ref.json": {
       "type": "object",
@@ -220,8 +217,7 @@
                 "accent": {
                   "type": "string"
                 }
-              },
-              "additionalProperties": true
+              }
             },
             "voice": {
               "type": "string"
@@ -229,8 +225,7 @@
             "tagline": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -288,8 +283,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/provenance.json": {
       "type": "object",
@@ -592,8 +586,7 @@
       ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

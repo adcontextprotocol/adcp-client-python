@@ -273,7 +273,6 @@
           ]
         }
       ],
-      "additionalProperties": true,
       "dependentRequired": {
         "max_impressions": [
           "per",
@@ -657,8 +656,7 @@
         "model": {
           "$ref": "#/$defs/external:enums~1attribution-model.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:enums/attribution-model.json": {
       "enum": [
@@ -1083,46 +1081,7 @@
             }
           }
         }
-      ],
-      "not": {
-        "anyOf": [
-          {
-            "required": [
-              "creatives"
-            ]
-          },
-          {
-            "required": [
-              "creative_assignments"
-            ]
-          },
-          {
-            "required": [
-              "start_time"
-            ]
-          },
-          {
-            "required": [
-              "end_time"
-            ]
-          },
-          {
-            "required": [
-              "product_id"
-            ]
-          },
-          {
-            "required": [
-              "pricing_option_id"
-            ]
-          },
-          {
-            "required": [
-              "catalogs"
-            ]
-          }
-        ]
-      }
+      ]
     },
     "external:core/targeting-input.json": {
       "type": "object",
@@ -1515,8 +1474,7 @@
         {
           "$ref": "#/$defs/external:core~1targeting-verified-age-basis-constraint.json"
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/targeting.json": {
       "type": "object",
@@ -1732,8 +1690,7 @@
             },
             "required": [
               "catalog_id"
-            ],
-            "additionalProperties": true
+            ]
           }
         },
         "geo_proximity": {
@@ -1865,8 +1822,7 @@
                   ]
                 }
               }
-            ],
-            "additionalProperties": true
+            ]
           }
         },
         "language": {
@@ -1910,8 +1866,7 @@
         {
           "$ref": "#/$defs/external:core~1targeting-verified-age-basis-constraint.json"
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/geo-metro.json": {
       "type": "object",
@@ -2351,8 +2306,7 @@
       "required": [
         "operator",
         "groups"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/package-signal-targeting-group.json": {
       "type": "object",
@@ -2373,8 +2327,7 @@
       "required": [
         "operator",
         "signals"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/package-signal-targeting.json": {
       "type": "object",
@@ -2393,8 +2346,7 @@
         "activation_key": {
           "$ref": "#/$defs/external:core~1activation-key.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:core/signal-targeting-expression.json": {
       "discriminator": {
@@ -2418,8 +2370,7 @@
             "signal_ref",
             "value_type",
             "value"
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2441,8 +2392,7 @@
             "signal_ref",
             "value_type",
             "values"
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2475,8 +2425,7 @@
                 "max_value"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -2498,37 +2447,7 @@
           "required": [
             "scope",
             "signal_id"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "data_provider_domain"
-                ]
-              },
-              {
-                "required": [
-                  "signal_source_url"
-                ]
-              },
-              {
-                "required": [
-                  "agent_url"
-                ]
-              },
-              {
-                "required": [
-                  "source"
-                ]
-              },
-              {
-                "required": [
-                  "id"
-                ]
-              }
-            ]
-          },
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2547,32 +2466,7 @@
             "scope",
             "data_provider_domain",
             "signal_id"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "agent_url"
-                ]
-              },
-              {
-                "required": [
-                  "signal_source_url"
-                ]
-              },
-              {
-                "required": [
-                  "source"
-                ]
-              },
-              {
-                "required": [
-                  "id"
-                ]
-              }
-            ]
-          },
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2591,32 +2485,7 @@
             "scope",
             "signal_source_url",
             "signal_id"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "data_provider_domain"
-                ]
-              },
-              {
-                "required": [
-                  "agent_url"
-                ]
-              },
-              {
-                "required": [
-                  "source"
-                ]
-              },
-              {
-                "required": [
-                  "id"
-                ]
-              }
-            ]
-          },
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -2638,8 +2507,7 @@
           "required": [
             "type",
             "segment_id"
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "properties": {
@@ -2657,8 +2525,7 @@
             "type",
             "key",
             "value"
-          ],
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -2698,8 +2565,7 @@
                 "signal_id"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2735,8 +2601,7 @@
                 "signal_id"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2771,8 +2636,7 @@
                 "signal_id"
               ]
             }
-          ],
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -2798,8 +2662,7 @@
             "source",
             "data_provider_domain",
             "id"
-          ],
-          "additionalProperties": true
+          ]
         },
         {
           "type": "object",
@@ -2818,8 +2681,7 @@
             "source",
             "agent_url",
             "id"
-          ],
-          "additionalProperties": true
+          ]
         }
       ]
     },
@@ -2867,16 +2729,14 @@
                     }
                   }
                 }
-              ],
-              "additionalProperties": true
+              ]
             }
           ]
         }
       },
       "required": [
         "age"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/demographic-age-range.json": {
       "type": "object",
@@ -2905,8 +2765,7 @@
             "max"
           ]
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/age-determination-basis.json": {
       "enum": [
@@ -3025,8 +2884,7 @@
       },
       "required": [
         "placement_id"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/placement-identity.json": {
       "oneOf": [
@@ -3145,8 +3003,7 @@
       },
       "required": [
         "publisher_domain"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/device-platform.json": {
       "enum": [
@@ -3368,8 +3225,7 @@
         "url",
         "authentication",
         "reporting_frequency"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/auth-scheme.json": {
       "enum": [
@@ -3466,8 +3322,7 @@
       ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

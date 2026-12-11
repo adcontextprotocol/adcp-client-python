@@ -61,7 +61,7 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "taxonomy": {
       "type": "object",
@@ -84,7 +84,7 @@
       "required": [
         "system"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "label": {
       "type": "string",
@@ -160,11 +160,11 @@
               }
             },
             "minProperties": 1,
-            "additionalProperties": false
+            "additionalProperties": true
           }
         }
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

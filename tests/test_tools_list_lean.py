@@ -384,7 +384,7 @@ def test_x_adcp_schema_names_the_published_schema_at_each_pin() -> None:
         "https://adcontextprotocol.org/schemas/3.3.0/media-buy/create-media-buy-request.json"
     )
     assert old["x-adcp-schema"] == (
-        "https://adcontextprotocol.org/schemas/3.2.7/media-buy/create-media-buy-request.json"
+        "https://adcontextprotocol.org/schemas/3.2.12/media-buy/create-media-buy-request.json"
     )
 
 

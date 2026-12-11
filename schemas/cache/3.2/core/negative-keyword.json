@@ -10,12 +10,12 @@
       "description": "The keyword to exclude"
     },
     "match_type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/match-type.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/match-type.json"
     }
   },
   "required": [
     "keyword",
     "match_type"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

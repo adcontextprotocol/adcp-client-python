@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Reporting Revision",
   "x-status": "experimental",
-  "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments.",
+  "description": "One immutable emitted version of logical reporting content. The revision is destination-independent: one canonical revision may fan out through many caller/account-bound obligations and materializations, including file, warehouse, and dataset-share destinations. The report_definition_id plus period and scope identify the logical slice; provisional restatements create a new snapshot revision and preserve the superseded snapshot for the advertised retention window. An official revision is terminal; later corrections are separate reporting adjustments. Rejects `destination_ref`: a revision is destination-independent.",
   "type": "object",
   "properties": {
     "reporting_revision_id": {
@@ -74,13 +74,13 @@
     "media_buy_ids": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-coverage.json#/definitions/ReportingMediaBuyId"
       },
       "uniqueItems": true,
       "description": "Exact frozen media-buy denominator inherited from the obligation, including buys with zero rows. An empty array proves a zero-buy period rather than an unknown denominator."
     },
     "coverage": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-coverage.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-coverage.json",
       "description": "Frozen product/package denominator represented by this logical content. The same coverage follows the revision to every destination."
     },
     "period": {
@@ -105,10 +105,10 @@
         "end",
         "source_timezone"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "finality": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/reporting-finality.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/reporting-finality.json"
     },
     "finality_basis": {
       "type": "string",
@@ -168,13 +168,13 @@
     "control_totals": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-control-total.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-control-total.json"
       },
       "uniqueItems": true,
       "description": "Profile-defined totals computed from the canonical logical revision. Names MUST be unique."
     },
     "canonical_content_digest": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-canonical-content-digest.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-canonical-content-digest.json"
     },
     "created_at": {
       "type": "string",
@@ -283,5 +283,10 @@
     "set_ordering": "media_buy_ids is a mathematical set and MUST be serialized in ascending Unicode code-point order so equivalent denominators have one representation.",
     "digest_requirement": "revision_content_sha256 is required for every revision and is SHA-256 of RFC 8785 JCS for {reporting_revision_id,row_count,control_totals,reporting_rows}. Exact revision reads MUST return metadata, rows, ID, count, totals, and this digest identically to status. canonical_content_digest is separate external-materialization evidence: it is optional for non-billing delivery profiles and mandatory when a referenced materialization selects canonical_digest and for every billing obligation."
   },
-  "additionalProperties": false
+  "additionalProperties": true,
+  "not": {
+    "required": [
+      "destination_ref"
+    ]
+  }
 }

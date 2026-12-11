@@ -28,7 +28,7 @@
         "required": [
           "subject_category"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1
     },
@@ -42,7 +42,7 @@
       "uniqueItems": true
     },
     "advertiser_industry": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/advertiser-industry.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/advertiser-industry.json"
     },
     "advertiser_jurisdictions": {
       "type": "array",
@@ -65,7 +65,7 @@
       "description": "Jurisdictions in which the proposed advertising will be delivered. Seller acceptance rules' jurisdictions and jurisdiction_groups match this field."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "x-adcp-validation": {
@@ -77,5 +77,5 @@
     ]
   },
   "minProperties": 1,
-  "additionalProperties": false
+  "additionalProperties": true
 }

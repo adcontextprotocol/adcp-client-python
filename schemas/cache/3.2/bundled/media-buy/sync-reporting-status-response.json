@@ -193,7 +193,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -299,7 +299,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -539,7 +539,7 @@
                           "end",
                           "source_timezone"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "reporting_obligation_id": {
                         "type": "string",
@@ -840,7 +840,7 @@
                       "snapshot_provenance": "When seller_ledger_snapshot_id is present, the seller MUST resolve it and require seller_ledger_as_of to exactly match the issued snapshot for this authenticated caller, account, and applicable filter scope. Unknown, unauthorized, cross-account, cross-caller, expired, or mismatched snapshot identities fail with the same unavailable result.",
                       "time": "status_as_of MUST be no earlier than the superseded statement's status_as_of and no later than recorded_at except for the seller's documented clock-skew tolerance. Sellers reject unreasonable future timestamps and retain the submitted value as consumer-attributed evidence rather than rewriting it."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "required": [
@@ -854,7 +854,7 @@
               "result",
               "consumer_status"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "title": "Unchanged reporting consumer status",
@@ -929,7 +929,7 @@
                           "end",
                           "source_timezone"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "reporting_obligation_id": {
                         "type": "string",
@@ -1230,7 +1230,7 @@
                       "snapshot_provenance": "When seller_ledger_snapshot_id is present, the seller MUST resolve it and require seller_ledger_as_of to exactly match the issued snapshot for this authenticated caller, account, and applicable filter scope. Unknown, unauthorized, cross-account, cross-caller, expired, or mismatched snapshot identities fail with the same unavailable result.",
                       "time": "status_as_of MUST be no earlier than the superseded statement's status_as_of and no later than recorded_at except for the seller's documented clock-skew tolerance. Sellers reject unreasonable future timestamps and retain the submitted value as consumer-attributed evidence rather than rewriting it."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "required": [
@@ -1244,7 +1244,7 @@
               "result",
               "consumer_status"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "title": "Failed reporting consumer status",
@@ -1364,7 +1364,7 @@
                                 "property_name",
                                 "value"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           }
                         },
@@ -1423,7 +1423,7 @@
               "reporting_status_id",
               "errors"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         ]
       },
@@ -1452,7 +1452,7 @@
   },
   "additionalProperties": true,
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

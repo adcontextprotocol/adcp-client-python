@@ -10,7 +10,7 @@
       "maxLength": 512
     },
     "cloud": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/delivery-recipient-cloud.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/delivery-recipient-cloud.json"
     },
     "region": {
       "type": "string",
@@ -29,5 +29,5 @@
       "cloud"
     ]
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

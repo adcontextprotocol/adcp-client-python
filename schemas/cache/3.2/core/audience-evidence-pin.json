@@ -23,7 +23,7 @@
       "pattern": "^sha256:[a-f0-9]{64}$"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -32,5 +32,5 @@
     "version",
     "content_digest"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

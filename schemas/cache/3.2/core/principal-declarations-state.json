@@ -6,11 +6,11 @@
   "type": "object",
   "properties": {
     "declared": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/principal-declarations.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/principal-declarations.json",
       "description": "The caller's current declared set, echoed verbatim."
     },
     "accepted": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/principal-declarations.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/principal-declarations.json",
       "description": "The intersection of the declared set with the seller's objective support. Sellers select asynchronous payload versions, signing algorithms, and experimental behavior only from this set. A change to this set caused by seller-side evolution fires principal.changed with reason declarations_intersection_changed."
     },
     "selected_async_adcp_version": {
@@ -48,7 +48,7 @@
           "value",
           "reason"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "maxItems": 64,
       "description": "Every declared value that is absent from the accepted intersection, with the seller's reason. Present whenever declared and accepted differ, so a buyer can see why a capability it relies on was not accepted instead of diffing the two sets."
@@ -58,5 +58,5 @@
     "declared",
     "accepted"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

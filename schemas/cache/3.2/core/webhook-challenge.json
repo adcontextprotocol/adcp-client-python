@@ -98,13 +98,13 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "event_types": {
       "type": "array",
       "description": "Normalized notification types requested by the subscriber at the time of the challenge. Part of the endpoint proof scope; changing event_types[] requires a fresh challenge before the new set can become active.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/notification-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/notification-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -119,7 +119,7 @@
     "delivery_auth",
     "event_types"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Endpoint proof-of-control challenge",

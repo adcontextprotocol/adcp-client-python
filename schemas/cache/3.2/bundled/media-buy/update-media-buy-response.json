@@ -192,7 +192,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -298,7 +298,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -553,7 +553,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -605,7 +605,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -878,7 +878,7 @@
                 "postal_code",
                 "country"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "contacts": {
               "type": "array",
@@ -920,7 +920,7 @@
                 "required": [
                   "role"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "maxItems": 10
             },
@@ -958,7 +958,7 @@
               "required": [
                 "account_holder"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "ext": {
               "title": "Extension Object",
@@ -970,7 +970,7 @@
           "required": [
             "legal_name"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "examples": [
             {
               "description": "German agency with full B2B details",
@@ -1169,7 +1169,7 @@
                                 }
                               },
                               "minProperties": 1,
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "taxonomy": {
                               "type": "object",
@@ -1192,7 +1192,7 @@
                               "required": [
                                 "system"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "label": {
                               "type": "string",
@@ -1268,13 +1268,13 @@
                                       }
                                     },
                                     "minProperties": 1,
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 }
                               }
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "relationship": {
                           "type": "string",
@@ -1325,7 +1325,7 @@
                             "population_id",
                             "version"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "evidence_type": {
                           "type": "string",
@@ -1447,7 +1447,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -1563,7 +1563,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -1635,7 +1635,7 @@
                             "allOf": [
                               {
                                 "title": "Attestation Reference",
-                                "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                                "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                                 "type": "object",
                                 "properties": {
                                   "issuer": {
@@ -1727,7 +1727,7 @@
                                                     ]
                                                   }
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "brand_kit_override": {
                                                 "type": "object",
@@ -1843,7 +1843,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false,
+                                            "additionalProperties": true,
                                             "examples": [
                                               {
                                                 "domain": "nova-brands.com",
@@ -1875,7 +1875,7 @@
                                           "type",
                                           "brand"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationAgentIssuer",
@@ -1903,7 +1903,7 @@
                                           "type",
                                           "agent_url"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationOriginIssuer",
@@ -1931,7 +1931,7 @@
                                           "type",
                                           "origin"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "examples": [
@@ -2045,7 +2045,7 @@
                                                     ]
                                                   }
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "brand_kit_override": {
                                                 "type": "object",
@@ -2161,7 +2161,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false,
+                                            "additionalProperties": true,
                                             "examples": [
                                               {
                                                 "domain": "nova-brands.com",
@@ -2193,7 +2193,7 @@
                                           "type",
                                           "brand"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationAgentSubject",
@@ -2220,7 +2220,7 @@
                                           "type",
                                           "agent_url"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationResourceSubject",
@@ -2264,7 +2264,7 @@
                                           "namespace",
                                           "id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "examples": [
@@ -2314,7 +2314,7 @@
                                           "type",
                                           "credential_uri"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationIssuerCredentialIdLocator",
@@ -2350,7 +2350,7 @@
                                           "credential_id",
                                           "resolver_id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -2382,7 +2382,7 @@
                                       "format",
                                       "value"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "content_digest": {
                                     "type": "string",
@@ -2408,7 +2408,7 @@
                                         "format": "date-time"
                                       }
                                     },
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "minProperties": 1
                                   },
                                   "verify_agent": {
@@ -2424,7 +2424,7 @@
                                     "required": [
                                       "agent_url"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "ext": {
                                     "title": "Extension Object",
@@ -2465,7 +2465,21 @@
                                     }
                                   }
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
+                                "not": {
+                                  "anyOf": [
+                                    {
+                                      "required": [
+                                        "decision"
+                                      ]
+                                    },
+                                    {
+                                      "required": [
+                                        "confidence"
+                                      ]
+                                    }
+                                  ]
+                                },
                                 "examples": [
                                   {
                                     "issuer": {
@@ -2580,7 +2594,7 @@
                                                         ]
                                                       }
                                                     ],
-                                                    "additionalProperties": false
+                                                    "additionalProperties": true
                                                   },
                                                   "brand_kit_override": {
                                                     "type": "object",
@@ -2696,7 +2710,7 @@
                                                 "required": [
                                                   "domain"
                                                 ],
-                                                "additionalProperties": false,
+                                                "additionalProperties": true,
                                                 "examples": [
                                                   {
                                                     "domain": "nova-brands.com",
@@ -2728,7 +2742,7 @@
                                               "type",
                                               "brand"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           {
                                             "title": "AttestationAgentSubject",
@@ -2755,7 +2769,7 @@
                                               "type",
                                               "agent_url"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           {
                                             "title": "AttestationResourceSubject",
@@ -2799,7 +2813,7 @@
                                               "namespace",
                                               "id"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           }
                                         ],
                                         "examples": [
@@ -2938,7 +2952,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "attestation_evaluations": {
                       "type": "array",
@@ -2948,7 +2962,7 @@
                         "properties": {
                           "reference": {
                             "title": "Attestation Reference",
-                            "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                            "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                             "type": "object",
                             "properties": {
                               "issuer": {
@@ -3040,7 +3054,7 @@
                                                 ]
                                               }
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "brand_kit_override": {
                                             "type": "object",
@@ -3156,7 +3170,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false,
+                                        "additionalProperties": true,
                                         "examples": [
                                           {
                                             "domain": "nova-brands.com",
@@ -3188,7 +3202,7 @@
                                       "type",
                                       "brand"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "title": "AttestationAgentIssuer",
@@ -3216,7 +3230,7 @@
                                       "type",
                                       "agent_url"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "title": "AttestationOriginIssuer",
@@ -3244,7 +3258,7 @@
                                       "type",
                                       "origin"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "examples": [
@@ -3358,7 +3372,7 @@
                                                 ]
                                               }
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "brand_kit_override": {
                                             "type": "object",
@@ -3474,7 +3488,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false,
+                                        "additionalProperties": true,
                                         "examples": [
                                           {
                                             "domain": "nova-brands.com",
@@ -3506,7 +3520,7 @@
                                       "type",
                                       "brand"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "title": "AttestationAgentSubject",
@@ -3533,7 +3547,7 @@
                                       "type",
                                       "agent_url"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "title": "AttestationResourceSubject",
@@ -3577,7 +3591,7 @@
                                       "namespace",
                                       "id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "examples": [
@@ -3627,7 +3641,7 @@
                                       "type",
                                       "credential_uri"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "title": "AttestationIssuerCredentialIdLocator",
@@ -3663,7 +3677,7 @@
                                       "credential_id",
                                       "resolver_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ]
                               },
@@ -3695,7 +3709,7 @@
                                   "format",
                                   "value"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "content_digest": {
                                 "type": "string",
@@ -3721,7 +3735,7 @@
                                     "format": "date-time"
                                   }
                                 },
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "minProperties": 1
                               },
                               "verify_agent": {
@@ -3737,7 +3751,7 @@
                                 "required": [
                                   "agent_url"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "ext": {
                                 "title": "Extension Object",
@@ -3778,7 +3792,21 @@
                                 }
                               }
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
+                            "not": {
+                              "anyOf": [
+                                {
+                                  "required": [
+                                    "decision"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "confidence"
+                                  ]
+                                }
+                              ]
+                            },
                             "examples": [
                               {
                                 "issuer": {
@@ -3920,7 +3948,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "ext": {
                                     "title": "Extension Object",
@@ -3974,7 +4002,7 @@
                                     }
                                   }
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "reference_digest": "sha256:6a09e667bb67ae853c6ef372a54ff53a510e527fade682d1b05688c2b3e6c1f0",
@@ -4015,7 +4043,7 @@
                                       "action_id",
                                       "action_digest"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 },
                                 "required": [
@@ -4029,7 +4057,7 @@
                           "reference",
                           "evaluation"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1,
                       "maxItems": 10
@@ -4048,7 +4076,7 @@
                     "content_digest",
                     "decision_use"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
@@ -4965,7 +4993,7 @@
                         "system",
                         "values"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -4991,7 +5019,7 @@
                         "system",
                         "values"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -5181,9 +5209,10 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `country`: the fused legacy system already names the country.",
                           "title": "PostalAreaWithFusedSystem",
                           "deprecated": true,
                           "type": "object",
@@ -5204,7 +5233,12 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "not": {
+                            "required": [
+                              "country"
+                            ]
+                          },
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -5396,9 +5430,10 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `country`: the fused legacy system already names the country.",
                           "title": "PostalAreaWithFusedSystem",
                           "deprecated": true,
                           "type": "object",
@@ -5419,7 +5454,12 @@
                             "system",
                             "values"
                           ],
-                          "additionalProperties": false
+                          "not": {
+                            "required": [
+                              "country"
+                            ]
+                          },
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -5576,7 +5616,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                     },
                     "minItems": 1
@@ -5732,7 +5772,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                     },
                     "minItems": 1
@@ -5812,7 +5852,7 @@
                         "start_hour",
                         "end_hour"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -7471,7 +7511,7 @@
                               "interval",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -7523,7 +7563,7 @@
                               "interval",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -7585,7 +7625,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "property_list_exclude": {
                     "title": "Property List Reference",
@@ -7612,7 +7652,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "collection_list": {
                     "title": "Collection List Reference",
@@ -7639,7 +7679,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "collection_list_exclude": {
                     "title": "Collection List Reference",
@@ -7666,7 +7706,7 @@
                       "agent_url",
                       "list_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "placement_selection": {
                     "title": "Placement Selection",
@@ -7747,7 +7787,7 @@
                                         "publisher_domain",
                                         "placement_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "title": "Seller inline placement identity",
@@ -7778,7 +7818,7 @@
                                           "required": [
                                             "agent_url"
                                           ],
-                                          "additionalProperties": false,
+                                          "additionalProperties": true,
                                           "examples": [
                                             {
                                               "agent_url": "https://agent.acme.example"
@@ -7797,7 +7837,7 @@
                                         "seller_agent",
                                         "placement_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ]
                                 }
@@ -7817,9 +7857,10 @@
                           "mode",
                           "placement_refs"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
+                        "description": "Rejects `placement_refs`: the default mode names no placements.",
                         "title": "Product default placements",
                         "type": "object",
                         "properties": {
@@ -7837,7 +7878,12 @@
                         "required": [
                           "mode"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true,
+                        "not": {
+                          "required": [
+                            "placement_refs"
+                          ]
+                        }
                       }
                     ]
                   },
@@ -7908,7 +7954,7 @@
                           "mode",
                           "collections"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "title": "Product default collections",
@@ -7928,7 +7974,7 @@
                         "required": [
                           "mode"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ]
                   },
@@ -7959,7 +8005,7 @@
                     "required": [
                       "min"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "device_platform": {
                     "type": "array",
@@ -8094,7 +8140,7 @@
                             "value",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "transport_mode": {
                           "title": "Transport Mode",
@@ -8142,7 +8188,7 @@
                             "value",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "geometry": {
                           "type": "object",
@@ -8165,7 +8211,7 @@
                             "type",
                             "coordinates"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "ext": {
                           "title": "Extension Object",
@@ -8297,7 +8343,7 @@
                         "keyword",
                         "match_type"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   },
@@ -8323,7 +8369,7 @@
                         "keyword",
                         "match_type"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "minItems": 1
                   }
@@ -8931,7 +8977,7 @@
                 "required": [
                   "demographics"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "measurement_terms": {
                 "title": "Measurement Terms",
@@ -9015,7 +9061,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "brand_kit_override": {
                             "type": "object",
@@ -9131,7 +9177,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "domain": "nova-brands.com",
@@ -9326,7 +9372,7 @@
                               ]
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "brand_kit_override": {
                           "type": "object",
@@ -9442,7 +9488,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "examples": [
                         {
                           "domain": "nova-brands.com",
@@ -9549,7 +9595,7 @@
                         },
                         "qualifier": {
                           "type": "object",
-                          "description": "Disambiguates metrics whose definition varies by qualifier. Today carries five keys \u2014 `viewability_standard` (MRC vs GroupM viewability), `completion_source` (seller- vs vendor-attested completion), `attribution_methodology` (how attribution was computed for outcome metrics), `attribution_window` (the time window over which outcomes were attributed), and `lift_dimension` (which dimension of brand_lift this row represents \u2014 awareness, consideration, etc.). Required when the underlying `metric_id` has multiple incompatible measurement paths AND the seller commits to a specific one. Symmetric on `missing_metrics`. Reserved for additive qualifiers in future minors \u2014 schema is closed (`additionalProperties: false`); new keys ship explicitly. **Heterogeneous value types**: qualifier values can be either string enums (`viewability_standard`, `completion_source`, `attribution_methodology`, `lift_dimension`) or structured objects (`attribution_window` is a duration `{interval, unit}`). Consumers MUST dispatch on key name to know value shape; structured-value qualifiers join on canonical (key-sorted) deep equality so `{interval: 14, unit: 'days'}` and `{unit: 'days', interval: 14}` resolve to the same partition. Rate-style metrics (`new_to_brand_rate`, `engagement_rate`, etc.) inherit the methodology of their numerator \u2014 when a rate carries `attribution_methodology` qualifier, it applies to the underlying conversions/events being rated.",
+                          "description": "Disambiguates metrics whose definition varies by qualifier. Today carries five keys \u2014 `viewability_standard` (MRC vs GroupM viewability), `completion_source` (seller- vs vendor-attested completion), `attribution_methodology` (how attribution was computed for outcome metrics), `attribution_window` (the time window over which outcomes were attributed), and `lift_dimension` (which dimension of brand_lift this row represents \u2014 awareness, consideration, etc.). Required when the underlying `metric_id` has multiple incompatible measurement paths AND the seller commits to a specific one. Symmetric on `missing_metrics`. Closed (`additionalProperties: false`), because consumers join on the key set; new keys ship in a major release. **Heterogeneous value types**: qualifier values can be either string enums (`viewability_standard`, `completion_source`, `attribution_methodology`, `lift_dimension`) or structured objects (`attribution_window` is a duration `{interval, unit}`). Consumers MUST dispatch on key name to know value shape; structured-value qualifiers join on canonical (key-sorted) deep equality so `{interval: 14, unit: 'days'}` and `{unit: 'days', interval: 14}` resolve to the same partition. Rate-style metrics (`new_to_brand_rate`, `engagement_rate`, etc.) inherit the methodology of their numerator \u2014 when a rate carries `attribution_methodology` qualifier, it applies to the underlying conversions/events being rated.",
                           "properties": {
                             "viewability_standard": {
                               "$ref": "#/$defs/ViewabilityStandard"
@@ -9586,7 +9632,7 @@
                                 "interval",
                                 "unit"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "lift_dimension": {
                               "$ref": "#/$defs/LiftDimension"
@@ -9605,7 +9651,7 @@
                         "metric_id",
                         "committed_at"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "properties": {
@@ -9687,7 +9733,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -9803,7 +9849,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -9846,7 +9892,7 @@
                         },
                         "qualifier": {
                           "type": "object",
-                          "description": "Optional qualifier disambiguating commitments to the same vendor metric measured under different methodologies or windows. Same closed key set as standard-scope entries; new keys ship explicitly.",
+                          "description": "Optional qualifier disambiguating commitments to the same vendor metric measured under different methodologies or windows. Same closed key set as standard-scope entries; new keys ship in a major release.",
                           "properties": {
                             "viewability_standard": {
                               "$ref": "#/$defs/ViewabilityStandard"
@@ -9883,7 +9929,7 @@
                                 "interval",
                                 "unit"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "lift_dimension": {
                               "$ref": "#/$defs/LiftDimension"
@@ -9903,7 +9949,7 @@
                         "metric_id",
                         "committed_at"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ]
                 },
@@ -10278,7 +10324,7 @@
                                         }
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -10699,7 +10745,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -10885,7 +10931,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "discriminator": {
@@ -10909,7 +10955,7 @@
                             "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                             "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                           },
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "macro_resolution_capabilities": {
                           "type": "array",
@@ -11004,7 +11050,7 @@
                                     "kind",
                                     "depth"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "allOf": [
                                     {
                                       "if": {
@@ -11126,7 +11172,7 @@
                                       "kind",
                                       "depth"
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "allOf": [
                                       {
                                         "if": {
@@ -11197,7 +11243,7 @@
                                   "performed_by",
                                   "encoding"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -11394,7 +11440,7 @@
                               "performed_by",
                               "supported_contexts"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -12825,7 +12871,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                 },
@@ -13760,7 +13806,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                 },
@@ -14653,7 +14699,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                 },
@@ -20870,7 +20916,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                 },
@@ -20890,7 +20936,7 @@
                                       "minimum": 1
                                     }
                                   },
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                 },
                                 "max_image_file_size_kb": {
@@ -25754,7 +25800,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                   },
@@ -26687,7 +26733,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                   },
@@ -27578,7 +27624,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                   },
@@ -32966,7 +33012,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                                   },
@@ -32986,7 +33032,7 @@
                                                         "minimum": 1
                                                       }
                                                     },
-                                                    "additionalProperties": false,
+                                                    "additionalProperties": true,
                                                     "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                                   },
                                                   "max_image_file_size_kb": {
@@ -36637,7 +36683,7 @@
                                         }
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -37058,7 +37104,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -37244,7 +37290,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "discriminator": {
@@ -37268,7 +37314,7 @@
                             "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                             "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                           },
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "macro_resolution_capabilities": {
                           "type": "array",
@@ -37363,7 +37409,7 @@
                                     "kind",
                                     "depth"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "allOf": [
                                     {
                                       "if": {
@@ -37485,7 +37531,7 @@
                                       "kind",
                                       "depth"
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "allOf": [
                                       {
                                         "if": {
@@ -37556,7 +37602,7 @@
                                   "performed_by",
                                   "encoding"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -37753,7 +37799,7 @@
                               "performed_by",
                               "supported_contexts"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -39184,7 +39230,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                 },
@@ -40119,7 +40165,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                 },
@@ -41012,7 +41058,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                 },
@@ -47229,7 +47275,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                 },
@@ -47249,7 +47295,7 @@
                                       "minimum": 1
                                     }
                                   },
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                 },
                                 "max_image_file_size_kb": {
@@ -52113,7 +52159,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                   },
@@ -53046,7 +53092,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                   },
@@ -53937,7 +53983,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                   },
@@ -59325,7 +59371,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false
+                                                      "additionalProperties": true
                                                     },
                                                     "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                                   },
@@ -59345,7 +59391,7 @@
                                                         "minimum": 1
                                                       }
                                                     },
-                                                    "additionalProperties": false,
+                                                    "additionalProperties": true,
                                                     "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                                   },
                                                   "max_image_file_size_kb": {
@@ -63055,7 +63101,7 @@
                                       ]
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "brand_kit_override": {
                                   "type": "object",
@@ -63171,7 +63217,7 @@
                               "required": [
                                 "domain"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "examples": [
                                 {
                                   "domain": "nova-brands.com",
@@ -63245,7 +63291,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -63539,7 +63585,7 @@
                                         "interval",
                                         "unit"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ],
                                   "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -63572,7 +63618,7 @@
                                         "interval",
                                         "unit"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ],
                                   "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -63679,7 +63725,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -63795,7 +63841,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -63958,7 +64004,7 @@
                     "description": "ISO 8601 timestamp when the seller acknowledged the cancellation. Confirms inventory has been released and billing stopped. Absent until the seller processes the cancellation."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "agency_estimate_number": {
                 "type": "string",
@@ -64222,7 +64268,7 @@
               "action",
               "mode"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "uniqueItems": true
         },
@@ -64358,7 +64404,7 @@
                     }
                   }
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "details": {
                 "type": "object",
@@ -64586,7 +64632,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -64814,7 +64860,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -65078,7 +65124,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -65138,7 +65184,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -66326,7 +66372,7 @@
           "required": [
             "mode"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -66457,7 +66503,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "brand_kit_override": {
                                     "type": "object",
@@ -66573,7 +66619,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "domain": "nova-brands.com",
@@ -66647,7 +66693,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -66941,7 +66987,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -66974,7 +67020,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -67081,7 +67127,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -67197,7 +67243,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -67329,7 +67375,7 @@
             "mode",
             "optimization_goals"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -67446,7 +67492,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

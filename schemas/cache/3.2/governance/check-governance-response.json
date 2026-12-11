@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
       "if": {
@@ -130,6 +130,7 @@
         ]
       },
       "else": {
+        "description": "Legacy compatibility shape for responses that omit `check_type`, as emitted by 3.1 governance agents before the cross-role authorization contract added it. This arm remains accepted during 3.x migration so those responses still validate. It carries no `check_type`, so it does not restrict `conditions` by check shape. Governance agents implementing the cross-role `governance_enforcement` contract emit `check_type` and follow the verdict-specific rules in the branch above.",
         "allOf": [
           {
             "required": [
@@ -224,7 +225,7 @@
       "x-entity": "governance_check"
     },
     "verdict": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/governance-decision.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/governance-decision.json",
       "description": "Governance verdict: approved | denied | conditions. Renamed from `status` in 3.1 to free the top-level `status` key for the envelope task-status (TaskStatus) under MCP flat-on-the-wire serialization. The enum values are unchanged; only the property name moved."
     },
     "check_type": {
@@ -265,7 +266,7 @@
             "x-entity": "governance_plan"
           },
           "severity": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/escalation-severity.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/escalation-severity.json"
           },
           "explanation": {
             "type": "string",
@@ -297,7 +298,7 @@
           "severity",
           "explanation"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "conditions": {
@@ -322,7 +323,7 @@
           "field",
           "reason"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "consultation_context": {
@@ -381,7 +382,7 @@
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "cumulative_spend": {
           "type": "number",
@@ -407,7 +408,7 @@
             "seller_reference",
             "delivery_metrics"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -421,7 +422,7 @@
         "currency",
         "canonical_payload"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "categories_evaluated": {
       "type": "array",
@@ -438,7 +439,7 @@
       "description": "Policy IDs evaluated during this check. Includes registry policy IDs (resolved via the policy registry) and any inline `policy_id`s declared in the plan's `custom_policies`."
     },
     "mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/governance-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/governance-mode.json",
       "description": "Governance enforcement mode active when this check was evaluated. Allows counterparties, regulators, and auditors to distinguish whether a finding blocked execution (enforce) or was logged silently (audit)."
     },
     "runtime_attestation_evaluations": {
@@ -447,7 +448,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-evaluation.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-evaluation.json"
           },
           {
             "type": "object",
@@ -488,10 +489,10 @@
       "pattern": "^[\\x20-\\x7E]+$"
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

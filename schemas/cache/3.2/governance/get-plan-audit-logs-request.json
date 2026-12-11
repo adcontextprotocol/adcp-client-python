@@ -5,7 +5,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -17,7 +17,7 @@
         "x-entity": "governance_plan"
       },
       "minItems": 1,
-      "description": "Plan IDs to retrieve. For a single plan, pass a one-element array. Plans uniquely scope account and operator; do not include a separate `account` field \u2014 the governance agent resolves account from each plan. Including `account` is rejected by `additionalProperties: false`."
+      "description": "Plan IDs to retrieve. For a single plan, pass a one-element array. Plans uniquely scope account and operator; do not include a separate `account` field \u2014 the governance agent resolves account from each plan."
     },
     "portfolio_plan_ids": {
       "type": "array",
@@ -39,7 +39,7 @@
     "purchase_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/purchase-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/purchase-type.json"
       },
       "minItems": 1,
       "description": "Filter audit entries by purchase type. Returns only checks and outcomes matching these purchase types (e.g., ['rights_license'] to see all rights activity)."
@@ -50,10 +50,10 @@
       "default": false
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "anyOf": [

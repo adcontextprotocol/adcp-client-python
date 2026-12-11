@@ -22,17 +22,17 @@
           "description": "Travel time limit."
         },
         "unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/travel-time-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/travel-time-unit.json"
         }
       },
       "required": [
         "value",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "transport_mode": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/transport-mode.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/transport-mode.json",
       "description": "Transportation mode for isochrone calculation. Required when travel_time is provided."
     },
     "radius": {
@@ -45,7 +45,7 @@
           "description": "Radius distance."
         },
         "unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/distance-unit.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/distance-unit.json",
           "description": "Distance unit."
         }
       },
@@ -53,7 +53,7 @@
         "value",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "geometry": {
       "type": "object",
@@ -76,10 +76,10 @@
         "type",
         "coordinates"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

@@ -55,7 +55,7 @@
     },
     "account": {
       "title": "Canonical Account Reference",
-      "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity.",
+      "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
       "type": "object",
       "anyOf": [
         {
@@ -69,7 +69,41 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -111,7 +145,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "operator": {
               "type": "string",
@@ -141,7 +175,7 @@
               "required": [
                 "id"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "id": "234284238",
@@ -172,7 +206,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -309,7 +348,7 @@
                         "value",
                         "value_type"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "title": "DecimalReportingControlTotal",
@@ -342,7 +381,7 @@
                         "value",
                         "value_type"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ]
                 },
@@ -385,7 +424,7 @@
                   "canonicalization_uri",
                   "canonicalization_sha256"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "observed_manifest_sha256": {
                 "type": "string",
@@ -524,7 +563,7 @@
               "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
               "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "not": {
@@ -646,7 +685,7 @@
               "acceptance_match": "accepted requires observed_adjustment_sha256 to equal the referenced adjustment's canonical_adjustment_sha256 and adjusts_reporting_revision_id to equal its target. A digest or semantic disagreement is rejected with stable rejection_codes.",
               "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A new ID may supersede only the current rejected receipt for this adjustment; history remains append-only and an accepted current leaf is terminal."
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "not": {
@@ -704,7 +743,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

@@ -192,7 +192,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -298,7 +298,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -538,7 +538,7 @@
               "feature_id",
               "value"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         },
         "detail_url": {
@@ -618,7 +618,7 @@
                       "human_oversight",
                       "disclosure_required"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "observed_value": {
                     "description": "Verifier observation relevant to the claim, when applicable.",
@@ -645,7 +645,7 @@
                   "agent_url",
                   "claimed_value"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "ext": {
                 "title": "Extension Object",
@@ -662,7 +662,7 @@
               "message",
               "details"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         },
         "pricing_option_id": {
@@ -859,7 +859,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -1035,7 +1035,7 @@
   ],
   "properties": {},
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

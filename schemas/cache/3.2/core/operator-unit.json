@@ -22,7 +22,7 @@
   "required": [
     "id"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "id": "234284238",

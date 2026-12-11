@@ -19,7 +19,7 @@
       "required": [
         "mode"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -35,7 +35,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/optimization-goal.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/optimization-goal.json"
               },
               {
                 "not": {
@@ -68,7 +68,7 @@
         "mode",
         "optimization_goals"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

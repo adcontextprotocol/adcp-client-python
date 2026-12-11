@@ -6,7 +6,7 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     }
   ],
   "x-mutates-state": true,
@@ -25,7 +25,7 @@
         "type": "object",
         "properties": {
           "account": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/account-ref.json",
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/account-ref.json",
             "description": "Account to sync governance agents for. Use account_id for account-id namespaces or brand + operator for buyer-declared accounts."
           },
           "governance_agents": {
@@ -64,14 +64,14 @@
                     "schemes",
                     "credentials"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "required": [
                 "url",
                 "authentication"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1,
             "maxItems": 1
@@ -81,16 +81,16 @@
           "account",
           "governance_agents"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1,
       "maxItems": 100
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

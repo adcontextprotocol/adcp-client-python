@@ -255,7 +255,7 @@
                     "kind",
                     "depth"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "allOf": [
                     {
                       "if": {
@@ -380,7 +380,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -462,7 +462,7 @@
                 "status",
                 "reason"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "allOf": [
                 {
                   "if": {
@@ -1108,7 +1108,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -1214,7 +1214,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -1533,7 +1533,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

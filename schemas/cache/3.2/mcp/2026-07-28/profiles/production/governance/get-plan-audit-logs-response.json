@@ -75,7 +75,7 @@
                 "type": "number"
               }
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "channel_allocation": {
             "type": "object",
@@ -89,7 +89,7 @@
                   "type": "number"
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "summary": {
@@ -123,7 +123,7 @@
                     "type": "integer"
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "findings_count": {
                 "type": "integer"
@@ -152,7 +152,7 @@
                     "check_id",
                     "reason"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "drift_metrics": {
@@ -210,13 +210,13 @@
                         "maximum": 1
                       }
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "entries": {
             "type": "array",
@@ -320,7 +320,7 @@
                       "severity",
                       "explanation"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "delivery_statement": {
@@ -369,7 +369,7 @@
                         "start",
                         "end"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "canonical_payload": {
                       "type": "object",
@@ -386,7 +386,7 @@
                         "seller_reference",
                         "delivery_metrics"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "required": [
@@ -400,7 +400,7 @@
                     "reporting_period",
                     "canonical_payload"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "outcome": {
                   "$ref": "#/$defs/external:enums~1outcome-type.json"
@@ -441,7 +441,7 @@
                     "amount",
                     "currency"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "headroom_restored": {
                   "type": "number",
@@ -508,7 +508,7 @@
                         "start",
                         "end"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "cumulative_spend": {
                       "type": "number",
@@ -552,7 +552,7 @@
                       "reference",
                       "evaluation"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "minItems": 1,
                   "maxItems": 10
@@ -627,7 +627,7 @@
                     "digest",
                     "issued_at"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "reviewed_by": {
                   "type": "string",
@@ -660,7 +660,7 @@
                   }
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "governed_actions": {
@@ -724,7 +724,7 @@
                     "start",
                     "end"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "conservative_exposure": {
                   "type": "number",
@@ -761,7 +761,7 @@
                 "committed",
                 "check_count"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           }
         },
@@ -773,7 +773,7 @@
           "governed_actions",
           "summary"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "context": {
@@ -811,14 +811,14 @@
           "type": "string"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1context.json"
         },
         "task_id": {
           "type": "string",
           "x-entity": "task"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1task-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1task-status.json"
         },
         "message": {
           "type": "string"
@@ -832,10 +832,10 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1error.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1error.json"
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1push-notification-config.json"
         },
         "governance_context": {
           "type": "string",
@@ -978,7 +978,7 @@
                     "property_name",
                     "value"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -1050,7 +1050,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -1064,7 +1064,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -1142,7 +1142,7 @@
           ]
         },
         "details": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_object"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_object"
         },
         "classification_source": {
           "type": "string",
@@ -1152,7 +1152,7 @@
           ]
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_object"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_object"
         }
       },
       "maxProperties": 16,
@@ -1160,7 +1160,7 @@
         "maxLength": 128
       },
       "additionalProperties": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value"
       },
       "$defs": {
         "bounded_scalar": {
@@ -1183,20 +1183,20 @@
         "bounded_value_level_3": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
             },
             {
               "type": "array",
               "maxItems": 32,
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
               }
             },
             {
               "type": "object",
               "maxProperties": 32,
               "additionalProperties": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
               }
             }
           ]
@@ -1204,20 +1204,20 @@
         "bounded_value_level_2": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
             },
             {
               "type": "array",
               "maxItems": 32,
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_3"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_3"
               }
             },
             {
               "type": "object",
               "maxProperties": 32,
               "additionalProperties": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_3"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_3"
               }
             }
           ]
@@ -1225,20 +1225,20 @@
         "bounded_value": {
           "anyOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_scalar"
             },
             {
               "type": "array",
               "maxItems": 32,
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_2"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_2"
               }
             },
             {
               "type": "object",
               "maxProperties": 32,
               "additionalProperties": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_2"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value_level_2"
               }
             }
           ]
@@ -1250,7 +1250,7 @@
             "maxLength": 128
           },
           "additionalProperties": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:governance~1reported-outcome-error.json/$defs/bounded_value"
           }
         }
       }
@@ -1259,14 +1259,14 @@
       "type": "object",
       "properties": {
         "issuer": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1attestation-issuer.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1attestation-issuer.json"
         },
         "claim_type": {
           "type": "string",
           "format": "uri"
         },
         "subject": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1attestation-subject.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1attestation-subject.json"
         },
         "locator": {
           "discriminator": {
@@ -1286,14 +1286,14 @@
                   "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$"
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
                 }
               },
               "required": [
                 "type",
                 "credential_uri"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "type": "object",
@@ -1315,7 +1315,7 @@
                   "pattern": "^[A-Za-z0-9._:-]+$"
                 },
                 "ext": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
                 }
               },
               "required": [
@@ -1323,7 +1323,7 @@
                 "credential_id",
                 "resolver_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ]
         },
@@ -1342,14 +1342,14 @@
               "minLength": 1
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "format",
             "value"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "content_digest": {
           "type": "string",
@@ -1372,7 +1372,7 @@
               "format": "date-time"
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "minProperties": 1
         },
         "verify_agent": {
@@ -1387,10 +1387,10 @@
           "required": [
             "agent_url"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -1425,7 +1425,21 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "decision"
+            ]
+          },
+          {
+            "required": [
+              "confidence"
+            ]
+          }
+        ]
+      }
     },
     "external:core/attestation-issuer.json": {
       "discriminator": {
@@ -1440,17 +1454,17 @@
               "const": "brand"
             },
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1brand-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1brand-ref.json"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "brand"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -1465,14 +1479,14 @@
               "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "agent_url"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -1487,14 +1501,14 @@
               "pattern": "^https://[^/?#@]+$"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "origin"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -1506,7 +1520,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1brand-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1brand-id.json"
         },
         "countries": {
           "type": "array",
@@ -1554,13 +1568,13 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "brand_kit_override": {
           "type": "object",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1assets~1image-asset.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1assets~1image-asset.json"
             },
             "colors": {
               "type": "object",
@@ -1593,7 +1607,7 @@
       "required": [
         "domain"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/brand-id.json": {
       "type": "string",
@@ -1651,7 +1665,7 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -1666,7 +1680,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1digital-source-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1digital-source-type.json"
         },
         "synthetic_depiction": {
           "type": "boolean"
@@ -1747,7 +1761,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1embedded-provenance-method.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1embedded-provenance-method.json"
               },
               "standard": {
                 "type": "string"
@@ -1770,7 +1784,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -1790,7 +1804,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1watermark-media-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1watermark-media-type.json"
               },
               "provider": {
                 "type": "string"
@@ -1810,10 +1824,10 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1c2pa-watermark-action.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1c2pa-watermark-action.json"
               },
               "embedded_at": {
                 "type": "string",
@@ -1854,7 +1868,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1disclosure-persistence.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1disclosure-persistence.json"
                       },
                       "min_duration_ms": {
                         "type": "integer",
@@ -1863,13 +1877,13 @@
                       "positions": {
                         "type": "array",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:enums~1disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
                       }
                     }
                   }
@@ -1925,7 +1939,7 @@
           }
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
         }
       }
     },
@@ -2004,17 +2018,17 @@
               "const": "brand"
             },
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1brand-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1brand-ref.json"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "brand"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -2029,14 +2043,14 @@
               "pattern": "^https://[^/?#@]+(?:/[^?#]*)?(?:\\?[^#]*)?$"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "agent_url"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -2063,7 +2077,7 @@
               "pattern": "^sha256:[a-f0-9]{64}$"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
@@ -2072,7 +2086,7 @@
             "namespace",
             "id"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -2176,10 +2190,10 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/get-plan-audit-logs-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -2227,7 +2241,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/purchase-type.json": {
       "type": "string",

@@ -233,7 +233,7 @@
                     "required": [
                       "schemes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "active": {
                     "type": "boolean",
@@ -290,7 +290,7 @@
                     "all_authorized_accounts"
                   ]
                 },
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "description": "Registry subscriber receiving capability-change invalidations",
@@ -374,7 +374,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "transport": {
                     "type": "string",
@@ -475,7 +475,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "transport": {
                     "type": "string",
@@ -559,7 +559,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "transport": {
                     "type": "string",
@@ -613,7 +613,7 @@
                         "cloud"
                       ]
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "accepted_verification_profiles": {
                     "title": "Reporting Verification Profile Set",
@@ -704,11 +704,11 @@
               "description": "Experimental feature identifiers, matching the seller's experimental_features vocabulary, that the caller opts into receiving in asynchronous payloads. Unknown identifiers are accepted and excluded from the intersection rather than rejected, so a caller can declare once across sellers with different surfaces."
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "dry_run": {
       "type": "boolean",
@@ -804,7 +804,7 @@
     }
   ],
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

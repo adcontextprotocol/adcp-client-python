@@ -5,10 +5,10 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -59,7 +59,7 @@
                 "category_id",
                 "status"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "resolved_policies": {
@@ -82,7 +82,7 @@
                   "description": "How this policy was included. 'explicit': referenced in the brand compliance configuration. 'auto_applied': matched automatically by jurisdiction or policy category."
                 },
                 "enforcement": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/policy-enforcement.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/policy-enforcement.json",
                   "description": "Enforcement level for this policy."
                 },
                 "reason": {
@@ -95,7 +95,7 @@
                 "source",
                 "enforcement"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           }
         },
@@ -104,7 +104,7 @@
           "status",
           "version"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "replayed": {
@@ -113,10 +113,10 @@
       "default": false
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

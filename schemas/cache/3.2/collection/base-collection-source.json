@@ -23,7 +23,7 @@
             "type": "object",
             "properties": {
               "type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/distribution-identifier-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/distribution-identifier-type.json",
                 "description": "Type of distribution identifier"
               },
               "value": {
@@ -35,7 +35,7 @@
               "type",
               "value"
             ],
-            "additionalProperties": false,
+            "additionalProperties": true,
             "not": {
               "required": [
                 "type"
@@ -54,7 +54,7 @@
         "selection_type",
         "identifiers"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -85,7 +85,7 @@
         "publisher_domain",
         "collection_ids"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "type": "object",
@@ -111,7 +111,7 @@
           "minItems": 1
         },
         "genre_taxonomy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/genre-taxonomy.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/genre-taxonomy.json",
           "description": "Taxonomy for the genre values. Required so sellers can interpret genre strings unambiguously. Use 'custom' for free-form values negotiated out of band."
         }
       },
@@ -121,7 +121,7 @@
         "genres",
         "genre_taxonomy"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

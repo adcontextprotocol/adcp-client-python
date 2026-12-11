@@ -48,6 +48,7 @@ from adcp.types import (
 from adcp.types.core import TaskResult, TaskStatus
 from adcp.validation import ValidationHookConfig, validate_response
 from adcp.validation._response_envelope import uses_task_status_envelope
+from adcp.validation.schema_validator import response_admits_property
 
 COMPACT_TASKS = {
     "list_products",
@@ -157,7 +158,7 @@ class _NativeCompactEnvelopeHandler(ADCPHandler[Any]):
     advertised_tools = {"list_products", "decline_proposals"}
 
     def get_adcp_version(self) -> str:
-        return "3.2.0-rc.1"
+        return "3.2.12"
 
     async def list_products(self, params: dict[str, Any], context: ToolContext) -> dict[str, Any]:
         return {
@@ -274,6 +275,7 @@ async def test_native_compact_mcp_roundtrip_preserves_response_envelopes() -> No
             "products": [],
             "feed_version": "fixture-feed",
             "cache_scope": "public",
+            "adcp_version": "3.2",
         },
         "decline_proposals": {
             "results": [
@@ -281,7 +283,8 @@ async def test_native_compact_mcp_roundtrip_preserves_response_envelopes() -> No
                     "proposal_id": "proposal-1",
                     "outcome": "declined",
                 }
-            ]
+            ],
+            "adcp_version": "3.2",
         },
     }
 
@@ -364,13 +367,16 @@ def test_compact_response_enrichment_matches_pinned_schema(
     uses_status = uses_task_status_envelope(task_name, "3.2")
     with_completed_status = {**response, "status": "completed"}
 
+    accepts_completed_status = task_name != "decline_proposals" and (
+        uses_status or response_admits_property(task_name, response, "status", version="3.2")
+    )
     assert (
         validate_response(
             task_name,
             with_completed_status,
             version="3.2",
         ).valid
-        is uses_status
+        is accepts_completed_status
     )
 
     served = dict(response)

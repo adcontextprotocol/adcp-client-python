@@ -11,7 +11,7 @@ from adcp.server import ADCPHandler, ToolContext
 from adcp.server.mcp_tools import create_tool_caller
 from adcp.server.translate import build_mcp_error_result
 from adcp.types import Error
-from adcp.validation import ValidationHookConfig
+from adcp.validation import ValidationHookConfig, validate_response
 from adcp.validation.schema_validator import response_admits_property
 
 STRICT = ValidationHookConfig(requests="strict", responses="strict")
@@ -70,12 +70,11 @@ class CompactSeller(ADCPHandler[ToolContext]):
 
 
 @pytest.mark.parametrize("tool", ["list_products", "buy_products", "control_media_buy"])
-async def test_rc7_echo_never_stamps_a_closed_3_2_response(tool: str) -> None:
-    """Compact 3.2 roots are closed and declare no ``adcp_version``."""
+async def test_rc7_echo_stamps_a_corrected_3_2_response(tool: str) -> None:
     seller = CompactSeller()
     caller = create_tool_caller(seller, tool, validation=RESPONSES_ONLY)
     response = await caller({"adcp_version": "3.2-rc.7"})
-    assert "adcp_version" not in response
+    assert response["adcp_version"] == "3.2-rc.7"
     assert seller.versions == [(tool, "3.2")]
 
 
@@ -180,17 +179,70 @@ async def test_reporting_parse_error_echoes_the_requested_served_release() -> No
     "tool,payload",
     [
         ("list_products", {"outcome": "listed", "products": [], "feed_version": "f"}),
+        ("request_proposals", {"proposals": []}),
+        ("refine_proposals", {"proposals": []}),
+        ("decline_proposals", {"results": []}),
         ("buy_products", {"status": "failed", "errors": []}),
         ("control_media_buy", {"status": "completed", "media_buy_id": "m", "revision": 1}),
-        ("accept_proposal", {"status": "completed"}),
-        ("decline_proposals", {"results": []}),
     ],
 )
-def test_response_admits_property_follows_the_served_schema(
+def test_corrected_3_2_response_root_admits_version_echo(
     tool: str, payload: dict[str, Any]
 ) -> None:
-    assert not response_admits_property(tool, payload, "adcp_version", version="3.2")
+    assert response_admits_property(tool, payload, "adcp_version", version="3.2")
     assert response_admits_property(tool, payload, "adcp_version", version="3.3")
+
+
+@pytest.mark.parametrize(
+    "tool,payload",
+    [
+        (
+            "list_products",
+            {
+                "outcome": "listed",
+                "products": [],
+                "feed_version": "feed-1",
+                "cache_scope": "public",
+            },
+        ),
+        ("request_proposals", {"outcome": "rejected", "reason": "No matching inventory"}),
+        (
+            "refine_proposals",
+            {
+                "results": [
+                    {
+                        "source_proposal_id": "proposal-1",
+                        "outcome": "unable",
+                        "reason_code": "source_unavailable",
+                        "reason": "The source proposal is unavailable",
+                    }
+                ],
+                "products": [],
+            },
+        ),
+        (
+            "decline_proposals",
+            {"results": [{"proposal_id": "proposal-1", "outcome": "declined"}]},
+        ),
+        (
+            "buy_products",
+            {
+                "status": "failed",
+                "errors": [{"code": "PRODUCT_UNAVAILABLE", "message": "sold out"}],
+            },
+        ),
+        (
+            "control_media_buy",
+            {"status": "completed", "media_buy_id": "mb-1", "revision": 1},
+        ),
+    ],
+)
+def test_corrected_3_2_response_root_accepts_an_extra_field(
+    tool: str, payload: dict[str, Any]
+) -> None:
+    response = {**payload, "future_field": "accepted"}
+
+    assert validate_response(tool, response, version="3.2").valid
 
 
 def test_response_admits_property_defaults() -> None:

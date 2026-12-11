@@ -43,7 +43,12 @@
               "result",
               "receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "adjustment_receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "type": "object",
@@ -69,7 +74,12 @@
               "result",
               "receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "adjustment_receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "type": "object",
@@ -95,7 +105,12 @@
               "result",
               "adjustment_receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "type": "object",
@@ -121,7 +136,12 @@
               "result",
               "adjustment_receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "type": "object",
@@ -151,7 +171,21 @@
               "reporting_receipt_id",
               "errors"
             ],
-            "additionalProperties": false
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "receipt"
+                  ]
+                },
+                {
+                  "required": [
+                    "adjustment_receipt"
+                  ]
+                }
+              ]
+            },
+            "additionalProperties": true
           }
         ]
       },
@@ -194,14 +228,14 @@
           "type": "string"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1context.json"
         },
         "task_id": {
           "type": "string",
           "x-entity": "task"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:enums~1task-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:enums~1task-status.json"
         },
         "message": {
           "type": "string"
@@ -215,10 +249,10 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1error.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1error.json"
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1push-notification-config.json"
         },
         "governance_context": {
           "type": "string",
@@ -361,7 +395,7 @@
                     "property_name",
                     "value"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -433,7 +467,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -447,7 +481,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -510,7 +544,7 @@
           ]
         },
         "verification_profile": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-verification-profile.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-verification-profile.json"
         },
         "observed_row_count": {
           "type": "integer",
@@ -519,19 +553,19 @@
         "observed_control_totals": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-control-total.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-control-total.json"
           },
           "uniqueItems": true
         },
         "observed_canonical_content_digest": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-canonical-content-digest.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-canonical-content-digest.json"
         },
         "observed_manifest_sha256": {
           "type": "string",
           "pattern": "^[A-Fa-f0-9]{64}$"
         },
         "observed_native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-native-version-ref.json"
         },
         "consumer_commit_ref": {
           "type": "string",
@@ -657,7 +691,7 @@
         "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
         "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-verification-profile.json": {
       "x-status": "experimental",
@@ -699,7 +733,7 @@
             "value",
             "value_type"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -729,7 +763,7 @@
             "value",
             "value_type"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -767,7 +801,7 @@
         "canonicalization_uri",
         "canonicalization_sha256"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-native-version-ref.json": {
       "x-status": "experimental",
@@ -821,7 +855,7 @@
         "rejection_codes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-adjustment-receipt.json/$defs/ReportingAdjustmentRejectionCode"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/sync-reporting-receipts-response.json#/$defs/external:core~1reporting-adjustment-receipt.json/$defs/ReportingAdjustmentRejectionCode"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -875,7 +909,7 @@
         "acceptance_match": "accepted requires observed_adjustment_sha256 to equal the referenced adjustment's canonical_adjustment_sha256 and adjusts_reporting_revision_id to equal its target. A digest or semantic disagreement is rejected with stable rejection_codes.",
         "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A new ID may supersede only the current rejected receipt for this adjustment; history remains append-only and an accepted current leaf is terminal."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingAdjustmentRejectionCode": {
           "type": "string",

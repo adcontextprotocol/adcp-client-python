@@ -5,10 +5,10 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/protocol-envelope.json"
     }
   ],
   "x-status": "experimental",
@@ -93,7 +93,7 @@
                 "description": "Committed as a percentage of authorized."
               }
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "channel_allocation": {
             "type": "object",
@@ -110,7 +110,7 @@
                   "description": "Channel's share of the authorized total budget."
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "summary": {
@@ -151,7 +151,7 @@
                     "description": "Supplementary count of checks that went through internal human review. These checks are also counted in approved or denied."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "findings_count": {
                 "type": "integer",
@@ -186,7 +186,7 @@
                     "check_id",
                     "reason"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "drift_metrics": {
@@ -255,13 +255,13 @@
                         "description": "Maximum acceptable human override rate. A high rate suggests the governance agent's recommendations are poorly calibrated."
                       }
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "entries": {
             "type": "array",
@@ -302,7 +302,7 @@
                   "description": "The AdCP tool (present for check entries)."
                 },
                 "verdict": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/governance-decision.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/governance-decision.json",
                   "description": "Governance verdict (present for check entries). Renamed from `status` in 3.1 alongside check-governance-response for vocabulary consistency."
                 },
                 "check_type": {
@@ -314,7 +314,7 @@
                   "description": "Whether the check was an intent check (orchestrator) or execution check (seller). Inferred from the fields present on the original check request. Present for check entries."
                 },
                 "mode": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/governance-mode.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/governance-mode.json",
                   "description": "Governance mode active at the moment this specific check was evaluated. Governance agents SHOULD populate this field on check entries, recording the mode from their runtime configuration at the moment check_governance was processed \u2014 not derived from a plan field. This is a per-check value: if the operator changes mode between checks for the same governed action, each entry records the mode active for that entry. A future `governed_actions[].mode` field would describe the action's current mode, which may differ from the most recent entry's `mode` if the plan has since been re-synced. Absent for outcome entries and for pre-3.1 governance agents that do not surface mode on audit responses."
                 },
                 "explanation": {
@@ -354,7 +354,7 @@
                         "x-entity": "governance_plan"
                       },
                       "severity": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/escalation-severity.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/escalation-severity.json"
                       },
                       "explanation": {
                         "type": "string"
@@ -384,7 +384,7 @@
                       "severity",
                       "explanation"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "delivery_statement": {
@@ -434,7 +434,7 @@
                         "start",
                         "end"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "canonical_payload": {
                       "type": "object",
@@ -452,7 +452,7 @@
                         "seller_reference",
                         "delivery_metrics"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "required": [
@@ -466,14 +466,14 @@
                     "reporting_period",
                     "canonical_payload"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "outcome": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/outcome-type.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/outcome-type.json",
                   "description": "Outcome type (present for outcome entries)."
                 },
                 "error": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/governance/reported-outcome-error.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/governance/reported-outcome-error.json",
                   "description": "Buyer-attributed error retained from a failed report_plan_outcome call. This is a copy or classification supplied by the reporter, not authenticated seller evidence."
                 },
                 "outcome_id": {
@@ -513,7 +513,7 @@
                     "amount",
                     "currency"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "headroom_restored": {
                   "type": "number",
@@ -592,7 +592,7 @@
                         "start",
                         "end"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "cumulative_spend": {
                       "type": "number",
@@ -631,17 +631,17 @@
                     "type": "object",
                     "properties": {
                       "reference": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-reference.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-reference.json"
                       },
                       "evaluation": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-evaluation.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-evaluation.json"
                       }
                     },
                     "required": [
                       "reference",
                       "evaluation"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "minItems": 1,
                   "maxItems": 10
@@ -652,7 +652,7 @@
                   "description": "Binding digest copied from the check response and signed governance_context. Auditors recompute it from this entry's ordered runtime_attestations[].evaluation values plus findings carrying attestation_reference_digest after verifying each paired reference digest."
                 },
                 "purchase_type": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/purchase-type.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/purchase-type.json",
                   "description": "Purchase type for this entry."
                 },
                 "outcome_status": {
@@ -720,7 +720,7 @@
                     "digest",
                     "issued_at"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "reviewed_by": {
                   "type": "string",
@@ -753,7 +753,7 @@
                   }
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "governed_actions": {
@@ -767,7 +767,7 @@
                   "description": "Governance context correlating this action's lifecycle."
                 },
                 "purchase_type": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/purchase-type.json",
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/purchase-type.json",
                   "description": "Type of financial commitment."
                 },
                 "status": {
@@ -827,7 +827,7 @@
                     "start",
                     "end"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "description": "Current seller statement period summarized for this governed action."
                 },
                 "conservative_exposure": {
@@ -869,7 +869,7 @@
                 "committed",
                 "check_count"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           }
         },
@@ -881,14 +881,14 @@
           "governed_actions",
           "summary"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

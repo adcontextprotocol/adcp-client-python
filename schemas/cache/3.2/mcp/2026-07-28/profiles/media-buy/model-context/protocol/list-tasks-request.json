@@ -64,8 +64,7 @@
         "has_webhook": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "sort": {
       "type": "object",
@@ -82,8 +81,7 @@
         "direction": {
           "$ref": "#/$defs/external:enums~1sort-direction.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "pagination": {
       "$ref": "#/$defs/external:core~1pagination-request.json"
@@ -95,7 +93,6 @@
       "$ref": "#/$defs/external:core~1context.json"
     }
   },
-  "additionalProperties": true,
   "$defs": {
     "external:core/account-ref.json": {
       "type": "object",
@@ -206,8 +203,7 @@
                 "accent": {
                   "type": "string"
                 }
-              },
-              "additionalProperties": true
+              }
             },
             "voice": {
               "type": "string"
@@ -215,8 +211,7 @@
             "tagline": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -274,8 +269,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/provenance.json": {
       "type": "object",
@@ -667,8 +661,7 @@
       }
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

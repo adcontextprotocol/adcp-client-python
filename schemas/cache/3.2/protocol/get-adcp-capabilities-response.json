@@ -25,10 +25,10 @@
   },
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/protocol-envelope.json"
     },
     {
       "if": {
@@ -839,7 +839,7 @@
                     "description": "Dataset-share access families the seller can provision. Only meaningful for dataset_share."
                   },
                   "verification_profiles": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-verification-profile-set.json",
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-verification-profile-set.json",
                     "description": "Verification profiles the seller can produce for this pattern. A destination whose accepted_verification_profiles does not intersect this set is out of offering."
                   }
                 },
@@ -848,7 +848,7 @@
                   "transports",
                   "verification_profiles"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "suspension_interval_seconds": {
@@ -862,7 +862,7 @@
               "items": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/notification-type.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/notification-type.json"
                   },
                   {
                     "not": {
@@ -922,7 +922,7 @@
             "task_presence": "The agent's MCP tools/list or A2A skill list MUST include sync_principal and get_principal when this block is present.",
             "offering_boundary": "Requests are rejected atomically for schema violations, authorization failures, unsupported sections, and out-of-offering destinations. In-offering destinations that fail provider-side setup are reported per destination as validating, action_required, or rejected inside an applied response, never as a failed request."
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "capability_changes": {
           "type": "object",
@@ -1089,7 +1089,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1117,7 +1117,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1145,7 +1145,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1173,7 +1173,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1201,7 +1201,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1224,7 +1224,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1247,7 +1247,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1270,7 +1270,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1293,7 +1293,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -1301,7 +1301,7 @@
               "uniqueItems": true
             },
             "accepted_governance_agents": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/governance/accepted-governance-agents.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/governance/accepted-governance-agents.json",
               "description": "Seller-wide advisory default for governance agents this enforcing service accepts as binding counterparties. A candidate satisfying any matcher is accepted by this declaration. The per-account sync_governance response is authoritative and may apply stricter account-specific criteria. Omission means accept any, preserving legacy behavior."
             }
           },
@@ -1309,10 +1309,10 @@
             "tasks"
           ],
           "x-status": "experimental",
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "attestations": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-capabilities.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-capabilities.json",
           "description": "Portable-attestation trust and delivery capabilities for this evaluator. Present only when the agent accepts AttestationReference inputs on one or more domain task surfaces. This block is an allowlist: presenters cannot expand accepted issuers, resolver endpoints, verifier agents, claim types, or proof formats by supplying values in a request."
         }
       },
@@ -1356,7 +1356,7 @@
           "type": "array",
           "description": "Billing models this seller supports. operator: seller invoices the operator (agency or brand buying direct). agent: agent consolidates billing. advertiser: seller invoices the advertiser directly, even when a different operator places orders on their behalf. When the buyer calls sync_accounts, it must pass one of these values. A lazy-provisioning seller may omit sync_accounts only when billing can be resolved unambiguously from this capability or the authenticated agent's onboarding defaults.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/billing-party.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/billing-party.json"
           },
           "minItems": 1
         },
@@ -1364,13 +1364,13 @@
           "type": "array",
           "description": "Required for sellers implementing AdCP 3.2 advertiser-account provisioning, but optional in this shared 3.x response schema so existing 3.0 and 3.1 capability responses remain valid. Declares whether advertiser accounts are bound to one immutable currency (`fixed`), select currency independently per proposal or media buy (`per_media_buy`), or support both models. When only `fixed` is advertised, buyer-declared provisioning entries MUST include `currency`. When only `per_media_buy` is advertised, they MUST omit it. When both are advertised, presence of `currency` selects a fixed-currency account and omission selects per-media-buy currency. Buyers MUST treat absence as an older seller whose currency mode is not discoverable, not as support for either mode.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/account-currency-mode.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/account-currency-mode.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "timezone": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/account-timezone-capability.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/account-timezone-capability.json",
           "description": "Required for sellers implementing AdCP 3.2 advertiser-account provisioning, but optional in the shared 3.x response schema for compatibility. Declares whether the account timezone is seller-wide or fixed per account and whether a buyer must select it during sync_accounts provisioning. Account timezone is the default for account-scoped calendar semantics; feature-specific capability fields explicitly declare exceptions."
         },
         "required_for_products": {
@@ -1593,7 +1593,7 @@
                 "supported",
                 "supported_changes"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "title": "AccountIdentityUpdatesUnsupported",
@@ -1612,7 +1612,7 @@
                   "supported_changes"
                 ]
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ]
         },
@@ -1666,13 +1666,13 @@
             "catalog_url",
             "catalog_digest"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "supported_pricing_models": {
           "type": "array",
           "description": "Pricing models this seller supports across its product portfolio. Buyers can use this for pre-flight filtering before querying individual products. Individual products may support a subset of these models.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/pricing-model.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/pricing-model.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -1802,13 +1802,13 @@
           "type": "array",
           "description": "Cloud storage protocols this seller supports for offline file delivery. Only meaningful when reporting_delivery_methods includes 'offline'. Buyers express a protocol preference in sync_accounts; the seller provisions the account's reporting_bucket using a supported protocol.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/cloud-storage-protocol.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/cloud-storage-protocol.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "reporting_delivery": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-delivery-capabilities.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-delivery-capabilities.json",
           "x-status": "experimental",
           "description": "AdCP 3.2 Reliable Reporting capability. The affirmative machine answer to \u2018Do you support Reliable Reporting?\u2019 requires this block with supported: true and reliable_reporting_version: 1.0 plus media_buy.reporting_delivery in experimental_features. Core exposes seller get_reporting_status; during the published migration window, consumer_status_task separately advertises opt-in buyer-to-seller sync_reporting_status and becomes required Core only in the next eligible minor. managed_delivery and reconciled_billing identify optional tiers. This generalizes, but does not remove, the legacy reporting_delivery_methods/offline_delivery_protocols surface; those legacy fields and declarations from other protocols do not imply Reliable Reporting support."
         },
@@ -1857,7 +1857,7 @@
           "type": "array",
           "description": "Indicator types this seller can expose on get_media_buys media-buy/package/creative-assignment snapshots. Each type's meaning is defined by the negotiated AdCP release; indicator types do not carry independent sub-versions. This is availability, not complete upstream coverage. Poll-only sellers may declare this field without relationship_notifications. If relationship_notifications includes indicators.changed, this field is required so receivers know which durable indicator types can be repaired.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/indicator-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/indicator-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -1924,12 +1924,12 @@
             "event_types",
             "repair_tasks"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "features": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/media-buy-features.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/media-buy-features.json"
             },
             {
               "if": {
@@ -2034,7 +2034,7 @@
                   "type": "array",
                   "description": "Surface types this seller supports via TMP.",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/property-type.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/property-type.json"
                   }
                 }
               }
@@ -2056,7 +2056,7 @@
                   "type": "array",
                   "description": "Seller-wide VAST execution ceiling. Each product format option declares its binding accepted subset in `params.vast_versions`.",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/vast-version.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/vast-version.json"
                   },
                   "minItems": 1,
                   "uniqueItems": true
@@ -2065,7 +2065,7 @@
                   "type": "array",
                   "minItems": 1,
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/macro-resolution-capability.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/macro-resolution-capability.json"
                   },
                   "description": "Seller-wide ceiling for exact macro processing tuples (dialect identity/revision, semantic mapping, operation, actor, context, and encoding). It never proves a product execution path supports the same tuple and does not claim tracker firing; inspect the selected format option and, when standardized, product tracker capabilities.",
                   "x-adcp-validation": {
@@ -2117,7 +2117,7 @@
                       "type": "boolean"
                     },
                     {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-region-support.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-region-support.json"
                     }
                   ]
                 },
@@ -2128,7 +2128,7 @@
                       "type": "boolean"
                     },
                     {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-region-support.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-region-support.json"
                     }
                   ]
                 },
@@ -2149,20 +2149,20 @@
                       "type": "boolean"
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "geo_postal_areas": {
                   "description": "Postal area targeting. Prefer the native country-keyed map where each ISO 3166-1 alpha-2 country lists supported country-local postal systems. Deprecated legacy country-fused postal-system boolean aliases may be emitted alongside native country keys during migration.",
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/postal-area-support.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/postal-area-support.json"
                 },
                 "geo_places": {
                   "type": "object",
                   "description": "Place targeting support keyed by collision-safe identifier system. Each system declares exact country-to-place-type combinations, accepted catalog versions, and a machine-readable resolver. Sellers MUST reject unsupported systems, country/type pairs, versions, and identifiers rather than silently dropping them.",
                   "propertyNames": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-system.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-system.json"
                   },
                   "additionalProperties": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-support.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-support.json"
                   },
                   "minProperties": 1
                 },
@@ -2178,7 +2178,7 @@
                       "type": "array",
                       "description": "Age verification methods this seller supports",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/age-verification-method.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/age-verification-method.json"
                       }
                     }
                   }
@@ -2214,7 +2214,7 @@
                           "type": "array",
                           "description": "Exact canonical BCP 47 language ranges accepted in targeting.language. Omission means the seller makes no exhaustive language-list declaration.",
                           "items": {
-                            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/locale-tag.json"
+                            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/locale-tag.json"
                           }
                         }
                       }
@@ -2229,7 +2229,7 @@
                       "type": "array",
                       "description": "Match types this seller supports for keyword targets. Sellers must reject goals with unsupported match types.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/match-type.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/match-type.json"
                       },
                       "minItems": 1
                     }
@@ -2246,7 +2246,7 @@
                       "type": "array",
                       "description": "Match types this seller supports for negative keywords. Sellers must reject goals with unsupported match types.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/match-type.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/match-type.json"
                       },
                       "minItems": 1
                     }
@@ -2295,7 +2295,7 @@
                       "type": "array",
                       "description": "Transport modes supported for travel_time isochrones. Only relevant when travel_time is true.",
                       "items": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/transport-mode.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/transport-mode.json"
                       },
                       "minItems": 1
                     }
@@ -2363,7 +2363,7 @@
           "required": [
             "requirement"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "audience_targeting": {
           "type": "object",
@@ -2389,7 +2389,7 @@
               "type": "array",
               "description": "Universal ID types accepted for audience matching (MAIDs, RampID, UID2, etc.). MAID support varies significantly by platform \u2014 check this field before sending uids with type: maid.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/uid-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/uid-type.json"
               },
               "minItems": 1
             },
@@ -2403,7 +2403,7 @@
               "x-status": "experimental",
               "description": "Union of audience_activation.methods across the seller's products. Fast-fail discovery: a buyer reads this once and skips the catalog walk when nothing overlaps its pipeline. Per-product declarations are the source of truth; sellers MUST keep this consistent with the catalog. Operational coordinates are account-scoped: the union MAY omit consumer_identities and destination_ref until bilateral account setup establishes them, and MUST NOT expose another account's coordinates. Absence of this field with media_buy.audience_activation listed in experimental_features means walk the catalog; only a present, non-overlapping union is a fast-fail signal. Experimental (x-status: experimental): sellers implementing audience activation declarations MUST list media_buy.audience_activation in experimental_features. Per docs/reference/experimental-status, this surface MAY change between 3.x releases with notice.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/audience-activation-method.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/audience-activation-method.json"
               },
               "minItems": 1
             },
@@ -2420,7 +2420,7 @@
                   "minimum": 0
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -2488,7 +2488,7 @@
               "type": "array",
               "description": "Event types this seller can track and attribute. If omitted, all standard event types are supported.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/event-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/event-type.json"
               },
               "minItems": 1
             },
@@ -2510,7 +2510,7 @@
               "type": "array",
               "description": "Universal ID types accepted for user matching",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/uid-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/uid-type.json"
               },
               "minItems": 1
             },
@@ -2530,7 +2530,7 @@
               "type": "array",
               "description": "Action sources this seller accepts events from",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/action-source.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/action-source.json"
               },
               "minItems": 1
             },
@@ -2541,14 +2541,14 @@
                 "type": "object",
                 "properties": {
                   "event_type": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/event-type.json",
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/event-type.json",
                     "description": "Event type this window applies to, or omit for default window"
                   },
                   "post_click": {
                     "type": "array",
                     "description": "Available post-click attribution windows (e.g. [{\"interval\": 7, \"unit\": \"days\"}])",
                     "items": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/duration.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/duration.json"
                     },
                     "minItems": 1
                   },
@@ -2556,7 +2556,7 @@
                     "type": "array",
                     "description": "Available post-view attribution windows (e.g. [{\"interval\": 1, \"unit\": \"days\"}])",
                     "items": {
-                      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/duration.json"
+                      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/duration.json"
                     },
                     "minItems": 1
                   }
@@ -2578,7 +2578,7 @@
               "type": "array",
               "description": "Entity granularities the seller can enforce caps against. Values from the reach-unit enum. Omit to indicate all reach-unit values are supported.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/reach-unit.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/reach-unit.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -2596,7 +2596,7 @@
           "additionalProperties": true
         },
         "aggregate_frequency_capping": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/media-buy-frequency-cap-capability.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/media-buy-frequency-cap-capability.json",
           "description": "Seller-wide support for a maximum-impression cap whose single counter is shared across every package in a MediaBuy. Presence is required before a buyer sends a root frequency_cap. Products additionally declare media_buy_support.frequency_cap and any narrower constraints."
         },
         "budget_capping": {
@@ -2699,7 +2699,7 @@
               "type": "array",
               "description": "Channels for which the seller can provide content artifacts. Helps buyers understand which parts of a mixed-channel buy will have content standards coverage.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/channels.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/channels.json"
               },
               "minItems": 1
             },
@@ -2726,7 +2726,7 @@
               "type": "array",
               "description": "Complete list of AdCP media channels for which this sales agent accepts and can meaningfully answer product-discovery briefs. When present, this is an exhaustive brief-routing allowlist: buyers MAY skip the agent when a brief's requested channels do not intersect it. Omission means channel scope is unknown and MUST NOT be interpreted as support for every channel. This is a routing pre-filter, not a promise of current product availability.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/channels.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/channels.json"
               }
             },
             "primary_countries": {
@@ -2885,13 +2885,13 @@
                 "requirement",
                 "claim_types"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
             "signal_activation"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "aggregation_window_days": {
           "type": "integer",
@@ -3072,7 +3072,7 @@
           ]
         },
         "capabilities": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/sponsored-intelligence/si-capabilities.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/sponsored-intelligence/si-capabilities.json",
           "description": "Modalities, components, and commerce capabilities"
         },
         "brand_url": {
@@ -3101,7 +3101,7 @@
           "description": "Types of rights available through this agent",
           "x-status": "experimental",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/right-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/right-type.json"
           }
         },
         "available_uses": {
@@ -3109,7 +3109,7 @@
           "description": "Rights uses available across this agent's roster",
           "x-status": "experimental",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/right-use.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/right-use.json"
           }
         },
         "generation_providers": {
@@ -3170,7 +3170,7 @@
               "minItems": 1,
               "uniqueItems": true,
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/representation-selection-strategy.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/representation-selection-strategy.json"
               },
               "description": "Deterministic selection strategies the seller implements after compatibility filtering. `representation_order` selects the first compatible source entry. `highest_compatible_vast` selects the highest exact VAST version from the already-intersected candidate set, with equal-version ties resolved by source array order."
             }
@@ -3270,7 +3270,7 @@
               "x-status": "experimental",
               "description": "Which selection_strategy values this agent supports when sampling max_creatives < items_total. Sibling to variant_dimensions. Part of the experimental signal-fanout surface (feature id `creative.signal_fanout`).",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/creative-selection-strategy.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/creative-selection-strategy.json"
               },
               "uniqueItems": true
             }
@@ -3290,7 +3290,7 @@
               },
               "format": {
                 "description": "Format declaration on which this agent can perform the listed operations. Creative-agent capability self-description has no seller production authority, so tracker_execution_contract and tracker_execution_contract_digest are forbidden.",
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/creative-operation-format-declaration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/creative-operation-format-declaration.json"
               },
               "operations": {
                 "type": "array",
@@ -3347,7 +3347,7 @@
                     "description": "Informational implementation origin. platform_native means the route uses the serving platform's preview machinery; agent_approximation means the agent renders an approximation. Neither value grants authority without a publisher preview_provider delegation."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1,
               "x-adcp-validation": {
@@ -3357,7 +3357,7 @@
               }
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "verifier_constraints": {
               "routes": "capability_id_set_equals_routable_capability_ids_of_creative.supported_formats_entries_with_preview_operation"
@@ -3790,7 +3790,7 @@
               "description": "Origin (scheme + host) serving the TMP-signing JWKS, when this operator participates in TMP."
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "verifier_constraints": {
               "purpose_anchoring": {
@@ -3818,7 +3818,7 @@
               "default": false
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "additionalProperties": true
@@ -3862,7 +3862,7 @@
             "type": "object",
             "properties": {
               "metric_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/vendor-metric-id.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/vendor-metric-id.json",
                 "description": "Identifier for the metric within the vendor's vocabulary. Combined with the agent's BrandRef, forms the canonical tuple `(vendor.domain, vendor.brand_id, metric_id)`. Each metric_id MUST be unique within a single agent's catalog."
               },
               "standard_reference": {
@@ -3906,7 +3906,7 @@
                   "required": [
                     "accrediting_body"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "uniqueItems": true
               },
@@ -3942,13 +3942,13 @@
                 ]
               },
               "ext": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
               }
             },
             "required": [
               "metric_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3980,7 +3980,7 @@
       "type": "array",
       "description": "Optional \u2014 specialized compliance claims this agent supports. Values MUST be kebab-case enum IDs (e.g., 'creative-generative', 'sales-non-guaranteed'). An agent that implements a specialism's tools but omits its ID from this array will receive 'No applicable tracks found' from the compliance runner \u2014 tracks for that specialism are not evaluated even if every tool works. Omitting the field means the agent declares no specialism claims (it still passes the universal + domain-baseline storyboards implied by supported_protocols). Each specialism maps to a storyboard bundle at /compliance/{version}/specialisms/{id}/ that the AAO compliance runner executes to verify the claim. Each specialism rolls up to one of the protocols in supported_protocols \u2014 the runner rejects a specialism claim whose parent protocol is missing. Only list specialisms your agent actually implements \u2014 the AAO Verified badge enumerates which specialisms were demonstrably passed.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/specialism.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/specialism.json"
       },
       "uniqueItems": true
     },
@@ -3998,7 +3998,7 @@
       "type": "array",
       "description": "Experimental AdCP surfaces this agent implements. A surface is experimental when its schema carries x-status: experimental and the working group has not yet frozen it. Sellers that implement any experimental surface MUST list its feature id here. Buyers inspect this array before relying on experimental surfaces \u2014 a seller that does not list a surface is asserting it does not implement it. Experimental surfaces MAY break between any two 3.x releases with at least 6 weeks notice; the full contract is in docs/reference/experimental-status.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/experimental-feature-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/experimental-feature-id.json"
       },
       "uniqueItems": true
     },
@@ -4032,14 +4032,14 @@
       "type": "array",
       "description": "Task-specific errors and warnings",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/error.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/error.json"
       }
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     },
     "wholesale_feed_webhooks": {
       "type": "object",

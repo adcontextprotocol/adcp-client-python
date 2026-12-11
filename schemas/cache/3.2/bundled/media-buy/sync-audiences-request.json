@@ -57,7 +57,41 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -134,7 +168,7 @@
                       ]
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "brand_kit_override": {
                   "type": "object",
@@ -250,7 +284,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "domain": "nova-brands.com",
@@ -300,7 +334,7 @@
               "required": [
                 "id"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "id": "234284238",
@@ -332,7 +366,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -652,7 +691,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -768,7 +807,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -806,7 +845,12 @@
                   "vendor",
                   "locator"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true,
+                "not": {
+                  "required": [
+                    "segment_ref"
+                  ]
+                }
               },
               {
                 "title": "Platform segment",
@@ -890,7 +934,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -1006,7 +1050,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -1039,7 +1083,21 @@
                   "vendor",
                   "segment_ref"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "locator"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "access_expires_at"
+                      ]
+                    }
+                  ]
+                }
               }
             ],
             "examples": [
@@ -1316,7 +1374,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -1376,7 +1434,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -1585,7 +1643,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

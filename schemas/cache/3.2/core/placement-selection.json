@@ -23,7 +23,7 @@
               {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/placement-ref.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/placement-ref.json"
                   },
                   {
                     "required": [
@@ -33,7 +33,7 @@
                 ]
               },
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/placement-identity.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/placement-identity.json"
               }
             ]
           },
@@ -41,16 +41,17 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
         }
       },
       "required": [
         "mode",
         "placement_refs"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
+      "description": "Rejects `placement_refs`: the default mode names no placements.",
       "title": "Product default placements",
       "type": "object",
       "properties": {
@@ -59,13 +60,18 @@
           "const": "default"
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
         }
       },
       "required": [
         "mode"
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "placement_refs"
+        ]
+      }
     }
   ]
 }

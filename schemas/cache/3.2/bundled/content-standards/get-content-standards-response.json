@@ -192,7 +192,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -298,7 +298,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -648,7 +648,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "acceptance_profile": {
                     "title": "Acceptance Policy Profile",
@@ -694,7 +694,7 @@
                             "version",
                             "content_digest"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "minItems": 1,
                         "description": "Exact registry policy versions from which this profile was derived. Consumers MUST NOT silently substitute a different version."
@@ -784,7 +784,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "region_aliases": {
                         "type": "object",
@@ -918,7 +918,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -938,7 +938,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -965,7 +965,7 @@
                                       "kind",
                                       "criteria"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -992,7 +992,7 @@
                                       "kind",
                                       "criteria"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1012,7 +1012,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1032,7 +1032,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1048,7 +1048,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1064,7 +1064,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1080,7 +1080,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1104,7 +1104,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1154,7 +1154,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1171,7 +1171,7 @@
                                       "kind",
                                       "description"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1188,7 +1188,7 @@
                                       "kind",
                                       "description"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1217,7 +1217,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1241,7 +1241,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1257,7 +1257,7 @@
                                     "required": [
                                       "kind"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "properties": {
@@ -1285,7 +1285,7 @@
                                       "id",
                                       "description"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ]
                               },
@@ -1348,7 +1348,7 @@
                               }
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "minItems": 1
                       },
@@ -1413,7 +1413,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "policy": {
                     "type": "string",
@@ -1443,7 +1443,7 @@
                         "description": "Scenarios that violate this policy."
                       }
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "ext": {
                     "title": "Extension Object",
@@ -1457,7 +1457,7 @@
                   "enforcement",
                   "policy"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -2709,7 +2709,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -2957,7 +2957,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -3017,7 +3017,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -3209,7 +3209,7 @@
         "scenario",
         "explanation"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "asset_access": {
       "type": "object",
@@ -3353,7 +3353,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

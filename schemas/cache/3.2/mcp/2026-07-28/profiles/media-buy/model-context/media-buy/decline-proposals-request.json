@@ -57,8 +57,7 @@
       }
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     },
     "external:core/push-notification-config.json": {
       "type": "object",
@@ -269,8 +268,7 @@
       "required": [
         "start",
         "end"
-      ],
-      "additionalProperties": true
+      ]
     }
   }
 }

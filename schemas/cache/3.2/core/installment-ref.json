@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "collection_ref": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/collection-ref.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/collection-ref.json"
     },
     "installment_id": {
       "type": "string",

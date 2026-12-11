@@ -98,7 +98,7 @@
             ],
             "properties": {
               "canonical": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/canonical-format-kind.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/canonical-format-kind.json",
                 "description": "v2 canonical format the v1 pattern projects to."
               },
               "parameters": {
@@ -137,7 +137,7 @@
                       "description": "Value transform applied during forwarding. identity copies the value; singleton_array wraps it in a one-element array."
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             }
