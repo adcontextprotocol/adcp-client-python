@@ -110,6 +110,30 @@ async def test_latest_period_outcome_uses_the_source_timezone_hourly_boundary() 
     assert turn.latest_period.report_definition_id == config.report_definition_id
 
 
+async def test_latest_period_keeps_the_last_close_across_a_spring_forward_gap() -> None:
+    now = datetime(2026, 3, 8, 7, 1, tzinfo=UTC)
+    config = replace(
+        configuration(),
+        account_timezone="America/New_York",
+        schedule=ReportingScheduleSpec(
+            "PT5M", "PT1M", "custom_timezone", period_timezone="America/New_York"
+        ),
+        activated_at=datetime(2026, 3, 7, tzinfo=UTC),
+    )
+    store = InMemoryReportingLedgerStore()
+    await store.put_configuration(config)
+    source = FailingSource(code="PARTIAL_RESULT")
+    worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
+
+    turn = await worker.run_latest_closed_period(config, now=now)
+
+    assert turn.latest_period is not None
+    assert turn.latest_period.period_start == datetime(2026, 3, 8, 6, 55, tzinfo=UTC)
+    assert turn.latest_period.period_end == datetime(2026, 3, 8, 7, tzinfo=UTC)
+    assert len(source.requests) == 1
+    assert source.requests[0].period.end == turn.latest_period.period_end
+
+
 async def test_latest_period_does_not_traverse_history(monkeypatch: pytest.MonkeyPatch) -> None:
     now = datetime(2026, 11, 1, 4, 12, tzinfo=UTC)
     config = replace(

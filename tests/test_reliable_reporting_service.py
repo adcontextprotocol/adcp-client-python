@@ -1332,6 +1332,9 @@ async def test_latest_subday_service_filters_definitions_without_the_turn_lock()
                 timeout=2,
             )
         assert set(completed.configurations) == {configuration.generation_key}
+        assert completed.configuration_definition_ids == {
+            configuration.generation_key: configuration.report_definition_id
+        }
         assert (
             len(completed.configurations[configuration.generation_key].obligations_committed) == 1
         )

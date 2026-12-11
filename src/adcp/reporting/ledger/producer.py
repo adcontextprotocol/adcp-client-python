@@ -898,7 +898,7 @@ class ReportingProducer:
             )
 
         latest = None
-        for period in committed_periods(configuration, near_start=now):
+        for period in committed_periods(configuration, near_start=now - duration):
             if _utc(period.end) > _utc(now):
                 break
             latest = period

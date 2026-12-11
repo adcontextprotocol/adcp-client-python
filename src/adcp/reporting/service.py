@@ -715,6 +715,9 @@ class ReliableReportingTurn:
     configuration_errors: dict[ReportingConfigurationGenerationKey, BaseException] = field(
         default_factory=dict
     )
+    configuration_definition_ids: dict[ReportingConfigurationGenerationKey, str] = field(
+        default_factory=dict
+    )
     extension_results: list[Any] = field(default_factory=list)
     extension_errors: dict[str, BaseException] = field(default_factory=dict)
     #: Reporting-subscription obligations written this turn.
@@ -1002,6 +1005,9 @@ class ReliableReportingService:
         self._initialized = False
         self._configuration_lock = asyncio.Lock()
         self._initialization_errors: dict[ReportingConfigurationGenerationKey, Exception] = {}
+        self._initialization_error_configurations: dict[
+            ReportingConfigurationGenerationKey, ReportingConfiguration
+        ] = {}
         self._pending_recovery: dict[
             ReportingConfigurationGenerationKey, ReportingConfiguration
         ] = {}
@@ -1757,6 +1763,7 @@ class ReliableReportingService:
         else:
             await self._install_binding(binding, persist=persist)
         self._initialization_errors.pop(key, None)
+        self._initialization_error_configurations.pop(key, None)
         self._pending_recovery.pop(key, None)
         self._pending_deactivations.pop(key, None)
 
@@ -1871,6 +1878,7 @@ class ReliableReportingService:
                 raise
             key = configuration.generation_key
             self._initialization_errors[key] = error
+            self._initialization_error_configurations[key] = configuration
             if permanent:
                 self._pending_recovery.pop(key, None)
             else:
@@ -2589,16 +2597,34 @@ class ReliableReportingService:
     ) -> ReliableReportingTurn:
         self._lifecycle.require_ready()
         selected = frozenset(definition_ids) if definition_ids is not None else None
+
+        def selected_subday(configuration: ReportingConfiguration) -> bool:
+            return (
+                configuration.schedule.period_duration.startswith("PT")
+                and iso_duration_to_timedelta(configuration.schedule.period_duration)
+                < timedelta(days=1)
+                and (selected is None or configuration.report_definition_id in selected)
+            )
+
         async with self._configuration_lock:
             bindings = tuple(
                 (key, binding)
                 for key, binding in self._bindings.items()
-                if binding.configuration.schedule.period_duration.startswith("PT")
-                and iso_duration_to_timedelta(binding.configuration.schedule.period_duration)
-                < timedelta(days=1)
-                and (selected is None or binding.configuration.report_definition_id in selected)
+                if selected_subday(binding.configuration)
+            )
+            failed_bindings = tuple(
+                (key, configuration, self._initialization_errors[key])
+                for key, configuration in self._initialization_error_configurations.items()
+                if selected_subday(configuration)
             )
         turn = ReliableReportingTurn()
+        turn.configuration_errors.update((key, error) for key, _, error in failed_bindings)
+        turn.configuration_definition_ids.update(
+            (key, binding.configuration.report_definition_id) for key, binding in bindings
+        )
+        turn.configuration_definition_ids.update(
+            (key, configuration.report_definition_id) for key, configuration, _ in failed_bindings
+        )
         capacity = asyncio.Semaphore(8)
 
         async def run_binding(key: ReportingConfigurationGenerationKey, binding: _Binding) -> None:

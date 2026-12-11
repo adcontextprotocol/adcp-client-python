@@ -32,6 +32,46 @@ def _service(resolver: Any) -> ReliableReportingService:
     return service
 
 
+@pytest.mark.parametrize("permanent", [False, True])
+async def test_latest_subday_batch_reports_stored_binding_failure_for_its_definition(
+    permanent: bool,
+) -> None:
+    configuration = _configuration()
+    failure = (
+        ReliableReportingConfigurationError("account context unavailable")
+        if permanent
+        else RuntimeError("account context unavailable")
+    )
+    attempts = 0
+
+    def resolve(_configuration: Any) -> Any:
+        nonlocal attempts
+        attempts += 1
+        raise failure
+
+    service = _service(resolve)
+    await service.store.put_configuration(configuration)
+    try:
+        await service.start()
+        selected = await service.run_latest_closed_subday_periods(
+            NOW, definition_ids=[configuration.report_definition_id]
+        )
+        assert selected.configurations == {}
+        assert selected.configuration_errors == {configuration.generation_key: failure}
+        assert selected.configuration_definition_ids == {
+            configuration.generation_key: configuration.report_definition_id
+        }
+        assert attempts == 1
+
+        skipped = await service.run_latest_closed_subday_periods(
+            NOW, definition_ids=["another-definition"]
+        )
+        assert skipped.configuration_errors == {}
+        assert skipped.configuration_definition_ids == {}
+    finally:
+        await service.close()
+
+
 @pytest.mark.parametrize("async_resolver", [False, True])
 async def test_restart_binds_healthy_accounts_and_retries_a_failed_resolver(
     async_resolver: bool, caplog: Any
