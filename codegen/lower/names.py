@@ -1466,12 +1466,12 @@ def segments(
     if isinstance(parent, Refusal):
         return parent
     if isinstance(hop, Property):
-        # **A TITLE NAMES ITSELF AND SO STARTS A CHAIN**, which is not a new shape here: the
-        # ``Root`` arm above and ``branch_identity``'s first candidate both return a
+        # **A TITLE NAMES ITSELF AND SO STARTS A CHAIN**, which is not a new form here: the
+        # ``Root`` branch earlier and ``branch_identity``'s first candidate both return a
         # one-segment chain from ``class_name(title)``, for the reason that a word the
         # document chose for THIS subject does not need the enclosing subject's word in front
-        # of it.  The key arm keeps its ancestor segment "there for the collision rule to
-        # spend" (the paragraph above); a titled position spends its title instead.
+        # of it.  The key branch keeps its ancestor segment "there for the collision rule to
+        # spend" (the preceding paragraph); a titled position spends its title instead.
         return (class_name(hop.title),) if hop.title else (*parent, class_name(hop.key))
     if isinstance(hop, Item):
         return _suffixed(parent, "Item")
