@@ -1,9 +1,9 @@
 {
  "causes": {
-  "fail:accepts:no_witness": 4
+  "fail:accepts:no_witness": 2
  },
  "graded": 2919,
- "not_pass": 4,
+ "not_pass": 2,
  "not_pass_rows": [
   {
    "accepts": "accepts=fail:no_witness",
@@ -30,60 +30,34 @@
    "undeclared": "undeclared=absent:unrun",
    "verdict": "verdict=fail:accepts:no_witness",
    "widening": "widening=fail:unproved_widening"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "Acknowledgement",
-   "document": "trust/v1/trust.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#/definitions/acknowledgement",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "Grant",
-   "document": "trust/v1/trust.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#/definitions/grant",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
   }
  ],
- "pass": 2915,
+ "pass": 2917,
  "per_check": {
   "accepts": {
    "absent": 0,
-   "fail": 4,
-   "pass": 2915
+   "fail": 2,
+   "pass": 2917
   },
   "admits": {
-   "absent": 4,
+   "absent": 2,
    "fail": 0,
-   "pass": 2915
+   "pass": 2917
   },
   "dump": {
-   "absent": 4,
+   "absent": 2,
    "fail": 0,
-   "pass": 2915
+   "pass": 2917
   },
   "refuses": {
-   "absent": 4,
+   "absent": 2,
    "fail": 0,
-   "pass": 2911
+   "pass": 2913
   },
   "undeclared": {
-   "absent": 144,
+   "absent": 142,
    "fail": 0,
-   "pass": 2775
+   "pass": 2777
   },
   "widening": {
    "absent": 2687,
@@ -92,10 +66,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/c06732d0e70231aad6b308e639d74a5590fc36696a9bbfac786504911a92a433",
-  "head": "bb83d3895+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/3ba03e079342728d57b44809310ca4a19a5c916cd3d1a6fd53f7ac320adfa888",
+  "head": "38cebe4d5+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 746.6,
- "seconds_per_pair": 0.2558
+ "seconds": 658.7,
+ "seconds_per_pair": 0.2256
 }
