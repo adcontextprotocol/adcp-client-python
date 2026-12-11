@@ -198,7 +198,7 @@ RULES: tuple[tuple[str, int, str, str, Any], ...] = (
         "'lifecycle', ...) and `Component` now resolves to an enum of 'Text', 'Button', "
         "'Column', 'ProductCard'; `Component.types` raises AttributeError, and the class the "
         "attribute error names is `Item`",
-        "the same shape survey.sdk_triage signs for `adcp.AgentDeployment` -> "
+        "the same case survey.sdk_triage signs for `adcp.AgentDeployment` -> "
         "DeploymentPlatform: two different documents state a subject spelled Component, and "
         "the flat surface binds one of them. Both reds are the gate reading the word it was "
         "written against, and the test file is byte-identical to neither tree's copy",
@@ -246,7 +246,7 @@ RULES: tuple[tuple[str, int, str, str, Any], ...] = (
         "the AttributeError is raised inside pydantic's own __getattr__ and the repr beside "
         "it lists the fields the class does hold, so the payload VALIDATED and only the "
         "access failed. CLAUDE.md's union contract is base-plus-children and §1 keeps a "
-        "RootModel out of a composing position, so `.root` is upstream's shape and not a gap",
+        "RootModel out of a composing position, so `.root` is upstream's own form and not a gap",
         _sig("'TrustRecord' object has no attribute 'root'"),
     ),
     (
@@ -270,7 +270,7 @@ RULES: tuple[tuple[str, int, str, str, Any], ...] = (
         "declares none",
         2,
         "tests/test_trusted_match_validation.py:67 -- "
-        "`'_require_https_endpoint' in arm.__pydantic_decorators__.field_validators` for both "
+        "`'_require_https_endpoint' in decorators.field_validators` for both "
         "provider-registration branches; the emitted branches carry an empty field_validators "
         "and one model validator",
         "the validator is upstream's own machinery (scripts/post_generate_fixes.py), which "
