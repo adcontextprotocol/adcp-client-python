@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -15,12 +16,12 @@ from adcp.reporting.ledger import (
     LedgerConflictError,
     ReportingStatusHandler,
 )
-from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk
+from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkRecord
 from adcp.reporting.ledger.store import decode_cursor
 from adcp.reporting.service import ReliableReportingService
 from tests.conformance.reporting._generation_support import isolated_reporting_pool
-from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision
 from tests.test_reliable_reporting_service import _account_context
+from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision
 
 psycopg_pool = pytest.importorskip("psycopg_pool")
 
@@ -92,9 +93,7 @@ async def test_memory_and_postgres_status_walks_are_byte_for_byte_equal() -> Non
         await _seed(postgres, 55)
 
         for node_budget in (None, 500):
-            memory_pages = await _walk(
-                ReportingStatusHandler(memory, page_node_budget=node_budget)
-            )
+            memory_pages = await _walk(ReportingStatusHandler(memory, page_node_budget=node_budget))
             postgres_pages = await _walk(
                 ReportingStatusHandler(postgres, page_node_budget=node_budget)
             )
@@ -102,9 +101,7 @@ async def test_memory_and_postgres_status_walks_are_byte_for_byte_equal() -> Non
             assert memory_pages == postgres_pages
             assert len(memory_pages) > 1
             assert memory_pages[0]["scope"]["scope_closed"] is False
-            assert [issue["code"] for issue in memory_pages[0]["issues"]] == [
-                "PRODUCTION_FAILED"
-            ]
+            assert [issue["code"] for issue in memory_pages[0]["issues"]] == ["PRODUCTION_FAILED"]
             assert all(page["issues"] == memory_pages[0]["issues"] for page in memory_pages)
 
 
@@ -121,6 +118,115 @@ def _empty_walk(walk_id: str) -> ReportingStatusWalk:
         {},
         (),
     )
+
+
+def _large_walk(*, payload_suffix: str) -> ReportingStatusWalk:
+    return ReportingStatusWalk(
+        "walk_large",
+        CALLER.account_id,
+        CALLER.consumer_id,
+        "snapshot_large",
+        500,
+        0,
+        NOW,
+        {"view": "periods"},
+        {"scope": {"scope_closed": False}},
+        tuple(
+            ReportingStatusWalkRecord(
+                ordinal,
+                "obligation" if ordinal % 2 == 0 else "revision",
+                {
+                    "id": f"record_{ordinal}",
+                    "metrics": [
+                        {"name": "impressions", "value": str(ordinal * 1000)},
+                        {"name": "media_cost", "value": f"{ordinal * 1.25:.2f}"},
+                    ],
+                    "payload_suffix": payload_suffix,
+                },
+                ordinal + 1,
+            )
+            for ordinal in range(500)
+        ),
+    )
+
+
+async def test_a_large_status_walk_uses_one_record_statement_and_keeps_first_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        record_writes: list[str] = []
+        original_connection = postgres._connection
+
+        class TracedCursor:
+            def __init__(self, cursor: Any) -> None:
+                self._cursor = cursor
+
+            async def executemany(self, query: str, params: Any) -> Any:
+                if "INSERT INTO reporting_status_walk_records" in query:
+                    record_writes.append("executemany")
+                return await self._cursor.executemany(query, params)
+
+        class TracedConnection:
+            def __init__(self, connection: Any) -> None:
+                self._connection = connection
+
+            def transaction(self) -> Any:
+                return self._connection.transaction()
+
+            async def execute(self, query: str, params: Any = None) -> Any:
+                if "INSERT INTO reporting_status_walk_records" in query:
+                    record_writes.append(query)
+                return await self._connection.execute(query, params)
+
+            def cursor(self) -> TracedCursor:
+                return TracedCursor(self._connection.cursor())
+
+        @asynccontextmanager
+        async def traced_connection():
+            async with original_connection() as connection:
+                yield TracedConnection(connection)
+
+        postgres._connection = traced_connection  # type: ignore[method-assign]
+        original = _large_walk(payload_suffix="original")
+        await postgres.save_status_walk(original, ttl=timedelta(minutes=1))
+        await postgres.save_status_walk(
+            _large_walk(payload_suffix="conflict"), ttl=timedelta(minutes=2)
+        )
+        monkeypatch.setattr("adcp_reporting_storage.ledger.pg._STATUS_WALK_VALUES_RECORD_LIMIT", 1)
+        fallback = replace(
+            original,
+            walk_id="walk_large_fallback",
+            snapshot_id="snapshot_large_fallback",
+            source_sequence=501,
+            records=original.records[:2],
+        )
+        await postgres.save_status_walk(fallback, ttl=timedelta(minutes=1))
+
+        async with pool.connection() as connection:
+            stored = await (
+                await connection.execute(
+                    "SELECT ordinal, record_kind, payload, node_count"
+                    " FROM reporting_status_walk_records WHERE walk_id = %s ORDER BY ordinal",
+                    (original.walk_id,),
+                )
+            ).fetchall()
+            fallback_count = await (
+                await connection.execute(
+                    "SELECT count(*) FROM reporting_status_walk_records WHERE walk_id = %s",
+                    (fallback.walk_id,),
+                )
+            ).fetchone()
+
+    assert len(record_writes) == 3
+    assert all("VALUES" in query for query in record_writes[:2])
+    assert "unnest" in record_writes[2]
+    assert stored == [
+        (record.ordinal, record.kind, record.payload, record.node_count)
+        for record in original.records
+    ]
+    assert fallback_count == (2,)
 
 
 async def test_expiry_cleanup_skips_a_walk_with_an_active_page_reader() -> None:
