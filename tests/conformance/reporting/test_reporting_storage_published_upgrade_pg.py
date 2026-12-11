@@ -1042,7 +1042,7 @@ async def test_a_ledger_the_published_0_2_0b1_widened_counts_as_contracted(
         store = PgReportingLedgerStore(pool=pool, notifications=True)
         await seed.create_schema(pool, store, notifications=True)  # boots, does not re-expand
         booted = await _catalog(pool)
-        # The boot adds all_media_buys columns and private finality evidence.
+        # The boot adds all_media_buys columns, private finality evidence, and period leases.
         assert set(before) <= set(booted)
         assert all(
             "media_buy_scope" in line
@@ -1051,6 +1051,7 @@ async def test_a_ledger_the_published_0_2_0b1_widened_counts_as_contracted(
             or "adcp_reporting_reused_observations" in line
             or "adcp_reporting_provisional_history" in line
             or "adcp_reporting_stabilization_checkpoints" in line
+            or "adcp_reporting_period_leases" in line
             or "data_through_precision" in line
             for line in set(booted) - set(before)
         ), sorted(set(booted) - set(before))

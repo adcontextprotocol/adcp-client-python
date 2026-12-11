@@ -8,11 +8,32 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from adcp.reporting.ledger import ReportingScheduleSpec, derive_period
+from adcp.reporting.fixtures import OFFICIAL_OFFERING_ID
+from adcp.reporting.ledger import LedgerConflictError, ReportingScheduleSpec, derive_period
+from adcp.reporting.source import (
+    ReportingSourceCapabilitiesV1,
+    reporting_source_capabilities_sha256_v1,
+)
 from tests.test_reporting_producer_retry import FailingSource, producer
 from tests.test_reporting_producer_retry import configuration as producer_configuration
 
-from ._generation_support import configuration, isolated_reporting_pool, obligation_for
+from ._generation_support import (
+    configuration,
+    isolated_reporting_pool,
+    obligation_for,
+    revision_for,
+)
+
+
+def _subday_source() -> FailingSource:
+    source = FailingSource(code="PARTIAL_RESULT")
+    payload = source.capabilities.model_dump(mode="json")
+    for offering in payload["offerings"]:
+        if offering["offering_id"] == OFFICIAL_OFFERING_ID:
+            offering["windowing"]["minimum_window"] = "PT5M"
+    payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(payload)
+    source.capabilities = ReportingSourceCapabilitiesV1.model_validate(payload)
+    return source
 
 
 async def test_period_claim_is_exclusive_and_released_after_cancellation() -> None:
@@ -21,6 +42,7 @@ async def test_period_claim_is_exclusive_and_released_after_cancellation() -> No
     async with isolated_reporting_pool() as pool:
         first = PgReportingLedgerStore(pool=pool)
         second = PgReportingLedgerStore(pool=pool)
+        await first.create_schema()
         config = configuration()
         period = obligation_for(config).period
         entered = asyncio.Event()
@@ -48,6 +70,42 @@ async def test_period_claim_is_exclusive_and_released_after_cancellation() -> No
             assert acquired
 
 
+async def test_expired_period_claim_rejects_stale_publication() -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    async with isolated_reporting_pool() as pool:
+        first = PgReportingLedgerStore(pool=pool)
+        second = PgReportingLedgerStore(pool=pool)
+        await first.create_schema()
+        config = configuration()
+        await first.put_configuration(config)
+        obligation = obligation_for(config)
+        await first.commit_obligation(obligation)
+
+        async with first.lease_reporting_period(
+            config, obligation.period, lease_seconds=0.05
+        ) as acquired:
+            assert acquired
+            await asyncio.sleep(0.1)
+            async with second.lease_reporting_period(config, obligation.period) as recovered:
+                assert recovered
+                revision, rows = revision_for(obligation, suffix="recovered")
+                await second.commit_revision(revision, rows)
+
+            stale_revision, stale_rows = revision_for(obligation, suffix="stale")
+            with pytest.raises(LedgerConflictError) as error:
+                await first.commit_revision(stale_revision, stale_rows)
+            assert error.value.code == "PERIOD_LEASE_LOST"
+
+        revisions = await first.list_revisions(
+            account_id=obligation.account_id,
+            reporting_obligation_id=obligation.reporting_obligation_id,
+        )
+        assert [revision.reporting_revision_id for revision in revisions] == [
+            "rpr_acct_a_recovered"
+        ]
+
+
 async def test_latest_period_can_publish_while_holding_the_postgres_claim() -> None:
     from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
 
@@ -59,11 +117,11 @@ async def test_latest_period_can_publish_while_holding_the_postgres_claim() -> N
     )
     async with isolated_reporting_pool() as pool:
         store = PgReportingLedgerStore(pool=pool)
-        assert store.latest_period_batch_capacity == 3
+        assert store.latest_period_batch_capacity == 7
         await store.create_schema()
         await store.put_configuration(config)
         worker = producer(
-            FailingSource(code="PARTIAL_RESULT"),
+            _subday_source(),
             store,
             clock=lambda: now,
             read_jitter_window=timedelta(0),
@@ -75,6 +133,43 @@ async def test_latest_period_can_publish_while_holding_the_postgres_claim() -> N
         assert turn.latest_period.state == "not_ready"
         assert turn.latest_period.obligation_created_at == now
         assert turn.latest_period.period_end == datetime(2026, 11, 1, 4, 5, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("latest", [False, True])
+async def test_producer_period_claim_does_not_exhaust_a_single_connection_pool(
+    latest: bool,
+) -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    now = datetime(2026, 11, 1, 4, 5, 1, tzinfo=timezone.utc)
+    config = replace(
+        producer_configuration(),
+        schedule=ReportingScheduleSpec("PT5M", "PT1M", "utc"),
+        activated_at=now - timedelta(minutes=5, seconds=1),
+    )
+    async with isolated_reporting_pool(max_size=1) as pool:
+        store = PgReportingLedgerStore(pool=pool)
+        assert store.latest_period_batch_capacity == 1
+        await store.create_schema()
+        await store.put_configuration(config)
+        worker = producer(
+            _subday_source(),
+            store,
+            clock=lambda: now,
+            read_jitter_window=timedelta(0),
+        )
+
+        turn = await asyncio.wait_for(
+            (
+                worker.run_latest_closed_period(config, now=now)
+                if latest
+                else worker.run_configuration(config, now=now)
+            ),
+            timeout=3,
+        )
+
+        assert len(turn.obligations_committed) == 1
+        assert len(turn.slices_failed) == 1
 
 
 async def test_postgres_distinguishes_an_insert_from_a_replayed_obligation() -> None:

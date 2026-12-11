@@ -443,7 +443,11 @@ class ReportingPeriodLeaseStore(Protocol):
     """Claim one period independently of a configuration producer turn."""
 
     def lease_reporting_period(
-        self, configuration: ReportingConfiguration, period: ReportingPeriodBoundary
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+        *,
+        lease_seconds: float = 900.0,
     ) -> AbstractAsyncContextManager[bool]:
         pass
 
@@ -2891,9 +2895,15 @@ class InMemoryReportingLedgerStore:
 
     @asynccontextmanager
     async def lease_reporting_period(
-        self, configuration: ReportingConfiguration, period: ReportingPeriodBoundary
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+        *,
+        lease_seconds: float = 900.0,
     ) -> AsyncIterator[bool]:
         """Release the period claim when the attempt exits or is cancelled."""
+        if lease_seconds <= 0:
+            raise ValueError("period lease duration must be positive")
         key = (configuration.generation_key, _utc(period.start), _utc(period.end))
         async with self._lock:
             acquired = key not in self._period_leases

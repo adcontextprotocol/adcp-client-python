@@ -1404,7 +1404,7 @@ async def test_latest_subday_service_rejects_insufficient_store_capacity() -> No
     service.sources.register("gam", ScriptedReportingAdapter(redacted_capabilities(), []))
     await service.configure(_configuration())
     try:
-        with pytest.raises(ReliableReportingConfigurationError, match="at least four connections"):
+        with pytest.raises(ReliableReportingConfigurationError, match="positive batch capacity"):
             await service.run_latest_closed_subday_periods(NOW)
     finally:
         await service.close()

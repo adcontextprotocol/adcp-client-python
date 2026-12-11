@@ -122,8 +122,8 @@ from adcp.reporting.ledger.store import (
     LeasedConfiguration,
     LedgerConflictError,
     ReportingLedgerStore,
-    ReportingPeriodCloseCursor,
     ReportingObligationCreationStore,
+    ReportingPeriodCloseCursor,
     ReportingPeriodLeaseStore,
     ReportingRowStagingStore,
     ReportingSourcePublicationStore,
@@ -1417,7 +1417,10 @@ class ReportingProducer:
         if not isinstance(self._store, ReportingPeriodLeaseStore):
             yield True
             return
-        async with self._store.lease_reporting_period(configuration, obligation.period) as acquired:
+        lease_seconds = (self._offerings.slice_timeout * 2 + timedelta(minutes=5)).total_seconds()
+        async with self._store.lease_reporting_period(
+            configuration, obligation.period, lease_seconds=lease_seconds
+        ) as acquired:
             yield acquired
 
     async def _acquire_pending(
@@ -1471,9 +1474,7 @@ class ReportingProducer:
                 try:
                     policy = self._settling_policy(configuration, obligation)
                     if policy is None:
-                        await self.acquire_obligation(
-                            configuration, obligation, turn=turn, now=now
-                        )
+                        await self.acquire_obligation(configuration, obligation, turn=turn, now=now)
                         attempted = True
                     else:
                         revisions = await self._store.list_revisions(
@@ -1676,9 +1677,7 @@ class ReportingProducer:
                 finished = policy is None
                 try:
                     if policy is None:
-                        await self.acquire_obligation(
-                            configuration, obligation, turn=turn, now=now
-                        )
+                        await self.acquire_obligation(configuration, obligation, turn=turn, now=now)
                         if obligation.definition and isinstance(
                             obligation.definition.finality_policy,
                             ReportingContractualCutoffPolicy,

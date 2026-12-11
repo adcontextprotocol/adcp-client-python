@@ -15,9 +15,27 @@ from adcp.reporting.ledger import (
     ReportingProducer,
     ReportingScheduleSpec,
 )
+from adcp.reporting.source import (
+    ReportingSourceCapabilitiesV1,
+    reporting_source_capabilities_sha256_v1,
+)
 from tests.test_reporting_producer_retry import FailingSource, configuration, producer
 
 UTC = timezone.utc
+
+
+def _subday_source(
+    source: FailingSource | None = None, *, source_timezone: str = "UTC"
+) -> FailingSource:
+    source = source or FailingSource(code="PARTIAL_RESULT")
+    payload = source.capabilities.model_dump(mode="json")
+    for offering in payload["offerings"]:
+        if offering["offering_id"] == OFFICIAL_OFFERING_ID:
+            offering["source_timezone"] = source_timezone
+            offering["windowing"]["minimum_window"] = "PT5M"
+    payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(payload)
+    source.capabilities = ReportingSourceCapabilitiesV1.model_validate(payload)
+    return source
 
 
 @pytest.mark.parametrize(
@@ -45,7 +63,7 @@ async def test_latest_period_selects_the_last_closed_utc_boundary(
     )
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
-    source = FailingSource(code="PARTIAL_RESULT")
+    source = _subday_source()
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
 
     await worker.run_latest_closed_period(config, now=now)
@@ -96,7 +114,7 @@ async def test_latest_period_outcome_uses_the_source_timezone_hourly_boundary() 
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
     worker = producer(
-        FailingSource(code="PARTIAL_RESULT"),
+        _subday_source(source_timezone="America/New_York"),
         store,
         clock=lambda: now,
         read_jitter_window=timedelta(0),
@@ -105,7 +123,7 @@ async def test_latest_period_outcome_uses_the_source_timezone_hourly_boundary() 
     turn = await worker.run_latest_closed_period(config, now=now)
 
     assert turn.latest_period is not None
-    assert turn.latest_period.period_start == datetime(2026, 11, 1, 5, tzinfo=UTC)
+    assert turn.latest_period.period_start == datetime(2026, 11, 1, 6, tzinfo=UTC)
     assert turn.latest_period.period_end == now
     assert turn.latest_period.report_definition_id == config.report_definition_id
 
@@ -122,7 +140,7 @@ async def test_latest_period_keeps_the_last_close_across_a_spring_forward_gap() 
     )
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
-    source = FailingSource(code="PARTIAL_RESULT")
+    source = _subday_source(source_timezone="America/New_York")
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
 
     turn = await worker.run_latest_closed_period(config, now=now)
@@ -143,7 +161,7 @@ async def test_latest_period_does_not_traverse_history(monkeypatch: pytest.Monke
     )
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
-    source = FailingSource(code="PARTIAL_RESULT")
+    source = _subday_source()
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
     monkeypatch.setattr(
         worker,
@@ -174,7 +192,7 @@ async def test_latest_period_keeps_not_ready_without_publishing_an_estimate() ->
     )
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
-    source = FailingSource(code="PARTIAL_RESULT")
+    source = _subday_source()
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
 
     first = await worker.run_latest_closed_period(config, now=now)
@@ -208,7 +226,7 @@ async def test_latest_period_does_not_report_an_existing_obligation_as_new() -> 
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
     worker = producer(
-        FailingSource(code="PARTIAL_RESULT"),
+        _subday_source(),
         store,
         clock=lambda: now,
         read_jitter_window=timedelta(0),
@@ -232,7 +250,7 @@ async def test_latest_period_reports_terminal_source_failure_separately(code: st
     )
     store = InMemoryReportingLedgerStore()
     await store.put_configuration(config)
-    source = FailingSource(code=code, retry="terminal")
+    source = _subday_source(FailingSource(code=code, retry="terminal"))
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
 
     turn = await worker.run_latest_closed_period(config, now=now)
@@ -259,10 +277,15 @@ async def test_latest_period_reports_source_timeout_as_failure() -> None:
             await cancel.wait()
             return await super().execute(request, cancel=cancel)
 
+    source = _subday_source(TimeoutSource())
     worker = ReportingProducer(
-        source=TimeoutSource(),
+        source=source,
         offerings=ProducerOfferings(
             official_offering_id=OFFICIAL_OFFERING_ID,
+            publication_namespace=source.capabilities.offering(
+                OFFICIAL_OFFERING_ID
+            ).publication_namespace,
+            source_scope=dict(source.capabilities.source_scope),
             slice_timeout=timedelta(milliseconds=20),
         ),
         store=store,
@@ -296,7 +319,7 @@ async def test_latest_period_claim_is_shared_with_the_slow_worker() -> None:
             await release.wait()
             return await super().execute(request, cancel=cancel)
 
-    source = BlockedSource(code="PARTIAL_RESULT")
+    source = _subday_source(BlockedSource(code="PARTIAL_RESULT"))
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
     fast = asyncio.create_task(worker.run_latest_closed_period(config, now=now))
     await entered.wait()
@@ -328,7 +351,7 @@ async def test_latest_period_claim_releases_after_cancelled_source() -> None:
             await release.wait()
             return await super().execute(request, cancel=cancel)
 
-    source = BlockedSource(code="PARTIAL_RESULT")
+    source = _subday_source(BlockedSource(code="PARTIAL_RESULT"))
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
     attempt = asyncio.create_task(worker.run_latest_closed_period(config, now=now))
     await entered.wait()
