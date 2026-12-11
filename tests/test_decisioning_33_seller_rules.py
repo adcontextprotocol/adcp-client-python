@@ -231,7 +231,10 @@ class _CatalogSeller(DecisioningPlatform):
         self.products = products
 
     def get_products(self, req, ctx):
-        return GetProductsResponse(products=self.products)
+        # `status` comes from core/protocol-envelope.json and `cache_scope` from
+        # the response document's innermost `else`; both are required of a
+        # completed read.
+        return GetProductsResponse(status="completed", products=self.products, cache_scope="public")
 
 
 @pytest.mark.asyncio

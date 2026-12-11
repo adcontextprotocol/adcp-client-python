@@ -119,8 +119,12 @@ def test_server_emits_status_only_where_the_served_release_has_it(
 
 
 def test_typed_default_status_does_not_reach_a_closed_3_2_root() -> None:
-    dumped = ListProductsResponse1(**LISTED).model_dump(mode="json", exclude_none=True)
-    assert dumped["status"] == "completed"  # the typed model carries the 3.3 default
+    dumped = ListProductsResponse1(**LISTED, status="completed").model_dump(
+        mode="json", exclude_none=True
+    )
+    # 3.3 composes core/protocol-envelope.json into this root, which requires
+    # `status`, so the typed 3.3 model carries it and the 3.2 root must not.
+    assert dumped["status"] == "completed"
     _normalize_response_envelope("list_products", dumped, {}, adcp_version=CLOSED)
     assert "status" not in dumped
     assert validate_response("list_products", dumped, version=CLOSED).valid

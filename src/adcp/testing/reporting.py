@@ -234,7 +234,11 @@ class ReferenceReportingSeller(ADCPHandler[ToolContext]):
                     "authorization": {"allowed_tasks": list(grant.allowed_tasks)},
                 }
             )
-        return {"accounts": accounts}
+        # 3.3 folds `core/protocol-envelope.json` into this response, which requires
+        # `status`: the document's own root requires only `accounts`, and the envelope
+        # supplies the rest of the conjunction. A synchronous listing is complete when it
+        # answers, so the reference seller states that.
+        return {"accounts": accounts, "status": "completed"}
 
     async def get_media_buys(self, params: Any, context: Any = None) -> Any:
         principal = _principal(context)

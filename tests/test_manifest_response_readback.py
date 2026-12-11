@@ -354,20 +354,35 @@ def test_async_response_union_and_webhook_round_trip(case):
 def test_the_empty_object_satisfies_fifteen_of_the_forty_two_branches():
     """The vacuity, re-derived by VALIDATION rather than by a structural proxy.
 
+    **THE FIGURE THIS FUNCTION IS NAMED FOR IS BUNDLE 3.2'S AND IT IS NOW ZERO.**
     ``adcontextprotocol/adcp#8964`` asks the real question -- does ``{}``
-    validate against this branch -- and answers **15 of 42**.  A structural
-    proxy (no top-level ``required``, ``additionalProperties`` not ``false``, no
-    ``allOf``) answers 17, and the two it over-counts are
+    validate against this branch -- and answered **15 of 42** against 3.2.  AdCP
+    3.3 folds ``core/protocol-envelope.json`` into every ``working`` and
+    ``input-required`` document and the envelope requires ``status``, so **0 of
+    the 42 branches admit** ``{}`` and the vacuity #8964 reports is closed at
+    the document rather than worked around at the resolver.
+
+    The branch COUNT is unchanged at 42, which is what tells a bundle move apart
+    from a lost branch: a branch that disappeared moves both figures.
+
+    A structural proxy (no top-level ``required``, ``additionalProperties`` not
+    ``false``, no ``allOf``) answered 17 against 3.2, over-counting
     ``MediaBuyCommitmentResponse`` and ``ControlMediaBuyResponse``: both are
     ``oneOf`` parents carrying ``discriminator: {propertyName: status}`` with no
     top-level ``required`` of their own, and ``{}`` satisfies no branch of either
-    because every branch requires ``status``.
+    because every branch requires ``status``.  The proxy cannot see the 3.3 fold
+    either, because the fold arrives through an ``allOf`` the proxy reads as a
+    disqualifier rather than as the requirement it carries.
 
     Asserted here so the resolver's reason for existing is a measurement in the
-    suite and not a sentence in a docstring.  The 15 are exactly the ``working``
-    and ``input-required`` branches, which is the shape of the defect: a
-    progress payload's schema requires nothing, so it accepts a completed
-    response.
+    suite and not a sentence in a docstring.  The resolver is still owed: the
+    document's MUST -- *"callers MUST also validate a terminal result against
+    that task or event's specific schema"* -- is about conformance and does not
+    rest on any branch being vacuous.
+
+    The function's own name states the 3.2 figure.  Re-titling it also moves
+    ``survey/sdk_345_residue.py``'s rule, which keys on this nodeid, so the two
+    belong in one change.
     """
     union = json.loads((rt.schema_root() / "core/async-response-data.json").read_text())
     # A branch is a bare ``$ref`` plus a title and a description, so validating
@@ -380,8 +395,16 @@ def test_the_empty_object_satisfies_fifteen_of_the_forty_two_branches():
         if rt.is_valid(branch["$ref"].split("/schemas/", 1)[1].split("/", 1)[1], {})
     ]
     assert len(union["anyOf"]) == 42
-    assert len(vacuous) == 15, vacuous
-    assert all(name.endswith(("Working", "InputRequired")) for name in vacuous), vacuous
+    assert vacuous == [], vacuous
+    # The branches that WERE vacuous are the ones 3.3 closed, so assert the
+    # envelope reaches them rather than asserting nothing at all.
+    envelope_folded = [
+        branch["title"]
+        for branch in union["anyOf"]
+        if branch["title"].endswith(("Working", "InputRequired"))
+        and not rt.is_valid(branch["$ref"].split("/schemas/", 1)[1].split("/", 1)[1], {})
+    ]
+    assert len(envelope_folded) == 15, envelope_folded
 
 
 def test_the_derivation_reaches_every_branch_of_the_union():

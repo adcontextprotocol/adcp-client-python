@@ -68,6 +68,9 @@ async def test_list_products_dispatch_filters_compact_criteria(model_response):
         for name in ["allowed", "outside"]
     ]
     body = {
+        # core/protocol-envelope.json requires `status` on every task response;
+        # list_products is synchronous, so the value is `completed`.
+        "status": "completed",
         "outcome": "listed",
         "products": products,
         "feed_version": "feed",
@@ -172,6 +175,9 @@ async def test_projected_list_products_requests_inventory_before_filtering(
                 for name in ["allowed", "outside"]
             ]
             body = {
+                # The envelope requires `status`; this synchronous read emits
+                # `completed`.
+                "status": "completed",
                 "outcome": "listed",
                 "products": [
                     {key: value for key, value in p.items() if key in fields} for p in products
@@ -254,6 +260,10 @@ async def test_request_proposals_filters_without_breaking_bound_references(
         for name in ["allowed", "outside"]
     ]
     body = {
+        # Every synchronous branch of media-buy/request-proposals-response.json
+        # pins `status: {const: 'completed'}`, and core/protocol-envelope.json
+        # requires the field.
+        "status": "completed",
         "outcome": "products_available",
         "products": products,
         "context": {"trace": "keep"},

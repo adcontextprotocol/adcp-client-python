@@ -225,7 +225,10 @@ async def test_list_accounts_serves_requests_only_when_asked_and_only_to_33() ->
     plain = await handler.list_accounts(ListAccountsRequest(), _ctx())
     assert "account_requests" not in plain and store.list_requests_calls == 0
     asked = await handler.list_accounts(ListAccountsRequest(include_requests=True), _ctx())
-    ListAccountsResponse.model_validate(asked)
+    # The handler answers the task body; `src/adcp/server/mcp_tools.py:232` stamps
+    # the envelope's `status`, which core/protocol-envelope.json requires. Grade
+    # the body the caller serves, not the pre-envelope payload.
+    ListAccountsResponse.model_validate({"status": "completed", **asked})
     assert [item["request_id"] for item in asked["account_requests"]] == ["req-1"]
     assert asked["account_requests_pagination"] == {"has_more": True, "cursor": "c1"}
     by_id = await handler.list_accounts(ListAccountsRequest(request_ids=["req-9"]), _ctx())

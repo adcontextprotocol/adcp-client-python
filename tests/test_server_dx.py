@@ -1702,7 +1702,22 @@ class TestPydanticSchemas:
 
             submitted_schema = _branch(schema, 2)
             submitted_properties = submitted_schema["properties"]
-            assert submitted_properties["status"]["const"] == "submitted"
-            assert "task_id" in submitted_schema["required"]
-            for field in ("message", "errors", "context", "ext"):
+            # ``media-buy/create-media-buy-response.json#/oneOf/2`` composes
+            # ``core/task-submitted.json``, which is where the ``const`` and
+            # ``task_id`` are stated. The branch's own ``properties`` carry what
+            # it adds, so read the conjunction rather than one node of it --
+            # ``docs/reading-a-document.md`` rule on requiredness, applied to a
+            # ``const`` as well.
+            composed = next(
+                resolved
+                for entry in submitted_schema["allOf"]
+                if isinstance(resolved := _deref(schema, entry), dict)
+                and "status" in resolved.get("properties", {})
+            )
+            assert composed["properties"]["status"]["const"] == "submitted"
+            assert "task_id" in composed["required"]
+            for field in ("errors", "context", "ext"):
                 assert field in submitted_properties
+            # ``message`` is an envelope field, so the root states it once and
+            # every branch reaches it through the same ``allOf`` as ``status``.
+            assert "message" in envelope["properties"]

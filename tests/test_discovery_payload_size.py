@@ -268,10 +268,15 @@ async def test_advertised_output_schemas_still_describe_real_responses(
         }
     schema = tools[tool_name]["outputSchema"]
 
-    raw_params = {**params, "adcp_version": "3.2.0"}
+    # Serve at the pin whose document the advertisement describes. A 3.2 buyer
+    # gets a 3.2 payload, and `list_products` is one of the two compact roots
+    # 3.2 closes against `status` -- so normalising at 3.2.0 produced a wire the
+    # 3.3 `outputSchema` refuses, which grades the version pair and not the
+    # pruning this test is about.
+    raw_params = {**params}
     response = await getattr(seller, tool_name)(raw_params)
     served = json.loads(json.dumps(response, default=str))
-    _normalize_response_envelope(tool_name, served, raw_params, adcp_version="3.2.0")
+    _normalize_response_envelope(tool_name, served, raw_params)
 
     jsonschema.validate(served, schema)
 

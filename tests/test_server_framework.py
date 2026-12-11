@@ -383,10 +383,14 @@ class TestGovernanceHandler:
                 # AdCP 3.3: the rename is complete and `status` is no longer this document's
                 #   field at all -- it is the task status the protocol envelope wraps the
                 #   payload in. Measured on the merged tree, `CheckGovernanceResponse` declares
-                #   no `status` and requires check_id/verdict/explanation, so the `status=
-                #   "approved"` this call used to pass alongside `verdict` would land as an
-                #   EXTRA and put a value on the wire that the envelope's own enum refuses.
+                #   no `status` of its own and requires check_id/verdict/explanation, so the
+                #   `status="approved"` this call used to pass alongside `verdict` puts a
+                #   value on the wire that the envelope's own enum refuses.
+                # The document composes core/protocol-envelope.json, which requires the
+                #   envelope's `status`, so the call states the task state instead: this
+                #   verdict is already complete.
                 return CheckGovernanceResponse(
+                    status="completed",
                     check_id="chk_123",
                     verdict="approved",
                     plan_id="plan_123",
@@ -399,9 +403,12 @@ class TestGovernanceHandler:
                 #   and allOf-composed `required`, so their fixtures omit it.
                 # AdCP 3.3 completes the rename: measured on the merged tree,
                 #   `ReportPlanOutcomeResponse` declares no `status` and requires
-                #   outcome_id/outcome_state, so the `status="accepted"` this call used to pass
-                #   alongside it is a field no document states.
+                #   outcome_id/outcome_state of its own, so the `status="accepted"` this call
+                #   used to pass alongside it is a value the envelope's enum refuses.
+                # The document composes core/protocol-envelope.json, which requires the
+                #   envelope's `status`, so the call states the task state instead.
                 return ReportPlanOutcomeResponse(
+                    status="completed",
                     outcome_id="out_123",
                     outcome_state="accepted",
                 )

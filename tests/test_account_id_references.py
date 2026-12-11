@@ -57,6 +57,10 @@ def make_client(*, versions=("3.3",), **kwargs):
     )
     client._capabilities = GetAdcpCapabilitiesResponse.model_validate(
         {
+            # core/protocol-envelope.json requires `status` on every task response,
+            # "including synchronous metadata responses (e.g. `get_adcp_capabilities`)
+            # where the value is `completed`".
+            "status": "completed",
             "adcp": adcp_caps,
             "supported_protocols": ["media_buy"],
             "account": {"supported_billing": ["agent"]},
@@ -68,7 +72,15 @@ def make_client(*, versions=("3.3",), **kwargs):
     # the wire below it; the recorded params are what the seller would receive.
     async def wire(tool, params):
         if tool == "get_products":
-            return TaskResult(status=TaskStatus.COMPLETED, data=GetProductsResponse(products=[]))
+            # `status` and `cache_scope` are both required of this branch:
+            # `status` by core/protocol-envelope.json, `cache_scope` by the
+            # response document's innermost `else`, which requires
+            # ['products', 'cache_scope'] of every response that is neither
+            # `rejected` nor `failed` nor `unchanged`.
+            return TaskResult(
+                status=TaskStatus.COMPLETED,
+                data=GetProductsResponse(status="completed", products=[], cache_scope="public"),
+            )
         if tool == "sync_accounts":
             body = sync_result().data.model_dump(mode="json", exclude_none=True)
             return TaskResult(status=TaskStatus.COMPLETED, data=body)
@@ -233,7 +245,7 @@ def _platform(account_caps, accounts=None, *, seen=None):
         async def get_products(self, request, ctx):
             if seen is not None:
                 seen.append(ctx.account.id)
-            return GetProductsResponse(products=[])
+            return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
     Seller.accounts = accounts or SingletonAccounts(account_id="seller")
     return Seller()

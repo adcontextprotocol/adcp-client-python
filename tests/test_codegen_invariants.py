@@ -101,13 +101,26 @@ def test_postal_overlay_support_preserves_only_explicit_legacy_flags(field: str,
 @pytest.mark.parametrize(
     "response_type,payload",
     [
+        # 3.3 composes core/protocol-envelope.json into this root, which
+        # requires `status`; the other three payloads already state it.
         (
             ListProductsResponse,
-            {"outcome": "listed", "products": [], "feed_version": "v1", "cache_scope": "public"},
+            {
+                "status": "completed",
+                "outcome": "listed",
+                "products": [],
+                "feed_version": "v1",
+                "cache_scope": "public",
+            },
         ),
         (
             ListProductsResponse,
-            {"outcome": "unchanged", "feed_version": "v1", "cache_scope": "account"},
+            {
+                "status": "completed",
+                "outcome": "unchanged",
+                "feed_version": "v1",
+                "cache_scope": "account",
+            },
         ),
         (ControlMediaBuyResponse, {"status": "completed", "media_buy_id": "mb_1", "revision": 1}),
         (ControlMediaBuyResponse, {"status": "submitted", "task_id": "task_1"}),

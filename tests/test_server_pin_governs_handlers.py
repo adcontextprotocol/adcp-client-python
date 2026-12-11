@@ -73,7 +73,9 @@ class TypedSeller(DictSeller):
         assert context is not None
         self.seen.params.append(params)
         self.seen.contexts.append(context)
-        return GetProductsResponse(products=[], cache_scope="public")
+        # core/protocol-envelope.json requires `status`; a synchronous read
+        # emits `completed`.
+        return GetProductsResponse(status="completed", products=[], cache_scope="public")
 
 
 def _assert_handler_ran_on(seller: DictSeller, application: str, buyer: str) -> None:

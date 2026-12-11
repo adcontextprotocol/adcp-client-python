@@ -347,7 +347,15 @@ async def test_refresh_rereads_pending_accounts_beside_open_requests() -> None:
     )
     await requests.accounts.ensure({**KEY, "currency": "EUR"})
     active = ListAccountsResponse.model_validate(
-        {"accounts": [{**KEY, "account_id": "seller-handle", "name": "Acme", "status": "active"}]}
+        {
+            # The envelope's own `status`, which core/protocol-envelope.json
+            # requires of every response; the `status` inside each account is
+            # the account's own state and a different field.
+            "status": "completed",
+            "accounts": [
+                {**KEY, "account_id": "seller-handle", "name": "Acme", "status": "active"}
+            ],
+        }
     )
     requests.adapter.list_accounts = AsyncMock(
         side_effect=[

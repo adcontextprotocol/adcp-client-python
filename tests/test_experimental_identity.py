@@ -284,10 +284,14 @@ def test_preview_round_trips():
 
     response = GetPrincipalResponse.model_validate(
         {
+            # The envelope's own `status`, required by
+            # core/protocol-envelope.json; the `status` inside `relationship` is
+            # the principal relationship's state and a different field.
+            "status": "completed",
             "result": {
                 "kind": "unconfigured",
                 "relationship": {"status": "pending_approval", "setup": {"message": "Apply"}},
-            }
+            },
         }
     )
     assert response.result.relationship.status is PrincipalRelationshipStatus.pending_approval
@@ -459,7 +463,12 @@ async def test_client_opt_in_preserves_relationship_response(monkeypatch):
     from adcp.types.core import TaskResult, TaskStatus
     from adcp.types.experimental_identity import PrincipalRelationshipStatus
 
-    payload = {"result": {"kind": "unconfigured", "relationship": {"status": "pending_approval"}}}
+    # The envelope's `status` is required of every response document; the
+    # `status` inside `relationship` is the principal relationship's state.
+    payload = {
+        "status": "completed",
+        "result": {"kind": "unconfigured", "relationship": {"status": "pending_approval"}},
+    }
     client = ADCPClient(
         AgentConfig(id="seller", agent_uri="https://seller.com/mcp", protocol="mcp"),
         experimental_agent_identity=True,
@@ -493,6 +502,10 @@ async def test_client_preserves_unknown_onboarding_requirements_and_signing_prof
         },
     }
     payload = {
+        # core/protocol-envelope.json requires `status` on every task response,
+        # "including synchronous metadata responses (e.g. `get_adcp_capabilities`)
+        # where the value is `completed`".
+        "status": "completed",
         "adcp": {"major_versions": [3], "idempotency": {"supported": False}},
         "supported_protocols": ["media_buy"],
         "account": {

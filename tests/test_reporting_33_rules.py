@@ -67,6 +67,10 @@ OBSERVED_AT = datetime(2026, 11, 6, 12, 0, tzinfo=timezone.utc)
 def _delivery_response(request: Any, packages: list[dict[str, Any]]) -> Any:
     return GetMediaBuyDeliveryResponse.model_validate(
         {
+            # The envelope's own `status`, required by
+            # core/protocol-envelope.json, which this document composes. The
+            # `status` inside each delivery is the media buy's state.
+            "status": "completed",
             "reporting_period": {
                 "start": request.period.start.isoformat(),
                 "end": request.period.source_read_cutoff_at.isoformat(),

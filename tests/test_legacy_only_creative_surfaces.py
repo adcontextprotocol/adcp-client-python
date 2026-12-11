@@ -196,7 +196,13 @@ async def test_legacy_webhook_accepts_projectable_creative_tasks() -> None:
         "task_type": "get_products",
         "status": "working",
         "timestamp": "2026-07-29T00:00:00Z",
-        "result": {"format_id": {"agent_url": "https://legacy.example", "id": "display"}},
+        "result": {
+            # core/task-working.json pins `status: {const: 'working'}` and
+            # core/protocol-envelope.json requires the field of every branch of
+            # core/async-response-data.json.
+            "status": "working",
+            "format_id": {"agent_url": "https://legacy.example", "id": "display"},
+        },
     }
 
     with pytest.warns(DeprecationWarning):
@@ -206,7 +212,12 @@ async def test_legacy_webhook_accepts_projectable_creative_tasks() -> None:
 
 
 def _completed_legacy_result() -> dict[str, object]:
+    # media-buy/get-products-response.json requires `cache_scope` of every
+    # response that is neither `rejected` nor `failed` nor `unchanged`, and
+    # core/protocol-envelope.json requires `status` of all of them.
     return {
+        "status": "completed",
+        "cache_scope": "public",
         "products": [],
         "format_ids": [
             {

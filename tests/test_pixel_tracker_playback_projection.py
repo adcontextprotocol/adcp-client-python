@@ -238,7 +238,13 @@ async def test_a_3_3_buyer_sends_the_interim_form_to_a_3_2_seller() -> None:
     tool_result = MagicMock(
         isError=False,
         content=[],
-        structuredContent={"creatives": [{"creative_id": "cr_1", "action": "created"}]},
+        # `creative/sync-creatives-response.json` composes
+        # `core/protocol-envelope.json` at 3.2 as well as at 3.3, and the
+        # envelope requires `status`, so a conformant 3.2 seller sends it.
+        structuredContent={
+            "status": "completed",
+            "creatives": [{"creative_id": "cr_1", "action": "created"}],
+        },
     )
     session = MagicMock()
     session.call_tool = AsyncMock(return_value=tool_result)

@@ -142,12 +142,16 @@ class TestMCPWebhooks:
             "status": "failed",
             "timestamp": "2025-01-15T10:00:00Z",
             "result": {
+                # core/protocol-envelope.json requires `status` of every branch
+                # of core/async-response-data.json, so the result repeats the
+                # task state the webhook envelope reports.
+                "status": "failed",
                 "errors": [
                     {
                         "code": "INTERNAL_ERROR",
                         "message": "Database connection failed",
                     }
-                ]
+                ],
             },
             "message": "Task failed due to internal error",
         }
@@ -193,6 +197,11 @@ class TestMCPWebhooks:
             "status": "input-required",
             "timestamp": "2025-01-15T10:00:00Z",
             "result": {
+                # core/task-input-required.json pins `status: {const:
+                # 'input-required'}` and the envelope requires the field, so the
+                # branch media-buy/create-media-buy-async-response-input-required
+                # admits this result only with the state spelled out.
+                "status": "input-required",
                 "errors": [
                     {
                         "code": "APPROVAL_REQUIRED",
@@ -679,12 +688,15 @@ class TestA2AWebhooks:
     async def test_a2a_webhook_failed_status(self):
         """Test A2A Task with failed status."""
         error_data = {
+            # The DataPart carries a core/async-response-data.json branch, and
+            # core/protocol-envelope.json requires `status` on every one of them.
+            "status": "failed",
             "errors": [
                 {
                     "code": "INTERNAL_ERROR",
                     "message": "Database connection failed",
                 }
-            ]
+            ],
         }
 
         task = Task(
@@ -738,6 +750,9 @@ class TestA2AWebhooks:
     async def test_a2a_webhook_input_required_status(self):
         """Test A2A Task with input-required status."""
         input_data = {
+            # core/task-input-required.json pins the `status` const that the
+            # input-required branch of core/async-response-data.json requires.
+            "status": "input-required",
             "reason": "APPROVAL_REQUIRED",
         }
 
@@ -839,6 +854,9 @@ class TestA2AWebhooks:
     async def test_a2a_webhook_taskstatusupdateevent_working(self):
         """Test A2A TaskStatusUpdateEvent with working status (correct intermediate payload)."""
         progress_data = {
+            # core/task-working.json pins the `status` const that the working
+            # branch of core/async-response-data.json requires.
+            "status": "working",
             "current_step": "fetching_inventory",
             "percentage": 50,
         }
@@ -873,6 +891,9 @@ class TestA2AWebhooks:
     async def test_a2a_webhook_taskstatusupdateevent_input_required(self):
         """Test A2A TaskStatusUpdateEvent with input-required status."""
         input_data = {
+            # core/task-input-required.json pins the `status` const that the
+            # input-required branch of core/async-response-data.json requires.
+            "status": "input-required",
             "reason": "APPROVAL_REQUIRED",
         }
 
