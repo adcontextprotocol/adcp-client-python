@@ -36,8 +36,19 @@ case "$suite" in
     exit 2
     ;;
 esac
-stamp="$(date -u +%y%m%d-%H%M)-$(git rev-parse --short=9 HEAD)"
-[ -n "$(git status --porcelain)" ] && stamp="$stamp-dirty"
+# **ONE STAMP FOR A WHOLE `suites-run`, handed in through the environment.**  The harness
+# rewrites `src/adcp/types/verify.json`, which is TRACKED, so after it runs the tree is
+# modified and every suite behind it stamps itself `-dirty` -- over a clean checkout, and for
+# a file the run itself wrote.  Measured 2026-12-11: the harness recorded clean and the
+# emission and SDK runs recorded dirty in the same invocation, which reads as three runs of
+# three different trees.  `make suites-run` exports `SUITE_STAMP` once, before any suite
+# touches anything, so the three runs carry one commit and one verdict about the tree.
+if [ -n "${SUITE_STAMP:-}" ]; then
+  stamp="$SUITE_STAMP"
+else
+  stamp="$(date -u +%y%m%d-%H%M)-$(git rev-parse --short=9 HEAD)"
+  [ -n "$(git status --porcelain)" ] && stamp="$stamp-dirty"
+fi
 out="test-results/runs/$stamp-$suite"
 mkdir -p test-results/runs
 

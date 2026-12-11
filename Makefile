@@ -492,10 +492,13 @@ check-schema-drift: ## Check if schemas are out of sync with upstream
 # non-zero when it has failures, which is the normal case, so `-` keeps the next one running
 # and the table at the end is the result.
 suites-run: ## THE ONE COMMAND: run harness + emission + SDK, keep the runs, print the table
-	-@scripts/suite.sh harness
-	-@scripts/suite.sh emission
-	-@scripts/suite.sh sdk
-	@python scripts/suites.py
+	@stamp="$$(date -u +%y%m%d-%H%M)-$$(git rev-parse --short=9 HEAD)"; \
+	 [ -n "$$(git status --porcelain)" ] && stamp="$$stamp-dirty"; \
+	 export SUITE_STAMP="$$stamp"; \
+	 scripts/suite.sh harness || true; \
+	 scripts/suite.sh emission || true; \
+	 scripts/suite.sh sdk || true; \
+	 python scripts/suites.py
 
 # print the three suites as a table, from the kept runs
 suites: ## The three suite figures: harness, emission, SDK -- from test-results/runs/
