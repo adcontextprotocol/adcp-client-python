@@ -1355,6 +1355,61 @@ async def test_latest_subday_service_filters_definitions_without_the_turn_lock()
         await service.close()
 
 
+async def test_latest_subday_service_respects_store_batch_capacity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ConstrainedStore(InMemoryReportingLedgerStore):
+        latest_period_batch_capacity = 1
+
+    service = ReliableReportingService(
+        store=ConstrainedStore(), account_context=_account_context, clock=lambda: NOW
+    )
+    configurations = (_configuration("gam"), _configuration("freewheel"))
+    for route, configuration in zip(("gam", "freewheel"), configurations):
+        service.sources.register(
+            route, ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)])
+        )
+        await service.configure(configuration)
+    active = 0
+    peak = 0
+
+    async def run(_configuration: ReportingConfiguration, *, now: datetime) -> WorkerTurn:
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        return WorkerTurn()
+
+    try:
+        for configuration in configurations:
+            producer = service._bindings[configuration.generation_key].producer
+            monkeypatch.setattr(producer, "run_latest_closed_period", run)
+        turn = await service.run_latest_closed_subday_periods(NOW)
+        assert set(turn.configurations) == {
+            configuration.generation_key for configuration in configurations
+        }
+        assert peak == 1
+    finally:
+        await service.close()
+
+
+async def test_latest_subday_service_rejects_insufficient_store_capacity() -> None:
+    class ConstrainedStore(InMemoryReportingLedgerStore):
+        latest_period_batch_capacity = 0
+
+    service = ReliableReportingService(
+        store=ConstrainedStore(), account_context=_account_context, clock=lambda: NOW
+    )
+    service.sources.register("gam", ScriptedReportingAdapter(redacted_capabilities(), []))
+    await service.configure(_configuration())
+    try:
+        with pytest.raises(ReliableReportingConfigurationError, match="at least four connections"):
+            await service.run_latest_closed_subday_periods(NOW)
+    finally:
+        await service.close()
+
+
 async def test_latest_subday_service_does_not_restate_a_published_period() -> None:
     clock = [datetime(2026, 11, 1, 3, 1, tzinfo=timezone.utc)]
     service = ReliableReportingService.memory(

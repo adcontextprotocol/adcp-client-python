@@ -2625,7 +2625,12 @@ class ReliableReportingService:
         turn.configuration_definition_ids.update(
             (key, configuration.report_definition_id) for key, configuration, _ in failed_bindings
         )
-        capacity = asyncio.Semaphore(8)
+        store_capacity = getattr(self.store, "latest_period_batch_capacity", 8)
+        if not isinstance(store_capacity, int) or store_capacity < 1:
+            raise ReliableReportingConfigurationError(
+                "latest period production requires a pool with at least four connections"
+            )
+        capacity = asyncio.Semaphore(min(8, store_capacity))
 
         async def run_binding(key: ReportingConfigurationGenerationKey, binding: _Binding) -> None:
             async with capacity:

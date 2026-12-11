@@ -444,7 +444,8 @@ class ReportingPeriodLeaseStore(Protocol):
 
     def lease_reporting_period(
         self, configuration: ReportingConfiguration, period: ReportingPeriodBoundary
-    ) -> AbstractAsyncContextManager[bool]: ...
+    ) -> AbstractAsyncContextManager[bool]:
+        pass
 
 
 @runtime_checkable
@@ -453,7 +454,8 @@ class ReportingObligationCreationStore(Protocol):
 
     async def commit_obligation_with_status(
         self, obligation: ReportingObligationRecord
-    ) -> tuple[ReportingObligationRecord, bool]: ...
+    ) -> tuple[ReportingObligationRecord, bool]:
+        pass
 
 
 @runtime_checkable

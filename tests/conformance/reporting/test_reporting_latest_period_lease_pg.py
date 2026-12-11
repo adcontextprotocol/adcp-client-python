@@ -59,6 +59,7 @@ async def test_latest_period_can_publish_while_holding_the_postgres_claim() -> N
     )
     async with isolated_reporting_pool() as pool:
         store = PgReportingLedgerStore(pool=pool)
+        assert store.latest_period_batch_capacity == 3
         await store.create_schema()
         await store.put_configuration(config)
         worker = producer(

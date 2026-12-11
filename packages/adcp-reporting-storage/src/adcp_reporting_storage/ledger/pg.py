@@ -383,6 +383,11 @@ class PgReportingLedgerStore:
         return self._pool
 
     @property
+    def latest_period_batch_capacity(self) -> int:
+        """Allow two connections per active period and reserve two for other work."""
+        return max(0, (int(self._pool.max_size) - 2) // 2)
+
+    @property
     def storage_open(self) -> bool:
         return self._pool.closed is False
 
