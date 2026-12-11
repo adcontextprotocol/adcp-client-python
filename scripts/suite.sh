@@ -14,13 +14,13 @@
 # The history is `ls test-results/runs/`. There is no ledger and no index: the filenames
 # are the index, and pytest's own --json-report holds every per-test outcome and duration.
 #
-# **THE `harness` ARM IS NAMED AND IS NOT THE DEFAULT, which is the repair of 2026-12-10.**
+# **THE `harness` BRANCH IS NAMED AND IS NOT THE DEFAULT, which is the repair of 2026-12-10.**
 # `scripts/suites.py` reads a harness run by looking for the `verdicts over N graded pairs`
-# line, and only `./verify` writes it. With no arm of its own, `suite.sh harness <path>`
+# line, and only `./verify` writes it. With no branch of its own, `suite.sh harness <path>`
 # fell through to the pytest default, ran a pytest file instead, kept a `-harness` run with
 # no such line, and `suites.py` DROPPED THE ROW -- so the table printed two suites of three
 # and read as though the harness had not been run at all. A suite the runner does not know
-# must not be answered by the default arm.
+# must not be answered by the default branch.
 #
 # **NO `pipefail` ON THE SUITE ITSELF.** A suite with failures exits non-zero, which is the
 # normal case, and the caller running all three must not stop at the first one.
