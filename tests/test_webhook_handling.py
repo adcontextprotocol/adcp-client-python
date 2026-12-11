@@ -118,7 +118,12 @@ class TestMCPWebhooks:
             "task_type": "create_media_buy",
             "status": "completed",
             "timestamp": "2025-01-15T10:00:00Z",
-            "result": {"errors": [{"code": "NOT_FOUND", "message": "No matching inventory"}]},
+            # 3.3 folds `core/protocol-envelope.json` into every branch, so a result states
+            # `status`; an errors-only result is the error branch, which pins `failed`.
+            "result": {
+                "status": "failed",
+                "errors": [{"code": "NOT_FOUND", "message": "No matching inventory"}],
+            },
             "message": "No matching inventory found",
         }
 
@@ -662,7 +667,9 @@ class TestA2AWebhooks:
     @pytest.mark.asyncio
     async def test_a2a_webhook_completed_with_errors(self):
         """Test A2A Task with completed status but errors in AdCP result."""
+        # The error branch pins `status: failed`, which 3.3 requires on every branch.
         error_data = {
+            "status": "failed",
             "errors": [{"code": "NOT_FOUND", "message": "No matching inventory"}],
         }
 
@@ -828,7 +835,11 @@ class TestA2AWebhooks:
     async def test_a2a_webhook_malformed_adcp_data(self):
         """Test A2A Task with minimal data that passes basic validation."""
         # Minimal valid data structure
-        minimal_data = {"errors": [{"code": "TEST", "message": "Test error"}]}
+        # The error branch pins `status: failed`, which 3.3 requires on every branch.
+        minimal_data = {
+            "status": "failed",
+            "errors": [{"code": "TEST", "message": "Test error"}],
+        }
 
         task = Task(
             id="task_555",
