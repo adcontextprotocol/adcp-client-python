@@ -2866,6 +2866,7 @@ class Construction:
         """
         out: list[tuple[str, tuple[str, ...]]] = []
         given = dict(answered)
+        pins = self._pins(document, seeds)
         pending = list(seeds)
         while pending:
             at, path = pending.pop(0)
@@ -2888,11 +2889,121 @@ class Construction:
                     union = f"{at}/{keyword}"
                     if pick is not None and pick[0] == union:
                         index = pick[1]
+                    elif union in given:
+                        index = given[union]
                     else:
-                        index = given.get(union, 0)
+                        #: **THE FOURTH SOURCE: A CONJUNCT THAT PINS THE DISCRIMINATING
+                        #: PROPERTY SELECTS THE BRANCH** (:meth:`_pinned_branch`).  The three
+                        #: the docstring above names -- ``pick``, ``answered``, the document's
+                        #: own first -- cannot read a ``const`` a SIBLING states about the
+                        #: same instance, so a union reached beside such a conjunct was taken
+                        #: at branch 0 and the conjunct's pin contradicted it.
+                        #:
+                        #: ``pins`` is collected BEFORE this loop and not from ``out``, which
+                        #: is the whole of why it works: one union is reached once per
+                        #: conjunct that references it, so a pin read from the nodes walked
+                        #: SO FAR answers differently per visit.  Measured at
+                        #: ``core/audience-evidence.json``: visiting
+                        #: ``/definitions/Shared14`` from the bare ``$ref`` gave branch 0 and
+                        #: from the pinned conjunct gave branch 2, both landed in the view
+                        #: set, and the merge took ``brand`` from one and ``resource_type``
+                        #: from the other.
+                        pinned = self._pinned_branch(document, at, keyword, pins)
+                        index = 0 if pinned is None else pinned
                     if suffix == f"/{keyword}/{index}":
                         pending.append((f"{at}{suffix}", (*path, f"{at}{suffix}")))
         return tuple(out)
+
+    def _pins(
+        self, document: str, seeds: Sequence[tuple[str, tuple[str, ...]]]
+    ) -> dict[str, Any]:
+        """Every property a seed's CONJUNCTION pins to a ``const``: ``name -> value``.
+
+        The conjunction and nothing else: this follows ``allOf`` and a local ``$ref`` and
+        descends NO union, because a branch's own pins are what the caller is choosing
+        BETWEEN and folding them in would let branch 0 select itself.
+
+        Taken before :meth:`_reach`'s loop so the answer does not depend on how far that
+        loop has walked -- see the comment at its union clause for the measurement that
+        forced it.
+        """
+        found: dict[str, Any] = {}
+        pending = [at for at, _path in seeds]
+        seen: set[str] = set()
+        while pending:
+            at = pending.pop(0)
+            if at in seen:
+                continue
+            seen.add(at)
+            node = self.node(document, at)
+            if not isinstance(node, Mapping):
+                continue
+            ref = node.get("$ref")
+            if isinstance(ref, str):
+                target = _local(ref)
+                if target is not None:
+                    pending.append(target)
+                continue
+            for name, sub in (node.get("properties") or {}).items():
+                if isinstance(sub, Mapping) and "const" in sub:
+                    found.setdefault(name, sub["const"])
+            for keyword, suffix, _, _ in bundle.subschemas(node):
+                if keyword == "allOf":
+                    pending.append(f"{at}{suffix}")
+        return found
+
+    def _pinned_branch(
+        self,
+        document: str,
+        at: str,
+        keyword: str,
+        pins: Mapping[str, Any],
+    ) -> int | None:
+        """The branch a CONJUNCT's ``const`` selects at ``at/keyword``, or ``None``.
+
+        **WHY A FOURTH SOURCE IS OWED, measured 2026-12-11 at
+        ``core/audience-evidence.json#/properties/attestation_refs/items``.**  That node is an
+        ``allOf`` of a ``$ref`` to ``core/attestation-reference.json`` and a conjunct narrowing
+        ``subject.type`` to ``const "resource"`` and ``subject.resource_type`` to a const URI.
+        ``core/attestation-subject.json`` is a ``oneOf`` discriminated on ``type`` whose first
+        branch pins ``"brand"``.  :meth:`_views` took branch 0, the conjunct contributed its
+        other narrowings, and the construction came out as
+        ``{"type": "brand", "brand": {...}, "resource_type": ".../audience-evidence"}`` -- a
+        value the node refuses ON THE VERY ``const`` that was in scope while it was built.
+        The harness reported it as the one ``witness_refused`` of the run, and the class was
+        never at fault: it accepts a conforming payload and round-trips it.
+
+        **THE READING IS THE DISCRIMINATED-UNION CONTRACT, not a new rule.**  ``CLAUDE.md``'s
+        union section is that a payload selects its own branch, and a ``const`` stated about
+        the same instance IS that selection -- the same fact
+        ``adcp.types._base._refuse_at`` resolves when it reads requiredness as a conjunction.
+        A walk that descends without it is reading one conjunct in isolation, which is the
+        error ``docs/reading-a-document.md`` warns of twice.
+
+        Keyed on the CONST and never on a ``discriminator`` keyword, because ``discriminator``
+        is in the extension namespace a draft-07 validator ignores: the branches' own
+        ``const`` is what decides acceptance, so it is what decides this.  ``None`` where no
+        conjunct pins a property any branch pins too, which leaves branch 0 and every
+        existing view set unchanged.
+        """
+        if not pins:
+            return None
+        members = self.node(document, f"{at}/{keyword}")
+        if not isinstance(members, list):
+            return None
+        for index in range(len(members)):
+            branch = self.node(document, f"{at}/{keyword}/{index}")
+            if not isinstance(branch, Mapping):
+                continue
+            for name, sub in (branch.get("properties") or {}).items():
+                if (
+                    isinstance(sub, Mapping)
+                    and "const" in sub
+                    and name in pins
+                    and sub["const"] == pins[name]
+                ):
+                    return index
+        return None
 
     def _picks(
         self,

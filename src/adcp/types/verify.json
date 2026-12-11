@@ -1,24 +1,10 @@
 {
  "causes": {
-  "fail:accepts:no_witness": 4,
-  "fail:accepts:witness_refused": 1
+  "fail:accepts:no_witness": 4
  },
  "graded": 2919,
- "not_pass": 5,
+ "not_pass": 4,
  "not_pass_rows": [
-  {
-   "accepts": "accepts=fail:witness_refused",
-   "admits": "admits=pass",
-   "class": "Item",
-   "document": "core/audience-evidence.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the node refuses the value its own keywords construct, on const; refused {\"issuer\": {\"type\": \"brand\", \"brand\": {\"domain\": \"a\"}}, \"claim_type\": \"https://example.com\", \"subject\": {\"type\": \"brand\", \"brand\": {\"domain\": \"a\"}, \"resource_type\": \"https://adcontextprotocol.org/claims/subjects/audience-evidence\", \"content_digest\": \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"",
-   "pointer": "#/properties/attestation_refs/items",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:witness_refused",
-   "widening": "widening=absent:no_declarations"
-  },
   {
    "accepts": "accepts=fail:no_witness",
    "admits": "admits=absent:unrun",
@@ -72,12 +58,12 @@
    "widening": "widening=absent:no_declarations"
   }
  ],
- "pass": 2914,
+ "pass": 2915,
  "per_check": {
   "accepts": {
    "absent": 0,
-   "fail": 5,
-   "pass": 2914
+   "fail": 4,
+   "pass": 2915
   },
   "admits": {
    "absent": 4,
@@ -85,19 +71,19 @@
    "pass": 2915
   },
   "dump": {
-   "absent": 5,
+   "absent": 4,
    "fail": 0,
-   "pass": 2914
+   "pass": 2915
   },
   "refuses": {
-   "absent": 5,
+   "absent": 4,
    "fail": 0,
-   "pass": 2910
+   "pass": 2911
   },
   "undeclared": {
-   "absent": 145,
+   "absent": 144,
    "fail": 0,
-   "pass": 2774
+   "pass": 2775
   },
   "widening": {
    "absent": 2687,
@@ -106,10 +92,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/7eac698e7de6c51070e39292ce22661e4376e2cdafe35d8b67a3cefe6c47b35e",
-  "head": "fde205a6c+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/c06732d0e70231aad6b308e639d74a5590fc36696a9bbfac786504911a92a433",
+  "head": "bb83d3895+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 767.9,
- "seconds_per_pair": 0.2631
+ "seconds": 746.6,
+ "seconds_per_pair": 0.2558
 }
