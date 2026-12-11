@@ -32,6 +32,7 @@ from adcp.reporting.ledger import (
     ReportingProducer,
     ReportingScheduleSpec,
     ReportingSourceFinalPolicy,
+    ReportingStabilizedPolicy,
     WorkerTurn,
 )
 from adcp.reporting.ledger.producer_progress import acquisition_state
@@ -417,6 +418,69 @@ async def test_overdue_zero_buy_official_obligation_is_repaired_by_the_next_prod
     assert revisions[0].row_count == 0
     assert not calls
     assert obligation.reporting_obligation_id not in store.pending
+
+
+@pytest.mark.parametrize("store_class", [InMemoryReportingLedgerStore, ProgressStore])
+@pytest.mark.parametrize(
+    ("policy", "eligible_after", "basis"),
+    [
+        (
+            ReportingContractualCutoffPolicy("cutoff-v1", "PT2H"),
+            timedelta(hours=2),
+            "contractual_cutoff",
+        ),
+        (ReportingStabilizedPolicy("stable-v1", "PT2H", "PT3H"), timedelta(hours=3), "stabilized"),
+    ],
+)
+async def test_zero_buy_official_waits_for_its_pinned_finality_without_source(
+    store_class: Any,
+    policy: ReportingFinalityPolicy,
+    eligible_after: timedelta,
+    basis: str,
+) -> None:
+    producer, store, configuration, obligation, calls, clock = await _harness(
+        store_class,
+        official=True,
+        finality_policy=policy,
+        media_buy_ids=(),
+        reject_source_calls=True,
+        capabilities=_capabilities(
+            restatement_window="PT6H", restatement_cadence="PT1H", official_close_lag="PT6H"
+        ),
+    )
+    clock[0] = END + eligible_after - timedelta(seconds=1)
+    early = await producer.run_configuration(configuration, now=clock[0])
+    assert not early.revisions_committed
+    assert not await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+    if isinstance(store, ProgressStore):
+        assert obligation.reporting_obligation_id in store.pending
+
+    clock[0] = END + eligible_after
+    published = await producer.run_configuration(configuration, now=clock[0])
+    (revision,) = await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+    assert published.revisions_committed == [revision.reporting_revision_id]
+    assert (revision.finality, revision.row_count, revision.finality_basis) == (
+        "official",
+        0,
+        basis,
+    )
+    assert revision.finality_policy_id == policy.finality_policy_id
+    assert revision.finalized_at == END + eligible_after
+    assert revision.source_publication_id is None
+    assert calls == []
+    if isinstance(store, ProgressStore):
+        assert obligation.reporting_obligation_id not in store.pending
+
+    clock[0] += timedelta(minutes=1)
+    again = await producer.run_configuration(configuration, now=clock[0])
+    assert not again.revisions_committed
+    assert calls == []
 
 
 @pytest.mark.parametrize("retryable", [True, False])

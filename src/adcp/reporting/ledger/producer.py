@@ -1560,8 +1560,8 @@ class ReportingProducer:
         revision, unless its ``allow_partial`` generation can publish the
         covered subset: the status projection reports a withheld one as
         ``REPORTING_COVERAGE_INCOMPLETE``. A proven zero-buy obligation with
-        snapshot or source-final Official finality publishes a zero-row revision
-        without source work.
+        snapshot or Official finality publishes a zero-row revision without
+        source work when its pinned policy permits publication.
         """
         if _withheld(configuration, obligation):
             return True
@@ -1577,15 +1577,30 @@ class ReportingProducer:
 
         The empty denominator was proven when the period closed, so there is
         no source work: the revision is the explicit zero, with no rows and
-        zero totals. For source-final Official periods, the frozen empty scope
-        proves the final zero result at period end.
+        zero totals. The frozen empty scope proves the zero result from period
+        end; the selected finality policy determines when it may be published.
         """
         policy = obligation.definition.finality_policy if obligation.definition else None
         official = obligation.required_finality == "official"
-        if official and not isinstance(policy, ReportingSourceFinalPolicy):
-            return None
-        if official and _utc(now) < _utc(obligation.period.end):
-            return None
+        proof = None
+        if official:
+            if isinstance(policy, ReportingSourceFinalPolicy):
+                eligible_at = obligation.period.end
+            elif isinstance(policy, ReportingContractualCutoffPolicy):
+                eligible_at = contractual_cutoff_at(obligation, policy)
+            elif isinstance(policy, ReportingStabilizedPolicy):
+                eligible_at = _utc(obligation.period.end) + max(
+                    timedelta(milliseconds=iso_duration_milliseconds_v1(policy.minimum_age)),
+                    timedelta(milliseconds=iso_duration_milliseconds_v1(policy.unchanged_for)),
+                )
+            else:
+                raise LedgerConflictError(
+                    "FINALITY_POLICY_UNPROVEN", "official finality requires a selected policy"
+                )
+            if _utc(now) < _utc(eligible_at):
+                return None
+            proof = FinalityProof(policy.finality_policy_id, policy.basis, eligible_at)
+            proof.validate_time(obligation, now)
         revisions = await self._store.list_revisions(
             account_id=obligation.account_id,
             reporting_obligation_id=obligation.reporting_obligation_id,
@@ -1595,13 +1610,6 @@ class ReportingProducer:
         ):
             return None
         require_frozen_currency(obligation.currency)
-        proof = (
-            FinalityProof(policy.finality_policy_id, policy.basis, obligation.period.end)
-            if isinstance(policy, ReportingSourceFinalPolicy) and official
-            else None
-        )
-        if proof is not None:
-            proof.validate_time(obligation, now)
         revision_id = (
             "rpr_"
             + hashlib.sha256(
