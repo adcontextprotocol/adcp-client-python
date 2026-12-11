@@ -44,14 +44,28 @@ _AUTHENTICATION = {
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_reporting_webhook_states_five_properties_and_operation_id_is_not_one() -> None:
-    """`operation_id` is not a FIELD here; the pinned document does not state it.
+def test_reporting_webhook_states_seven_properties_and_operation_id_is_one() -> None:
+    """`operation_id` IS a field here, because bundle 3.3 states it.
 
-    `core/reporting-webhook.json` in bundle 3.2 states exactly
-    `url, token, authentication, reporting_frequency, requested_metrics`, so those
-    are the class's fields. A registration that supplies none of the optional ones
-    carries no `operation_id` at all -- not a field defaulting to `None`, and not
-    an extra.
+    `core/reporting-webhook.json` in bundle 3.3 states
+    `url, operation_id, token, authentication, signing_profile,
+    reporting_frequency, requested_metrics`, so those are the class's fields.
+    Two of the seven arrive with 3.3: `operation_id` and `signing_profile`, both
+    `x-added-in: 3.3.0`. The same revision drops `authentication` from `required`
+    -- the document requires `url` and `reporting_frequency` and nothing else --
+    and forbids `authentication` beside `signing_profile` through a root
+    `not: {required: [authentication, signing_profile]}`.
+
+    What stood here asserted five properties against bundle 3.2, where the key
+    reached the class as an extra under `additionalProperties: true`. The owner's
+    ruling that the SDK cannot use a field no document states (`CLAUDE.md`, on
+    `reporting_webhook.operation_id`) pointed the other way at that pin, and 3.3
+    reverses the premise rather than the ruling: the document states the key, so
+    the class carries it.
+
+    `operation_id` is optional, so a registration that leaves it unset leaves the
+    key off its dump -- the `None`-is-absence rule, which governs a property the
+    document STATES.
     """
     webhook = ReportingWebhook(
         url="https://buyer.example/reporting",
@@ -61,13 +75,41 @@ def test_reporting_webhook_states_five_properties_and_operation_id_is_not_one() 
 
     assert set(ReportingWebhook.model_fields) == {
         "url",
+        "operation_id",
         "token",
         "authentication",
+        "signing_profile",
         "reporting_frequency",
         "requested_metrics",
     }
+    assert ReportingWebhook.model_json_schema()["required"] == ["url", "reporting_frequency"]
     assert webhook.model_extra == {}
+    assert webhook.operation_id is None
     assert "operation_id" not in webhook.model_dump()
+
+
+def test_authentication_and_signing_profile_are_refused_together() -> None:
+    """3.3's root `not` keyword forbids the legacy block beside the profile.
+
+    `core/reporting-webhook.json` states
+    `not: {required: [authentication, signing_profile]}`, which the emission
+    carries as `ForbiddenGroups((('authentication', 'signing_profile'),))`.
+    `strict_validate` is where that rule is graded.
+    """
+    base = {
+        "url": "https://buyer.example/reporting",
+        "reporting_frequency": "daily",
+    }
+    ReportingWebhook.strict_validate({**base, "authentication": _AUTHENTICATION})
+    ReportingWebhook.strict_validate({**base, "signing_profile": "adcp/webhook-signing/v1"})
+    with pytest.raises(ValidationError):
+        ReportingWebhook.strict_validate(
+            {
+                **base,
+                "authentication": _AUTHENTICATION,
+                "signing_profile": "adcp/webhook-signing/v1",
+            }
+        )
 
 
 @pytest.mark.parametrize("operation_id", ["op_reporting_001", "a" * 255, "buyer.stream:1-2"])
@@ -84,49 +126,81 @@ def test_reporting_operation_id_round_trips(operation_id: str) -> None:
     assert restored.operation_id == operation_id
 
 
-@pytest.mark.parametrize("operation_id", ["", "a" * 256, "has spaces", "a/b", "a\n", 123])
-def test_reporting_webhook_admits_any_operation_id_value(operation_id: object) -> None:
-    """No pinned-bundle node states `operation_id`, so nothing constrains its value.
+@pytest.mark.parametrize("operation_id", ["", "a" * 256, "has spaces", "a/b", 123])
+def test_reporting_webhook_refuses_an_operation_id_the_document_refuses(
+    operation_id: object,
+) -> None:
+    """Bundle 3.3 constrains the value, so the class and the document agree on it.
 
-    Measured over `core/reporting-webhook.json` in bundle 3.2 (and in 3.1, and in
-    every 3.1/3.2 pre-release but `3.2.0-beta.6`):
+    Measured over `core/reporting-webhook.json` in bundle 3.3:
 
-        properties: authentication, reporting_frequency, requested_metrics, token, url
-        required:   url, authentication, reporting_frequency
-        additionalProperties: TRUE
+        properties: authentication, operation_id, reporting_frequency,
+                    requested_metrics, signing_profile, token, url
+        required:   url, reporting_frequency
+        operation_id: type string, minLength 1, maxLength 255,
+                      pattern ^[A-Za-z0-9_.:-]{1,255}$
 
-    `ReportingWebhook.model_fields` is exactly those five, so the key arrives as an
-    EXTRA and the document's own `additionalProperties: true` is why it is admitted.
-    A class refusing one of these values would be narrower than its document. Both
-    halves agree -- the model keeps the value verbatim and `strict_validate`, which
-    is the document itself, accepts it.
+    All three graders refuse each of these values -- the class on construction,
+    `strict_validate`, and the bundled Draft7 validator -- so the class is neither
+    wider nor narrower than its document here.
 
-    What stood here asserted the opposite, against the field
-    `adcp.types._forward_compat` patched in; that layer is not restored in this
-    emission. The beta.6 bundle that DOES state the key is graded at the bottom of
-    this file.
+    What stood here asserted that nothing constrains the value, which held at the
+    3.2 pin where the key reached the class as an extra under
+    `additionalProperties: true`. 3.3 states the key, so the premise is gone.
+    `test_reporting_operation_id_round_trips` grades the values the document admits.
     """
     base = {
         "url": "https://buyer.example/reporting",
         "authentication": _AUTHENTICATION,
         "reporting_frequency": "daily",
     }
-    webhook = ReportingWebhook.model_validate({**base, "operation_id": operation_id})
-    assert webhook.model_extra == {"operation_id": operation_id}
-    assert json.loads(webhook.model_dump_json())["operation_id"] == operation_id
-    ReportingWebhook.strict_validate({**base, "operation_id": operation_id})
+    with pytest.raises(ValidationError):
+        ReportingWebhook.model_validate({**base, "operation_id": operation_id})
+    with pytest.raises(ValidationError):
+        ReportingWebhook.strict_validate({**base, "operation_id": operation_id})
+    validator = get_named_validator("core/reporting-webhook.json", version="3.3")
+    assert validator is not None
+    errors = list(validator.iter_errors({**base, "operation_id": operation_id}))
+    assert [list(error.path) for error in errors] == [["operation_id"]] * len(errors)
+    assert errors
 
 
-def test_reporting_operation_id_none_rides_the_wire_as_a_supplied_extra() -> None:
-    """A `None` passed here is a SUPPLIED extra key, not an absent field.
+def test_a_trailing_newline_divides_the_class_from_the_bundled_validator() -> None:
+    """One value of the pattern splits the two graders, and the regex engine is why.
+
+    `'a\\n'` is admitted by the class and by `strict_validate`, and refused by the
+    bundled Draft7 validator with
+    `'a\\n' does not match '^[A-Za-z0-9_.:-]{1,255}$'`. The cause is the anchor:
+    Python's `re` matches `$` before a trailing newline and ECMA-262 does not.
+
+    The divergence is not 3.3's. `constraints.py` binds one annotation for this
+    pattern and `core/push-notification-config.json` already carried it at the 3.2
+    pin, so the same split holds there. No `__adcp_approximations__` entry on
+    `ReportingWebhook` declares it; the three entries it carries are all on `url`.
+    This test records the measurement so the pair cannot diverge further unseen.
+    """
+    base = {
+        "url": "https://buyer.example/reporting",
+        "authentication": _AUTHENTICATION,
+        "reporting_frequency": "daily",
+    }
+    assert ReportingWebhook.model_validate({**base, "operation_id": "a\n"}).operation_id == "a\n"
+    assert ReportingWebhook.strict_validate({**base, "operation_id": "a\n"}).operation_id == "a\n"
+
+    validator = get_named_validator("core/reporting-webhook.json", version="3.3")
+    assert validator is not None
+    refusals = list(validator.iter_errors({**base, "operation_id": "a\n"}))
+    assert [error.validator for error in refusals] == ["pattern"]
+
+
+def test_reporting_operation_id_none_is_absence_and_leaves_the_key_off_the_dump() -> None:
+    """A `None` passed here reads as an absent field, not as a supplied key.
 
     The `None`-is-absence rule (`rebuild-plan.md` §2, decision index) governs a
-    property the document STATES: an unsupplied optional field is dropped from the
-    dump. `operation_id` is not such a property -- the pinned document states it
-    nowhere and admits it under `additionalProperties: true` -- so the key is
-    carried verbatim, null included. Omitting it is what
-    `test_reporting_webhook_states_five_properties_and_operation_id_is_not_one`
-    grades, by not supplying it.
+    property the document STATES, and 3.3's `core/reporting-webhook.json` states
+    `operation_id`. So the key leaves no trace on the dump and nothing lands in
+    `model_extra`. This reverses the 3.2 reading, under which the key was an extra
+    the class carried verbatim, null included.
     """
     webhook = ReportingWebhook(
         url="https://buyer.example/reporting",
@@ -134,8 +208,9 @@ def test_reporting_operation_id_none_rides_the_wire_as_a_supplied_extra() -> Non
         reporting_frequency="daily",
         operation_id=None,
     )
-    assert webhook.model_extra == {"operation_id": None}
-    assert json.loads(webhook.model_dump_json())["operation_id"] is None
+    assert webhook.operation_id is None
+    assert webhook.model_extra == {}
+    assert "operation_id" not in json.loads(webhook.model_dump_json())
 
 
 _ACCOUNT = {"brand": {"domain": "example.com"}, "operator": "agency.example"}
@@ -191,48 +266,61 @@ def test_all_registration_requests_preserve_optional_reporting_id(
         idempotency_key="reporting_request_001",
         reporting_webhook=registration,
     )
-    # The key is an EXTRA on the registration -- no node of these documents states
-    # it -- so it is read off `model_extra` and is absent when it was not supplied.
-    assert request.reporting_webhook.model_extra.get("operation_id") == operation_id
+    # 3.3's registration document STATES the key, so it is read off the field and
+    # an unsupplied value reads as absence -- `None` on the class, and no key on
+    # the dump. The 3.2 request schema admits the key under its own
+    # `additionalProperties: true`, which is why the pinned grader stays quiet.
+    assert request.reporting_webhook.operation_id == operation_id
     dumped = request.model_dump(mode="json")
     assert dumped["reporting_webhook"].get("operation_id") == operation_id
+    assert request.reporting_webhook.model_extra == {}
     schema = get_portable_schema(tool, "request", version="3.2")
     assert schema is not None
     Draft7Validator(schema, format_checker=FormatChecker()).validate(dumped)
     restored = model.model_validate_json(request.model_dump_json())
-    assert restored.reporting_webhook.model_extra.get("operation_id") == operation_id
+    assert restored.reporting_webhook.operation_id == operation_id
 
 
 @pytest.mark.parametrize("model,tool,params", _REQUEST_CASES)
-def test_nested_registration_carries_the_unconstrained_extra_through(
+def test_nested_registration_grades_the_registration_document_at_the_parent(
     model: Any, tool: str, params: dict[str, Any]
 ) -> None:
-    """A parent adds no constraint the registration document does not state.
+    """A parent conjoins the registration document's own constraint.
 
-    Requiredness is a conjunction, but there is nothing here to conjoin: no node
-    of any of these five request documents states `operation_id` under
-    `reporting_webhook`, and `core/reporting-webhook.json` admits it as an extra.
-    So the value rides through nested construction, through the parent's dump, and
-    past the pinned request schema -- measured, Draft7 reports no error for it.
+    Requiredness and value constraints are both conjunctions. None of these five
+    request documents adds anything at `reporting_webhook`, but
+    `core/reporting-webhook.json` states `operation_id`'s pattern in 3.3, so the
+    parent refuses `'invalid value'` at the nested position and admits a
+    conforming value through nested construction, through the parent's dump, and
+    past the pinned request schema.
 
-    What stood here expected `reporting_webhook.operation_id` to be refused at the
-    parent, which was the patched-in field's constraint and not the document's.
+    What stood here expected the value to ride through unrefused, which held at the
+    3.2 pin where the registration document stated no such property.
     """
+    registration = {
+        "url": "https://buyer.example/reporting",
+        "authentication": _AUTHENTICATION,
+        "reporting_frequency": "daily",
+    }
+    with pytest.raises(ValidationError):
+        model(
+            **params,
+            adcp_version="3.2",
+            account=_ACCOUNT,
+            idempotency_key="reporting_request_001",
+            reporting_webhook={**registration, "operation_id": "invalid value"},
+        )
+
     request = model(
         **params,
         adcp_version="3.2",
         account=_ACCOUNT,
         idempotency_key="reporting_request_001",
-        reporting_webhook={
-            "url": "https://buyer.example/reporting",
-            "authentication": _AUTHENTICATION,
-            "reporting_frequency": "daily",
-            "operation_id": "invalid value",
-        },
+        reporting_webhook={**registration, "operation_id": "buyer.stream:1-2"},
     )
-    assert request.reporting_webhook.model_extra == {"operation_id": "invalid value"}
+    assert request.reporting_webhook.operation_id == "buyer.stream:1-2"
     dumped = request.model_dump(mode="json")
-    assert dumped["reporting_webhook"]["operation_id"] == "invalid value"
+    assert dumped["reporting_webhook"]["operation_id"] == "buyer.stream:1-2"
     schema = get_portable_schema(tool, "request", version="3.2")
     assert schema is not None
     Draft7Validator(schema, format_checker=FormatChecker()).validate(dumped)
@@ -270,40 +358,50 @@ def _validate_wire_delivery_webhook(body: bytes) -> dict[str, Any]:
     return wire
 
 
-def test_only_push_notification_config_states_operation_id_constraints() -> None:
-    """One of the two registration documents states the key, and only one.
+def test_both_registration_documents_state_the_same_operation_id_constraints() -> None:
+    """Each of the two registration documents states the key, under one form.
 
     `core/push-notification-config.json` states `operation_id` with the 1-255
-    `[A-Za-z0-9_.:-]` form, so the class carries it as a constrained field.
-    `core/reporting-webhook.json` states it nowhere, so the class carries no such
-    field and the key is admitted as an unconstrained extra -- graded by
-    `test_reporting_webhook_admits_any_operation_id_value`.
+    `[A-Za-z0-9_.:-]` form, and 3.3's `core/reporting-webhook.json` states the
+    same four keywords. The emission binds one annotation for the pair, so the two
+    classes carry an identical field and a buyer reads one contract at both
+    registration channels.
 
-    What stood here asserted the two were in agreement, against the field
-    `adcp.types._forward_compat` patched onto `ReportingWebhook`; that layer is
-    not restored in this emission, and a class that carried the push document's
-    constraints on a key the reporting document never states would be narrower
-    than its document.
+    The two keys stay independent values. The reporting document says so in its
+    own words: the member "is independent of any `push_notification_config.
+    operation_id` on the same request".
+
+    What stood here asserted the reporting document states the key nowhere, which
+    held at the 3.2 pin.
     """
     push_schema = PushNotificationConfig.model_json_schema()["properties"]["operation_id"]
-    assert {key: push_schema[key] for key in ("type", "minLength", "maxLength", "pattern")} == {
+    reporting_schema = ReportingWebhook.model_json_schema()["properties"]["operation_id"]
+    keywords = ("type", "minLength", "maxLength", "pattern")
+    stated = {
         "type": "string",
         "minLength": 1,
         "maxLength": 255,
         "pattern": "^[A-Za-z0-9_.:-]{1,255}$",
     }
+    assert {key: push_schema[key] for key in keywords} == stated
+    assert {key: reporting_schema[key] for key in keywords} == stated
 
-    assert "operation_id" not in ReportingWebhook.model_fields
-    assert "operation_id" not in ReportingWebhook.model_json_schema()["properties"]
+    assert "independent of any `push_notification_config.operation_id`" in str(
+        ReportingWebhook.model_fields["operation_id"].description
+    )
 
 
-def test_reporting_operation_id_json_null_is_admitted_as_an_extra() -> None:
-    """A JSON null is not refused here, because no node of the document refuses it.
+def test_reporting_operation_id_json_null_reads_as_absence_and_strict_refuses_it() -> None:
+    """A JSON null reaches the class as absence and `strict_validate` refuses it.
 
-    The push field's annotation refuses an explicit null; `ReportingWebhook` has
-    no such field to refuse at, and its document's `additionalProperties: true`
-    admits the key whatever it holds. Refusing it would be a NARROWING no
-    declaration covers.
+    3.3 states the field, so both registration channels answer a null the same
+    way: the class reads it as absence, which is the ergonomic surface, and the
+    refusal lives in `strict_validate` (the owner, 2026-11-26, on the removal of
+    `OmittedNotNull`). The document refuses it too -- `type: string` admits no
+    null -- so the wire grader and `strict_validate` agree.
+
+    What stood here admitted the null on the reporting side, against the 3.2 pin
+    where the key was an extra under `additionalProperties: true`.
     """
     base = {
         "url": "https://buyer.example/reporting",
@@ -312,8 +410,11 @@ def test_reporting_operation_id_json_null_is_admitted_as_an_extra() -> None:
     }
     assert ReportingWebhook.model_validate_json(json.dumps(base)).model_extra == {}
     nulled = ReportingWebhook.model_validate_json(json.dumps({**base, "operation_id": None}))
-    assert nulled.model_extra == {"operation_id": None}
-    assert ReportingWebhook.strict_validate({**base, "operation_id": None}) is not None
+    assert nulled.operation_id is None
+    assert nulled.model_extra == {}
+    assert "operation_id" not in nulled.model_dump()
+    with pytest.raises(ValidationError):
+        ReportingWebhook.strict_validate({**base, "operation_id": None})
 
     # The push document DOES state the field, and there a `null` is refused -- by
     # ``strict_validate``, which is where the refusal moved when ``OmittedNotNull`` was
@@ -498,14 +599,15 @@ def test_generic_mcp_builder_omits_terminal_id_only_for_delivery_reports() -> No
 
 
 def test_beta6_versioned_request_schema_preserves_reporting_operation_id() -> None:
-    """The beta.6 bundle requires `operation_id`; the pinned bundle does not state it.
+    """The beta.6 bundle requires `operation_id`; the 3.2 release does not state it.
 
-    `3.2.0-beta.6` is the one bundle in `schemas/cache` whose
+    `3.2.0-beta.6` is the one 3.2 bundle in `schemas/cache` whose
     `core/reporting-webhook.json` carries the key, and it carries it as required.
-    This test grades that contract where it lives, in the historical bundle through
-    the loader, because no historical CLASS carries it. The compiler emits one class
-    per document of the PINNED bundle, so a class that answers for beta.6 does not
-    exist and a pinned class cannot stand in for one.
+    3.3 carries it as optional, which is where the pinned class gets its field.
+    This test grades the beta.6 contract where it lives, in the historical bundle
+    through the loader, because no historical CLASS carries it. The compiler emits
+    one class per document of the PINNED bundle, so a class that answers for beta.6
+    does not exist and a pinned class cannot stand in for one.
 
     `adcp.types.v32` used to supply the second spelling this assertion compared
     against. That module held a version PIN, and

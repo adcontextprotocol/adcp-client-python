@@ -42,6 +42,30 @@ WEBHOOK_ED25519 = {
 URL = "https://buyer.example.com/webhooks/adcp"
 
 
+def _completed_create_media_buy(media_buy_id: str) -> dict[str, object]:
+    """A completed `create_media_buy` result the pinned union admits.
+
+    `media-buy/create-media-buy-response.json#/oneOf/0` (`CreateMediaBuySuccess`)
+    requires `media_buy_id`, `confirmed_at`, `revision` and `packages`, in 3.2 and
+    in 3.3 alike. What moved is the keyless union enclosing it: at the 3.2 pin the 15
+    `*AsyncWorking` and `*AsyncInputRequired` branches of
+    `core/async-response-data.json` stated no `required`, so a bare
+    `{'media_buy_id': ...}` rode one of them and the receiver admitted it. 3.3
+    folds `core/protocol-envelope.json` into each of those branches, which
+    requires `status`, and `core/task-working.json` pins the value -- so a
+    `completed` result now reaches the success branch or no branch at all.
+
+    `webhooks.create_mcp_webhook_payload` stamps the envelope's `status` into the
+    result (AdCP 3.3.0-beta.3, adcp#8547), so the caller owes the other three.
+    """
+    return {
+        "media_buy_id": media_buy_id,
+        "confirmed_at": "2026-10-01T00:00:00Z",
+        "revision": 1,
+        "packages": [{"package_id": f"pkg-{media_buy_id}"}],
+    }
+
+
 def _build_receiver(
     *,
     legacy_hmac: LegacyHmacFallback | None = None,
@@ -132,7 +156,7 @@ async def test_terminal_reemission_with_new_delivery_key_is_not_republished() ->
         operation_id="op_terminal_123",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_first_aaaaaaaa",
-        result={"media_buy_id": "mb-1"},
+        result=_completed_create_media_buy("mb-1"),
     )
     second_payload = create_mcp_webhook_payload(
         task_id="terminal-task-1",
@@ -140,7 +164,7 @@ async def test_terminal_reemission_with_new_delivery_key_is_not_republished() ->
         operation_id="op_terminal_123",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_second_aaaaaaa",
-        result={"media_buy_id": "mb-1"},
+        result=_completed_create_media_buy("mb-1"),
     )
     first_body = json.dumps(to_wire_dict(first_payload), separators=(",", ":")).encode()
     second_body = json.dumps(to_wire_dict(second_payload), separators=(",", ":")).encode()
@@ -166,7 +190,7 @@ async def test_terminal_reemission_without_notification_id_is_not_republished() 
         operation_id="op_terminal_no_notification",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_no_notification_one",
-        result={"media_buy_id": "mb-1"},
+        result=_completed_create_media_buy("mb-1"),
     )
     second_payload = create_mcp_webhook_payload(
         task_id="terminal-task-no-notification",
@@ -174,7 +198,7 @@ async def test_terminal_reemission_without_notification_id_is_not_republished() 
         operation_id="op_terminal_no_notification",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_no_notification_two",
-        result={"media_buy_id": "mb-1"},
+        result=_completed_create_media_buy("mb-1"),
     )
     first_wire = to_wire_dict(first_payload)
     second_wire = to_wire_dict(second_payload)
@@ -204,7 +228,7 @@ async def test_adding_notification_id_to_settled_task_is_a_conflict() -> None:
         operation_id="op_terminal_notification_conflict",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_notification_absent",
-        result={"media_buy_id": "mb-1"},
+        result=_completed_create_media_buy("mb-1"),
     )
     second_payload = create_mcp_webhook_payload(
         task_id="terminal-task-notification-conflict",
@@ -213,7 +237,7 @@ async def test_adding_notification_id_to_settled_task_is_a_conflict() -> None:
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_notification_present",
         notification_id="notification-explicitly-added",
-        result={"media_buy_id": "mb-1"},
+        result=_completed_create_media_buy("mb-1"),
     )
     first_wire = to_wire_dict(first_payload)
     first_wire.pop("notification_id", None)
@@ -241,7 +265,7 @@ async def test_conflicting_terminal_reemission_with_new_key_returns_409() -> Non
         operation_id="op_terminal_456",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_conflict_oneaaa",
-        result={"media_buy_id": "mb-winner"},
+        result=_completed_create_media_buy("mb-winner"),
     )
     conflict_payload = create_mcp_webhook_payload(
         task_id="terminal-task-2",
@@ -249,7 +273,7 @@ async def test_conflicting_terminal_reemission_with_new_key_returns_409() -> Non
         operation_id="op_terminal_456",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_terminal_conflict_twoaaa",
-        result={"media_buy_id": "mb-conflict"},
+        result=_completed_create_media_buy("mb-conflict"),
     )
     first_body = json.dumps(to_wire_dict(first_payload), separators=(",", ":")).encode()
     conflict_body = json.dumps(to_wire_dict(conflict_payload), separators=(",", ":")).encode()

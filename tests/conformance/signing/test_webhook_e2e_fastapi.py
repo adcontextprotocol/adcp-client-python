@@ -45,6 +45,25 @@ WEBHOOK_ED25519 = {
 }
 
 
+def _completed_create_media_buy(media_buy_id: str) -> dict[str, object]:
+    """A completed `create_media_buy` result the pinned union admits.
+
+    `CreateMediaBuySuccess` requires `media_buy_id`, `confirmed_at`, `revision`
+    and `packages`. A bare `{'media_buy_id': ...}` rode one of the 15 keyless
+    `*AsyncWorking` / `*AsyncInputRequired` branches of
+    `core/async-response-data.json` at the 3.2 pin; 3.3 folds
+    `core/protocol-envelope.json` into each, pinning their `status`, so a
+    `completed` result reaches the success branch or no branch at all. See
+    `test_webhook_receiver._completed_create_media_buy` for the measurement.
+    """
+    return {
+        "media_buy_id": media_buy_id,
+        "confirmed_at": "2026-10-01T00:00:00Z",
+        "revision": 1,
+        "packages": [{"package_id": f"pkg-{media_buy_id}"}],
+    }
+
+
 def _build_app(*, legacy_hmac: LegacyHmacFallback | None = None) -> tuple[FastAPI, WebhookReceiver]:
     """Build a FastAPI app that mounts a WebhookReceiver at /webhooks/adcp.
 
@@ -118,7 +137,7 @@ async def test_signed_webhook_verifies_end_to_end() -> None:
         operation_id="op_test_123",
         status="completed",  # type: ignore[arg-type]
         idempotency_key="whk_e2e_firstaaaaaaaaaaaaaa",
-        result={"media_buy_id": "mb_1"},
+        result=_completed_create_media_buy("mb_1"),
     )
     body = json.dumps(to_wire_dict(payload)).encode("utf-8")
     headers = _sign_and_send_body(body)

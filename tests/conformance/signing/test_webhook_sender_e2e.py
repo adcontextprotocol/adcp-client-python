@@ -52,6 +52,25 @@ WEBHOOK_JWK = {
 }
 
 
+def _completed_create_media_buy(media_buy_id: str) -> dict[str, object]:
+    """A completed `create_media_buy` result the pinned union admits.
+
+    `CreateMediaBuySuccess` requires `media_buy_id`, `confirmed_at`, `revision`
+    and `packages`. A bare `{'media_buy_id': ...}` rode one of the 15 keyless
+    `*AsyncWorking` / `*AsyncInputRequired` branches of
+    `core/async-response-data.json` at the 3.2 pin; 3.3 folds
+    `core/protocol-envelope.json` into each, pinning their `status`, so a
+    `completed` result reaches the success branch or no branch at all. See
+    `test_webhook_receiver._completed_create_media_buy` for the measurement.
+    """
+    return {
+        "media_buy_id": media_buy_id,
+        "confirmed_at": "2026-10-01T00:00:00Z",
+        "revision": 1,
+        "packages": [{"package_id": f"pkg-{media_buy_id}"}],
+    }
+
+
 def _build_receiver_app(
     kind: str = "mcp",
 ) -> tuple[FastAPI, WebhookReceiver]:
@@ -116,7 +135,7 @@ async def test_sender_to_receiver_happy_path() -> None:
             operation_id="op_test",
             task_type="create_media_buy",
             status="completed",
-            result={"media_buy_id": "mb_1"},
+            result=_completed_create_media_buy("mb_1"),
         )
     assert result.ok
     assert result.status_code == 200
@@ -338,7 +357,7 @@ async def test_sent_body_equals_signed_body_equals_received_body() -> None:
             operation_id="op_test",
             task_type="create_media_buy",
             status="completed",
-            result={"media_buy_id": "mb_bytes"},
+            result=_completed_create_media_buy("mb_bytes"),
         )
 
     assert result.ok
@@ -359,7 +378,7 @@ async def test_resend_replays_identical_bytes_with_fresh_signature() -> None:
             operation_id="op_test",
             task_type="create_media_buy",
             status="completed",
-            result={"media_buy_id": "mb_resend"},
+            result=_completed_create_media_buy("mb_resend"),
         )
         second = await sender.resend(first)
 
@@ -510,7 +529,7 @@ async def test_send_mcp_threads_operation_id_into_payload() -> None:
             task_type="create_media_buy",
             status="completed",
             operation_id="op_abc123",
-            result={"media_buy_id": "mb_1"},
+            result=_completed_create_media_buy("mb_1"),
         )
 
     assert result.ok

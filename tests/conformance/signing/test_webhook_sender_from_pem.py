@@ -32,6 +32,25 @@ from adcp.webhooks import (
 )
 
 
+def _completed_create_media_buy(media_buy_id: str) -> dict[str, object]:
+    """A completed `create_media_buy` result the pinned union admits.
+
+    `CreateMediaBuySuccess` requires `media_buy_id`, `confirmed_at`, `revision`
+    and `packages`. A bare `{'media_buy_id': ...}` rode one of the 15 keyless
+    `*AsyncWorking` / `*AsyncInputRequired` branches of
+    `core/async-response-data.json` at the 3.2 pin; 3.3 folds
+    `core/protocol-envelope.json` into each, pinning their `status`, so a
+    `completed` result reaches the success branch or no branch at all. See
+    `test_webhook_receiver._completed_create_media_buy` for the measurement.
+    """
+    return {
+        "media_buy_id": media_buy_id,
+        "confirmed_at": "2026-10-01T00:00:00Z",
+        "revision": 1,
+        "packages": [{"package_id": f"pkg-{media_buy_id}"}],
+    }
+
+
 def _build_receiver_app(jwk: dict[str, Any]) -> FastAPI:
     receiver = WebhookReceiver(
         config=WebhookReceiverConfig(
@@ -98,7 +117,7 @@ async def test_from_pem_signatures_verify_against_public_jwk(
             operation_id="op_test",
             task_type="create_media_buy",
             status="completed",
-            result={"media_buy_id": "mb_1"},
+            result=_completed_create_media_buy("mb_1"),
         )
 
     assert result.ok, result.response_body
