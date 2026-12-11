@@ -50,7 +50,6 @@ from adcp.server.implementation import (
 )
 from adcp.server.mcp_tools import create_tool_caller
 from adcp.server.responses import capabilities_response
-from adcp.types import Component
 from adcp.types.domains.protocol.get_adcp_capabilities_response import (
     GetAdcpCapabilitiesResponse,
 )
@@ -222,11 +221,11 @@ def _sdks(response: dict[str, Any]) -> list[dict[str, Any]]:
 def test_component_order_matches_generated_enum() -> None:
     from adcp.server import implementation
 
-    assert implementation._COMPONENT_ORDER == tuple(member.value for member in Component)
+    assert implementation._COMPONENT_ORDER == tuple(member.value for member in ImplementationComponent)
 
 
 def test_entry_names_the_distribution_and_its_exact_version() -> None:
-    entry = adcp_sdk_entry(["transport", Component.types])
+    entry = adcp_sdk_entry(["transport", ImplementationComponent.types])
 
     assert entry == {
         "name": SDK_PACKAGE_NAME,
@@ -295,8 +294,8 @@ def test_plain_handler_reports_transport_and_strict_validation() -> None:
     parsed = GetAdcpCapabilitiesResponse.model_validate(response)
     assert parsed.adcp.implementation is not None
     assert parsed.adcp.implementation.sdks[0].components == [
-        Component.schema_validation,
-        Component.transport,
+        ImplementationComponent.schema_validation,
+        ImplementationComponent.transport,
     ]
 
 

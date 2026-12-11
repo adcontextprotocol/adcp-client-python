@@ -76,7 +76,9 @@ if TYPE_CHECKING:
     from adcp.server.base import ToolContext
     from adcp.server.helpers import ResponseEnhancer
     from adcp.server.signed_requests import RequestSignatureVerification
-    from adcp.types.domains.protocol.get_adcp_capabilities_response import Component
+    from adcp.types.domains.protocol.get_adcp_capabilities_response import (
+        ComponentsItem as Component,
+    )
     from adcp.validation.client_hooks import ValidationHookConfig
 
 logger = logging.getLogger(__name__)
@@ -179,7 +181,7 @@ class ImplementationReport:
         ``assert_*_transition`` helpers. Claim a component only when it holds
         across every advertised task.
     :param extra_sdks: Further ``sdks[]`` entries (dicts or
-        :class:`~adcp.types.domains.protocol.get_adcp_capabilities_response.Sdk`)
+        :class:`~adcp.types.domains.protocol.get_adcp_capabilities_response.SdksItem`)
         appended after this SDK's entry, for deployments that mix SDKs. An
         entry named ``"adcp"`` is refused: the SDK reports itself.
 
@@ -196,7 +198,9 @@ class ImplementationReport:
         object.__setattr__(
             self, "extra_components", tuple(_normalize_components(self.extra_components))
         )
-        from adcp.types.domains.protocol.get_adcp_capabilities_response import Sdk
+        from adcp.types.domains.protocol.get_adcp_capabilities_response import (
+            SdksItem as Sdk,
+        )
 
         entries: list[dict[str, Any]] = []
         for entry in self.extra_sdks:
