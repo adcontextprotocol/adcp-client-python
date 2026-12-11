@@ -348,20 +348,38 @@ BUILD = (
     #: behalf ("ONCE means one name on the whole surface, not one per domain").  The title is
     #: the node's own description's words and gives it a one-segment chain of its own.
     "patches/proximity-geometry-title",
-    #: **AN `examples` INSTANCE WHERE NO GENERATOR CAN DRAW ONE.**  `core/identifier.json`'s
-    #: root states `allOf/0` as an `if` on `type: "domain"` whose `then` narrows `value` with a
-    #: lookahead-anchored domain pattern and a nested `if`/`else` on `maxLength`; nothing this
-    #: repository runs draws a string through that conjunction, and the document offers no
-    #: example to fall back on.  Measured 2026-12-11 over the harness's 17 not-passing pairs:
-    #: **11 of the 15 documents involved reach `core/identifier.json` by reference**, so the
-    #: subject is one blocker and not a family of them.
+    #: **THREE LOOKAHEADS DROPPED AND THE CANONICAL DOMAIN TYPE REUSED.**  Each lookahead
+    #: states what a keyword beside it already states, compensates for one language's regex
+    #: runtime, or puts PATH semantics on an identifier -- and each makes its own value
+    #: undrawable, which is how the harness found them: it could build no instance of
+    #: `core/identifier.json`, `trust/v1/trust.json#/definitions/{grant,acknowledgement}`,
+    #: `core/reporting-subscription.json` or its state document, and 11 of the 15 documents
+    #: behind the harness's 17 reds reached the first of those by reference.
     #:
-    #: The harness reads a document's own `examples` as a witness candidate -- unwrapping the
-    #: `{description, data}` form the bundle uses at 68 of 112 files -- and validates every
-    #: candidate against the document and the pair's node before offering it, so an example is
-    #: evidence the document carries about itself and never a figure asserted here.  The two
-    #: values are the ones the description already names in prose.
-    "patches/witness-examples",
+    #: * `subscription_id`'s `(?!\.{1,2}$)` forbids the value being `.` or `..` -- a weaker
+    #:   copy of a rule the SAME document states properly on `destination.path_template`,
+    #:   which excludes those as path SEGMENTS anywhere. An ID is not a path;
+    #: * `core/identifier.json`'s `$(?![\s\S])` compensates for Python's `re`, where `$`
+    #:   matches before a trailing newline. ECMA-262 -- which JSON Schema nominates for
+    #:   `pattern` -- already means absolute end, so the protocol was carrying one runtime's
+    #:   defect;
+    #: * `trust/v1/trust.json#/definitions/domain`'s `(?=.{1,253}$)` restates the
+    #:   `maxLength: 253` on the same node.
+    #:
+    #: **AND THE DOMAIN REUSE IS ACCEPTANCE-PRESERVING BY MEASUREMENT, not by assertion.**
+    #: `core/domain-name.json` exists (`patches/8525` extracted it, 48 sites reference it) and
+    #: five sites restate it anyway, with FIVE DIFFERENT accepted sets -- one admits a bare
+    #: `localhost`, one admits `a..b`, two require an alphabetic TLD, one admits a `*.`
+    #: wildcard. Over 40,000 generated strings plus hand cases, four of them admit a STRICT
+    #: SUBSET of the canonical type, so each becomes that type conjoined with its own
+    #: narrowing and no accepted value moves. The wildcard site is left alone: `*.example.com`
+    #: is outside the canonical type, so referencing it there would NARROW the document.
+    #:
+    #: Three sites that merely look like domains are left alone too, because they are other
+    #: subjects: `core/account.json`'s `reporting_bucket` (which admits `a..b`),
+    #: `core/experimental-feature-id.json` (underscores) and `enums/advertiser-industry.json`
+    #: (the extension vocabulary `patches/extensible-enums-oneof` states).
+    "patches/standard-string-types",
 )
 
 

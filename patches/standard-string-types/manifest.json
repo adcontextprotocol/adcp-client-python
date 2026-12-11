@@ -1,0 +1,29 @@
+{
+  "issue": "UNFILED",
+  "issue_state": "unfiled",
+  "against": "adcontextprotocol/adcp schemas bundle 3.3",
+  "summary": "Drop three regex lookaheads, each of which states what a keyword beside it already states, compensates for one language's regex runtime, or puts path semantics on an identifier -- and each of which makes its own value undrawable, which is how the harness found them. REUSING core/domain-name.json at the five sites that restate it is NOT in this set: expressing a site as `allOf: [{$ref: domain-name}, {type, pattern}]` preserves its accepted set exactly -- measured, 0 of 5,644 instances changed verdict -- but the compiler refuses the shape, because its allOf step composes a $ref base with an OBJECT conjunct and does not intersect two SCALAR constraints. Measured: 1,142 emitted and 16 refused, 3 of them the patched documents and 13 referencing them. That reuse waits on either a compiler that intersects scalar conjuncts or the upstream change that makes each site BE the canonical type with no narrowing beside it, at which point no allOf arises.",
+  "replacements": [
+    {
+      "document": "core/reporting-subscription.json",
+      "defect": "subscription_id states `^(?!\\\\.{1,2}$)[A-Za-z0-9_.:-]{1,64}$`. The lookahead forbids the whole value being `.` or `..` -- PATH semantics on an identifier, and a weaker copy of a rule this same document already states properly one level away: `destination.path_template` carries `^(?!/)(?!(?:.*/)?\\\\.{1,2}(?:/|$))[A-Za-z0-9_.=/{}-]+$`, which excludes `.` and `..` as path SEGMENTS anywhere rather than only as the whole string. An ID is not a path. The lookahead also makes the value undrawable: the generator reports `is not solved: the lookahead '(?!'`, which is why the harness could build no instance of this document or of core/reporting-subscription-state.json, whose `configuration` references it",
+      "ask": "UNFILED: drop the lookahead, leaving `^[A-Za-z0-9_.:-]{1,64}$`. Path safety belongs on the path field, which already has it. UNFILED, and the systemic form is the subject of a separate issue: every identifier becomes a UUID and every domain becomes core/domain-name.json, with no exceptions. This set is the narrow, acceptance-preserving half that a 3.3 consumer can have now.",
+      "authored_against": "sha256:8fcaa63786afc99494c8c8f96c99297356adbcdc9c8e20d7515a296d61c05189",
+      "measured": "2026-12-11, authored against the bundle as it stands when this set applies -- the publication plus the 12 earlier BUILD sets, because patches/8525 is what creates the core/domain-name.json this set references and must therefore come first"
+    },
+    {
+      "document": "core/identifier.json",
+      "defect": "both conditional `value` patterns end `$(?![\\\\s\\\\S])`. Under ECMA-262, which JSON Schema nominates for `pattern`, `$` already means absolute end of input, so the lookahead states nothing; it exists because Python's `re` lets `$` match before a trailing newline, which is a property of one runtime and not of the protocol. Measured: `^a$` matches `'a\\\\n'` in Python and the guard is what refuses it. A document should not carry a compensation for a non-conforming validator. The guard also made the value undrawable, which is the harness defect this repair closes. Beside it the subdomain case restates a DNS host name that core/domain-name.json already defines",
+      "ask": "UNFILED: drop the newline guards, and express the subdomain case as the canonical domain type conjoined with its own narrowing, so the shared subject is referenced rather than restated. UNFILED, and the systemic form is the subject of a separate issue: every identifier becomes a UUID and every domain becomes core/domain-name.json, with no exceptions. This set is the narrow, acceptance-preserving half that a 3.3 consumer can have now.",
+      "authored_against": "sha256:d96c753eb6994061bfb6f1af1780f0f7b0b4b786f6e998fda46d4f2535923f02",
+      "measured": "2026-12-11, authored against the bundle as it stands when this set applies -- the publication plus the 12 earlier BUILD sets, because patches/8525 is what creates the core/domain-name.json this set references and must therefore come first"
+    },
+    {
+      "document": "trust/v1/trust.json",
+      "defect": "`#/definitions/domain` states `^(?=.{1,253}$)...` -- a total-length bound the node ALSO states as `maxLength: 253`, so the lookahead is redundant. Measured over 40,000 generated strings plus hand cases, the pattern and the keyword bound the same set. The lookahead made `grantee` undrawable and with it `#/definitions/grant` and `#/definitions/acknowledgement`: the construction answered 0 candidates at `grantee` against 7 at `scopes` beside it. The definition also restates core/domain-name.json",
+      "ask": "UNFILED: drop the length lookahead, which `maxLength: 253` already states, and reference the canonical domain type beside the structural narrowing. UNFILED, and the systemic form is the subject of a separate issue: every identifier becomes a UUID and every domain becomes core/domain-name.json, with no exceptions. This set is the narrow, acceptance-preserving half that a 3.3 consumer can have now.",
+      "authored_against": "sha256:e5b3740fa8cfba12bb75eca96f6d5bca788b3053e835d589eb147ee69eb9e0a9",
+      "measured": "2026-12-11, authored against the bundle as it stands when this set applies -- the publication plus the 12 earlier BUILD sets, because patches/8525 is what creates the core/domain-name.json this set references and must therefore come first"
+    }
+  ]
+}

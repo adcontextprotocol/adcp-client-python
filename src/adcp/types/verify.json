@@ -1,58 +1,29 @@
 {
- "causes": {
-  "fail:accepts:no_witness": 2
- },
+ "causes": {},
  "graded": 2919,
- "not_pass": 2,
- "not_pass_rows": [
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "ReportingSubscriptionState",
-   "document": "core/reporting-subscription-state.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; #/allOf/0/if: a value the if admits could not be drawn: the node states no constructible instance: the least instance needs 'configuration': the least instance needs 'subscription_id': pattern '^(?!\\\\.{1,2}$)[A-Za-z0-9_.:-]{1,64}$' is not solved: the looka",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=fail:unproved_widening"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "ReportingSubscription",
-   "document": "core/reporting-subscription.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; #/allOf/0/if: a value the if admits could not be drawn: the node states no constructible instance: the least instance needs 'subscription_id': pattern '^(?!\\\\.{1,2}$)[A-Za-z0-9_.:-]{1,64}$' is not solved: the lookahead '(?!'; #/allOf/1/if: a value the if a",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=fail:unproved_widening"
-  }
- ],
- "pass": 2917,
+ "not_pass": 0,
+ "not_pass_rows": [],
+ "pass": 2919,
  "per_check": {
   "accepts": {
    "absent": 0,
-   "fail": 2,
-   "pass": 2917
+   "fail": 0,
+   "pass": 2919
   },
   "admits": {
-   "absent": 2,
+   "absent": 0,
    "fail": 0,
-   "pass": 2917
+   "pass": 2919
   },
   "dump": {
-   "absent": 2,
+   "absent": 0,
    "fail": 0,
-   "pass": 2917
+   "pass": 2919
   },
   "refuses": {
-   "absent": 2,
+   "absent": 0,
    "fail": 0,
-   "pass": 2913
+   "pass": 2915
   },
   "undeclared": {
    "absent": 142,
@@ -61,15 +32,15 @@
   },
   "widening": {
    "absent": 2687,
-   "fail": 2,
-   "pass": 230
+   "fail": 0,
+   "pass": 232
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/3ba03e079342728d57b44809310ca4a19a5c916cd3d1a6fd53f7ac320adfa888",
-  "head": "38cebe4d5+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/5c4d9fcd2da4a9337621a84ddc33b645fd53bc7fb21b68df10704a44d0ecc039",
+  "head": "5195008c1+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 658.7,
- "seconds_per_pair": 0.2256
+ "seconds": 621.8,
+ "seconds_per_pair": 0.213
 }
