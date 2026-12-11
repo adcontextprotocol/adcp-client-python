@@ -2894,7 +2894,7 @@ class Construction:
                     else:
                         #: **THE FOURTH SOURCE: A CONJUNCT THAT PINS THE DISCRIMINATING
                         #: PROPERTY SELECTS THE BRANCH** (:meth:`_pinned_branch`).  The three
-                        #: the docstring above names -- ``pick``, ``answered``, the document's
+                        #: the preceding docstring names -- ``pick``, ``answered``, the document's
                         #: own first -- cannot read a ``const`` a SIBLING states about the
                         #: same instance, so a union reached beside such a conjunct was taken
                         #: at branch 0 and the conjunct's pin contradicted it.
@@ -2921,7 +2921,7 @@ class Construction:
 
         The conjunction and nothing else: this follows ``allOf`` and a local ``$ref`` and
         descends NO union, because a branch's own pins are what the caller is choosing
-        BETWEEN and folding them in would let branch 0 select itself.
+        BETWEEN, and folding them in lets branch 0 select itself.
 
         Taken before :meth:`_reach`'s loop so the answer does not depend on how far that
         loop has walked -- see the comment at its union clause for the measurement that
