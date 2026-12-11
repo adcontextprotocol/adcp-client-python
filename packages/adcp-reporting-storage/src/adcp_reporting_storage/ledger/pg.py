@@ -4126,15 +4126,42 @@ class PgReportingLedgerStore:
             )
         consumer_id = snapshot.consumer_id
         lower = changes_after_sequence or 0
+        parameters: list[Any] = [snapshot.account_id, consumer_id, lower, snapshot.max_sequence]
+        if delivery_config_ids or period_start is not None or period_end is not None:
+            query = (
+                "SELECT c.seq, c.record_kind, c.record_id FROM reporting_ledger_changes c"
+                " LEFT JOIN reporting_adjustments a ON c.record_kind = 'adjustment'"
+                "  AND a.account_id = c.account_id AND a.reporting_adjustment_id = c.record_id"
+                " LEFT JOIN reporting_revisions r ON r.account_id = c.account_id"
+                "  AND r.reporting_revision_id = CASE c.record_kind"
+                "    WHEN 'revision' THEN c.record_id"
+                "    WHEN 'adjustment' THEN a.adjusts_reporting_revision_id END"
+                " LEFT JOIN reporting_obligations o ON o.account_id = c.account_id"
+                "  AND o.reporting_obligation_id = CASE c.record_kind"
+                "    WHEN 'obligation' THEN c.record_id ELSE r.reporting_obligation_id END"
+                " LEFT JOIN reporting_consumer_statuses s ON c.record_kind = 'consumer_status'"
+                "  AND s.account_id = c.account_id AND s.consumer_id = c.consumer_id"
+                "  AND s.reporting_status_id = c.record_id"
+                " WHERE c.account_id = %s AND c.consumer_id = %s AND c.seq > %s AND c.seq <= %s"
+            )
+            if delivery_config_ids:
+                query += " AND COALESCE(o.delivery_config_id, s.delivery_config_id) = ANY(%s)"
+                parameters.append(list(delivery_config_ids))
+            if period_start is not None:
+                query += " AND COALESCE(o.period_end, s.period_end) > %s"
+                parameters.append(period_start)
+            if period_end is not None:
+                query += " AND COALESCE(o.period_start, s.period_start) < %s"
+                parameters.append(period_end)
+            query += " ORDER BY c.seq"
+        else:
+            query = (
+                "SELECT seq, record_kind, record_id FROM reporting_ledger_changes"
+                " WHERE account_id = %s AND consumer_id=%s AND seq > %s AND seq <= %s"
+                " ORDER BY seq"
+            )
         async with self._connection() as connection:
-            rows = await (
-                await connection.execute(
-                    "SELECT seq, record_kind, record_id FROM reporting_ledger_changes"
-                    " WHERE account_id = %s AND consumer_id=%s AND seq > %s AND seq <= %s"
-                    " ORDER BY seq",
-                    (snapshot.account_id, consumer_id, lower, snapshot.max_sequence),
-                )
-            ).fetchall()
+            rows = await (await connection.execute(query, parameters)).fetchall()
 
             selected: list[tuple[int, LedgerRecordKind, Any]] = []
             for _seq, kind, record_id in rows:

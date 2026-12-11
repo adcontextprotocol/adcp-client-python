@@ -30,10 +30,12 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
+from adcp.reporting.ledger.store import decode_cursor
 from tests.conformance.reporting._generation_support import (
     isolated_reporting_pool,
     require_rolling_database,
@@ -727,6 +729,119 @@ async def test_changes_after_returns_only_later_records(store: PgReportingLedger
         revision.reporting_revision_id
     ]
     assert page.obligations == ()
+
+
+async def test_scoped_page_skips_unrelated_changes_and_keeps_snapshot_cursor(
+    store: PgReportingLedgerStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = _configuration()
+    unrelated = _configuration(delivery_config_id="unrelated_reporting")
+    await store.put_configuration(target)
+    await store.put_configuration(unrelated)
+    for ordinal in range(300):
+        await store.commit_obligation(
+            _obligation(
+                unrelated,
+                ordinal,
+                reporting_obligation_id=f"rpo_unrelated_{ordinal}",
+            )
+        )
+
+    first_obligation = await store.commit_obligation(
+        _obligation(target, 0, reporting_obligation_id="rpo_target_0")
+    )
+    revision, rows = _revision(first_obligation, revision_id="rpr_target_0")
+    await store.commit_revision(revision, rows)
+    adjustment = await store.commit_adjustment(
+        ReportingAdjustmentRecord(
+            reporting_adjustment_id="rpa_target_0",
+            account_id=ACCOUNT,
+            adjusts_reporting_revision_id=revision.reporting_revision_id,
+            reason_code="late_attribution",
+            accounting_period_start=first_obligation.period.start,
+            accounting_period_end=first_obligation.period.end,
+            control_total_deltas=(("impressions", "1"),),
+            correction_observed_at=first_obligation.period.end,
+            created_at=first_obligation.period.end,
+        )
+    )
+    status = ConsumerStatusRecord(
+        reporting_status_id="rps_target_0",
+        account_id=ACCOUNT,
+        consumer_id="buyer_pg",
+        delivery_config_id=target.delivery_config_id,
+        delivery_config_version=target.delivery_config_version,
+        report_definition_id=target.report_definition_id,
+        period_start=first_obligation.period.start,
+        period_end=first_obligation.period.end,
+        period_source_timezone="UTC",
+        consumer_status="received",
+        status_as_of=first_obligation.period.expected_at,
+        recorded_at=first_obligation.period.expected_at,
+        reporting_obligation_id=first_obligation.reporting_obligation_id,
+        reporting_revision_id=revision.reporting_revision_id,
+        observed_revision_content_sha256=revision.revision_content_sha256,
+    )
+    await store.record_consumer_status(status)
+    second_obligation = await store.commit_obligation(
+        _obligation(target, 1, reporting_obligation_id="rpo_target_1")
+    )
+    await store.commit_obligation(_obligation(target, 10, reporting_obligation_id="rpo_outside"))
+    snapshot = await store.open_snapshot(caller=CALLER, filters_fingerprint="target-window")
+
+    original_resolve = store._resolve
+
+    async def resolve_relevant(*args: Any, **kwargs: Any) -> Any:
+        record_id = args[3]
+        assert not record_id.startswith("rpo_unrelated_")
+        assert record_id != "rpo_outside"
+        return await original_resolve(*args, **kwargs)
+
+    async def page(offset: int) -> Any:
+        return await asyncio.wait_for(
+            store.read_page(
+                snapshot=snapshot,
+                consumer_id=None,
+                delivery_config_ids=(target.delivery_config_id,),
+                media_buy_ids=None,
+                offset=offset,
+                limit=2,
+                changes_after_sequence=None,
+                period_start=first_obligation.period.start,
+                period_end=_boundary(3).end,
+            ),
+            timeout=10,
+        )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "_resolve", resolve_relevant)
+        first = await page(0)
+        assert first.total_count == 5
+        assert first.obligations == (first_obligation,)
+        assert first.revisions == (revision,)
+        assert first.adjustments == ()
+        assert first.cursor is not None
+        assert decode_cursor(first.cursor) == {"snapshot": snapshot.snapshot_id, "offset": 2}
+
+        second = await page(2)
+        assert second.total_count == 5
+        assert second.obligations == ()
+        assert second.adjustments == (adjustment,)
+        assert second.consumer_statuses == (status,)
+        assert second.cursor is not None
+        assert decode_cursor(second.cursor) == {"snapshot": snapshot.snapshot_id, "offset": 4}
+
+        third = await page(4)
+        assert third.total_count == 5
+        assert third.obligations == (second_obligation,)
+        assert third.cursor is None
+
+    await store.commit_obligation(_obligation(target, 2, reporting_obligation_id="rpo_target_2"))
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "_resolve", resolve_relevant)
+        assert (await page(0)).cursor == first.cursor
+        assert await page(2) == second
+        assert await page(4) == third
 
 
 async def test_the_feed_is_account_isolated(store: PgReportingLedgerStore) -> None:
