@@ -28,7 +28,7 @@
           "minLength": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
         }
       },
       "required": [
@@ -37,7 +37,7 @@
         "applied",
         "reason"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Remove targeting set values",
@@ -85,7 +85,7 @@
             "country",
             "system"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "values": {
           "type": "array",
@@ -101,7 +101,7 @@
           "minLength": 1
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
         }
       },
       "required": [
@@ -139,7 +139,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

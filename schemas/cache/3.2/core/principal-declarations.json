@@ -32,7 +32,7 @@
     "experimental_features": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/experimental-feature-id.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/experimental-feature-id.json"
       },
       "minItems": 1,
       "maxItems": 32,
@@ -40,5 +40,5 @@
       "description": "Experimental feature identifiers, matching the seller's experimental_features vocabulary, that the caller opts into receiving in asynchronous payloads. Unknown identifiers are accepted and excluded from the intersection rather than rejected, so a caller can declare once across sellers with different surfaces."
     }
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

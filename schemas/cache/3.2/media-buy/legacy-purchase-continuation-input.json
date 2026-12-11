@@ -15,7 +15,7 @@
       "description": "Opaque token returned by products_available.purchase_continuation."
     },
     "account": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/account-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/account-ref.json",
       "description": "Account identity that must match the account bound into the continuation token."
     },
     "selected_product_ids": {
@@ -69,7 +69,7 @@
     "accepted_losses",
     "legacy_create_request"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "x-adcp-sdk-local": true,
   "x-adcp-validation": {
     "verifier_constraints": {

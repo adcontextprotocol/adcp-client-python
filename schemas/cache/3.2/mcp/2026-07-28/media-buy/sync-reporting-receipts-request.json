@@ -106,7 +106,7 @@
     },
     "external:core/canonical-account-ref.json": {
       "title": "Canonical Account Reference",
-      "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity.",
+      "description": "Compact advertiser-account identity for canonical 3.2 tools. Uses either the seller/storefront account_id returned by list_accounts or the buyer-declared natural key without BrandRef inline overrides. The natural key is brand + operator + optional operator_unit.id + optional fixed currency + optional buyer-selected account timezone + sandbox. brand.countries qualifies the commercial advertiser identity without targeting delivery; operator_unit identifies the operator-owned buying context. operator_unit.name is display metadata and is excluded from identity. The two forms exclude each other: the account_id form rejects the natural-key fields (`brand`, `operator`, `operator_unit`, `currency`, `timezone`, `sandbox`), and the natural-key form rejects `account_id`.",
       "type": "object",
       "anyOf": [
         {
@@ -120,12 +120,46 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1brand-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1brand-key.json"
             },
             "operator": {
               "type": "string",
@@ -133,7 +167,7 @@
               "x-entity": "operator"
             },
             "operator_unit": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1operator-unit.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1operator-unit.json",
               "description": "Optional operator-owned business unit, agency seat, or platform account. Only id participates in identity; name is mutable display metadata."
             },
             "currency": {
@@ -155,7 +189,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -190,7 +229,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1brand-id.json",
           "description": "Brand within a house-of-brands manifest. Omit for a single-brand domain."
         },
         "countries": {
@@ -207,7 +246,7 @@
       "required": [
         "domain"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/brand-id.json": {
       "title": "Brand ID",
@@ -246,7 +285,7 @@
       "required": [
         "id"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "examples": [
         {
           "id": "234284238",
@@ -308,7 +347,7 @@
           ]
         },
         "verification_profile": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-verification-profile.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-verification-profile.json"
         },
         "observed_row_count": {
           "type": "integer",
@@ -317,19 +356,19 @@
         "observed_control_totals": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-control-total.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-control-total.json"
           },
           "uniqueItems": true
         },
         "observed_canonical_content_digest": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-canonical-content-digest.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-canonical-content-digest.json"
         },
         "observed_manifest_sha256": {
           "type": "string",
           "pattern": "^[A-Fa-f0-9]{64}$"
         },
         "observed_native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-native-version-ref.json"
         },
         "consumer_commit_ref": {
           "type": "string",
@@ -456,7 +495,7 @@
         "acceptance_match": "accepted requires exact equality with the selected materialization verification evidence: row count and control totals always; canonical digest or manifest digest when selected. A mismatch MUST be submitted or recorded as rejected.",
         "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A consumer retains one current leaf per obligation and revision: a new ID may supersede only that current rejected leaf. History remains append-only; an accepted current leaf is terminal."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-verification-profile.json": {
       "title": "Reporting Verification Profile",
@@ -505,7 +544,7 @@
             "value",
             "value_type"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "DecimalReportingControlTotal",
@@ -538,7 +577,7 @@
             "value",
             "value_type"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -579,7 +618,7 @@
         "canonicalization_uri",
         "canonicalization_sha256"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-native-version-ref.json": {
       "title": "Reporting Native Version Reference",
@@ -639,7 +678,7 @@
         "rejection_codes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-adjustment-receipt.json/$defs/ReportingAdjustmentRejectionCode"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/media-buy/sync-reporting-receipts-request.json#/$defs/external:core~1reporting-adjustment-receipt.json/$defs/ReportingAdjustmentRejectionCode"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -693,7 +732,7 @@
         "acceptance_match": "accepted requires observed_adjustment_sha256 to equal the referenced adjustment's canonical_adjustment_sha256 and adjusts_reporting_revision_id to equal its target. A digest or semantic disagreement is rejected with stable rejection_codes.",
         "immutability": "A reporting_receipt_id is immutable. Exact retries are idempotent; reuse with different content is a conflict. A new ID may supersede only the current rejected receipt for this adjustment; history remains append-only and an accepted current leaf is terminal."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingAdjustmentRejectionCode": {
           "type": "string",

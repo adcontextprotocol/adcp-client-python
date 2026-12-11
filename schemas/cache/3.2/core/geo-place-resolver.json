@@ -29,5 +29,5 @@
     "auth",
     "protocol"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

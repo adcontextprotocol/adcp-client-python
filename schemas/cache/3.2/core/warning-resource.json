@@ -102,5 +102,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

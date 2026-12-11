@@ -27,7 +27,7 @@
         "publisher_domain",
         "placement_id"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "title": "Seller inline placement identity",
@@ -38,7 +38,7 @@
           "const": "seller_inline"
         },
         "seller_agent": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/seller-agent-ref.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/seller-agent-ref.json",
           "description": "Sales agent that defines and maintains the inline placement namespace."
         },
         "placement_id": {
@@ -53,7 +53,7 @@
         "seller_agent",
         "placement_id"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

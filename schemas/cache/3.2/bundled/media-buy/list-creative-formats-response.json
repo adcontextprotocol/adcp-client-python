@@ -193,7 +193,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -299,7 +299,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -771,7 +771,7 @@
                             },
                             "bleed": {
                               "type": "object",
-                              "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.",
+                              "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.",
                               "oneOf": [
                                 {
                                   "properties": {
@@ -784,7 +784,31 @@
                                   "required": [
                                     "uniform"
                                   ],
-                                  "additionalProperties": false
+                                  "not": {
+                                    "anyOf": [
+                                      {
+                                        "required": [
+                                          "top"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "right"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "bottom"
+                                        ]
+                                      },
+                                      {
+                                        "required": [
+                                          "left"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "additionalProperties": true
                                 },
                                 {
                                   "properties": {
@@ -811,7 +835,12 @@
                                     "bottom",
                                     "left"
                                   ],
-                                  "additionalProperties": false
+                                  "not": {
+                                    "required": [
+                                      "uniform"
+                                    ]
+                                  },
+                                  "additionalProperties": true
                                 }
                               ]
                             },
@@ -1890,7 +1919,7 @@
                                           },
                                           "bleed": {
                                             "type": "object",
-                                            "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.",
+                                            "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.",
                                             "oneOf": [
                                               {
                                                 "properties": {
@@ -1903,7 +1932,31 @@
                                                 "required": [
                                                   "uniform"
                                                 ],
-                                                "additionalProperties": false
+                                                "not": {
+                                                  "anyOf": [
+                                                    {
+                                                      "required": [
+                                                        "top"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "required": [
+                                                        "right"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "required": [
+                                                        "bottom"
+                                                      ]
+                                                    },
+                                                    {
+                                                      "required": [
+                                                        "left"
+                                                      ]
+                                                    }
+                                                  ]
+                                                },
+                                                "additionalProperties": true
                                               },
                                               {
                                                 "properties": {
@@ -1930,7 +1983,12 @@
                                                   "bottom",
                                                   "left"
                                                 ],
-                                                "additionalProperties": false
+                                                "not": {
+                                                  "required": [
+                                                    "uniform"
+                                                  ]
+                                                },
+                                                "additionalProperties": true
                                               }
                                             ]
                                           },
@@ -3013,7 +3071,7 @@
                                   },
                                   "bleed": {
                                     "type": "object",
-                                    "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.",
+                                    "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.",
                                     "oneOf": [
                                       {
                                         "properties": {
@@ -3026,7 +3084,31 @@
                                         "required": [
                                           "uniform"
                                         ],
-                                        "additionalProperties": false
+                                        "not": {
+                                          "anyOf": [
+                                            {
+                                              "required": [
+                                                "top"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "right"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "bottom"
+                                              ]
+                                            },
+                                            {
+                                              "required": [
+                                                "left"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "additionalProperties": true
                                       },
                                       {
                                         "properties": {
@@ -3053,7 +3135,12 @@
                                           "bottom",
                                           "left"
                                         ],
-                                        "additionalProperties": false
+                                        "not": {
+                                          "required": [
+                                            "uniform"
+                                          ]
+                                        },
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -4090,7 +4177,7 @@
                                                 },
                                                 "bleed": {
                                                   "type": "object",
-                                                  "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions.",
+                                                  "description": "Required bleed area beyond the trim size. The submitted image must be larger than the declared dimensions: total width = trim width + left bleed + right bleed, total height = trim height + top bleed + bottom bleed. For uniform bleed: total = trim + (2 * uniform). Uses the same unit as the parent dimensions. The uniform and per-side forms exclude each other.",
                                                   "oneOf": [
                                                     {
                                                       "properties": {
@@ -4103,7 +4190,31 @@
                                                       "required": [
                                                         "uniform"
                                                       ],
-                                                      "additionalProperties": false
+                                                      "not": {
+                                                        "anyOf": [
+                                                          {
+                                                            "required": [
+                                                              "top"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "required": [
+                                                              "right"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "required": [
+                                                              "bottom"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "required": [
+                                                              "left"
+                                                            ]
+                                                          }
+                                                        ]
+                                                      },
+                                                      "additionalProperties": true
                                                     },
                                                     {
                                                       "properties": {
@@ -4130,7 +4241,12 @@
                                                         "bottom",
                                                         "left"
                                                       ],
-                                                      "additionalProperties": false
+                                                      "not": {
+                                                        "required": [
+                                                          "uniform"
+                                                        ]
+                                                      },
+                                                      "additionalProperties": true
                                                     }
                                                   ]
                                                 },
@@ -6051,7 +6167,7 @@
                                   }
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "type": "object",
@@ -6472,7 +6588,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "type": "object",
@@ -6658,7 +6774,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "discriminator": {
@@ -6682,7 +6798,7 @@
                       "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                       "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "macro_resolution_capabilities": {
                     "type": "array",
@@ -6784,7 +6900,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -6918,7 +7034,7 @@
                                 "kind",
                                 "depth"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "allOf": [
                                 {
                                   "if": {
@@ -6989,7 +7105,7 @@
                             "performed_by",
                             "encoding"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "allOf": [
                             {
                               "if": {
@@ -7186,7 +7302,7 @@
                         "performed_by",
                         "supported_contexts"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "allOf": [
                         {
                           "if": {
@@ -8663,7 +8779,7 @@
                                   "minimum": 1
                                 }
                               },
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                           },
@@ -9598,7 +9714,7 @@
                                   "minimum": 1
                                 }
                               },
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                           },
@@ -10491,7 +10607,7 @@
                                   "minimum": 1
                                 }
                               },
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                           },
@@ -16708,7 +16824,7 @@
                                   "minimum": 1
                                 }
                               },
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                           },
@@ -16728,7 +16844,7 @@
                                 "minimum": 1
                               }
                             },
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                           },
                           "max_image_file_size_kb": {
@@ -21592,7 +21708,7 @@
                                                     "minimum": 1
                                                   }
                                                 },
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                             },
@@ -22525,7 +22641,7 @@
                                                     "minimum": 1
                                                   }
                                                 },
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                             },
@@ -23416,7 +23532,7 @@
                                                     "minimum": 1
                                                   }
                                                 },
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                             },
@@ -28804,7 +28920,7 @@
                                                     "minimum": 1
                                                   }
                                                 },
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                             },
@@ -28824,7 +28940,7 @@
                                                   "minimum": 1
                                                 }
                                               },
-                                              "additionalProperties": false,
+                                              "additionalProperties": true,
                                               "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                             },
                                             "max_image_file_size_kb": {
@@ -32443,7 +32559,7 @@
                       "property_name",
                       "value"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 }
               },
@@ -32516,7 +32632,7 @@
       "required": [
         "has_more"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "sandbox": {
       "type": "boolean",
@@ -32597,7 +32713,7 @@
                   }
                 },
                 "minProperties": 1,
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "bounds": {
                 "type": "object",
@@ -32641,14 +32757,14 @@
                   "height",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "required": [
               "id",
               "bounds"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         },
         "asset_group_id": {
@@ -32720,7 +32836,7 @@
                   }
                 },
                 "minProperties": 1,
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "bounds": {
                 "type": "object",
@@ -32764,14 +32880,14 @@
                   "height",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "required": [
               "id",
               "bounds"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         }
       },
@@ -33434,7 +33550,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

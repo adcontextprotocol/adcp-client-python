@@ -33,7 +33,7 @@
         "lat",
         "lng"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "address": {
       "type": "object",
@@ -61,13 +61,13 @@
           "description": "ISO 3166-1 alpha-2 country code."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "catchments": {
       "type": "array",
       "description": "Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes \u2014 e.g., 15-minute drive AND 10-minute walk.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/catchment.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/catchment.json"
       },
       "minItems": 1
     },
@@ -108,7 +108,7 @@
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

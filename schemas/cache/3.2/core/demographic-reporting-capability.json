@@ -48,7 +48,7 @@
             "type": "object",
             "properties": {
               "age": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/demographic-age-range.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/demographic-age-range.json"
               },
               "demographic": {
                 "type": "string",
@@ -57,7 +57,7 @@
                 "description": "Optional native demographic label returned for this interval."
               },
               "demographic_system": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/demographic-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/demographic-system.json"
               }
             },
             "required": [
@@ -89,7 +89,7 @@
                 }
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -141,13 +141,13 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "demographic_systems": {
       "type": "array",
       "description": "Measurement-system notations this product may return. A code remains opaque unless its capability interval and response row also carry a canonical age predicate.",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/demographic-system.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/demographic-system.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -172,5 +172,5 @@
       ]
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -828,7 +828,7 @@
                   "transports",
                   "verification_profiles"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "suspension_interval_seconds": {
@@ -902,7 +902,7 @@
             "task_presence": "The agent's MCP tools/list or A2A skill list MUST include sync_principal and get_principal when this block is present.",
             "offering_boundary": "Requests are rejected atomically for schema violations, authorization failures, unsupported sections, and out-of-offering destinations. In-offering destinations that fail provider-side setup are reported per destination as validating, action_required, or rejected inside an applied response, never as a failed request."
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "capability_changes": {
           "type": "object",
@@ -1069,7 +1069,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1097,7 +1097,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1125,7 +1125,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1153,7 +1153,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1181,7 +1181,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1204,7 +1204,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1227,7 +1227,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1250,7 +1250,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "properties": {
@@ -1273,7 +1273,7 @@
                       "task",
                       "modes"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -1289,7 +1289,7 @@
             "tasks"
           ],
           "x-status": "experimental",
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "attestations": {
           "$ref": "#/$defs/external:core~1attestation-capabilities.json",
@@ -1573,7 +1573,7 @@
                 "supported",
                 "supported_changes"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "title": "AccountIdentityUpdatesUnsupported",
@@ -1592,7 +1592,7 @@
                   "supported_changes"
                 ]
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ]
         },
@@ -1646,7 +1646,7 @@
             "catalog_url",
             "catalog_digest"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "supported_pricing_models": {
           "type": "array",
@@ -1904,7 +1904,7 @@
             "event_types",
             "repair_tasks"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "features": {
           "allOf": [
@@ -2129,7 +2129,7 @@
                       "type": "boolean"
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "geo_postal_areas": {
                   "description": "Postal area targeting. Prefer the native country-keyed map where each ISO 3166-1 alpha-2 country lists supported country-local postal systems. Deprecated legacy country-fused postal-system boolean aliases may be emitted alongside native country keys during migration.",
@@ -2343,7 +2343,7 @@
           "required": [
             "requirement"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "audience_targeting": {
           "type": "object",
@@ -2400,7 +2400,7 @@
                   "minimum": 0
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -2865,13 +2865,13 @@
                 "requirement",
                 "claim_types"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
             "signal_activation"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "aggregation_window_days": {
           "type": "integer",
@@ -3327,7 +3327,7 @@
                     "description": "Informational implementation origin. platform_native means the route uses the serving platform's preview machinery; agent_approximation means the agent renders an approximation. Neither value grants authority without a publisher preview_provider delegation."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1,
               "x-adcp-validation": {
@@ -3337,7 +3337,7 @@
               }
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "verifier_constraints": {
               "routes": "capability_id_set_equals_routable_capability_ids_of_creative.supported_formats_entries_with_preview_operation"
@@ -3770,7 +3770,7 @@
               "description": "Origin (scheme + host) serving the TMP-signing JWKS, when this operator participates in TMP."
             }
           },
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "verifier_constraints": {
               "purpose_anchoring": {
@@ -3798,7 +3798,7 @@
               "default": false
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "additionalProperties": true
@@ -3886,7 +3886,7 @@
                   "required": [
                     "accrediting_body"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "uniqueItems": true
               },
@@ -3928,7 +3928,7 @@
             "required": [
               "metric_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "uniqueItems": true
@@ -4142,7 +4142,7 @@
           "description": "Transport-managed conversation identifier. On A2A, this maps to the native Message/Task `contextId` used to associate messages with a conversation; it is not carried inside the AdCP DataPart. On MCP, a request-body `context_id`, where admitted by the selected request schema, is a compatibility-only field: servers MUST ignore it, callers MUST NOT rely on it for continuity, and it MUST NOT select session state, identity, account, authorization, task continuation, or idempotency scope. MCP continuity, if provided, comes from the transport session. Distinct from `context` (per-request opaque echo, see below) and from `task_id` (AdCP operation tracking)."
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1context.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1context.json",
           "description": "Per-request opaque caller-supplied correlation object echoed unchanged in the response. Used for buyer-side tracking (UI session IDs, trace IDs, custom metadata) that the agent MUST preserve byte-for-byte without parsing. Distinct from `context_id` (transport-managed A2A conversation correlation or MCP compatibility metadata) \u2014 `context` is caller-owned echo and never selects transport state. Both MAY appear on the same response.\n\n**Relationship to per-task body-level `context` declarations.** Many task request/response schemas (147 as of 3.1) already declare a body-level `context` field that `$ref`s `/schemas/core/context.json` at the body root. Under the flat-on-the-wire MCP serialization (see `notes` below), envelope-level `context` and body-level `context` occupy the same key on the response root \u2014 they are NOT separate fields, they MUST share the same value, and they MUST both `$ref` `core/context.json`. The envelope declaration is **authoritative** for the schema definition; per-task body declarations are mirrors retained for tooling reasons (SDK codegen completeness, per-task validation against the response schema in isolation). Future versions MAY drop body-level `context` declarations from per-task schemas; conformance does not require either declaration to be present, only that the wire value `$ref`s `core/context.json`."
         },
         "task_id": {
@@ -4151,7 +4151,7 @@
           "x-entity": "task"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1task-status.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1task-status.json",
           "description": "Current AdCP task state or structured outcome. Indicates whether the task completed, is in progress, was submitted for async processing, failed, requires user input, or returned a typed business rejection. REQUIRED on every task response envelope. Synchronous tasks (including read-only metadata calls like `get_adcp_capabilities`) normally emit `status: \"completed\"`; a task-specific rejection arm emits `status: \"rejected\"` without turning the transport into a failure. Async tasks emit `submitted`, `working`, `input-required`, etc. per their lifecycle. Agents MUST NOT emit the legacy task_status or response_status fields alongside this field \u2014 the status field is the single authoritative AdCP response state."
         },
         "message": {
@@ -4169,11 +4169,11 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1error.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1error.json",
           "description": "Transport-envelope error signal for fatal task failures. Per the two-layer model in `error-handling.mdx#envelope-vs-payload-errors-the-two-layer-model`, a fatal task failure SHOULD populate both this envelope-level field AND the payload's `errors[]` array \u2014 the envelope carries a typed, extractable error so MCP/A2A clients can dispatch without re-parsing the payload, while the payload's structured `errors[]` remains the canonical normative shape. Non-fatal warnings populate ONLY `payload.errors[]` with `severity: warning` \u2014 the envelope MUST NOT carry `adcp_error` for non-failures."
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1push-notification-config.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1push-notification-config.json",
           "description": "AdCP application-layer webhook configuration for async task updates over MCP, A2A, or REST. Echoed from the request to confirm webhook settings. It is distinct from transport-native progress or A2A TaskPushNotificationConfig delivery and can outlive the originating transport session."
         },
         "governance_context": {
@@ -4459,7 +4459,7 @@
                     "property_name",
                     "value"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -4542,7 +4542,7 @@
               "type": "array",
               "description": "Array of authentication schemes. Supported: ['Bearer'] for simple token auth, ['HMAC-SHA256'] for legacy shared-secret signing. Both are deprecated; new integrations SHOULD omit `authentication` and use the RFC 9421 webhook profile.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -4557,7 +4557,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -4683,7 +4683,7 @@
                   "kind",
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "properties": {
@@ -4734,7 +4734,7 @@
                   "verification_modes",
                   "max_age_seconds"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             ]
           }
@@ -4743,7 +4743,7 @@
       "required": [
         "any_of"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/attestation-capabilities.json": {
       "title": "Attestation Capabilities",
@@ -4791,7 +4791,7 @@
             "type": "object",
             "properties": {
               "issuer": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1attestation-issuer.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1attestation-issuer.json"
               },
               "claim_types": {
                 "type": "array",
@@ -4856,18 +4856,18 @@
                     "url",
                     "authentication"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
               "ext": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
               }
             },
             "required": [
               "issuer"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -4901,13 +4901,13 @@
                 "uniqueItems": true
               },
               "ext": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
               }
             },
             "required": [
               "agent_url"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -4918,7 +4918,7 @@
           "description": "Maximum UTF-8 byte size accepted for one embedded credential. Evaluators MUST enforce this limit before parsing the credential. The protocol ceiling is 1 MiB."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -4948,7 +4948,7 @@
           }
         }
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "examples": [
         {
           "accepted_claim_types": [
@@ -4997,17 +4997,17 @@
               "description": "The issuer is identified by an AdCP BrandRef."
             },
             "brand": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json"
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "brand"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "AttestationAgentIssuer",
@@ -5025,14 +5025,14 @@
               "description": "Canonical HTTPS endpoint of the issuing agent. Evaluators compare it using AdCP URL canonicalization rules."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "agent_url"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "AttestationOriginIssuer",
@@ -5050,14 +5050,14 @@
               "description": "Canonical HTTPS origin with no path, query, fragment, or userinfo. This identifies the issuer; it does not authorize a fetch."
             },
             "ext": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
             }
           },
           "required": [
             "type",
             "origin"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -5089,7 +5089,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-id.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-id.json",
           "description": "Brand identifier within the house portfolio. Optional for single-brand domains."
         },
         "countries": {
@@ -5141,14 +5141,14 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "brand_kit_override": {
           "type": "object",
           "description": "Inline override for brand-kit fields normally resolved from `/.well-known/brand.json` on `domain` (logo, colors, voice, tagline). Use when brand.json is missing, stale, or inappropriate for this specific call \u2014 e.g., a campaign-scoped tagline, a co-branded creative, a freshly-rebranded color palette the brand.json hasn't shipped yet. Same inline-override pattern as `industries` and `data_subject_contestation` above: brand.json is canonical, the override is per-call. Adopters needing to override fields outside this subset (`voice_attributes`, `prohibited_terms`, etc.) MUST publish a different brand.json and reference it via a different `domain` \u2014 the inline override is intentionally narrow to a small high-traffic subset.\n\n**Merge semantics (normative).** The merge is **field-level**, not whole-object replacement. Each field within `brand_kit_override` (`logo`, `colors`, `voice`, `tagline`) is evaluated independently \u2014 when a field is present on the override the override value applies; when a field is absent the brand.json value applies (or is absent if brand.json doesn't carry one either). For composite fields (`colors.primary`, `colors.secondary`, `colors.accent`), the merge is one level deeper: each color slot is evaluated independently \u2014 a producer can override `colors.primary` while still inheriting `colors.secondary` from brand.json. SDKs MUST NOT treat a present `brand_kit_override.colors` as wiping the brand.json `colors` block entirely; only the per-slot fields present in the override take precedence. Without this rule, a partial-override semantics would diverge across SDKs and produce inconsistent rendering for the same payload.",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1assets~1image-asset.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1assets~1image-asset.json",
               "description": "Override logo asset."
             },
             "colors": {
@@ -5185,7 +5185,7 @@
       "required": [
         "domain"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "examples": [
         {
           "domain": "nova-brands.com",
@@ -5284,7 +5284,7 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1provenance.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1provenance.json",
           "description": "Provenance metadata for this asset, overrides manifest-level provenance"
         }
       },
@@ -5302,7 +5302,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1digital-source-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1digital-source-type.json",
           "description": "IPTC-aligned classification of AI involvement in producing this content"
         },
         "synthetic_depiction": {
@@ -5412,7 +5412,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1embedded-provenance-method.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1embedded-provenance-method.json",
                 "description": "How provenance data is carried within the content"
               },
               "standard": {
@@ -5441,7 +5441,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -5463,7 +5463,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1watermark-media-type.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1watermark-media-type.json",
                 "description": "Media category of the watermarked content"
               },
               "provider": {
@@ -5488,10 +5488,10 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1c2pa-watermark-action.json",
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1c2pa-watermark-action.json",
                 "description": "C2PA action classification for this watermark"
               },
               "embedded_at": {
@@ -5542,7 +5542,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1disclosure-persistence.json",
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1disclosure-persistence.json",
                         "description": "How long the disclosure must persist during content playback or display"
                       },
                       "min_duration_ms": {
@@ -5554,13 +5554,13 @@
                         "type": "array",
                         "description": "Preferred disclosure positions in priority order. The first position a format supports should be used.",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
                       }
                     }
                   }
@@ -5622,7 +5622,7 @@
           }
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
         }
       }
     },
@@ -5891,7 +5891,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/pricing-model.json": {
       "title": "Pricing Model",
@@ -5998,7 +5998,7 @@
         "offerings": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-offering.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-offering.json"
           },
           "minItems": 1,
           "description": "Atomic supported feed/profile/schedule/finality/method combinations. offering_id values MUST be unique."
@@ -6037,12 +6037,12 @@
             }
           },
           "minProperties": 1,
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "reliability_statistics": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json"
           },
           "description": "Optional evidence-scoped observed performance for advertised offerings. offering_id values MUST be unique and name offerings in this capability block.",
           "uniqueItems": true
@@ -6255,7 +6255,7 @@
         "reliability_statistics": "Each reliability_statistics offering_id MUST name exactly one offerings entry and occur at most once. Counts and percentiles follow reporting-reliability-statistics.json; a long declared delivery_sla never substitutes for disclosure of observed publication delay and adjustment behavior.",
         "reliable_reporting_discovery": "Reliable Reporting 1.0 is supported if and only if reliable_reporting_version is 1.0, supported is true, and the enclosing capability document contains media_buy.reporting_delivery in experimental_features. Such sellers use reporting-definition contract 1.1 and implement checkpoint/adjustment fields even though those fields remain schema-optional for compatibility with the preceding experimental managed-reporting shape. managed_delivery and reconciled_billing then identify optional tiers; offering and product applicability still determine whether a concrete feed is available."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-delivery-offering.json": {
       "title": "Reporting Delivery Offering",
@@ -6271,7 +6271,7 @@
           "x-entity": "reporting_offering"
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "report_definition_id": {
           "type": "string",
@@ -6337,7 +6337,7 @@
             "primary_keys": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -6378,23 +6378,23 @@
             "grain",
             "primary_keys"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "schedule": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-schedule-offering.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-schedule-offering.json",
           "description": "Period and availability SLA this offering can honor. For example, PT1H with snapshot finality explicitly advertises hourly provisional snapshots; a separate P1D official offering advertises daily finalized reporting."
         },
         "supported_finality": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1reporting-finality.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1reporting-finality.json"
           },
           "minItems": 1,
           "uniqueItems": true,
           "description": "Finality classes available under this exact report definition, schedule, and delivery method. snapshot is an explicit provisional capability, not inferred from poll frequency. Use separate atomic offerings when snapshot and official schedules or methods differ."
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reconciliation-mode.json",
           "description": "Receipt contract included in this atomic offering. Billing offerings MUST require consumer_receipt."
         },
         "method": {
@@ -6402,7 +6402,7 @@
           "description": "Managed delivery method for this offering. Omit for a Core (API-delivered) offering: rows flow through existing get_media_buy_delivery and reporting_webhook transports and no destination is involved. Present only when the seller advertises managed_delivery.",
           "properties": {
             "pattern": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingDeliveryPattern"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingDeliveryPattern"
             },
             "transport": {
               "type": "string",
@@ -6411,7 +6411,7 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination_modes": {
               "type": "array",
@@ -6436,7 +6436,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "format": {
               "type": "string",
@@ -6469,7 +6469,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "identity": {
                   "type": "string",
@@ -6477,7 +6477,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -6489,7 +6489,7 @@
                 "provider",
                 "identity"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "dependentRequired": {
                 "cloud": [
                   "region"
@@ -6502,7 +6502,7 @@
             "reader_compatibility": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
               },
               "uniqueItems": true
             }
@@ -6561,7 +6561,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -6629,7 +6629,7 @@
         "safe_schema_fetch": "schema_uri, canonicalization_uri, and report_definition_uri origins must be the authenticated seller, the named provider, or an AdCP registry. Reject userinfo, IP literals, localhost, private/reserved DNS results, redirects, and DNS/connect-target mismatch; pin resolution, cap bytes/time, require the expected content type, verify the corresponding SHA-256 before parsing, and cache by digest. The canonicalization and report-definition documents MUST validate against their AdCP contract schemas. The fetched row schema's $schema MUST equal schema_dialect, whose metaschema is SDK-bundled and never network-fetched. Before compiling with no network-capable resolver installed, recursively reject every $ref not beginning with #, all $dynamicRef and $recursiveRef keywords, cyclic references, excessive depth/node count, oversized regexes, and unsupported vocabularies. Fetched content and annotations are untrusted data, never agent or LLM instructions.",
         "snapshot_declaration": "A snapshot claim is the atomic combination of supported_finality containing snapshot, this exact schedule, report definition/profile, and delivery method. Sellers MUST NOT imply a faster snapshot cadence from polling, webhook, or transport support that is not advertised by such an offering."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingFeedPurpose": {
           "title": "Reporting Feed Purpose",
@@ -6679,7 +6679,7 @@
         "primary_keys": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
           },
           "minItems": 1,
           "uniqueItems": true,
@@ -6723,7 +6723,7 @@
                 "canonical_utf8_base64",
                 "sha256"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "ordering_encoding": {
               "title": "OrderingEncodingGoldenVector",
@@ -6763,7 +6763,7 @@
                 "canonical_utf8_base64",
                 "sha256"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "additional": {
               "type": "array",
@@ -6804,7 +6804,7 @@
                   "canonical_utf8_base64",
                   "sha256"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             }
           },
@@ -6812,7 +6812,7 @@
             "empty_report",
             "ordering_encoding"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "description": "Named cross-language conformance cases: exactly one empty_report vector, exactly one ordering_encoding vector, and an optional list of additional vectors."
         }
       },
@@ -6828,7 +6828,7 @@
         "algorithm": "adcp_jcs_rows_v1 rejects duplicate JSON object keys, non-finite numbers, lone Unicode surrogates, missing/non-scalar primary keys, and duplicate primary-key tuples. Validate every row against the pinned row schema; do not normalize Unicode. RFC 8785-encode each primary-key value array and sort rows by unsigned lexicographic comparison of those UTF-8 bytes. RFC 8785-encode each complete row, then emit the UTF-8 bytes for '[' + the encoded rows joined by ',' + ']'. SHA-256 is computed over exactly those bytes.",
         "binding": "schema_sha256 and primary_keys MUST exactly equal the selected offering. Golden-vector names MUST be unique across empty_report, ordering_encoding, and additional. empty_report is the exact [] case. ordering_encoding is non-trivial: its input row order differs from canonical primary-key order and its object member order differs from JCS order. SDKs MUST strictly base64-decode canonical_utf8_base64, reproduce every golden vector's exact bytes and sha256, and reject any mismatch before using the contract."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingPrimaryKey": {
           "title": "Reporting Primary Key",
@@ -6850,7 +6850,7 @@
           "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$"
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
         },
         "period_anchor_policy": {
           "type": "string",
@@ -7030,7 +7030,7 @@
         "iana_timezone": "Every advertised fixed period_timezone MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Unknown identifiers and numeric UTC offsets are invalid.",
         "source_compatibility": "The resolved schedule MUST be compatible with the pinned report definition calendar. A seller MUST NOT advertise or accept a schedule merely because it can query the source eventually; it must be able to produce the exact promised periods natively or through lossless finer-grained re-bucketing."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-schedule.json": {
       "title": "Reporting Schedule",
@@ -7044,7 +7044,7 @@
           "description": "Strictly positive ISO 8601 duration of each reporting period, such as PT15M, P1D, or P1M."
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
         },
         "period_anchor": {
           "type": "string",
@@ -7131,7 +7131,7 @@
         "iana_timezone": "Every period_timezone and echoed period.source_timezone value MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Reject unknown identifiers before accepting a configuration; do not silently substitute the host timezone or a numeric offset.",
         "source_compatibility": "Before accepting a configuration, the seller MUST prove that its upstream source can produce every configured half-open period exactly, either natively or by lossless re-bucketing from finer-grained source data. source_timezone MUST equal the upstream reporting calendar used by the pinned report definition. A structural incompatibility MUST fail configuration validation and MUST NOT be represented as indefinitely waiting reporting. If incompatibility is discovered after acceptance, the configuration becomes action_required with the seller responsible."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingScheduleAlignment": {
           "title": "Reporting Schedule Alignment",
@@ -7193,10 +7193,10 @@
               "description": "Storage transport such as s3, gcs, azure_blob, or sftp."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-write-destination.json"
             },
             "format": {
               "type": "string",
@@ -7217,7 +7217,7 @@
             "destination",
             "format"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "Dataset share",
@@ -7236,10 +7236,10 @@
               "description": "Sharing transport such as delta_sharing, snowflake_secure_sharing, or bigquery_authorized_view."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-dataset-share-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-dataset-share-destination.json"
             }
           },
           "required": [
@@ -7248,7 +7248,7 @@
             "orchestration",
             "destination"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "Warehouse materialization",
@@ -7267,10 +7267,10 @@
               "description": "Warehouse or transfer transport such as bigquery, snowflake, databricks_sql, or gam_bigquery_transfer."
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-write-destination.json"
             }
           },
           "required": [
@@ -7279,7 +7279,7 @@
             "orchestration",
             "destination"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ],
       "$defs": {
@@ -7435,7 +7435,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -7513,7 +7513,7 @@
           "description": "Non-secret provider-native object, relation, or share identifier. MUST NOT contain an activation URL, signed URL, bearer token, password, private key, or embedded credential."
         },
         "native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-native-version-ref.json"
         },
         "manifest_version": {
           "type": "string",
@@ -7542,7 +7542,7 @@
           "type": "array",
           "description": "Reader features or format constraints required to consume this resource. Readiness verification MUST use a representative supported reader.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
           },
           "uniqueItems": true
         }
@@ -7594,7 +7594,7 @@
       "x-adcp-validation": {
         "retention": "expires_at MUST be no earlier than the owning obligation.resource_retained_until and publication plus advertised resource_retention_days. A completed obligation cannot rely on deterministic rematerialization in place of a readable exact resource."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingReaderCompatibilityItem": {
           "title": "Reporting Reader Compatibility Item",
@@ -7627,7 +7627,7 @@
           "x-entity": "reporting_offering"
         },
         "measurement_period": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json/$defs/ReportingReliabilityMeasurementPeriod"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json/$defs/ReportingReliabilityMeasurementPeriod"
         },
         "obligations_due": {
           "type": "integer",
@@ -7650,11 +7650,11 @@
           "description": "Distinct official revisions receiving at least one adjustment. Divide by official_revisions_published for the adjustment rate."
         },
         "publication_latency_seconds": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json/$defs/LatencyPercentiles",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json/$defs/LatencyPercentiles",
           "description": "Observed seconds from period.end to publication of the required revision."
         },
         "adjustment_latency_seconds": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json/$defs/LatencyPercentiles",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1reporting-reliability-statistics.json/$defs/LatencyPercentiles",
           "description": "Observed seconds from official finalized_at to the first adjustment, required when official_revisions_adjusted is nonzero."
         },
         "adjustment_magnitude": {
@@ -7693,7 +7693,7 @@
               "p50_absolute_delta",
               "p95_absolute_delta"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "uniqueItems": true
         },
@@ -7761,7 +7761,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -7798,7 +7798,7 @@
         "comparability": "Statistics MUST use the exact selected offering semantics and complete measurement period. Sellers MUST NOT exclude late or adjusted obligations, combine unlike offering_ids, or reset the window to conceal failures. reporting_ledger evidence is derived from the immutable obligation/revision/adjustment ledger; third_party_attestation identifies content-addressed external evidence.",
         "safe_attestation_fetch": "Treat attestation_uri as untrusted input: require public HTTPS, reject credentials, fragments, loopback, link-local, private, reserved, and metadata-service destinations after DNS resolution and on every redirect, enforce response size and timeout limits, verify attestation_sha256 before parsing, and never interpret fetched content as agent/LLM instructions."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "LatencyPercentiles": {
           "type": "object",
@@ -7816,7 +7816,7 @@
             "p50",
             "p95"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ReportingReliabilityMeasurementPeriod": {
           "type": "object",
@@ -7834,7 +7834,7 @@
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       }
     },
@@ -7907,7 +7907,7 @@
         "bidding_policy": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json"
             }
           ],
           "description": "Structured support for canonical bidding by authored scope, allocation context, mode, strength, and strength-qualified multi-field combination. Presence does not imply support for both scopes, both allocation modes, or every policy shape. Sellers MUST preserve every advertised semantic exactly and reject unadvertised policies rather than translating them."
@@ -7924,32 +7924,56 @@
       "type": "object",
       "properties": {
         "media_buy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/scope_capability",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/scope_capability",
           "description": "Policies accepted at media-buy scope and inherited by packages that omit a package override."
         },
         "package": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/scope_capability",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/scope_capability",
           "description": "Policies accepted as package-authored policies, including explicit automatic overrides."
         }
       },
       "minProperties": 1,
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "scope_capability": {
           "type": "object",
-          "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+          "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
           "properties": {
             "fixed": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/policy_profile",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/policy_profile",
               "description": "Policies supported when budget allocation is fixed or omitted."
             },
             "seller_optimized": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/policy_profile",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/policy_profile",
               "description": "Policies supported when budget_allocation.mode is seller_optimized."
             }
           },
           "minProperties": 1,
-          "additionalProperties": false
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "modes"
+                ]
+              },
+              {
+                "required": [
+                  "cost_per_strengths"
+                ]
+              },
+              {
+                "required": [
+                  "roas_strengths"
+                ]
+              },
+              {
+                "required": [
+                  "supported_combinations"
+                ]
+              }
+            ]
+          }
         },
         "policy_profile": {
           "type": "object",
@@ -8002,10 +8026,10 @@
               "items": {
                 "oneOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/max_bid_with_cost_per"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/max_bid_with_cost_per"
                   },
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/max_bid_with_roas"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1bidding-policy-capability.json/$defs/max_bid_with_roas"
                   }
                 ]
               },
@@ -8078,7 +8102,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "max_bid_with_cost_per": {
           "type": "object",
@@ -8105,7 +8129,7 @@
             "kind",
             "cost_per_strengths"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "max_bid_with_roas": {
           "type": "object",
@@ -8132,7 +8156,7 @@
             "kind",
             "roas_strengths"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       }
     },
@@ -8192,7 +8216,7 @@
       "type": "object",
       "properties": {
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -8214,7 +8238,7 @@
           ]
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
         },
         "operation": {
           "type": "string",
@@ -8224,7 +8248,7 @@
           ]
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-resolver.json"
         },
         "supported_contexts": {
           "type": "array",
@@ -8233,7 +8257,7 @@
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-value-context.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-value-context.json"
               },
               {
                 "not": {
@@ -8248,12 +8272,12 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-encoding.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-encoding.json"
           },
           "description": "Exact supported encoding profiles, not a maximum depth. Required for value resolution."
         },
         "translation_target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-translation-target.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-translation-target.json"
         }
       },
       "required": [
@@ -8264,7 +8288,7 @@
         "performed_by",
         "supported_contexts"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -8373,7 +8397,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"
@@ -8746,7 +8770,7 @@
         "kind",
         "depth"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -8817,7 +8841,7 @@
           "minLength": 1
         },
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -8832,20 +8856,20 @@
           "minLength": 1
         },
         "mapping_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-mapping-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-mapping-status.json"
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
         },
         "next_operation": {
           "type": "string",
           "const": "resolve_value"
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1macro-resolver.json"
         },
         "encoding": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-encoding.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-encoding.json"
         }
       },
       "required": [
@@ -8857,7 +8881,7 @@
         "performed_by",
         "encoding"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -8988,7 +9012,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"
@@ -9072,6 +9096,7 @@
             "pattern": "^[A-Z]{2}$"
           },
           "additionalProperties": {
+            "description": "`all_values` and `values` exclude each other.",
             "anyOf": [
               {
                 "type": "object",
@@ -9085,7 +9110,12 @@
                 "required": [
                   "all_values"
                 ],
-                "additionalProperties": false
+                "not": {
+                  "required": [
+                    "values"
+                  ]
+                },
+                "additionalProperties": true
               },
               {
                 "type": "object",
@@ -9104,7 +9134,12 @@
                 "required": [
                   "values"
                 ],
-                "additionalProperties": false
+                "not": {
+                  "required": [
+                    "all_values"
+                  ]
+                },
+                "additionalProperties": true
               }
             ]
           },
@@ -9131,13 +9166,13 @@
           "description": "Optional maximum number of independently region-targeted packages created from this configured product."
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
         "countries"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "verifier_constraints": {
           "country_prefix_matches_map_key": {
@@ -9301,7 +9336,7 @@
             "pattern": "^[A-Z]{2}$"
           },
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1legacy-postal-system.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1legacy-postal-system.json"
           }
         ]
       },
@@ -9375,7 +9410,7 @@
           "additionalProperties": {
             "type": "array",
             "items": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1geo-place-type.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1geo-place-type.json"
             },
             "minItems": 1,
             "uniqueItems": true
@@ -9383,14 +9418,14 @@
           "minProperties": 1
         },
         "catalog": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1geo-place-catalog-capability.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1geo-place-catalog-capability.json"
         }
       },
       "required": [
         "countries",
         "catalog"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/geo-place-type.json": {
       "title": "Geographic Place Type",
@@ -9461,7 +9496,7 @@
           "description": "Exact catalog versions accepted for new targeting or target-changing updates. Must include current_version. Removing a version does not mutate or silently invalidate targets already pinned to it."
         },
         "resolver": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1geo-place-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1geo-place-resolver.json"
         }
       },
       "required": [
@@ -9469,7 +9504,7 @@
         "supported_versions",
         "resolver"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "member_of": {
           "field": "current_version",
@@ -9508,7 +9543,7 @@
         "auth",
         "protocol"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/age-verification-method.json": {
       "title": "Age Verification Method",
@@ -9628,7 +9663,7 @@
           "required": [
             "pattern"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "TMP identity match",
@@ -9651,14 +9686,14 @@
               "required": [
                 "agent_url"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
             "pattern",
             "buyer_agent"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "File transfer",
@@ -9670,7 +9705,7 @@
               "const": "file_transfer"
             },
             "transport": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1cloud-storage-protocol.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1cloud-storage-protocol.json",
               "description": "Storage protocol for the exchange."
             },
             "directions": {
@@ -9687,7 +9722,7 @@
               "uniqueItems": true
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
               "description": "Platform providing the storage primitive (e.g., the cloud provider's domain)."
             }
           },
@@ -9696,7 +9731,7 @@
             "transport",
             "vendor"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "Dataset query",
@@ -9708,7 +9743,7 @@
               "const": "dataset_query"
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
               "description": "Data-sharing platform the seller can consume from."
             },
             "consumer_identities": {
@@ -9739,7 +9774,7 @@
                 "required": [
                   "identity"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "dependentRequired": {
                   "cloud": [
                     "region"
@@ -9756,7 +9791,7 @@
             "pattern",
             "vendor"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "Clean room",
@@ -9768,7 +9803,7 @@
               "const": "clean_room"
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
               "description": "Clean-room product's operating domain."
             }
           },
@@ -9776,7 +9811,7 @@
             "pattern",
             "vendor"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "Platform distribution",
@@ -9788,7 +9823,7 @@
               "const": "platform_distribution"
             },
             "vendor": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1brand-ref.json",
               "description": "Distribution platform's operating domain."
             },
             "destination_ref": {
@@ -9807,7 +9842,7 @@
             "pattern",
             "vendor"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -9986,7 +10021,7 @@
         "interval",
         "unit"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/reach-unit.json": {
       "title": "Reach Unit",
@@ -10014,7 +10049,7 @@
       "description": "Complete seller-wide executable domain for aggregate MediaBuy frequency caps. Unlike product detail, this root capability cannot inherit omitted values: it declares the supported max-impression mode, entity units, impression limits, and exact window intervals. Product constraints may only narrow this domain.",
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-constraints.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-constraints.json"
         },
         {
           "type": "object",
@@ -10022,7 +10057,7 @@
             "supported_control_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1media-buy-frequency-cap-control-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1media-buy-frequency-cap-control-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -10052,7 +10087,7 @@
           "type": "array",
           "description": "Logical cap fields that can change after creation. An empty array means create-only. For example, [max_impressions] permits changing the count while keeping per and window fixed. Omission means update support is undeclared and the legacy broad meaning applies.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1frequency-cap-mutable-field.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1frequency-cap-mutable-field.json"
           },
           "uniqueItems": true
         },
@@ -10060,7 +10095,7 @@
           "type": "array",
           "description": "FrequencyCap shapes accepted by the product. max_impressions_and_suppress means both controls may appear together and are enforced with AND semantics.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1frequency-cap-control-mode.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1frequency-cap-control-mode.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -10069,20 +10104,20 @@
           "type": "array",
           "description": "Entity granularities accepted by max_impressions caps.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1reach-unit.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1reach-unit.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "max_impressions_constraints": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-impression-constraints.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-impression-constraints.json",
           "description": "Exact supported max_impressions presets or range."
         },
         "window_constraints": {
           "type": "array",
           "description": "Exact supported max_impressions.window intervals, one entry per duration unit.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-interval-constraints.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-interval-constraints.json"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -10091,13 +10126,13 @@
           "type": "array",
           "description": "Exact supported suppress cooldown intervals, one entry per duration unit.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-interval-constraints.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-interval-constraints.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
         }
       },
       "anyOf": [
@@ -10132,7 +10167,7 @@
           ]
         }
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "unique_window_units": "window_constraints MUST contain at most one entry for each unit.",
         "unique_suppression_units": "suppression_constraints MUST contain at most one entry for each unit."
@@ -10182,7 +10217,7 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
         }
       },
       "oneOf": [
@@ -10217,7 +10252,7 @@
           }
         }
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "ordered_bounds": "minimum MUST be less than or equal to maximum."
       }
@@ -10229,7 +10264,7 @@
       "type": "object",
       "properties": {
         "unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-duration-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1frequency-cap-duration-unit.json"
         },
         "minimum_interval": {
           "type": "integer",
@@ -10249,7 +10284,7 @@
           "uniqueItems": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -10312,7 +10347,7 @@
           }
         }
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "ordered_bounds": "minimum_interval MUST be less than or equal to maximum_interval."
       }
@@ -10645,7 +10680,7 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-resolution-capability.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1macro-resolution-capability.json"
           },
           "description": "Creative-route processing capabilities for exact macro dialect identities, semantics, operations, actors, contexts, and encodings. These capabilities describe build, validation, or preview processing and do not grant seller production authority.",
           "x-adcp-validation": {
@@ -10668,7 +10703,7 @@
         "applies_to_channels": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1channels.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:enums~1channels.json"
           },
           "uniqueItems": true
         },
@@ -10681,7 +10716,7 @@
           ]
         },
         "locale_policy": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1creative-locale-policy.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1creative-locale-policy.json"
         },
         "canonical_formats_only": {
           "type": "boolean",
@@ -10698,14 +10733,14 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1format-id.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1format-id.json"
           }
         },
         "format_schema": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1platform-extension-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1platform-extension-ref.json"
         },
         "format_kind": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1canonical-format-kind.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1canonical-format-kind.json"
         },
         "params": {
           "type": "object",
@@ -10873,7 +10908,7 @@
           "type": "array",
           "description": "Concrete canonical BCP 47 language ranges accepted by this format option. RFC 4647 Basic Filtering is directional: seller range fr accepts variant fr-CA, but seller range fr-CA does not accept variant fr or fr-FR. Use zxx explicitly for language-neutral creative; und means unknown and is not a wildcard.",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1locale-tag.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/protocol/get-adcp-capabilities-response.json#/$defs/external:core~1locale-tag.json"
           },
           "minItems": 1,
           "maxItems": 50,

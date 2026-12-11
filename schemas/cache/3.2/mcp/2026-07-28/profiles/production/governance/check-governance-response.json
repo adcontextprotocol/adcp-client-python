@@ -280,7 +280,7 @@
           "severity",
           "explanation"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "conditions": {
@@ -300,7 +300,7 @@
           "field",
           "reason"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "consultation_context": {
@@ -355,7 +355,7 @@
             "start",
             "end"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "cumulative_spend": {
           "type": "number",
@@ -380,7 +380,7 @@
             "seller_reference",
             "delivery_metrics"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -394,7 +394,7 @@
         "currency",
         "canonical_payload"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "categories_evaluated": {
       "type": "array",
@@ -609,10 +609,10 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/governance/check-governance-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/governance/check-governance-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -660,7 +660,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/ext.json": {
       "type": "object",

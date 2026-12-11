@@ -2,10 +2,9 @@
 
 AdCP 3.3 composes ``core/protocol-envelope.json`` into every response root, so
 ``status`` is REQUIRED on ``list_products`` and ``decline_proposals`` there. The
-closed 3.2.x roots have none (``list_products`` forbids it; ``decline_proposals``
-permits it only on its submitted arm). The SDK reads the answer from the release's
-schema instead of a version string, and it never strips a field for any other
-tool or release (matches adcontextprotocol/adcp-client#3493).
+3.2.x roots do not compose it; the maintained schema may still admit it as an
+extension. The SDK reads the envelope answer from the release's schema instead
+of a version string (matches adcontextprotocol/adcp-client#3493).
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from adcp.validation._response_envelope import uses_task_status_envelope
 from adcp.validation.schema_loader import _is_protocol_envelope_arm, get_validator
 
 COMPOSED = "3.3"
-CLOSED = "3.2"
+PRECOMPOSED = "3.2"
 
 LISTED: dict[str, Any] = {
     "outcome": "listed",
@@ -33,7 +32,7 @@ LISTED: dict[str, Any] = {
     "cache_scope": "public",
 }
 DECLINED: dict[str, Any] = {"results": [{"proposal_id": "proposal-1", "outcome": "declined"}]}
-COMPACT = [("list_products", LISTED), ("decline_proposals", DECLINED)]
+COMPACT = [("list_products", LISTED, True), ("decline_proposals", DECLINED, False)]
 
 
 @pytest.mark.parametrize("tool", ["list_products", "decline_proposals"])
@@ -41,7 +40,7 @@ def test_release_schema_decides_whether_status_belongs(tool: str) -> None:
     assert uses_task_status_envelope(tool, COMPOSED) is True
     assert uses_task_status_envelope(tool, "3.3.0-beta.3") is True
     assert uses_task_status_envelope(tool, None) is True  # the SDK pin is 3.3.0
-    assert uses_task_status_envelope(tool, CLOSED) is False
+    assert uses_task_status_envelope(tool, PRECOMPOSED) is False
     assert uses_task_status_envelope(tool, "3.2.7") is False
     # A release that predates the composition keeps its own contract even when
     # it is a 3.3 prerelease.
@@ -49,7 +48,7 @@ def test_release_schema_decides_whether_status_belongs(tool: str) -> None:
 
 
 @pytest.mark.parametrize("tool", ["get_products", "create_media_buy", "sync_creatives"])
-@pytest.mark.parametrize("version", [COMPOSED, CLOSED, None])
+@pytest.mark.parametrize("version", [COMPOSED, PRECOMPOSED, None])
 def test_every_other_tool_keeps_the_status_envelope(tool: str, version: str | None) -> None:
     assert uses_task_status_envelope(tool, version) is True
 
@@ -70,84 +69,87 @@ def test_a_3_2_release_that_composes_the_envelope_flips_the_answer(
 
     composed = schema_loader.get_schema("list_products", "sync", version=COMPOSED)
     assert composed is not None
-    state = schema_loader._ensure_state(CLOSED)
+    state = schema_loader._ensure_state(PRECOMPOSED)
     assert state is not None
     monkeypatch.setattr(state, "composes_envelope", {})
-    assert uses_task_status_envelope("list_products", CLOSED) is False
+    assert uses_task_status_envelope("list_products", PRECOMPOSED) is False
 
     monkeypatch.setattr(state, "composes_envelope", {})
     monkeypatch.setattr(schema_loader, "get_schema", lambda *args, **kwargs: composed)
-    assert uses_task_status_envelope("list_products", CLOSED) is True
+    assert uses_task_status_envelope("list_products", PRECOMPOSED) is True
 
 
-@pytest.mark.parametrize(("tool", "body"), COMPACT)
-def test_composed_release_requires_status_and_closed_release_refuses_it(
-    tool: str, body: dict[str, Any]
+@pytest.mark.parametrize(("tool", "body", "accepts_completed_status"), COMPACT)
+def test_composed_release_requires_status_and_3_2_follows_its_extension_policy(
+    tool: str, body: dict[str, Any], accepts_completed_status: bool
 ) -> None:
     composed = get_validator(tool, "sync", version=COMPOSED)
-    closed = get_validator(tool, "sync", version=CLOSED)
-    assert composed is not None and closed is not None
+    precomposed = get_validator(tool, "sync", version=PRECOMPOSED)
+    assert composed is not None and precomposed is not None
     with_status = {**body, "status": "completed"}
     assert composed.is_valid(with_status)
     assert not composed.is_valid(body)
-    assert closed.is_valid(body)
-    assert not closed.is_valid(with_status)
+    assert precomposed.is_valid(body)
+    assert precomposed.is_valid(with_status) is accepts_completed_status
 
 
-@pytest.mark.parametrize(("tool", "body"), COMPACT)
+@pytest.mark.parametrize(("tool", "body", "accepts_completed_status"), COMPACT)
 def test_validate_response_supplies_the_status_a_composed_release_requires(
-    tool: str, body: dict[str, Any]
+    tool: str, body: dict[str, Any], accepts_completed_status: bool
 ) -> None:
     assert validate_response(tool, body, version=COMPOSED).valid
-    assert validate_response(tool, body, version=CLOSED).valid
-    assert not validate_response(tool, {**body, "status": "completed"}, version=CLOSED).valid
+    assert validate_response(tool, body, version=PRECOMPOSED).valid
+    assert (
+        validate_response(tool, {**body, "status": "completed"}, version=PRECOMPOSED).valid
+        is accepts_completed_status
+    )
 
 
-@pytest.mark.parametrize(("tool", "body"), COMPACT)
+@pytest.mark.parametrize(("tool", "body", "_accepts_completed_status"), COMPACT)
 def test_server_emits_status_only_where_the_served_release_has_it(
-    tool: str, body: dict[str, Any]
+    tool: str, body: dict[str, Any], _accepts_completed_status: bool
 ) -> None:
     served_3_3 = dict(body)
     _normalize_response_envelope(tool, served_3_3, {}, adcp_version=COMPOSED)
     assert served_3_3["status"] == "completed"
 
     served_3_2 = dict(body)
-    _normalize_response_envelope(tool, served_3_2, {}, adcp_version=CLOSED)
+    _normalize_response_envelope(tool, served_3_2, {}, adcp_version=PRECOMPOSED)
     assert "status" not in served_3_2
 
 
-def test_typed_default_status_does_not_reach_a_closed_3_2_root() -> None:
+def test_typed_default_status_does_not_reach_a_precomposed_3_2_root() -> None:
     dumped = ListProductsResponse1(**LISTED).model_dump(mode="json", exclude_none=True)
     assert dumped["status"] == "completed"  # the typed model carries the 3.3 default
-    _normalize_response_envelope("list_products", dumped, {}, adcp_version=CLOSED)
+    _normalize_response_envelope("list_products", dumped, {}, adcp_version=PRECOMPOSED)
     assert "status" not in dumped
-    assert validate_response("list_products", dumped, version=CLOSED).valid
+    assert validate_response("list_products", dumped, version=PRECOMPOSED).valid
 
 
 def test_a_submitted_decline_keeps_its_status_under_both_releases() -> None:
-    for version in (COMPOSED, CLOSED):
+    for version in (COMPOSED, PRECOMPOSED):
         submitted = {"status": "submitted", "task_id": "task-1"}
         _normalize_response_envelope("decline_proposals", submitted, {}, adcp_version=version)
         assert submitted == {"status": "submitted", "task_id": "task-1"}
 
 
-def test_conversion_down_drops_the_status_a_3_2_root_refuses() -> None:
-    for tool, body in COMPACT:
+def test_conversion_down_drops_status_that_3_2_does_not_define() -> None:
+    for tool, body, _accepts_completed_status in COMPACT:
         converted = convert_payload(
             tool,
             {**body, "status": "completed"},
             direction="sync",
             source_version=COMPOSED,
-            target_version=CLOSED,
+            target_version=PRECOMPOSED,
         )
         assert "status" not in converted.payload
         assert [loss.pointer for loss in converted.losses] == ["/status"]
 
 
 def test_conversion_up_supplies_the_status_a_3_3_root_requires() -> None:
-    for tool, body in COMPACT:
+    for tool, body, _accepts_completed_status in COMPACT:
         converted = convert_payload(
-            tool, body, direction="sync", source_version=CLOSED, target_version=COMPOSED
+            tool, body, direction="sync", source_version=PRECOMPOSED, target_version=COMPOSED
         )
         assert converted.payload["status"] == "completed"
         assert validate_response(tool, converted.payload, version=COMPOSED).valid
@@ -159,7 +161,7 @@ def test_conversion_down_keeps_a_submitted_status() -> None:
         {"status": "submitted", "task_id": "task-1"},
         direction="submitted",
         source_version=COMPOSED,
-        target_version=CLOSED,
+        target_version=PRECOMPOSED,
     )
     assert converted.payload["status"] == "submitted"
     assert converted.losses == ()

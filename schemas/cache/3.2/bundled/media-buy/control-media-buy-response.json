@@ -83,7 +83,7 @@
                 "allOf": [
                   {
                     "title": "Canonical Media Buy Action Fields",
-                    "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                    "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                     "type": "object",
                     "properties": {
                       "task": {
@@ -162,7 +162,7 @@
                       "action",
                       "mode"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "required": [
@@ -202,7 +202,7 @@
                 "allOf": [
                   {
                     "title": "Canonical Media Buy Action Fields",
-                    "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                    "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                     "type": "object",
                     "properties": {
                       "task": {
@@ -281,7 +281,7 @@
                       "action",
                       "mode"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "required": [
@@ -316,7 +316,7 @@
                 "allOf": [
                   {
                     "title": "Canonical Media Buy Action Fields",
-                    "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                    "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                     "type": "object",
                     "properties": {
                       "task": {
@@ -395,7 +395,7 @@
                       "action",
                       "mode"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "required": [
@@ -552,7 +552,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "details": {
                     "type": "object",
@@ -674,7 +674,7 @@
         "media_buy_id",
         "revision"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
         "required": [
           "errors"
@@ -792,7 +792,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -865,10 +865,19 @@
         "status",
         "errors"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
-        "required": [
-          "media_buy_id"
+        "anyOf": [
+          {
+            "required": [
+              "media_buy_id"
+            ]
+          },
+          {
+            "required": [
+              "warnings"
+            ]
+          }
         ]
       }
     },
@@ -992,7 +1001,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -1064,10 +1073,19 @@
         "status",
         "task_id"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "not": {
-        "required": [
-          "media_buy_id"
+        "anyOf": [
+          {
+            "required": [
+              "media_buy_id"
+            ]
+          },
+          {
+            "required": [
+              "warnings"
+            ]
+          }
         ]
       }
     }
@@ -1092,7 +1110,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

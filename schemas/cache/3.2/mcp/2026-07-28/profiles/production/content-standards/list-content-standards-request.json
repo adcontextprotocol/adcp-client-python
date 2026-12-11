@@ -102,7 +102,7 @@
           "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/context.json": {
       "type": "object",

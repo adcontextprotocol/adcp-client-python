@@ -192,7 +192,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -298,7 +298,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -740,7 +740,7 @@
                   "min",
                   "max"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "restricted_attributes": {
                 "type": "array",
@@ -976,7 +976,7 @@
                       "required": [
                         "id"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "value_mappings": {
@@ -1005,7 +1005,7 @@
                         "value",
                         "taxonomy_value_id"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "parent_match_behavior": {
@@ -1021,7 +1021,7 @@
                   "ref",
                   "values"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "segmentation_criteria": {
                 "type": "string",
@@ -1140,7 +1140,7 @@
                 "required": [
                   "match_keys"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "countries": {
                 "type": "array",
@@ -1210,7 +1210,7 @@
                       "type",
                       "provider_signed"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "training_data_jurisdictions": {
                     "type": "array",
@@ -1281,7 +1281,7 @@
                             "country",
                             "regulation"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       },
                       "notes": {
@@ -1312,7 +1312,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "required": [
@@ -1321,7 +1321,7 @@
                   "training_data_jurisdictions",
                   "ai_act_risk_class"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "data_subject_rights": {
                 "type": "object",
@@ -1409,7 +1409,7 @@
                           ]
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "response_sla_days": {
@@ -1426,7 +1426,7 @@
                 "required": [
                   "channels"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "last_updated": {
                 "type": "string",
@@ -1729,7 +1729,7 @@
               "min",
               "max"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "signal_type": {
             "title": "Signal Availability Type",
@@ -3404,7 +3404,7 @@
                                       ]
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "brand_kit_override": {
                                   "type": "object",
@@ -3520,7 +3520,7 @@
                               "required": [
                                 "domain"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "examples": [
                                 {
                                   "domain": "nova-brands.com",
@@ -3833,7 +3833,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "brand_kit_override": {
                                     "type": "object",
@@ -3949,7 +3949,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "domain": "nova-brands.com",
@@ -4154,7 +4154,7 @@
                               "metric_id",
                               "value"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "vendor": {
@@ -4372,7 +4372,7 @@
                 }
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "deployments": {
             "type": "array",
@@ -4999,7 +4999,7 @@
                       "property_name",
                       "value"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 }
               },
@@ -5098,7 +5098,7 @@
                   "interval",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             ],
             "description": "How much additional time would resolve this scope. Allows the caller to decide whether to retry with a larger time_budget."
@@ -5108,7 +5108,7 @@
           "scope",
           "description"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "wholesale_feed_version": {
@@ -5164,7 +5164,7 @@
       "required": [
         "has_more"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "sandbox": {
       "type": "boolean",
@@ -5409,7 +5409,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -5469,7 +5469,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -5691,7 +5691,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

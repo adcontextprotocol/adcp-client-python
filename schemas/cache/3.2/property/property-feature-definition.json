@@ -42,7 +42,7 @@
         "min",
         "max"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "allowed_values": {
       "type": "array",
@@ -70,7 +70,7 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "methodology_url": {
       "type": "string",
@@ -82,7 +82,7 @@
       "description": "Version identifier for the methodology (for audit trails)"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -91,5 +91,5 @@
     "type",
     "methodology_url"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

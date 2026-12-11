@@ -25,5 +25,5 @@
     "interval",
     "unit"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

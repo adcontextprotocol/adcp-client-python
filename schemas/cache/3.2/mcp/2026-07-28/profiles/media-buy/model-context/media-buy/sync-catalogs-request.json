@@ -57,7 +57,6 @@
     "idempotency_key",
     "account"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:core/account-ref.json": {
       "type": "object",
@@ -168,8 +167,7 @@
                 "accent": {
                   "type": "string"
                 }
-              },
-              "additionalProperties": true
+              }
             },
             "voice": {
               "type": "string"
@@ -177,8 +175,7 @@
             "tagline": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -236,8 +233,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/provenance.json": {
       "type": "object",
@@ -608,8 +604,7 @@
       },
       "required": [
         "type"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/catalog-type.json": {
       "enum": [
@@ -751,8 +746,7 @@
             ]
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/catalog-item-availability-update.json": {
       "type": "object",
@@ -874,8 +868,7 @@
             }
           }
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/catalog-item-availability-ref.json": {
       "type": "object",
@@ -894,8 +887,7 @@
         "catalog_id",
         "catalog_generation",
         "item_id"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/validation-mode.json": {
       "enum": [
@@ -945,8 +937,7 @@
       ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

@@ -634,7 +634,7 @@
             "selected_output_digest",
             "resolved_by"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "assets": {
           "type": "object",
@@ -759,7 +759,7 @@
                   ]
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "brand_kit_override": {
               "type": "object",
@@ -875,7 +875,7 @@
           "required": [
             "domain"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "examples": [
             {
               "domain": "nova-brands.com",
@@ -1000,7 +1000,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "brand_kit_override": {
                     "type": "object",
@@ -1116,7 +1116,7 @@
                 "required": [
                   "domain"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "domain": "nova-brands.com",
@@ -1241,7 +1241,7 @@
                     }
                   }
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "creative_approval_required": {
                 "type": "boolean",
@@ -1265,7 +1265,7 @@
                   "allOf": [
                     {
                       "title": "Attestation Reference",
-                      "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                      "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                       "type": "object",
                       "properties": {
                         "issuer": {
@@ -1357,7 +1357,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "brand_kit_override": {
                                       "type": "object",
@@ -1473,7 +1473,7 @@
                                   "required": [
                                     "domain"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "examples": [
                                     {
                                       "domain": "nova-brands.com",
@@ -1505,7 +1505,7 @@
                                 "type",
                                 "brand"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "AttestationAgentIssuer",
@@ -1533,7 +1533,7 @@
                                 "type",
                                 "agent_url"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "AttestationOriginIssuer",
@@ -1561,7 +1561,7 @@
                                 "type",
                                 "origin"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "examples": [
@@ -1675,7 +1675,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "brand_kit_override": {
                                       "type": "object",
@@ -1791,7 +1791,7 @@
                                   "required": [
                                     "domain"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "examples": [
                                     {
                                       "domain": "nova-brands.com",
@@ -1823,7 +1823,7 @@
                                 "type",
                                 "brand"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "AttestationAgentSubject",
@@ -1850,7 +1850,7 @@
                                 "type",
                                 "agent_url"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "AttestationResourceSubject",
@@ -1894,7 +1894,7 @@
                                 "namespace",
                                 "id"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "examples": [
@@ -1944,7 +1944,7 @@
                                 "type",
                                 "credential_uri"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "AttestationIssuerCredentialIdLocator",
@@ -1980,7 +1980,7 @@
                                 "credential_id",
                                 "resolver_id"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ]
                         },
@@ -2012,7 +2012,7 @@
                             "format",
                             "value"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "content_digest": {
                           "type": "string",
@@ -2038,7 +2038,7 @@
                               "format": "date-time"
                             }
                           },
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "minProperties": 1
                         },
                         "verify_agent": {
@@ -2054,7 +2054,7 @@
                           "required": [
                             "agent_url"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "ext": {
                           "title": "Extension Object",
@@ -2095,7 +2095,21 @@
                           }
                         }
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "decision"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "confidence"
+                            ]
+                          }
+                        ]
+                      },
                       "examples": [
                         {
                           "issuer": {
@@ -2201,7 +2215,7 @@
                                       ]
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "brand_kit_override": {
                                   "type": "object",
@@ -2317,7 +2331,7 @@
                               "required": [
                                 "domain"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "examples": [
                                 {
                                   "domain": "nova-brands.com",
@@ -2874,7 +2888,7 @@
                       "selected_output_digest",
                       "resolved_by"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "assets": {
                     "type": "object",
@@ -2999,7 +3013,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -3115,7 +3129,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -3240,7 +3254,7 @@
                                   ]
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "brand_kit_override": {
                               "type": "object",
@@ -3356,7 +3370,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "examples": [
                             {
                               "domain": "nova-brands.com",
@@ -3481,7 +3495,7 @@
                               }
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "creative_approval_required": {
                           "type": "boolean",
@@ -3505,7 +3519,7 @@
                             "allOf": [
                               {
                                 "title": "Attestation Reference",
-                                "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy.",
+                                "description": "Portable, reference-first presentation of an independently issued claim. It identifies the claimed issuer, claim vocabulary, subject, and either a stable credential locator or an embedded credential. A presentation is a locator and claim hint, not proof or a trust decision. The evaluator remains verifier-of-record and MUST resolve or inspect the credential only under its published attestation capabilities and local trust policy. Rejects `decision` and `confidence`: a presenter can't supply an evaluator's outcome, which only attestation-evaluation records.",
                                 "type": "object",
                                 "properties": {
                                   "issuer": {
@@ -3597,7 +3611,7 @@
                                                     ]
                                                   }
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "brand_kit_override": {
                                                 "type": "object",
@@ -3713,7 +3727,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false,
+                                            "additionalProperties": true,
                                             "examples": [
                                               {
                                                 "domain": "nova-brands.com",
@@ -3745,7 +3759,7 @@
                                           "type",
                                           "brand"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationAgentIssuer",
@@ -3773,7 +3787,7 @@
                                           "type",
                                           "agent_url"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationOriginIssuer",
@@ -3801,7 +3815,7 @@
                                           "type",
                                           "origin"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "examples": [
@@ -3915,7 +3929,7 @@
                                                     ]
                                                   }
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "brand_kit_override": {
                                                 "type": "object",
@@ -4031,7 +4045,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false,
+                                            "additionalProperties": true,
                                             "examples": [
                                               {
                                                 "domain": "nova-brands.com",
@@ -4063,7 +4077,7 @@
                                           "type",
                                           "brand"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationAgentSubject",
@@ -4090,7 +4104,7 @@
                                           "type",
                                           "agent_url"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationResourceSubject",
@@ -4134,7 +4148,7 @@
                                           "namespace",
                                           "id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "examples": [
@@ -4184,7 +4198,7 @@
                                           "type",
                                           "credential_uri"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "AttestationIssuerCredentialIdLocator",
@@ -4220,7 +4234,7 @@
                                           "credential_id",
                                           "resolver_id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -4252,7 +4266,7 @@
                                       "format",
                                       "value"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "content_digest": {
                                     "type": "string",
@@ -4278,7 +4292,7 @@
                                         "format": "date-time"
                                       }
                                     },
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "minProperties": 1
                                   },
                                   "verify_agent": {
@@ -4294,7 +4308,7 @@
                                     "required": [
                                       "agent_url"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "ext": {
                                     "title": "Extension Object",
@@ -4335,7 +4349,21 @@
                                     }
                                   }
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
+                                "not": {
+                                  "anyOf": [
+                                    {
+                                      "required": [
+                                        "decision"
+                                      ]
+                                    },
+                                    {
+                                      "required": [
+                                        "confidence"
+                                      ]
+                                    }
+                                  ]
+                                },
                                 "examples": [
                                   {
                                     "issuer": {
@@ -4441,7 +4469,7 @@
                                                 ]
                                               }
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "brand_kit_override": {
                                             "type": "object",
@@ -4557,7 +4585,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false,
+                                        "additionalProperties": true,
                                         "examples": [
                                           {
                                             "domain": "nova-brands.com",
@@ -5140,7 +5168,7 @@
                             }
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "type": "object",
@@ -5561,7 +5589,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       {
                         "type": "object",
@@ -5747,7 +5775,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ],
                     "discriminator": {
@@ -5771,7 +5799,7 @@
                 "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                 "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
               },
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "macro_resolution_capabilities": {
               "type": "array",
@@ -5866,7 +5894,7 @@
                         "kind",
                         "depth"
                       ],
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "allOf": [
                         {
                           "if": {
@@ -5988,7 +6016,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -6059,7 +6087,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -6256,7 +6284,7 @@
                   "performed_by",
                   "supported_contexts"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -7733,7 +7761,7 @@
                             "minimum": 1
                           }
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                     },
@@ -8668,7 +8696,7 @@
                             "minimum": 1
                           }
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                     },
@@ -9561,7 +9589,7 @@
                             "minimum": 1
                           }
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                     },
@@ -15778,7 +15806,7 @@
                             "minimum": 1
                           }
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                     },
@@ -15798,7 +15826,7 @@
                           "minimum": 1
                         }
                       },
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                     },
                     "max_image_file_size_kb": {
@@ -20662,7 +20690,7 @@
                                               "minimum": 1
                                             }
                                           },
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                       },
@@ -21595,7 +21623,7 @@
                                               "minimum": 1
                                             }
                                           },
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                       },
@@ -22486,7 +22514,7 @@
                                               "minimum": 1
                                             }
                                           },
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                       },
@@ -27874,7 +27902,7 @@
                                               "minimum": 1
                                             }
                                           },
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                       },
@@ -27894,7 +27922,7 @@
                                             "minimum": 1
                                           }
                                         },
-                                        "additionalProperties": false,
+                                        "additionalProperties": true,
                                         "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                       },
                                       "max_image_file_size_kb": {
@@ -31349,7 +31377,7 @@
         "product_id",
         "format_option"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "representation_selection_strategy": {
       "$ref": "#/$defs/RepresentationSelectionStrategy"
@@ -32460,7 +32488,41 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -32537,7 +32599,7 @@
                       ]
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "brand_kit_override": {
                   "type": "object",
@@ -32653,7 +32715,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "domain": "nova-brands.com",
@@ -32703,7 +32765,7 @@
               "required": [
                 "id"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "id": "234284238",
@@ -32735,7 +32797,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -32852,7 +32919,7 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "brand_kit_override": {
           "type": "object",
@@ -32968,7 +33035,7 @@
       "required": [
         "domain"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "examples": [
         {
           "domain": "nova-brands.com",
@@ -33042,7 +33109,7 @@
             "required": [
               "feature_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -33069,7 +33136,7 @@
             "required": [
               "feature_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -33091,7 +33158,7 @@
           "required": [
             "agent_url"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "eval_budget": {
           "type": "object",
@@ -34091,7 +34158,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -34293,7 +34360,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -34353,7 +34420,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -35935,7 +36002,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -36006,7 +36073,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -36222,7 +36289,7 @@
                       "occurrence",
                       "context"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "encoding": {
                     "title": "Macro Encoding",
@@ -36246,7 +36313,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -36334,7 +36401,7 @@
                   "required",
                   "unavailable_behavior"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -37080,7 +37147,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -37151,7 +37218,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -37367,7 +37434,7 @@
                       "occurrence",
                       "context"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "encoding": {
                     "title": "Macro Encoding",
@@ -37391,7 +37458,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -37479,7 +37546,7 @@
                   "required",
                   "unavailable_behavior"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -38115,7 +38182,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -38186,7 +38253,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -38402,7 +38469,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -38426,7 +38493,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -38514,7 +38581,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -39206,7 +39273,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -39277,7 +39344,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -39493,7 +39560,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -39517,7 +39584,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -39605,7 +39672,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -40290,7 +40357,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -40361,7 +40428,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -40577,7 +40644,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -40601,7 +40668,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -40689,7 +40756,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -41464,7 +41531,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -41535,7 +41602,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -41751,7 +41818,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -41775,7 +41842,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -41863,7 +41930,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -42868,7 +42935,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -42939,7 +43006,7 @@
                       "performed_by",
                       "encoding"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -43155,7 +43222,7 @@
                       "occurrence",
                       "context"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "encoding": {
                     "title": "Macro Encoding",
@@ -43179,7 +43246,7 @@
                       "kind",
                       "depth"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -43267,7 +43334,7 @@
                   "required",
                   "unavailable_behavior"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "allOf": [
                   {
                     "if": {
@@ -44997,7 +45064,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -45068,7 +45135,7 @@
                               "performed_by",
                               "encoding"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -45284,7 +45351,7 @@
                               "occurrence",
                               "context"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "encoding": {
                             "title": "Macro Encoding",
@@ -45308,7 +45375,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -45396,7 +45463,7 @@
                           "required",
                           "unavailable_behavior"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -46129,7 +46196,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -46200,7 +46267,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -46416,7 +46483,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -46440,7 +46507,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -46528,7 +46595,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -47294,7 +47361,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -47365,7 +47432,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -47581,7 +47648,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -47605,7 +47672,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -47693,7 +47760,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -48424,7 +48491,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -48495,7 +48562,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -48711,7 +48778,7 @@
                           "occurrence",
                           "context"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "encoding": {
                         "title": "Macro Encoding",
@@ -48735,7 +48802,7 @@
                           "kind",
                           "depth"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -48823,7 +48890,7 @@
                       "required",
                       "unavailable_behavior"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -49494,7 +49561,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

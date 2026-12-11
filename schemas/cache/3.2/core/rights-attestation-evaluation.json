@@ -18,7 +18,7 @@
     "reference": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-reference.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-reference.json"
         },
         {
           "type": "object",
@@ -31,7 +31,7 @@
                   "const": "brand"
                 },
                 "brand": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/brand-ref.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/brand-ref.json"
                 }
               },
               "required": [
@@ -70,7 +70,7 @@
     "evaluation": {
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-evaluation.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-evaluation.json"
         },
         {
           "type": "object",
@@ -115,7 +115,7 @@
       ]
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -135,5 +135,5 @@
     "scope": "Reusable evaluation of one exact rights grant by evaluation.evaluated_by. It is not a serving authorization and does not cover creative, media buy, use, country, delivery scope, or cap state.",
     "local_provenance": "A consumer MUST require outcome == verified and retrieve the byte-identical evaluation from its own local store keyed by (evaluation.evaluated_by, evaluation.reference_digest). It MUST reject buyer-authored, foreign-evaluator, missing-store, or locally mismatched readback even when evaluated_by names the consumer."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

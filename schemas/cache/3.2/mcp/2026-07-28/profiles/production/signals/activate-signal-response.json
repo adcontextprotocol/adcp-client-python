@@ -101,14 +101,14 @@
           "type": "string"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1context.json"
         },
         "task_id": {
           "type": "string",
           "x-entity": "task"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:enums~1task-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:enums~1task-status.json"
         },
         "message": {
           "type": "string"
@@ -122,10 +122,10 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1error.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1error.json"
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1push-notification-config.json"
         },
         "governance_context": {
           "type": "string",
@@ -268,7 +268,7 @@
                     "property_name",
                     "value"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -340,7 +340,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -354,7 +354,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -392,7 +392,7 @@
               "type": "boolean"
             },
             "activation_key": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1activation-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1activation-key.json"
             },
             "estimated_activation_duration_minutes": {
               "type": "number",
@@ -428,7 +428,7 @@
               "type": "boolean"
             },
             "activation_key": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1activation-key.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/production/signals/activate-signal-response.json#/$defs/external:core~1activation-key.json"
             },
             "estimated_activation_duration_minutes": {
               "type": "number",

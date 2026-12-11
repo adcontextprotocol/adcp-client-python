@@ -7,7 +7,7 @@
     "events": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/registry-event.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/registry-event.json"
       }
     },
     "cursor": {
@@ -59,7 +59,7 @@
         "lag_seconds",
         "retention_days"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "required": [

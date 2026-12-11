@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Canonical Product Placement",
-  "description": "Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context.",
+  "description": "Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context. Rejects `format_ids`, the legacy placement format list; canonical placements reference format options.",
   "type": "object",
   "definitions": {
     "CanonicalDoohScreenResolution": {
@@ -22,7 +22,7 @@
         "width",
         "height"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "CanonicalDoohPlacementAttributes": {
       "title": "Canonical DOOH Placement Attributes",
@@ -43,7 +43,7 @@
           "$ref": "#/definitions/CanonicalDoohScreenResolution"
         },
         "motion": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/dooh-motion-type.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/dooh-motion-type.json",
           "description": "Physical motion capability of a visual DOOH screen, not an accepted-format declaration. Omit for audio-only placements."
         }
       },
@@ -92,7 +92,7 @@
       "description": "For publisher_ref, the adagents.json publisher namespace. For seller_inline, optional inventory-publisher attribution only."
     },
     "seller_agent": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/seller-agent-ref.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/seller-agent-ref.json",
       "description": "Defining sales agent for seller_inline identity. Recommended for new declarations; optional only to preserve legacy product-context placements."
     },
     "name": {
@@ -119,14 +119,14 @@
     "format_options": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/canonical-format-option.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/canonical-format-option.json"
       },
       "minItems": 1
     },
     "video_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/video-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/video-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -134,7 +134,7 @@
     "audio_distribution_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/audio-distribution-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/audio-distribution-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -142,7 +142,7 @@
     "sponsored_placement_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/sponsored-placement-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/sponsored-placement-type.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -150,7 +150,7 @@
     "social_placement_surfaces": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/social-placement-surface.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/social-placement-surface.json"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -162,7 +162,7 @@
         "type": "object",
         "properties": {
           "type": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/identifier-types.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/identifier-types.json"
           },
           "value": {
             "type": "string"
@@ -215,5 +215,10 @@
       ]
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true,
+  "not": {
+    "required": [
+      "format_ids"
+    ]
+  }
 }

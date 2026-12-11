@@ -60,7 +60,7 @@
       "x-entity": "reporting_revision"
     },
     "finality": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/reporting-finality.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/reporting-finality.json"
     },
     "reporting_adjustment_id": {
       "type": "string",
@@ -77,7 +77,7 @@
       "x-entity": "reporting_revision"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -151,5 +151,5 @@
   "x-adcp-validation": {
     "logical_record": "One destination-independent revision or adjustment produces one logical account event even when it fans out through multiple obligations or delivery configurations. Receivers use changes_after to resolve the affected obligations and deduplicate by the immutable record identity."
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

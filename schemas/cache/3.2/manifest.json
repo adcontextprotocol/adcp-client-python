@@ -1,7 +1,7 @@
 {
-  "$schema": "/schemas/3.2.7/manifest.schema.json",
-  "adcp_version": "3.2.7",
-  "generated_at": "2026-10-24T17:36:23.421Z",
+  "$schema": "/schemas/3.2.12/manifest.schema.json",
+  "adcp_version": "3.2.12",
+  "generated_at": "2026-11-20T14:56:29.045Z",
   "tools": {
     "accept_proposal": {
       "protocol": "media-buy",

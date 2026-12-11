@@ -31,7 +31,6 @@
     "event_source_id",
     "events"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:core/event.json": {
       "type": "object",
@@ -110,8 +109,7 @@
         "event_id",
         "event_type",
         "event_time"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/event-type.json": {
       "enum": [
@@ -166,8 +164,7 @@
             "required": [
               "type",
               "value"
-            ],
-            "additionalProperties": true
+            ]
           }
         },
         "hashed_email": {
@@ -216,8 +213,7 @@
             "client_user_agent"
           ]
         }
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:enums/uid-type.json": {
       "enum": [
@@ -293,12 +289,10 @@
             },
             "required": [
               "id"
-            ],
-            "additionalProperties": true
+            ]
           }
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:enums/action-source.json": {
       "enum": [
@@ -342,12 +336,10 @@
       },
       "required": [
         "category"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

@@ -192,7 +192,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -298,7 +298,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -522,7 +522,7 @@
         "unidentified_records",
         "unidentified_impressions"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "aggregate": {
       "type": "object",
@@ -595,7 +595,7 @@
         "unknown_records",
         "unknown_impressions"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "results": {
       "type": "array",
@@ -678,7 +678,7 @@
               "type",
               "value"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "record_id": {
             "type": "string",
@@ -753,7 +753,7 @@
                       "items": {}
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "confidence": {
                   "type": "number",
@@ -766,7 +766,7 @@
                 "feature_id",
                 "status"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "authorization": {
@@ -809,13 +809,13 @@
                   "code",
                   "message"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "required": [
               "status"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "ext": {
             "title": "Extension Object",
@@ -829,7 +829,7 @@
           "status",
           "impressions"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "validated_at": {
@@ -863,7 +863,7 @@
   ],
   "additionalProperties": true,
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

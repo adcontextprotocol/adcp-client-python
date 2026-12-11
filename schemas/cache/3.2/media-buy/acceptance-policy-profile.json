@@ -43,7 +43,7 @@
           "version",
           "content_digest"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1,
       "description": "Exact registry policy versions from which this profile was derived. Consumers MUST NOT silently substitute a different version."
@@ -133,7 +133,7 @@
           ]
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "region_aliases": {
       "type": "object",
@@ -158,12 +158,12 @@
     "rules": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/media-buy/acceptance-policy-rule.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/media-buy/acceptance-policy-rule.json"
       },
       "minItems": 1
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -220,5 +220,5 @@
       }
     }
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

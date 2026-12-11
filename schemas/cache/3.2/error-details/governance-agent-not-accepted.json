@@ -21,7 +21,7 @@
           "description": "Parsed HTTPS origin only. The seller MUST strip userinfo, path, query, and fragment and MUST NOT echo the raw candidate URL."
         },
         "accepted_governance_agents": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/governance/accepted-governance-agents.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/governance/accepted-governance-agents.json"
         }
       },
       "required": [
@@ -29,7 +29,7 @@
         "attempted_agent_origin",
         "accepted_governance_agents"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     {
       "properties": {
@@ -47,7 +47,7 @@
       "required": [
         "disclosure"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   ]
 }

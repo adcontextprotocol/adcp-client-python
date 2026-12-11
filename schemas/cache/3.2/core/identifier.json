@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "type": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/identifier-types.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/identifier-types.json",
       "description": "Type of identifier"
     },
     "value": {
@@ -17,5 +17,5 @@
     "type",
     "value"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

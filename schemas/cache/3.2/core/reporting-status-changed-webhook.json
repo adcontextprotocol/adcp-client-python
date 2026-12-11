@@ -51,7 +51,7 @@
       "minimum": 1
     },
     "feed_purpose": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-delivery-offering.json#/definitions/ReportingFeedPurpose"
     },
     "reporting_obligation_id": {
       "type": "string",
@@ -61,11 +61,11 @@
       "description": "Present when the transition is obligation-scoped; absent for configuration-level transitions."
     },
     "health": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/reporting-health.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/reporting-health.json",
       "description": "The health state after this transition."
     },
     "previous_health": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/reporting-health.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/reporting-health.json"
     },
     "issue_ids": {
       "type": "array",
@@ -80,7 +80,7 @@
       "description": "Stable identifiers of the open issues that caused or survived this transition, matching issues[].issue_id on get_reporting_status, so consumers can project AdCP reporting issues into durable work items. Empty or absent on recovery transitions."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -125,7 +125,7 @@
   "x-adcp-validation": {
     "waived_mismatch_transition": "When an exact bilateral CONSUMER_STATUS_MISMATCH waiver removes the last impairment and restores underlying seller health, this is a recovery health transition. A seller advertising reporting.status_changed MUST fire it after the recovered projection is readable, with health set to healthy or complete, previous_health set to delayed or action_required, and issue_ids empty or absent. If another impairment keeps health unchanged, no reporting.status_changed fire is required; polling get_reporting_status remains authoritative."
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Clock-driven transition to delayed with a stable issue id",

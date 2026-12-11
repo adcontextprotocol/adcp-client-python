@@ -19,7 +19,7 @@
       "items": {
         "allOf": [
           {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/notification-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/notification-type.json"
           },
           {
             "not": {
@@ -47,13 +47,14 @@
       "description": "Echoed from the desired configuration when set."
     },
     "authentication": {
+      "description": "Rejects `credentials`: credentials are write-only and never read back.",
       "type": "object",
       "deprecated": true,
       "properties": {
         "schemes": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/auth-scheme.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/auth-scheme.json"
           },
           "minItems": 1,
           "maxItems": 1
@@ -62,14 +63,19 @@
       "required": [
         "schemes"
       ],
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "required": [
+          "credentials"
+        ]
+      }
     },
     "active": {
       "type": "boolean",
       "default": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -77,5 +83,5 @@
     "url",
     "event_types"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

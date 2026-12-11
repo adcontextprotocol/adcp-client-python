@@ -192,7 +192,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -290,7 +290,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -624,7 +624,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "advertiser_industry": {
                         "title": "Advertiser Industry",
@@ -1432,7 +1432,7 @@
                                           "system",
                                           "values"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -1458,7 +1458,7 @@
                                           "system",
                                           "values"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -1648,9 +1648,10 @@
                                               "system",
                                               "values"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           {
+                                            "description": "Rejects `country`: the fused legacy system already names the country.",
                                             "title": "PostalAreaWithFusedSystem",
                                             "deprecated": true,
                                             "type": "object",
@@ -1671,7 +1672,12 @@
                                               "system",
                                               "values"
                                             ],
-                                            "additionalProperties": false
+                                            "not": {
+                                              "required": [
+                                                "country"
+                                              ]
+                                            },
+                                            "additionalProperties": true
                                           }
                                         ]
                                       },
@@ -1863,9 +1869,10 @@
                                               "system",
                                               "values"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           {
+                                            "description": "Rejects `country`: the fused legacy system already names the country.",
                                             "title": "PostalAreaWithFusedSystem",
                                             "deprecated": true,
                                             "type": "object",
@@ -1886,7 +1893,12 @@
                                               "system",
                                               "values"
                                             ],
-                                            "additionalProperties": false
+                                            "not": {
+                                              "required": [
+                                                "country"
+                                              ]
+                                            },
+                                            "additionalProperties": true
                                           }
                                         ]
                                       },
@@ -2043,7 +2055,7 @@
                                             }
                                           }
                                         ],
-                                        "additionalProperties": false,
+                                        "additionalProperties": true,
                                         "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                                       },
                                       "minItems": 1
@@ -2199,7 +2211,7 @@
                                             }
                                           }
                                         ],
-                                        "additionalProperties": false,
+                                        "additionalProperties": true,
                                         "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                                       },
                                       "minItems": 1
@@ -2268,7 +2280,7 @@
                                           "start_hour",
                                           "end_hour"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -3927,7 +3939,7 @@
                                                 "interval",
                                                 "unit"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             }
                                           ],
                                           "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -3979,7 +3991,7 @@
                                                 "interval",
                                                 "unit"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             }
                                           ],
                                           "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -4041,7 +4053,7 @@
                                         "agent_url",
                                         "list_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "property_list_exclude": {
                                       "title": "Property List Reference",
@@ -4068,7 +4080,7 @@
                                         "agent_url",
                                         "list_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "collection_list": {
                                       "title": "Collection List Reference",
@@ -4095,7 +4107,7 @@
                                         "agent_url",
                                         "list_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "collection_list_exclude": {
                                       "title": "Collection List Reference",
@@ -4122,7 +4134,7 @@
                                         "agent_url",
                                         "list_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "placement_selection": {
                                       "title": "Placement Selection",
@@ -4203,7 +4215,7 @@
                                                           "publisher_domain",
                                                           "placement_id"
                                                         ],
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       {
                                                         "title": "Seller inline placement identity",
@@ -4234,7 +4246,7 @@
                                                             "required": [
                                                               "agent_url"
                                                             ],
-                                                            "additionalProperties": false,
+                                                            "additionalProperties": true,
                                                             "examples": [
                                                               {
                                                                 "agent_url": "https://agent.acme.example"
@@ -4253,7 +4265,7 @@
                                                           "seller_agent",
                                                           "placement_id"
                                                         ],
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       }
                                                     ]
                                                   }
@@ -4273,9 +4285,10 @@
                                             "mode",
                                             "placement_refs"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
+                                          "description": "Rejects `placement_refs`: the default mode names no placements.",
                                           "title": "Product default placements",
                                           "type": "object",
                                           "properties": {
@@ -4293,7 +4306,12 @@
                                           "required": [
                                             "mode"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true,
+                                          "not": {
+                                            "required": [
+                                              "placement_refs"
+                                            ]
+                                          }
                                         }
                                       ]
                                     },
@@ -4364,7 +4382,7 @@
                                             "mode",
                                             "collections"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "title": "Product default collections",
@@ -4384,7 +4402,7 @@
                                           "required": [
                                             "mode"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ]
                                     },
@@ -4415,7 +4433,7 @@
                                       "required": [
                                         "min"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "device_platform": {
                                       "type": "array",
@@ -4540,7 +4558,7 @@
                                               "value",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "transport_mode": {
                                             "$ref": "#/$defs/TransportMode"
@@ -4562,7 +4580,7 @@
                                               "value",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "geometry": {
                                             "type": "object",
@@ -4585,7 +4603,7 @@
                                               "type",
                                               "coordinates"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "ext": {
                                             "title": "Extension Object",
@@ -4717,7 +4735,7 @@
                                           "keyword",
                                           "match_type"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -4743,7 +4761,7 @@
                                           "keyword",
                                           "match_type"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     }
@@ -4900,7 +4918,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "reach_unit": {
                                             "$ref": "#/$defs/ReachUnit"
@@ -4942,7 +4960,7 @@
                                                   "interval",
                                                   "unit"
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               }
                                             },
                                             "required": [
@@ -4960,7 +4978,7 @@
                                                 ]
                                               }
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "view_duration_seconds": {
                                             "type": "number",
@@ -4982,7 +5000,7 @@
                                               "kind",
                                               "value"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "priority": {
                                             "type": "integer",
@@ -5052,7 +5070,7 @@
                                             }
                                           }
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "type": "object",
@@ -5091,7 +5109,7 @@
                                                 "event_source_id",
                                                 "event_type"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             },
                                             "minItems": 1
                                           },
@@ -5106,7 +5124,7 @@
                                             "required": [
                                               "kind"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "attribution_window": {
                                             "title": "Attribution Window",
@@ -5141,7 +5159,7 @@
                                                       "interval",
                                                       "unit"
                                                     ],
-                                                    "additionalProperties": false
+                                                    "additionalProperties": true
                                                   }
                                                 ],
                                                 "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -5174,7 +5192,7 @@
                                                       "interval",
                                                       "unit"
                                                     ],
-                                                    "additionalProperties": false
+                                                    "additionalProperties": true
                                                   }
                                                 ],
                                                 "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -5194,7 +5212,7 @@
                                           "kind",
                                           "event_sources"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "type": "object",
@@ -5241,7 +5259,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "metric_id": {
                                             "title": "Vendor Metric ID",
@@ -5275,7 +5293,7 @@
                                               "kind",
                                               "value"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "priority": {
                                             "type": "integer",
@@ -5287,7 +5305,7 @@
                                           "vendor",
                                           "metric_id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -5381,7 +5399,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -5425,7 +5443,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -5497,7 +5515,7 @@
                                             "interval",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         {
                                           "properties": {
@@ -5573,7 +5591,7 @@
                                                 "required": [
                                                   "domain"
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               },
                                               "ext": {
                                                 "title": "Extension Object",
@@ -5586,7 +5604,7 @@
                                               "type",
                                               "brand"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           {
                                             "type": "object",
@@ -5611,7 +5629,7 @@
                                               "type",
                                               "agent_url"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           {
                                             "type": "object",
@@ -5636,7 +5654,7 @@
                                               "type",
                                               "origin"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           }
                                         ]
                                       },
@@ -5682,7 +5700,7 @@
                                       }
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "audience_evidence_pins": {
                                   "type": "array",
@@ -5722,7 +5740,7 @@
                                       "version",
                                       "content_digest"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1,
                                   "description": "Exact immutable audience-evidence snapshots selected for package construction."
@@ -5790,7 +5808,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "max_variance_percent": {
                                           "type": "number",
@@ -5915,7 +5933,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     },
                                     "required": [
@@ -6053,7 +6071,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -6105,7 +6123,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -6267,7 +6285,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "reach_unit": {
                                           "$ref": "#/$defs/ReachUnit"
@@ -6309,7 +6327,7 @@
                                                 "interval",
                                                 "unit"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             }
                                           },
                                           "required": [
@@ -6327,7 +6345,7 @@
                                               ]
                                             }
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "view_duration_seconds": {
                                           "type": "number",
@@ -6349,7 +6367,7 @@
                                             "kind",
                                             "value"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "priority": {
                                           "type": "integer",
@@ -6419,7 +6437,7 @@
                                           }
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -6458,7 +6476,7 @@
                                               "event_source_id",
                                               "event_type"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "minItems": 1
                                         },
@@ -6473,7 +6491,7 @@
                                           "required": [
                                             "kind"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "attribution_window": {
                                           "title": "Attribution Window",
@@ -6508,7 +6526,7 @@
                                                     "interval",
                                                     "unit"
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 }
                                               ],
                                               "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -6541,7 +6559,7 @@
                                                     "interval",
                                                     "unit"
                                                   ],
-                                                  "additionalProperties": false
+                                                  "additionalProperties": true
                                                 }
                                               ],
                                               "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -6561,7 +6579,7 @@
                                         "kind",
                                         "event_sources"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -6608,7 +6626,7 @@
                                           "required": [
                                             "domain"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "metric_id": {
                                           "title": "Vendor Metric ID",
@@ -6642,7 +6660,7 @@
                                             "kind",
                                             "value"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "priority": {
                                           "type": "integer",
@@ -6654,7 +6672,7 @@
                                         "vendor",
                                         "metric_id"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ]
                                 },
@@ -6859,7 +6877,7 @@
                               "postal_code",
                               "country"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "contacts": {
                             "type": "array",
@@ -6901,7 +6919,7 @@
                               "required": [
                                 "role"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "maxItems": 10
                           },
@@ -6939,7 +6957,7 @@
                             "required": [
                               "account_holder"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "ext": {
                             "title": "Extension Object",
@@ -6951,7 +6969,7 @@
                         "required": [
                           "legal_name"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "description": "German agency with full B2B details",
@@ -7138,7 +7156,7 @@
                                               "interval",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "lift_dimension": {
                                             "$ref": "#/$defs/LiftDimension"
@@ -7201,7 +7219,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "metric_id": {
                                         "title": "Vendor Metric ID",
@@ -7259,7 +7277,7 @@
                                               "interval",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "lift_dimension": {
                                             "$ref": "#/$defs/LiftDimension"
@@ -7555,7 +7573,7 @@
                                         "interval",
                                         "unit"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "earliest_result": {
                                       "type": "string",
@@ -7593,7 +7611,7 @@
                                         "interval",
                                         "unit"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   },
                                   "required": [
@@ -7703,7 +7721,7 @@
                                         "interval",
                                         "unit"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "earliest_effective_at": {
                                       "type": "string",
@@ -7914,7 +7932,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "forecast": {
                     "allOf": [
@@ -8855,7 +8873,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "measurable_impressions": {
                                       "title": "Forecast Range",
@@ -9024,7 +9042,7 @@
                                       "$ref": "#/$defs/ViewabilityStandard"
                                     }
                                   },
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "anyOf": [
                                     {
                                       "not": {
@@ -9104,7 +9122,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "metric_id": {
                                         "title": "Vendor Metric ID",
@@ -9207,14 +9225,14 @@
                                       "metric_id",
                                       "value"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 }
                               },
                               "required": [
                                 "metrics"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "minItems": 1
                           },
@@ -9316,7 +9334,7 @@
                           "method",
                           "currency"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ],
                     "description": "Aggregate forecasted delivery for the proposal. For outcome_target requests, points carry the goal's metric or event key in metrics; with cost_per, that is the goal volume planned under the commercial_terms.bidding policy, and currency equals cost_per.currency."
@@ -9410,7 +9428,7 @@
                     }
                   }
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "properties": {
@@ -9551,7 +9569,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "brand_kit_override": {
                     "type": "object",
@@ -9667,7 +9685,7 @@
                 "required": [
                   "domain"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "domain": "nova-brands.com",
@@ -9717,7 +9735,7 @@
                 "required": [
                   "id"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "id": "234284238",
@@ -9739,6 +9757,7 @@
                 "description": "Pending or rejected operator-identity transition. While present, the top-level operator and operator_unit remain the current canonical identity. Re-read list_accounts until the request is applied (canonical fields change and this object disappears) or rejected.",
                 "oneOf": [
                   {
+                    "description": "A pending change rejects `reason`: only a rejected change carries one.",
                     "title": "AccountIdentityChangePending",
                     "type": "object",
                     "properties": {
@@ -9781,7 +9800,7 @@
                             "required": [
                               "id"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "id": "234284238",
@@ -9797,7 +9816,7 @@
                         "required": [
                           "operator"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "requested_at": {
                         "type": "string",
@@ -9809,7 +9828,12 @@
                       "status",
                       "requested_operator_identity"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true,
+                    "not": {
+                      "required": [
+                        "reason"
+                      ]
+                    }
                   },
                   {
                     "title": "AccountIdentityChangeRejected",
@@ -9854,7 +9878,7 @@
                             "required": [
                               "id"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "id": "234284238",
@@ -9870,7 +9894,7 @@
                         "required": [
                           "operator"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "requested_at": {
                         "type": "string",
@@ -9889,7 +9913,7 @@
                       "requested_operator_identity",
                       "reason"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -9977,7 +10001,7 @@
                       "postal_code",
                       "country"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "contacts": {
                     "type": "array",
@@ -10019,7 +10043,7 @@
                       "required": [
                         "role"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "maxItems": 10
                   },
@@ -10057,7 +10081,7 @@
                     "required": [
                       "account_holder"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "ext": {
                     "title": "Extension Object",
@@ -10069,7 +10093,7 @@
                 "required": [
                   "legal_name"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "description": "German agency with full B2B details",
@@ -10230,7 +10254,7 @@
                   "required": [
                     "url"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1,
                 "maxItems": 1
@@ -10319,7 +10343,7 @@
                   "bucket",
                   "file_retention_days"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "sandbox": {
                 "type": "boolean",
@@ -10406,7 +10430,7 @@
                       "required": [
                         "schemes"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "active": {
                       "type": "boolean",
@@ -10448,7 +10472,7 @@
                       }
                     }
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "examples": [
                     {
                       "description": "Single subscriber receiving creative lifecycle events",
@@ -10609,7 +10633,7 @@
                           },
                           "minProperties": 1,
                           "maxProperties": 1,
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "coverage_requirement": {
                           "type": "string",
@@ -10750,7 +10774,7 @@
                             "iana_timezone": "Every period_timezone and echoed period.source_timezone value MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Reject unknown identifiers before accepting a configuration; do not silently substitute the host timezone or a numeric offset.",
                             "source_compatibility": "Before accepting a configuration, the seller MUST prove that its upstream source can produce every configured half-open period exactly, either natively or by lossless re-bucketing from finer-grained source data. source_timezone MUST equal the upstream reporting calendar used by the pinned report definition. A structural incompatibility MUST fail configuration validation and MUST NOT be represented as indefinitely waiting reporting. If incompatibility is discovered after acceptance, the configuration becomes action_required with the seller responsible."
                           },
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "method": {
                           "title": "Reporting Delivery Method",
@@ -10871,7 +10895,7 @@
                                 "destination",
                                 "format"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "Dataset share",
@@ -11000,7 +11024,7 @@
                                 "orchestration",
                                 "destination"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             {
                               "title": "Warehouse materialization",
@@ -11103,7 +11127,7 @@
                                 "orchestration",
                                 "destination"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ]
                         },
@@ -11193,7 +11217,7 @@
                         "authoritative_party": "Reserved for the billing-authority unification tracked in issue 7440. Absence is identical to seller. A seller that does not implement a buyer-deposited billing revision task \u2014 every seller in 3.2 \u2014 MUST reject a configuration generation declaring authoritative_party: consumer with UNSUPPORTED_FEATURE at sync_accounts validation, before the generation becomes ready and before any obligation is created. It MUST NOT silently coerce the value to seller. Only one implication is conditioned on this field: feed_purpose billing implies reconciliation_mode consumer_receipt when authoritative_party is seller or absent, so a later minor can define the consumer-authoritative shape additively. The other two constraints are unconditional for both values \u2014 reconciliation_mode consumer_receipt still implies method, and feed_purpose billing still requires required_finality official. Naming measurement authority for invoicing remains measurement_terms.billing_measurement on the media buy; this field only records which party produces the reporting feed that carries it.",
                         "coverage_requirement": "A full configuration MUST NOT become ready for a current nonempty partial, none, or unknown scope and any later incomplete period becomes action_required with REPORTING_COVERAGE_INCOMPLETE. allow_partial MAY become ready when some scope is covered, but every obligation and revision freezes exact coverage and aggregate consumers keep the partial label."
                       },
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "state": {
                       "$ref": "#/definitions/ReportingDeliveryConfigLifecycleState"
@@ -11343,7 +11367,7 @@
                               "reason",
                               "media_buy_id"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         }
                       },
@@ -11366,7 +11390,7 @@
                         "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
                         "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
                       },
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "setup": {
                       "type": "object",
@@ -11401,7 +11425,7 @@
                         "action",
                         "message"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "issues": {
                       "type": "array",
@@ -11640,7 +11664,7 @@
                           "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
                           "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when the revision's status_retention_days window ends. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1
                     }
@@ -11744,7 +11768,7 @@
                     "safe_setup_url": "Reject URL userinfo, non-HTTPS, credential-like query/fragment values, redirects or origins outside the seller/named provider allowlist. Agents must surface the URL for explicit human action without fetching or interpreting its content.",
                     "core_readiness": "A configuration selecting a Core offering (no method) reaches ready without any destination, provider grant, or setup action: validation covers scope, schedule, and offering match only. destination_ref and destination proof are required for ready when and only when the selected offering declares a method."
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "maxItems": 16
               },
@@ -11845,7 +11869,7 @@
                     },
                     "ext": {
                       "title": "Extension Object",
-                      "description": "Resource-specific extension slot. Adopters MAY surface a resource-specific cross-reference (e.g., `creative_id` on a creative-lifecycle record, `media_buy_id` on a record nested inside an account-level read) under `ext` rather than adding top-level fields \u2014 the canonical record shape stays uniform across resources and the `ext` envelope absorbs per-resource needs. Top-level extensions are not permitted (`additionalProperties: false`).",
+                      "description": "Resource-specific extension slot. Adopters MAY surface a resource-specific cross-reference (e.g., `creative_id` on a creative-lifecycle record, `media_buy_id` on a record nested inside an account-level read) under `ext` rather than adding top-level fields \u2014 the canonical record shape stays uniform across resources and the `ext` envelope absorbs per-resource needs.",
                       "type": "object",
                       "additionalProperties": true
                     }
@@ -11858,7 +11882,7 @@
                     "status",
                     "url"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "maxItems": 200
               },
@@ -12065,7 +12089,7 @@
                   "postal_code",
                   "country"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "contacts": {
                 "type": "array",
@@ -12107,7 +12131,7 @@
                   "required": [
                     "role"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "maxItems": 10
               },
@@ -12145,7 +12169,7 @@
                 "required": [
                   "account_holder"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "ext": {
                 "title": "Extension Object",
@@ -12157,7 +12181,7 @@
             "required": [
               "legal_name"
             ],
-            "additionalProperties": false,
+            "additionalProperties": true,
             "examples": [
               {
                 "description": "German agency with full B2B details",
@@ -12332,7 +12356,7 @@
                       }
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "reason_code": {
                   "title": "Impairment Reason Code",
@@ -12449,7 +12473,7 @@
                           "interval",
                           "unit"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ],
                     "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -12501,7 +12525,7 @@
                           "interval",
                           "unit"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     ],
                     "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -12752,7 +12776,7 @@
                 "maxLength": 500
               }
             },
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "revision": {
             "type": "integer",
@@ -12807,7 +12831,7 @@
                       "allOf": [
                         {
                           "title": "Canonical Media Buy Action Fields",
-                          "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                          "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                           "type": "object",
                           "properties": {
                             "task": {
@@ -12886,7 +12910,7 @@
                             "action",
                             "mode"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       ],
                       "required": [
@@ -12926,7 +12950,7 @@
                       "allOf": [
                         {
                           "title": "Canonical Media Buy Action Fields",
-                          "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                          "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                           "type": "object",
                           "properties": {
                             "task": {
@@ -13005,7 +13029,7 @@
                             "action",
                             "mode"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       ],
                       "required": [
@@ -13040,7 +13064,7 @@
                       "allOf": [
                         {
                           "title": "Canonical Media Buy Action Fields",
-                          "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                          "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                           "type": "object",
                           "properties": {
                             "task": {
@@ -13119,7 +13143,7 @@
                             "action",
                             "mode"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       ],
                       "required": [
@@ -13260,7 +13284,7 @@
                     "action",
                     "mode"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ]
             },
@@ -13363,7 +13387,7 @@
                 },
                 "ext": {
                   "title": "Extension Object",
-                  "description": "Resource-specific extension slot. Adopters MAY surface a resource-specific cross-reference (e.g., `creative_id` on a creative-lifecycle record, `media_buy_id` on a record nested inside an account-level read) under `ext` rather than adding top-level fields \u2014 the canonical record shape stays uniform across resources and the `ext` envelope absorbs per-resource needs. Top-level extensions are not permitted (`additionalProperties: false`).",
+                  "description": "Resource-specific extension slot. Adopters MAY surface a resource-specific cross-reference (e.g., `creative_id` on a creative-lifecycle record, `media_buy_id` on a record nested inside an account-level read) under `ext` rather than adding top-level fields \u2014 the canonical record shape stays uniform across resources and the `ext` envelope absorbs per-resource needs.",
                   "type": "object",
                   "additionalProperties": true
                 }
@@ -13376,7 +13400,7 @@
                 "status",
                 "url"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "maxItems": 200
           },
@@ -13725,7 +13749,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "brand_kit_override": {
                                     "type": "object",
@@ -13841,7 +13865,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "domain": "nova-brands.com",
@@ -13915,7 +13939,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -14209,7 +14233,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -14242,7 +14266,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -14349,7 +14373,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -14465,7 +14489,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -14815,7 +14839,7 @@
                           "system",
                           "values"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1
                     },
@@ -14841,7 +14865,7 @@
                           "system",
                           "values"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1
                     },
@@ -15031,9 +15055,10 @@
                               "system",
                               "values"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           {
+                            "description": "Rejects `country`: the fused legacy system already names the country.",
                             "title": "PostalAreaWithFusedSystem",
                             "deprecated": true,
                             "type": "object",
@@ -15054,7 +15079,12 @@
                               "system",
                               "values"
                             ],
-                            "additionalProperties": false
+                            "not": {
+                              "required": [
+                                "country"
+                              ]
+                            },
+                            "additionalProperties": true
                           }
                         ]
                       },
@@ -15246,9 +15276,10 @@
                               "system",
                               "values"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           {
+                            "description": "Rejects `country`: the fused legacy system already names the country.",
                             "title": "PostalAreaWithFusedSystem",
                             "deprecated": true,
                             "type": "object",
@@ -15269,7 +15300,12 @@
                               "system",
                               "values"
                             ],
-                            "additionalProperties": false
+                            "not": {
+                              "required": [
+                                "country"
+                              ]
+                            },
+                            "additionalProperties": true
                           }
                         ]
                       },
@@ -15426,7 +15462,7 @@
                             }
                           }
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                       },
                       "minItems": 1
@@ -15582,7 +15618,7 @@
                             }
                           }
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                       },
                       "minItems": 1
@@ -15651,7 +15687,7 @@
                           "start_hour",
                           "end_hour"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1
                     },
@@ -17310,7 +17346,7 @@
                                 "interval",
                                 "unit"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -17362,7 +17398,7 @@
                                 "interval",
                                 "unit"
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             }
                           ],
                           "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -17424,7 +17460,7 @@
                         "agent_url",
                         "list_id"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "property_list_exclude": {
                       "title": "Property List Reference",
@@ -17451,7 +17487,7 @@
                         "agent_url",
                         "list_id"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "collection_list": {
                       "title": "Collection List Reference",
@@ -17478,7 +17514,7 @@
                         "agent_url",
                         "list_id"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "collection_list_exclude": {
                       "title": "Collection List Reference",
@@ -17505,7 +17541,7 @@
                         "agent_url",
                         "list_id"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "placement_selection": {
                       "title": "Placement Selection",
@@ -17586,7 +17622,7 @@
                                           "publisher_domain",
                                           "placement_id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "title": "Seller inline placement identity",
@@ -17617,7 +17653,7 @@
                                             "required": [
                                               "agent_url"
                                             ],
-                                            "additionalProperties": false,
+                                            "additionalProperties": true,
                                             "examples": [
                                               {
                                                 "agent_url": "https://agent.acme.example"
@@ -17636,7 +17672,7 @@
                                           "seller_agent",
                                           "placement_id"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ]
                                   }
@@ -17656,9 +17692,10 @@
                             "mode",
                             "placement_refs"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
+                          "description": "Rejects `placement_refs`: the default mode names no placements.",
                           "title": "Product default placements",
                           "type": "object",
                           "properties": {
@@ -17676,7 +17713,12 @@
                           "required": [
                             "mode"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true,
+                          "not": {
+                            "required": [
+                              "placement_refs"
+                            ]
+                          }
                         }
                       ]
                     },
@@ -17747,7 +17789,7 @@
                             "mode",
                             "collections"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         {
                           "title": "Product default collections",
@@ -17767,7 +17809,7 @@
                           "required": [
                             "mode"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       ]
                     },
@@ -17798,7 +17840,7 @@
                       "required": [
                         "min"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "device_platform": {
                       "type": "array",
@@ -17923,7 +17965,7 @@
                               "value",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "transport_mode": {
                             "$ref": "#/$defs/TransportMode"
@@ -17945,7 +17987,7 @@
                               "value",
                               "unit"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "geometry": {
                             "type": "object",
@@ -17968,7 +18010,7 @@
                               "type",
                               "coordinates"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "ext": {
                             "title": "Extension Object",
@@ -18100,7 +18142,7 @@
                           "keyword",
                           "match_type"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1
                     },
@@ -18126,7 +18168,7 @@
                           "keyword",
                           "match_type"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "minItems": 1
                     }
@@ -18734,7 +18776,7 @@
                   "required": [
                     "demographics"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "start_time": {
                   "type": "string",
@@ -18776,7 +18818,7 @@
                       "maxLength": 500
                     }
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "creative_deadline": {
                   "type": "string",
@@ -18900,7 +18942,7 @@
                               }
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "minItems": 2,
                         "uniqueItems": true,
@@ -19684,7 +19726,7 @@
                                           }
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -20105,7 +20147,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -20291,7 +20333,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ],
                                   "discriminator": {
@@ -20315,7 +20357,7 @@
                               "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                               "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                             },
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "macro_resolution_capabilities": {
                             "type": "array",
@@ -20410,7 +20452,7 @@
                                       "kind",
                                       "depth"
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "allOf": [
                                       {
                                         "if": {
@@ -20532,7 +20574,7 @@
                                         "kind",
                                         "depth"
                                       ],
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "allOf": [
                                         {
                                           "if": {
@@ -20603,7 +20645,7 @@
                                     "performed_by",
                                     "encoding"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "allOf": [
                                     {
                                       "if": {
@@ -20800,7 +20842,7 @@
                                 "performed_by",
                                 "supported_contexts"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "allOf": [
                                 {
                                   "if": {
@@ -22231,7 +22273,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                   },
@@ -23166,7 +23208,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                   },
@@ -24059,7 +24101,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                   },
@@ -30276,7 +30318,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                   },
@@ -30296,7 +30338,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                   },
                                   "max_image_file_size_kb": {
@@ -35160,7 +35202,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                     },
@@ -36093,7 +36135,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                     },
@@ -36984,7 +37026,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                     },
@@ -42372,7 +42414,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                                     },
@@ -42392,7 +42434,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false,
+                                                      "additionalProperties": true,
                                                       "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                                     },
                                                     "max_image_file_size_kb": {
@@ -46043,7 +46085,7 @@
                                           }
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -46464,7 +46506,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "type": "object",
@@ -46650,7 +46692,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ],
                                   "discriminator": {
@@ -46674,7 +46716,7 @@
                               "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                               "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                             },
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "macro_resolution_capabilities": {
                             "type": "array",
@@ -46769,7 +46811,7 @@
                                       "kind",
                                       "depth"
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "allOf": [
                                       {
                                         "if": {
@@ -46891,7 +46933,7 @@
                                         "kind",
                                         "depth"
                                       ],
-                                      "additionalProperties": false,
+                                      "additionalProperties": true,
                                       "allOf": [
                                         {
                                           "if": {
@@ -46962,7 +47004,7 @@
                                     "performed_by",
                                     "encoding"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "allOf": [
                                     {
                                       "if": {
@@ -47159,7 +47201,7 @@
                                 "performed_by",
                                 "supported_contexts"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "allOf": [
                                 {
                                   "if": {
@@ -48590,7 +48632,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                   },
@@ -49525,7 +49567,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                   },
@@ -50418,7 +50460,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                   },
@@ -56635,7 +56677,7 @@
                                           "minimum": 1
                                         }
                                       },
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                   },
@@ -56655,7 +56697,7 @@
                                         "minimum": 1
                                       }
                                     },
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                   },
                                   "max_image_file_size_kb": {
@@ -61519,7 +61561,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "List of accepted logical (width, height) render pairs for a multi-size flexible slot. The buyer ships an asset matching one logical size multiplied by one accepted `pixel_ratios` entry (or by 1 when `pixel_ratios` is absent). SDKs MUST treat size and density as separate axes: a 600\u00d7500 intrinsic asset at 2x satisfies a logical 300\u00d7250 size; it does not create a logical 600\u00d7500 placement. Mirrors OpenRTB `banner.format[]` semantics. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                     },
@@ -62452,7 +62494,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "List of accepted (width, height) pairs for a multi-size flexible slot (publisher banner that accepts 300\u00d7250 OR 728\u00d790 OR 970\u00d7250). Mirrors OpenRTB `banner.format[]`. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                     },
@@ -63343,7 +63385,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "List of accepted (width, height) pairs for a multi-size flexible slot. The buyer's third-party tag must render at one of the listed sizes; the seller picks which size to request at impression time. Mutually exclusive with `(width, height)` and with responsive ranges."
                                                     },
@@ -68731,7 +68773,7 @@
                                                             "minimum": 1
                                                           }
                                                         },
-                                                        "additionalProperties": false
+                                                        "additionalProperties": true
                                                       },
                                                       "description": "Accepted logical (width, height) pairs for the main_image slot. Common IAB native sizes: 1200\u00d7627 (1.91:1), 1080\u00d71080 (1:1), 1080\u00d71350 (4:5). When the effective main_image slot declares `pixel_ratios`, intrinsic asset dimensions are the matched logical pair multiplied by the selected ratio; absence remains 1x."
                                                     },
@@ -68751,7 +68793,7 @@
                                                           "minimum": 1
                                                         }
                                                       },
-                                                      "additionalProperties": false,
+                                                      "additionalProperties": true,
                                                       "description": "Required logical (width, height) for the icon slot when present (typical: 80\u00d780 or 100\u00d7100). When the effective icon slot declares `pixel_ratios`, intrinsic dimensions are multiplied by the selected ratio; absence remains 1x."
                                                     },
                                                     "max_image_file_size_kb": {
@@ -72998,7 +73040,7 @@
                         "allOf": [
                           {
                             "title": "Canonical Media Buy Action Fields",
-                            "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                            "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                             "type": "object",
                             "properties": {
                               "task": {
@@ -73077,7 +73119,7 @@
                               "action",
                               "mode"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "required": [
@@ -73117,7 +73159,7 @@
                         "allOf": [
                           {
                             "title": "Canonical Media Buy Action Fields",
-                            "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                            "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                             "type": "object",
                             "properties": {
                               "task": {
@@ -73196,7 +73238,7 @@
                               "action",
                               "mode"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "required": [
@@ -73231,7 +73273,7 @@
                         "allOf": [
                           {
                             "title": "Canonical Media Buy Action Fields",
-                            "description": "Shared closed field set for task-discriminated canonical MediaBuy actions.",
+                            "description": "Shared field set for task-discriminated canonical MediaBuy actions.",
                             "type": "object",
                             "properties": {
                               "task": {
@@ -73310,7 +73352,7 @@
                               "action",
                               "mode"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "required": [
@@ -73877,7 +73919,7 @@
                       "property_name",
                       "value"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 }
               },
@@ -73950,7 +73992,7 @@
       "required": [
         "has_more"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "sandbox": {
       "type": "boolean",
@@ -74151,7 +74193,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -74211,7 +74253,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -75641,7 +75683,7 @@
           "required": [
             "mode"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -75772,7 +75814,7 @@
                                         ]
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "brand_kit_override": {
                                     "type": "object",
@@ -75888,7 +75930,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "domain": "nova-brands.com",
@@ -75962,7 +76004,7 @@
                                       "interval",
                                       "unit"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ],
                                 "description": "Time window over which frequency is measured (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Weekly windows are typical for brand campaigns; daily windows suit high-cadence direct response."
@@ -76256,7 +76298,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -76289,7 +76331,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ],
                                     "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -76396,7 +76438,7 @@
                                     ]
                                   }
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "brand_kit_override": {
                                 "type": "object",
@@ -76512,7 +76554,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "examples": [
                               {
                                 "domain": "nova-brands.com",
@@ -76644,7 +76686,7 @@
             "mode",
             "optimization_goals"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -76846,7 +76888,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

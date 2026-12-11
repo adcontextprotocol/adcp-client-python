@@ -6,7 +6,7 @@
   "type": "object",
   "properties": {
     "unit": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/frequency-cap-duration-unit.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/frequency-cap-duration-unit.json"
     },
     "minimum_interval": {
       "type": "integer",
@@ -26,7 +26,7 @@
       "uniqueItems": true
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -89,7 +89,7 @@
       }
     }
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "x-adcp-validation": {
     "ordered_bounds": "minimum_interval MUST be less than or equal to maximum_interval."
   }

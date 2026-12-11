@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "system": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/metro-system.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/metro-system.json",
       "description": "Metro area classification system (e.g., 'nielsen_dma', 'uk_itl2')"
     },
     "values": {
@@ -21,5 +21,5 @@
     "system",
     "values"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

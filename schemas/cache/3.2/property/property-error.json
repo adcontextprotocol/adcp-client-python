@@ -17,7 +17,7 @@
       ]
     },
     "property": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/property.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/property.json",
       "description": "The property that caused the error"
     },
     "message": {
@@ -29,5 +29,5 @@
     "code",
     "message"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

@@ -193,7 +193,7 @@
                         "property_name",
                         "value"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   }
                 },
@@ -291,7 +291,7 @@
                 "schemes",
                 "credentials"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -588,6 +588,7 @@
                         "description": "Echoed from the desired configuration when set."
                       },
                       "authentication": {
+                        "description": "Rejects `credentials`: credentials are write-only and never read back.",
                         "type": "object",
                         "deprecated": true,
                         "properties": {
@@ -603,7 +604,12 @@
                         "required": [
                           "schemes"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true,
+                        "not": {
+                          "required": [
+                            "credentials"
+                          ]
+                        }
                       },
                       "active": {
                         "type": "boolean",
@@ -621,7 +627,7 @@
                       "url",
                       "event_types"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "maxItems": 16,
                   "description": "Current agent-level webhook subscribers. authentication.credentials is always omitted because it is write-only."
@@ -717,7 +723,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "transport": {
                                 "type": "string",
@@ -818,7 +824,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "transport": {
                                 "type": "string",
@@ -902,7 +908,7 @@
                                 "required": [
                                   "domain"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "transport": {
                                 "type": "string",
@@ -956,7 +962,7 @@
                                     "cloud"
                                   ]
                                 },
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "accepted_verification_profiles": {
                                 "title": "Reporting Verification Profile Set",
@@ -1132,7 +1138,7 @@
                                         "property_name",
                                         "value"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   }
                                 },
@@ -1263,7 +1269,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "maxItems": 64,
                   "description": "Current reusable reporting destination bindings and setup states. destination_id and destination_ref values MUST each be unique within this caller-scoped array; superseded generations of a current destination appear in its prior_destination_refs."
@@ -1320,7 +1326,7 @@
                           "description": "Experimental feature identifiers, matching the seller's experimental_features vocabulary, that the caller opts into receiving in asynchronous payloads. Unknown identifiers are accepted and excluded from the intersection rather than rejected, so a caller can declare once across sellers with different surfaces."
                         }
                       },
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "accepted": {
                       "title": "Agent Declarations",
@@ -1368,7 +1374,7 @@
                           "description": "Experimental feature identifiers, matching the seller's experimental_features vocabulary, that the caller opts into receiving in asynchronous payloads. Unknown identifiers are accepted and excluded from the intersection rather than rejected, so a caller can declare once across sellers with different surfaces."
                         }
                       },
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "selected_async_adcp_version": {
                       "type": "string",
@@ -1405,7 +1411,7 @@
                           "value",
                           "reason"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "maxItems": 64,
                       "description": "Every declared value that is absent from the accepted intersection, with the seller's reason. Present whenever declared and accepted differ, so a buyer can see why a capability it relies on was not accepted instead of diffing the two sets."
@@ -1415,7 +1421,7 @@
                     "declared",
                     "accepted"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "retired_destinations": {
                   "type": "array",
@@ -1449,14 +1455,14 @@
                       "destination_id",
                       "destination_refs"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "maxItems": 64,
                   "description": "Destinations the caller revoked by omitting them from a submitted reporting_destinations section, retained while any generation remains resolvable for reporting history. Enumerable only by the owning principal. Reusing a retired destination_id requires fresh registration and proof and produces a new generation."
                 }
               },
               "minProperties": 1,
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
           "required": [
@@ -1466,7 +1472,7 @@
             "configuration_version",
             "configuration"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "title": "Recognized principal without standing configuration",
@@ -1618,7 +1624,7 @@
                               "property_name",
                               "value"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         }
                       },
@@ -1815,7 +1821,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

@@ -19,8 +19,7 @@
         "direction": {
           "$ref": "#/$defs/external:enums~1sort-direction.json"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "pagination": {
       "$ref": "#/$defs/external:core~1pagination-request.json"
@@ -92,7 +91,6 @@
       "$ref": "#/$defs/external:core~1context.json"
     }
   },
-  "additionalProperties": true,
   "$defs": {
     "external:core/creative-filters.json": {
       "type": "object",
@@ -193,8 +191,7 @@
         "has_variables": {
           "type": "boolean"
         }
-      },
-      "additionalProperties": true
+      }
     },
     "external:core/account-ref.json": {
       "type": "object",
@@ -305,8 +302,7 @@
                 "accent": {
                   "type": "string"
                 }
-              },
-              "additionalProperties": true
+              }
             },
             "voice": {
               "type": "string"
@@ -314,8 +310,7 @@
             "tagline": {
               "type": "string"
             }
-          },
-          "additionalProperties": true
+          }
         }
       },
       "required": [
@@ -373,8 +368,7 @@
         "url",
         "width",
         "height"
-      ],
-      "additionalProperties": true
+      ]
     },
     "external:core/provenance.json": {
       "type": "object",
@@ -723,7 +717,6 @@
         "agent_url",
         "id"
       ],
-      "additionalProperties": true,
       "dependentRequired": {
         "width": [
           "height"
@@ -804,8 +797,7 @@
       }
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

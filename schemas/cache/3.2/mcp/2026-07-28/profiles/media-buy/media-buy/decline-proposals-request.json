@@ -62,7 +62,7 @@
     "idempotency_key",
     "declines"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "$defs": {
     "external:core/version-envelope.json": {
       "type": "object",
@@ -110,7 +110,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/decline-proposals-request.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/decline-proposals-request.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -124,7 +124,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -150,7 +150,7 @@
           "x-entity": "proposal"
         },
         "reason": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/decline-proposals-request.json#/$defs/external:enums~1proposal-decline-reason.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/decline-proposals-request.json#/$defs/external:enums~1proposal-decline-reason.json"
         },
         "detail": {
           "type": "string",
@@ -181,7 +181,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/proposal-decline-reason.json": {
       "type": "string",
@@ -226,7 +226,7 @@
           ]
         },
         "planning_horizon": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/media-buy/media-buy/decline-proposals-request.json#/$defs/external:core~1date-range.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/media-buy/media-buy/decline-proposals-request.json#/$defs/external:core~1date-range.json"
         },
         "response_deadline": {
           "type": "string",
@@ -312,7 +312,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/date-range.json": {
       "type": "object",

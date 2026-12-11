@@ -6,10 +6,10 @@
   "type": "object",
   "allOf": [
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/version-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/version-envelope.json"
     },
     {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/protocol-envelope.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/protocol-envelope.json"
     }
   ],
   "properties": {
@@ -21,6 +21,7 @@
     "results": {
       "type": "array",
       "items": {
+        "description": "A result carries a receipt or an adjustment receipt, never both, and a failed result carries neither.",
         "anyOf": [
           {
             "title": "Recorded reporting receipt",
@@ -33,7 +34,7 @@
               "receipt": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-receipt.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-receipt.json"
                   },
                   {
                     "required": [
@@ -47,7 +48,12 @@
               "result",
               "receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "adjustment_receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Unchanged reporting receipt",
@@ -60,7 +66,7 @@
               "receipt": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-receipt.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-receipt.json"
                   },
                   {
                     "required": [
@@ -74,7 +80,12 @@
               "result",
               "receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "adjustment_receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Recorded reporting adjustment receipt",
@@ -87,7 +98,7 @@
               "adjustment_receipt": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-adjustment-receipt.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-adjustment-receipt.json"
                   },
                   {
                     "required": [
@@ -101,7 +112,12 @@
               "result",
               "adjustment_receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Unchanged reporting adjustment receipt",
@@ -114,7 +130,7 @@
               "adjustment_receipt": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/reporting-adjustment-receipt.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/reporting-adjustment-receipt.json"
                   },
                   {
                     "required": [
@@ -128,7 +144,12 @@
               "result",
               "adjustment_receipt"
             ],
-            "additionalProperties": false
+            "not": {
+              "required": [
+                "receipt"
+              ]
+            },
+            "additionalProperties": true
           },
           {
             "title": "Failed reporting receipt",
@@ -148,7 +169,7 @@
               "errors": {
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/error.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/error.json"
                 },
                 "minItems": 1,
                 "maxItems": 16
@@ -159,7 +180,21 @@
               "reporting_receipt_id",
               "errors"
             ],
-            "additionalProperties": false
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "receipt"
+                  ]
+                },
+                {
+                  "required": [
+                    "adjustment_receipt"
+                  ]
+                }
+              ]
+            },
+            "additionalProperties": true
           }
         ]
       },
@@ -167,10 +202,10 @@
       "maxItems": 100
     },
     "context": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/context.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/context.json"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [

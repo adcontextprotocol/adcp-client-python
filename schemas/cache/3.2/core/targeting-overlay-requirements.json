@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Targeting Overlay Requirements",
-  "description": "Buyer minimum requirements for targeting dimensions that will be selected on packages later. This request shape deliberately excludes seller limits such as max_values_per_package and max_packages. Matching is capability containment: where a field permits a boolean form, a requirement value of true matches product support true or any valid positive support object, and product support true satisfies every protocol-valid structured requirement except daypart_targets, where true promises inventory_local only. Otherwise, structured product support must contain the structured requirement. For geo_regions and geo_regions_exclude, every requested country must exist; requested all_values requires supported all_values; and requested values must be a subset of supported values unless support declares all_values. For geo_places and geo_places_exclude, every requested system and country key must exist and each requested place-type and system-version array must be a subset of the corresponding product array. Include and exclude fields match independently. Every valid structured requirement or support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Object fields the buyer did not request do not participate. Missing or unknown required fields do not match. Numeric seller limits are disclosed only in Product.overlay_support and never participate in matching. Legacy frequency_cap: true matches only the unchanged broad declaration. frequency_cap_support matches either legacy true or a containing structured declaration; an empty object requests either positive form. A requirement carries at most one of the two.",
+  "description": "Buyer minimum requirements for targeting dimensions that will be selected on packages later. This request schema deliberately excludes seller limits such as max_values_per_package and max_packages. Matching is capability containment: where a field permits a boolean form, a requirement value of true matches product support true or any valid positive support object, and product support true satisfies every protocol-valid structured requirement except daypart_targets, where true promises inventory_local only. Otherwise, structured product support must contain the structured requirement. For geo_regions and geo_regions_exclude, every requested country must exist; requested all_values requires supported all_values; and requested values must be a subset of supported values unless support declares all_values. For geo_places and geo_places_exclude, every requested system and country key must exist and each requested place-type and system-version array must be a subset of the corresponding product array. Include and exclude fields match independently. Every valid structured requirement or support object represents a positive capability; empty, extension-only, and false-only objects are invalid. Object fields the buyer did not request do not participate. Missing or unknown required fields do not match. Numeric seller limits are disclosed only in Product.overlay_support and never participate in matching. Legacy frequency_cap: true matches only the unchanged broad declaration. frequency_cap_support matches either legacy true or a containing structured declaration; an empty object requests either positive form. A requirement carries at most one of the two.",
   "type": "object",
   "definitions": {
     "required": {
@@ -14,12 +14,13 @@
           "$ref": "#/definitions/required"
         },
         {
+          "description": "Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
           "type": "object",
           "properties": {
             "systems": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/metro-system.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/metro-system.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -28,7 +29,21 @@
           "required": [
             "systems"
           ],
-          "additionalProperties": false
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "max_values_per_package"
+                ]
+              },
+              {
+                "required": [
+                  "max_packages"
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -43,7 +58,7 @@
             "supported_match_types": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/match-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/match-type.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -52,7 +67,7 @@
           "required": [
             "supported_match_types"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -68,7 +83,7 @@
             "families": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/browser-family.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/browser-family.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -77,7 +92,7 @@
           "required": [
             "families"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -93,7 +108,7 @@
             "timezone_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/daypart-timezone-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/daypart-timezone-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -102,7 +117,7 @@
               "type": "array",
               "description": "Exact concrete IANA timezone identifiers that must remain selectable after discovery. Valid only when timezone_modes includes iana.",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/iana-timezone.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/iana-timezone.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -129,7 +144,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -147,7 +162,7 @@
           "$ref": "#/definitions/required"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-region-requirement.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-region-requirement.json",
           "x-adcp-schema-uri": "/schemas/core/geo-region-requirement.json"
         }
       ]
@@ -158,7 +173,7 @@
           "$ref": "#/definitions/required"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-region-requirement.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-region-requirement.json",
           "x-adcp-schema-uri": "/schemas/core/geo-region-requirement.json"
         }
       ]
@@ -170,11 +185,11 @@
       "$ref": "#/definitions/metroRequirement"
     },
     "geo_places": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-requirement.json",
       "x-adcp-schema-uri": "/schemas/core/geo-place-requirement.json"
     },
     "geo_places_exclude": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-requirement.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-requirement.json",
       "x-adcp-schema-uri": "/schemas/core/geo-place-requirement.json"
     },
     "geo_postal_areas": {
@@ -183,7 +198,7 @@
           "$ref": "#/definitions/required"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/positive-postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/positive-postal-area-support.json"
         }
       ]
     },
@@ -193,7 +208,7 @@
           "$ref": "#/definitions/required"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/positive-postal-area-support.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/positive-postal-area-support.json"
         }
       ]
     },
@@ -203,6 +218,7 @@
           "$ref": "#/definitions/required"
         },
         {
+          "description": "Rejects the seller limit `max_values_per_package`, which only product support discloses.",
           "type": "object",
           "properties": {
             "radius": {
@@ -217,7 +233,7 @@
             "transport_modes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/transport-mode.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/transport-mode.json"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -245,7 +261,12 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true,
+          "not": {
+            "required": [
+              "max_values_per_package"
+            ]
+          }
         }
       ]
     },
@@ -276,7 +297,7 @@
           "required": [
             "age"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -284,7 +305,7 @@
       "$ref": "#/definitions/required"
     },
     "frequency_cap_support": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/frequency-cap-requirements.json",
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/frequency-cap-requirements.json",
       "description": "Minimum structured package-cap support. Matches a broad legacy frequency_cap: true or a containing frequency_cap_support object. Mutually exclusive with a frequency_cap: true requirement, which would exclude every constrained product."
     },
     "property_list": {
@@ -336,7 +357,7 @@
       "$ref": "#/definitions/keywordRequirement"
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "minProperties": 1,
@@ -346,5 +367,5 @@
       "frequency_cap_support"
     ]
   },
-  "additionalProperties": false
+  "additionalProperties": true
 }

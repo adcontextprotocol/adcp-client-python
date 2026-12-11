@@ -1,9 +1,8 @@
-"""AdCP 3.2.7 stays the installed, verifiable 3.2 contract after 3.3.0-beta.0 adoption.
+"""AdCP 3.2.7 stays an immutable, verifiable historical release.
 
-3.3.0 is the live default (see ``test_adcp_3_3_0_adoption``). 3.2.7 is
-still synced as a preview bundle under the ``3.2`` cache key, so negotiation and
-translation with 3.2 peers run on its signed bytes; the audited pin, the packaged
-compliance provenance and its files are release-scoped and never overwritten.
+3.3.0 is the live default (see ``test_adcp_3_3_0_adoption``). The shared ``3.2``
+schema cache holds the signed maintenance release, so only 3.2.7's release-scoped,
+never-overwritten assets are checked byte for byte here.
 """
 
 from __future__ import annotations
@@ -75,13 +74,6 @@ def test_signed_release_and_package_bytes():
         body = ROOT.joinpath(relative).read_bytes()
         assert len(body) == expected["bytes"], relative
         assert hashlib.sha256(body).hexdigest() == expected["sha256"], relative
-    # Stable bundles cache under their wire key ("3.2"), not the release name.
-    schema_root = schema_loader._resolve_schema_root(WIRE_VERSION)
-    assert schema_root is not None
-    for relative, expected in provenance["schemas"].items():
-        body = (schema_root.root / relative).read_bytes()
-        assert len(body) == expected["cache_bytes"], relative
-        assert hashlib.sha256(body).hexdigest() == expected["cache_sha256"], relative
 
 
 @pytest.mark.parametrize(

@@ -177,7 +177,41 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -219,7 +253,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "operator": {
               "type": "string",
@@ -249,7 +283,7 @@
               "required": [
                 "id"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "id": "234284238",
@@ -280,7 +314,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -369,7 +408,7 @@
         "start",
         "end"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "health": {
       "type": "array",
@@ -445,7 +484,7 @@
           "description": "Opaque cursor from a previous response to fetch the next page"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "context": {
       "title": "Context Object",
@@ -465,7 +504,7 @@
     "view"
   ],
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

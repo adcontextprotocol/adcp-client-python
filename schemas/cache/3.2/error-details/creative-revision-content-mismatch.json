@@ -10,12 +10,12 @@
       "x-entity": "creative"
     },
     "revision_id": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/creative-revision-id.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/creative-revision-id.json"
     }
   },
   "required": [
     "creative_id",
     "revision_id"
   ],
-  "additionalProperties": false
+  "additionalProperties": true
 }

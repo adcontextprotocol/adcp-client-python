@@ -26,7 +26,7 @@
       "description": "Exact catalog versions accepted for new targeting or target-changing updates. Must include current_version. Removing a version does not mutate or silently invalidate targets already pinned to it."
     },
     "resolver": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/geo-place-resolver.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/geo-place-resolver.json"
     }
   },
   "required": [
@@ -34,7 +34,7 @@
     "supported_versions",
     "resolver"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "x-adcp-validation": {
     "member_of": {
       "field": "current_version",

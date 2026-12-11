@@ -47,7 +47,6 @@
     "idempotency_key",
     "notification_configs"
   ],
-  "additionalProperties": true,
   "$defs": {
     "external:core/agent-notification-config.json": {
       "type": "object",
@@ -188,8 +187,7 @@
       ]
     },
     "external:core/context.json": {
-      "type": "object",
-      "additionalProperties": true
+      "type": "object"
     }
   }
 }

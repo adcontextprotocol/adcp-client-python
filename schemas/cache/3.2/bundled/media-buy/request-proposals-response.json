@@ -184,7 +184,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "advertiser_industry": {
                     "title": "Advertiser Industry",
@@ -992,7 +992,7 @@
                                       "system",
                                       "values"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 },
@@ -1018,7 +1018,7 @@
                                       "system",
                                       "values"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 },
@@ -1208,9 +1208,10 @@
                                           "system",
                                           "values"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
+                                        "description": "Rejects `country`: the fused legacy system already names the country.",
                                         "title": "PostalAreaWithFusedSystem",
                                         "deprecated": true,
                                         "type": "object",
@@ -1231,7 +1232,12 @@
                                           "system",
                                           "values"
                                         ],
-                                        "additionalProperties": false
+                                        "not": {
+                                          "required": [
+                                            "country"
+                                          ]
+                                        },
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -1423,9 +1429,10 @@
                                           "system",
                                           "values"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
+                                        "description": "Rejects `country`: the fused legacy system already names the country.",
                                         "title": "PostalAreaWithFusedSystem",
                                         "deprecated": true,
                                         "type": "object",
@@ -1446,7 +1453,12 @@
                                           "system",
                                           "values"
                                         ],
-                                        "additionalProperties": false
+                                        "not": {
+                                          "required": [
+                                            "country"
+                                          ]
+                                        },
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -1603,7 +1615,7 @@
                                         }
                                       }
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                                   },
                                   "minItems": 1
@@ -1759,7 +1771,7 @@
                                         }
                                       }
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
                                   },
                                   "minItems": 1
@@ -1828,7 +1840,7 @@
                                       "start_hour",
                                       "end_hour"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 },
@@ -3487,7 +3499,7 @@
                                             "interval",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ],
                                       "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -3539,7 +3551,7 @@
                                             "interval",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       ],
                                       "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -3601,7 +3613,7 @@
                                     "agent_url",
                                     "list_id"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "property_list_exclude": {
                                   "title": "Property List Reference",
@@ -3628,7 +3640,7 @@
                                     "agent_url",
                                     "list_id"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "collection_list": {
                                   "title": "Collection List Reference",
@@ -3655,7 +3667,7 @@
                                     "agent_url",
                                     "list_id"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "collection_list_exclude": {
                                   "title": "Collection List Reference",
@@ -3682,7 +3694,7 @@
                                     "agent_url",
                                     "list_id"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "placement_selection": {
                                   "title": "Placement Selection",
@@ -3763,7 +3775,7 @@
                                                       "publisher_domain",
                                                       "placement_id"
                                                     ],
-                                                    "additionalProperties": false
+                                                    "additionalProperties": true
                                                   },
                                                   {
                                                     "title": "Seller inline placement identity",
@@ -3794,7 +3806,7 @@
                                                         "required": [
                                                           "agent_url"
                                                         ],
-                                                        "additionalProperties": false,
+                                                        "additionalProperties": true,
                                                         "examples": [
                                                           {
                                                             "agent_url": "https://agent.acme.example"
@@ -3813,7 +3825,7 @@
                                                       "seller_agent",
                                                       "placement_id"
                                                     ],
-                                                    "additionalProperties": false
+                                                    "additionalProperties": true
                                                   }
                                                 ]
                                               }
@@ -3833,9 +3845,10 @@
                                         "mode",
                                         "placement_refs"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
+                                      "description": "Rejects `placement_refs`: the default mode names no placements.",
                                       "title": "Product default placements",
                                       "type": "object",
                                       "properties": {
@@ -3853,7 +3866,12 @@
                                       "required": [
                                         "mode"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true,
+                                      "not": {
+                                        "required": [
+                                          "placement_refs"
+                                        ]
+                                      }
                                     }
                                   ]
                                 },
@@ -3924,7 +3942,7 @@
                                         "mode",
                                         "collections"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "title": "Product default collections",
@@ -3944,7 +3962,7 @@
                                       "required": [
                                         "mode"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     }
                                   ]
                                 },
@@ -3975,7 +3993,7 @@
                                   "required": [
                                     "min"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "device_platform": {
                                   "type": "array",
@@ -4100,7 +4118,7 @@
                                           "value",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "transport_mode": {
                                         "$ref": "#/$defs/TransportMode"
@@ -4122,7 +4140,7 @@
                                           "value",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "geometry": {
                                         "type": "object",
@@ -4145,7 +4163,7 @@
                                           "type",
                                           "coordinates"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "ext": {
                                         "title": "Extension Object",
@@ -4277,7 +4295,7 @@
                                       "keyword",
                                       "match_type"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 },
@@ -4303,7 +4321,7 @@
                                       "keyword",
                                       "match_type"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 }
@@ -4460,7 +4478,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "reach_unit": {
                                         "$ref": "#/$defs/ReachUnit"
@@ -4502,7 +4520,7 @@
                                               "interval",
                                               "unit"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           }
                                         },
                                         "required": [
@@ -4520,7 +4538,7 @@
                                             ]
                                           }
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "view_duration_seconds": {
                                         "type": "number",
@@ -4542,7 +4560,7 @@
                                           "kind",
                                           "value"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "priority": {
                                         "type": "integer",
@@ -4612,7 +4630,7 @@
                                         }
                                       }
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -4651,7 +4669,7 @@
                                             "event_source_id",
                                             "event_type"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         },
                                         "minItems": 1
                                       },
@@ -4666,7 +4684,7 @@
                                         "required": [
                                           "kind"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "attribution_window": {
                                         "title": "Attribution Window",
@@ -4701,7 +4719,7 @@
                                                   "interval",
                                                   "unit"
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               }
                                             ],
                                             "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -4734,7 +4752,7 @@
                                                   "interval",
                                                   "unit"
                                                 ],
-                                                "additionalProperties": false
+                                                "additionalProperties": true
                                               }
                                             ],
                                             "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -4754,7 +4772,7 @@
                                       "kind",
                                       "event_sources"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   {
                                     "type": "object",
@@ -4801,7 +4819,7 @@
                                         "required": [
                                           "domain"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "metric_id": {
                                         "title": "Vendor Metric ID",
@@ -4835,7 +4853,7 @@
                                           "kind",
                                           "value"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "priority": {
                                         "type": "integer",
@@ -4847,7 +4865,7 @@
                                       "vendor",
                                       "metric_id"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 ]
                               },
@@ -4941,7 +4959,7 @@
                                     "required": [
                                       "domain"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 },
@@ -4985,7 +5003,7 @@
                                     "required": [
                                       "domain"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "minItems": 1
                                 },
@@ -5038,7 +5056,7 @@
                                         "interval",
                                         "unit"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     {
                                       "properties": {
@@ -5114,7 +5132,7 @@
                                             "required": [
                                               "domain"
                                             ],
-                                            "additionalProperties": false
+                                            "additionalProperties": true
                                           },
                                           "ext": {
                                             "title": "Extension Object",
@@ -5127,7 +5145,7 @@
                                           "type",
                                           "brand"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "type": "object",
@@ -5152,7 +5170,7 @@
                                           "type",
                                           "agent_url"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       {
                                         "type": "object",
@@ -5177,7 +5195,7 @@
                                           "type",
                                           "origin"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       }
                                     ]
                                   },
@@ -5223,7 +5241,7 @@
                                   }
                                 }
                               ],
-                              "additionalProperties": false
+                              "additionalProperties": true
                             },
                             "audience_evidence_pins": {
                               "type": "array",
@@ -5263,7 +5281,7 @@
                                   "version",
                                   "content_digest"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               "minItems": 1,
                               "description": "Exact immutable audience-evidence snapshots selected for package construction."
@@ -5331,7 +5349,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "max_variance_percent": {
                                       "type": "number",
@@ -5428,7 +5446,7 @@
                                     "required": [
                                       "domain"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   }
                                 },
                                 "required": [
@@ -5566,7 +5584,7 @@
                                   "interval",
                                   "unit"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               }
                             ],
                             "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -5618,7 +5636,7 @@
                                   "interval",
                                   "unit"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               }
                             ],
                             "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -5780,7 +5798,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "reach_unit": {
                                       "$ref": "#/$defs/ReachUnit"
@@ -5822,7 +5840,7 @@
                                             "interval",
                                             "unit"
                                           ],
-                                          "additionalProperties": false
+                                          "additionalProperties": true
                                         }
                                       },
                                       "required": [
@@ -5840,7 +5858,7 @@
                                           ]
                                         }
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "view_duration_seconds": {
                                       "type": "number",
@@ -5862,7 +5880,7 @@
                                         "kind",
                                         "value"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "priority": {
                                       "type": "integer",
@@ -5932,7 +5950,7 @@
                                       }
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 {
                                   "type": "object",
@@ -5971,7 +5989,7 @@
                                           "event_source_id",
                                           "event_type"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "minItems": 1
                                     },
@@ -5986,7 +6004,7 @@
                                       "required": [
                                         "kind"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "attribution_window": {
                                       "title": "Attribution Window",
@@ -6021,7 +6039,7 @@
                                                 "interval",
                                                 "unit"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             }
                                           ],
                                           "description": "Post-click attribution window. Conversions occurring within this duration after a click are attributed to the ad."
@@ -6054,7 +6072,7 @@
                                                 "interval",
                                                 "unit"
                                               ],
-                                              "additionalProperties": false
+                                              "additionalProperties": true
                                             }
                                           ],
                                           "description": "Post-view attribution window. Conversions occurring within this duration after an ad impression (without click) are attributed to the ad."
@@ -6074,7 +6092,7 @@
                                     "kind",
                                     "event_sources"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 {
                                   "type": "object",
@@ -6121,7 +6139,7 @@
                                       "required": [
                                         "domain"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "metric_id": {
                                       "title": "Vendor Metric ID",
@@ -6155,7 +6173,7 @@
                                         "kind",
                                         "value"
                                       ],
-                                      "additionalProperties": false
+                                      "additionalProperties": true
                                     },
                                     "priority": {
                                       "type": "integer",
@@ -6167,7 +6185,7 @@
                                     "vendor",
                                     "metric_id"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ]
                             },
@@ -6372,7 +6390,7 @@
                           "postal_code",
                           "country"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "contacts": {
                         "type": "array",
@@ -6414,7 +6432,7 @@
                           "required": [
                             "role"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "maxItems": 10
                       },
@@ -6452,7 +6470,7 @@
                         "required": [
                           "account_holder"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "ext": {
                         "title": "Extension Object",
@@ -6464,7 +6482,7 @@
                     "required": [
                       "legal_name"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "description": "German agency with full B2B details",
@@ -6598,7 +6616,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "lift_dimension": {
                                         "$ref": "#/$defs/LiftDimension"
@@ -6661,7 +6679,7 @@
                                     "required": [
                                       "domain"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "metric_id": {
                                     "title": "Vendor Metric ID",
@@ -6719,7 +6737,7 @@
                                           "interval",
                                           "unit"
                                         ],
-                                        "additionalProperties": false
+                                        "additionalProperties": true
                                       },
                                       "lift_dimension": {
                                         "$ref": "#/$defs/LiftDimension"
@@ -6985,7 +7003,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "earliest_result": {
                                   "type": "string",
@@ -7023,7 +7041,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               },
                               "required": [
@@ -7133,7 +7151,7 @@
                                     "interval",
                                     "unit"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "earliest_effective_at": {
                                   "type": "string",
@@ -7344,7 +7362,7 @@
                     ]
                   }
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "forecast": {
                 "allOf": [
@@ -8257,7 +8275,7 @@
                                   "required": [
                                     "domain"
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 "measurable_impressions": {
                                   "title": "Forecast Range",
@@ -8426,7 +8444,7 @@
                                   "$ref": "#/$defs/ViewabilityStandard"
                                 }
                               },
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "anyOf": [
                                 {
                                   "not": {
@@ -8506,7 +8524,7 @@
                                     "required": [
                                       "domain"
                                     ],
-                                    "additionalProperties": false
+                                    "additionalProperties": true
                                   },
                                   "metric_id": {
                                     "title": "Vendor Metric ID",
@@ -8609,14 +8627,14 @@
                                   "metric_id",
                                   "value"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               }
                             }
                           },
                           "required": [
                             "metrics"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "minItems": 1
                       },
@@ -8664,7 +8682,7 @@
                       "method",
                       "currency"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "description": "Aggregate forecasted delivery for the proposal. For outcome_target requests, points carry the goal's metric or event key in metrics; with cost_per, that is the goal volume planned under the commercial_terms.bidding policy, and currency equals cost_per.currency."
@@ -8758,7 +8776,7 @@
                 }
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "properties": {
@@ -9037,7 +9055,7 @@
             "type": "array",
             "items": {
               "title": "Canonical Format Option",
-              "description": "Compact canonical creative-format declaration. Legacy named-format links are intentionally absent; params are validated against the canonical schema selected by format_kind without inlining every format union into product discovery. Format-option processing metadata such as macro_resolution_capabilities stays at this object's top level and is not part of canonical params.",
+              "description": "Compact canonical creative-format declaration. Legacy named-format links are intentionally absent; params are validated against the canonical schema selected by format_kind without inlining every format union into product discovery. Format-option processing metadata such as macro_resolution_capabilities stays at this object's top level and is not part of canonical params. Rejects `v1_format_ref`, the legacy named-format link of product-format-declaration.",
               "type": "object",
               "properties": {
                 "format_option_id": {
@@ -9136,7 +9154,7 @@
                                 }
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           {
                             "type": "object",
@@ -9557,7 +9575,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           {
                             "type": "object",
@@ -9743,7 +9761,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ],
                         "discriminator": {
@@ -9767,7 +9785,7 @@
                     "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                     "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                   },
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "macro_resolution_capabilities": {
                   "type": "array",
@@ -9862,7 +9880,7 @@
                             "kind",
                             "depth"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "allOf": [
                             {
                               "if": {
@@ -9984,7 +10002,7 @@
                               "kind",
                               "depth"
                             ],
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "allOf": [
                               {
                                 "if": {
@@ -10055,7 +10073,7 @@
                           "performed_by",
                           "encoding"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "allOf": [
                           {
                             "if": {
@@ -10252,7 +10270,7 @@
                       "performed_by",
                       "supported_contexts"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "allOf": [
                       {
                         "if": {
@@ -10736,7 +10754,12 @@
                   }
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true,
+              "not": {
+                "required": [
+                  "v1_format_ref"
+                ]
+              }
             },
             "minItems": 1
           },
@@ -10744,7 +10767,7 @@
             "type": "array",
             "items": {
               "title": "Canonical Product Placement",
-              "description": "Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context.",
+              "description": "Compact product placement with canonical format narrowing. Publisher references carry their publisher authority. New seller-inline placements SHOULD carry seller_agent as their defining authority; legacy seller-inline placements without it remain valid in product context. Rejects `format_ids`, the legacy placement format list; canonical placements reference format options.",
               "type": "object",
               "properties": {
                 "kind": {
@@ -10785,7 +10808,7 @@
                   "required": [
                     "agent_url"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "examples": [
                     {
                       "agent_url": "https://agent.acme.example"
@@ -10817,7 +10840,7 @@
                   "type": "array",
                   "items": {
                     "title": "Canonical Format Option",
-                    "description": "Compact canonical creative-format declaration. Legacy named-format links are intentionally absent; params are validated against the canonical schema selected by format_kind without inlining every format union into product discovery. Format-option processing metadata such as macro_resolution_capabilities stays at this object's top level and is not part of canonical params.",
+                    "description": "Compact canonical creative-format declaration. Legacy named-format links are intentionally absent; params are validated against the canonical schema selected by format_kind without inlining every format union into product discovery. Format-option processing metadata such as macro_resolution_capabilities stays at this object's top level and is not part of canonical params. Rejects `v1_format_ref`, the legacy named-format link of product-format-declaration.",
                     "type": "object",
                     "properties": {
                       "format_option_id": {
@@ -10916,7 +10939,7 @@
                                       }
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 {
                                   "type": "object",
@@ -11337,7 +11360,7 @@
                                       ]
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 },
                                 {
                                   "type": "object",
@@ -11523,7 +11546,7 @@
                                       ]
                                     }
                                   ],
-                                  "additionalProperties": false
+                                  "additionalProperties": true
                                 }
                               ],
                               "discriminator": {
@@ -11547,7 +11570,7 @@
                           "layer_derivation": "Publisher, placement, and seller effective-contract derivation is evaluated over atomic tuples of normalized non-version selector identity, one exact version (or null for pixel), execution_actor, and one firing_path. For a complete parent, every child tuple MUST exist in the parent, the child remains complete, and array compression MUST NOT create a version/path cross-product. An incomplete or omitted parent is not a ceiling: a child may add or omit affirmative tuples for its narrower scope, but remains incomplete until every applicable layer is complete. Omission from an incomplete child is undeclared, not an assertion that the tuple is unsupported.",
                           "cardinality": "Each accepted manifest tracker instance is initiated exactly once in total for each logical event occurrence; identical URLs are not deduplicated."
                         },
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "macro_resolution_capabilities": {
                         "type": "array",
@@ -11642,7 +11665,7 @@
                                   "kind",
                                   "depth"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "allOf": [
                                   {
                                     "if": {
@@ -11764,7 +11787,7 @@
                                     "kind",
                                     "depth"
                                   ],
-                                  "additionalProperties": false,
+                                  "additionalProperties": true,
                                   "allOf": [
                                     {
                                       "if": {
@@ -11835,7 +11858,7 @@
                                 "performed_by",
                                 "encoding"
                               ],
-                              "additionalProperties": false,
+                              "additionalProperties": true,
                               "allOf": [
                                 {
                                   "if": {
@@ -12032,7 +12055,7 @@
                             "performed_by",
                             "supported_contexts"
                           ],
-                          "additionalProperties": false,
+                          "additionalProperties": true,
                           "allOf": [
                             {
                               "if": {
@@ -12516,7 +12539,12 @@
                         }
                       }
                     },
-                    "additionalProperties": false
+                    "additionalProperties": true,
+                    "not": {
+                      "required": [
+                        "v1_format_ref"
+                      ]
+                    }
                   },
                   "minItems": 1
                 },
@@ -12668,7 +12696,12 @@
                   ]
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true,
+              "not": {
+                "required": [
+                  "format_ids"
+                ]
+              }
             }
           },
           "collections": {
@@ -13938,7 +13971,7 @@
                           "required": [
                             "domain"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "measurable_impressions": {
                           "title": "Forecast Range",
@@ -14107,7 +14140,7 @@
                           "$ref": "#/$defs/ViewabilityStandard"
                         }
                       },
-                      "additionalProperties": false,
+                      "additionalProperties": true,
                       "anyOf": [
                         {
                           "not": {
@@ -14187,7 +14220,7 @@
                             "required": [
                               "domain"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "metric_id": {
                             "title": "Vendor Metric ID",
@@ -14290,14 +14323,14 @@
                           "metric_id",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
                   "required": [
                     "metrics"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "minItems": 1
               },
@@ -14345,7 +14378,7 @@
               "method",
               "currency"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "reporting_capabilities": {
             "title": "Canonical Reporting Capabilities",
@@ -14435,7 +14468,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "metric_id": {
                       "title": "Vendor Metric ID",
@@ -14458,7 +14491,7 @@
                     "vendor",
                     "metric_id"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "supports_creative_breakdown": {
@@ -14663,7 +14696,7 @@
                     }
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "supports_device_type_breakdown": {
                 "type": "boolean"
@@ -14800,7 +14833,7 @@
                               }
                             }
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "minItems": 1,
                         "uniqueItems": true
@@ -14852,7 +14885,7 @@
                         }
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "demographic_systems": {
                     "type": "array",
@@ -14883,7 +14916,7 @@
                     ]
                   }
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "supports_placement_breakdown": {
                 "type": "boolean"
@@ -14923,7 +14956,7 @@
                 "required": [
                   "available_metrics"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "date_range_support": {
                 "type": "string",
@@ -15005,7 +15038,7 @@
               "available_metrics",
               "date_range_support"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "measurement_terms": {
             "title": "Canonical Measurement Terms",
@@ -15053,7 +15086,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "max_variance_percent": {
                     "type": "number",
@@ -15150,7 +15183,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "required": [
@@ -15525,6 +15558,7 @@
                           "pattern": "^[A-Z]{2}$"
                         },
                         "additionalProperties": {
+                          "description": "`all_values` and `values` exclude each other.",
                           "anyOf": [
                             {
                               "type": "object",
@@ -15538,7 +15572,12 @@
                               "required": [
                                 "all_values"
                               ],
-                              "additionalProperties": false
+                              "not": {
+                                "required": [
+                                  "values"
+                                ]
+                              },
+                              "additionalProperties": true
                             },
                             {
                               "type": "object",
@@ -15557,7 +15596,12 @@
                               "required": [
                                 "values"
                               ],
-                              "additionalProperties": false
+                              "not": {
+                                "required": [
+                                  "all_values"
+                                ]
+                              },
+                              "additionalProperties": true
                             }
                           ]
                         },
@@ -15593,7 +15637,7 @@
                     "required": [
                       "countries"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "x-adcp-validation": {
                       "verifier_constraints": {
                         "country_prefix_matches_map_key": {
@@ -15623,6 +15667,7 @@
                           "pattern": "^[A-Z]{2}$"
                         },
                         "additionalProperties": {
+                          "description": "`all_values` and `values` exclude each other.",
                           "anyOf": [
                             {
                               "type": "object",
@@ -15636,7 +15681,12 @@
                               "required": [
                                 "all_values"
                               ],
-                              "additionalProperties": false
+                              "not": {
+                                "required": [
+                                  "values"
+                                ]
+                              },
+                              "additionalProperties": true
                             },
                             {
                               "type": "object",
@@ -15655,7 +15705,12 @@
                               "required": [
                                 "values"
                               ],
-                              "additionalProperties": false
+                              "not": {
+                                "required": [
+                                  "all_values"
+                                ]
+                              },
+                              "additionalProperties": true
                             }
                           ]
                         },
@@ -15691,7 +15746,7 @@
                     "required": [
                       "countries"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "x-adcp-validation": {
                       "verifier_constraints": {
                         "country_prefix_matches_map_key": {
@@ -16217,7 +16272,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -16305,7 +16360,7 @@
                       }
                     },
                     "minProperties": 1,
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -16461,7 +16516,7 @@
             "required": [
               "persistent_identifier"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "execution_requirements": {
             "type": "array",
@@ -16868,7 +16923,7 @@
                         }
                       },
                       "minProperties": 1,
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "taxonomy": {
                       "type": "object",
@@ -16891,7 +16946,7 @@
                       "required": [
                         "system"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "label": {
                       "type": "string",
@@ -16967,13 +17022,13 @@
                               }
                             },
                             "minProperties": 1,
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         }
                       }
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "relationship": {
                   "type": "string",
@@ -17020,7 +17075,7 @@
                     "population_id",
                     "version"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "evidence_type": {
                   "type": "string",
@@ -17077,7 +17132,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "measurement_window": {
                   "title": "Date Range",
@@ -17218,7 +17273,7 @@
                   }
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
@@ -17340,7 +17395,7 @@
                             }
                           },
                           "minProperties": 1,
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "taxonomy": {
                           "type": "object",
@@ -17363,7 +17418,7 @@
                           "required": [
                             "system"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "label": {
                           "type": "string",
@@ -17439,13 +17494,13 @@
                                   }
                                 },
                                 "minProperties": 1,
-                                "additionalProperties": false
+                                "additionalProperties": true
                               }
                             }
                           }
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "relationship": {
                       "type": "string",
@@ -17492,7 +17547,7 @@
                         "population_id",
                         "version"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "evidence_type": {
                       "type": "string",
@@ -17549,7 +17604,7 @@
                       "required": [
                         "domain"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "measurement_window": {
                       "title": "Date Range",
@@ -17690,7 +17745,7 @@
                       }
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "verified_attestation_digests": {
                   "type": "array",
@@ -17715,7 +17770,7 @@
                 "content_digest",
                 "decision_use"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1,
             "description": "Exact evidence snapshots that affected eligibility or ranking. Returned whenever evidence requirements affected the result, even if not requested explicitly."
@@ -17752,14 +17807,14 @@
             "required": [
               "submitted_count"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "list_applications": {
             "type": "array",
             "description": "Product-scoped receipts for every effective property- or collection-list targeting reference. Sellers MUST return one receipt per application regardless of response field projection; exclusion applications receive a receipt even when summary.matched is zero, while zero matches for any inclusion application make the product ineligible and it is not returned. Each receipt uses the same pre-list product inventory baseline; pricing and forecast reflect inventory remaining after all effective lists are composed.",
             "items": {
               "title": "Inventory List Application",
-              "description": "Seller-issued, product-scoped receipt showing how one effective property- or collection-list targeting reference intersected the inventory represented by a returned product. Each receipt compares its resolved entries independently against the same product inventory before any effective list is applied; product pricing and forecasts reflect the eligible inventory after all effective lists are composed. Sellers MUST NOT echo auth_token or other separately supplied fetch credentials; the closed receipt shape defines no credential field.",
+              "description": "Seller-issued, product-scoped receipt showing how one effective property- or collection-list targeting reference intersected the inventory represented by a returned product. Each receipt compares its resolved entries independently against the same product inventory before any effective list is applied; product pricing and forecasts reflect the eligible inventory after all effective lists are composed. Sellers MUST NOT echo auth_token or other separately supplied fetch credentials; the receipt shape defines no credential field. Both receipt branches reject `auth_token`.",
               "type": "object",
               "x-adcp-validation": {
                 "verifier_constraints": {
@@ -17832,7 +17887,7 @@
                         "matched",
                         "unmatched"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "required": [
@@ -17844,7 +17899,12 @@
                     "evaluated_at",
                     "summary"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true,
+                  "not": {
+                    "required": [
+                      "auth_token"
+                    ]
+                  }
                 },
                 {
                   "title": "Collection list application",
@@ -17903,7 +17963,7 @@
                         "matched",
                         "unmatched"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   },
                   "required": [
@@ -17915,7 +17975,12 @@
                     "evaluated_at",
                     "summary"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true,
+                  "not": {
+                    "required": [
+                      "auth_token"
+                    ]
+                  }
                 }
               ]
             },
@@ -17973,7 +18038,7 @@
                         "applied",
                         "reason"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     {
                       "title": "Remove targeting set values",
@@ -18021,7 +18086,7 @@
                             "country",
                             "system"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "values": {
                           "type": "array",
@@ -18078,7 +18143,7 @@
                           }
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ]
                 },
@@ -18100,7 +18165,7 @@
             "required": [
               "modifications"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "expires_at": {
             "type": "string",
@@ -18111,7 +18176,7 @@
             "type": "array",
             "items": {
               "title": "Canonical Product Action",
-              "description": "Fine-grained action template advertised on a compact product. The resulting MediaBuy exposes the authoritative routed task in available_actions.",
+              "description": "Fine-grained action template advertised on a compact product. The resulting MediaBuy exposes the authoritative routed task in available_actions. Rejects `review_sla`: a product's review commitment is creative_policy.review_sla.",
               "x-adcp-validation": {
                 "verifier_constraints": {
                   "constraint_action_compatibility": "The constraints.kind is compatible with action under change-term-constraints.json. Product constraints are advisory and a proposal must restate binding bounds."
@@ -18280,7 +18345,7 @@
                             "interval",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "earliest_result": {
                           "type": "string",
@@ -18318,7 +18383,7 @@
                             "interval",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       },
                       "required": [
@@ -18428,7 +18493,7 @@
                             "interval",
                             "unit"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         },
                         "earliest_effective_at": {
                           "type": "string",
@@ -18472,7 +18537,12 @@
                 "action",
                 "modes"
               ],
-              "additionalProperties": false
+              "additionalProperties": true,
+              "not": {
+                "required": [
+                  "review_sla"
+                ]
+              }
             },
             "uniqueItems": true
           },
@@ -18605,7 +18675,116 @@
             }
           }
         ],
-        "additionalProperties": false
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "audience_activation"
+              ]
+            },
+            {
+              "required": [
+                "cancellation_policy"
+              ]
+            },
+            {
+              "required": [
+                "conversion_tracking"
+              ]
+            },
+            {
+              "required": [
+                "creative_policy"
+              ]
+            },
+            {
+              "required": [
+                "data_provider_signals"
+              ]
+            },
+            {
+              "required": [
+                "delivery_measurement"
+              ]
+            },
+            {
+              "required": [
+                "enforced_policies"
+              ]
+            },
+            {
+              "required": [
+                "format_ids"
+              ]
+            },
+            {
+              "required": [
+                "included_signals"
+              ]
+            },
+            {
+              "required": [
+                "installments"
+              ]
+            },
+            {
+              "required": [
+                "is_custom"
+              ]
+            },
+            {
+              "required": [
+                "material_submission"
+              ]
+            },
+            {
+              "required": [
+                "measurement_readiness"
+              ]
+            },
+            {
+              "required": [
+                "metric_optimization"
+              ]
+            },
+            {
+              "required": [
+                "outcome_measurement"
+              ]
+            },
+            {
+              "required": [
+                "product_card"
+              ]
+            },
+            {
+              "required": [
+                "product_card_detailed"
+              ]
+            },
+            {
+              "required": [
+                "property_targeting_allowed"
+              ]
+            },
+            {
+              "required": [
+                "signal_targeting_options"
+              ]
+            },
+            {
+              "required": [
+                "trusted_match"
+              ]
+            },
+            {
+              "required": [
+                "vendor_metric_optimization"
+              ]
+            }
+          ]
+        },
+        "additionalProperties": true
       }
     },
     "incomplete": {
@@ -18655,14 +18834,14 @@
               "interval",
               "unit"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         },
         "required": [
           "scope",
           "description"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       }
     },
     "purchase_continuation": {
@@ -18717,7 +18896,7 @@
             "cache_scope",
             "feed_version"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -18818,7 +18997,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -18910,7 +19089,7 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -18936,7 +19115,7 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -19126,9 +19305,10 @@
                       "system",
                       "values"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
+                    "description": "Rejects `country`: the fused legacy system already names the country.",
                     "title": "PostalAreaWithFusedSystem",
                     "deprecated": true,
                     "type": "object",
@@ -19149,7 +19329,12 @@
                       "system",
                       "values"
                     ],
-                    "additionalProperties": false
+                    "not": {
+                      "required": [
+                        "country"
+                      ]
+                    },
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -19341,9 +19526,10 @@
                       "system",
                       "values"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
+                    "description": "Rejects `country`: the fused legacy system already names the country.",
                     "title": "PostalAreaWithFusedSystem",
                     "deprecated": true,
                     "type": "object",
@@ -19364,7 +19550,12 @@
                       "system",
                       "values"
                     ],
-                    "additionalProperties": false
+                    "not": {
+                      "required": [
+                        "country"
+                      ]
+                    },
+                    "additionalProperties": true
                   }
                 ]
               },
@@ -19521,7 +19712,7 @@
                     }
                   }
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
               },
               "minItems": 1
@@ -19677,7 +19868,7 @@
                     }
                   }
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
               },
               "minItems": 1
@@ -19746,7 +19937,7 @@
                   "start_hour",
                   "end_hour"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -21405,7 +21596,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -21457,7 +21648,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     }
                   ],
                   "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -21519,7 +21710,7 @@
                 "agent_url",
                 "list_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "property_list_exclude": {
               "title": "Property List Reference",
@@ -21546,7 +21737,7 @@
                 "agent_url",
                 "list_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "collection_list": {
               "title": "Collection List Reference",
@@ -21573,7 +21764,7 @@
                 "agent_url",
                 "list_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "collection_list_exclude": {
               "title": "Collection List Reference",
@@ -21600,7 +21791,7 @@
                 "agent_url",
                 "list_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "placement_selection": {
               "title": "Placement Selection",
@@ -21681,7 +21872,7 @@
                                   "publisher_domain",
                                   "placement_id"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               },
                               {
                                 "title": "Seller inline placement identity",
@@ -21712,7 +21903,7 @@
                                     "required": [
                                       "agent_url"
                                     ],
-                                    "additionalProperties": false,
+                                    "additionalProperties": true,
                                     "examples": [
                                       {
                                         "agent_url": "https://agent.acme.example"
@@ -21731,7 +21922,7 @@
                                   "seller_agent",
                                   "placement_id"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": true
                               }
                             ]
                           }
@@ -21751,9 +21942,10 @@
                     "mode",
                     "placement_refs"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
+                  "description": "Rejects `placement_refs`: the default mode names no placements.",
                   "title": "Product default placements",
                   "type": "object",
                   "properties": {
@@ -21771,7 +21963,12 @@
                   "required": [
                     "mode"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true,
+                  "not": {
+                    "required": [
+                      "placement_refs"
+                    ]
+                  }
                 }
               ]
             },
@@ -21842,7 +22039,7 @@
                     "mode",
                     "collections"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
                   "title": "Product default collections",
@@ -21862,7 +22059,7 @@
                   "required": [
                     "mode"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ]
             },
@@ -21893,7 +22090,7 @@
               "required": [
                 "min"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "device_platform": {
               "type": "array",
@@ -22018,7 +22215,7 @@
                       "value",
                       "unit"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "transport_mode": {
                     "$ref": "#/$defs/TransportMode"
@@ -22040,7 +22237,7 @@
                       "value",
                       "unit"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "geometry": {
                     "type": "object",
@@ -22063,7 +22260,7 @@
                       "type",
                       "coordinates"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "ext": {
                     "title": "Extension Object",
@@ -22195,7 +22392,7 @@
                   "keyword",
                   "match_type"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             },
@@ -22221,7 +22418,7 @@
                   "keyword",
                   "match_type"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "minItems": 1
             }
@@ -22316,7 +22513,7 @@
       "required": [
         "brief_targeting"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "status": {
       "type": "string",
@@ -22437,7 +22634,7 @@
                       "property_name",
                       "value"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 }
               },
@@ -22881,7 +23078,7 @@
                             "property_name",
                             "value"
                           ],
-                          "additionalProperties": false
+                          "additionalProperties": true
                         }
                       }
                     },
@@ -22987,7 +23184,7 @@
                     "schemes",
                     "credentials"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               },
               "required": [
@@ -23261,7 +23458,7 @@
                           "property_name",
                           "value"
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       }
                     }
                   },
@@ -23353,10 +23550,20 @@
         "required": [
           "wholesale_feed_version"
         ]
+      },
+      {
+        "required": [
+          "feed_version"
+        ]
+      },
+      {
+        "required": [
+          "pricing_version"
+        ]
       }
     ]
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "definitions": {
     "money": {
       "type": "object",
@@ -23503,7 +23710,7 @@
         "width",
         "height"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "CanonicalDoohPlacementAttributes": {
       "title": "Canonical DOOH Placement Attributes",
@@ -23596,7 +23803,7 @@
           "required": [
             "max_values_per_package"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -23644,7 +23851,7 @@
           "required": [
             "systems"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -23733,7 +23940,7 @@
         "current_version",
         "system_versions"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "member_of": {
           "field": "current_version",
@@ -23797,7 +24004,7 @@
       "required": [
         "systems"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "keywordSupport": {
       "anyOf": [
@@ -23837,7 +24044,7 @@
           "required": [
             "supported_match_types"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -23881,7 +24088,7 @@
           "required": [
             "families"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -23978,7 +24185,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     }
@@ -25228,7 +25435,7 @@
               }
             }
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "x-adcp-validation": {
             "ordered_bounds": "minimum MUST be less than or equal to maximum."
           }
@@ -25290,7 +25497,7 @@
           ]
         }
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "unique_window_units": "window_constraints MUST contain at most one entry for each unit.",
         "unique_suppression_units": "suppression_constraints MUST contain at most one entry for each unit."
@@ -25388,14 +25595,14 @@
           }
         }
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-validation": {
         "ordered_bounds": "minimum_interval MUST be less than or equal to maximum_interval."
       }
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

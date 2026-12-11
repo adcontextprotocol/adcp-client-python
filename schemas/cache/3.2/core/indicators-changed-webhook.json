@@ -72,7 +72,7 @@
     "changed_indicator_types": {
       "type": "array",
       "items": {
-        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/enums/indicator-type.json"
+        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/enums/indicator-type.json"
       },
       "minItems": 1,
       "uniqueItems": true,
@@ -84,7 +84,7 @@
       "description": "When the seller observed the semantic snapshot change."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -152,7 +152,7 @@
     },
     "spec": "specs/relationship-scoped-indicators.md#webhook-contract"
   },
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "description": "Creative fatigue changed for one assignment",

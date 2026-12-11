@@ -45,7 +45,7 @@
         "type": "object",
         "properties": {
           "issuer": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/attestation-issuer.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/attestation-issuer.json"
           },
           "claim_types": {
             "type": "array",
@@ -110,18 +110,18 @@
                 "url",
                 "authentication"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "minItems": 1
           },
           "ext": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
           }
         },
         "required": [
           "issuer"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1
     },
@@ -155,13 +155,13 @@
             "uniqueItems": true
           },
           "ext": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
           }
         },
         "required": [
           "agent_url"
         ],
-        "additionalProperties": false
+        "additionalProperties": true
       },
       "minItems": 1
     },
@@ -172,7 +172,7 @@
       "description": "Maximum UTF-8 byte size accepted for one embedded credential. Evaluators MUST enforce this limit before parsing the credential. The protocol ceiling is 1 MiB."
     },
     "ext": {
-      "$ref": "https://adcontextprotocol.org/schemas/3.2.7/core/ext.json"
+      "$ref": "https://adcontextprotocol.org/schemas/3.2.12/core/ext.json"
     }
   },
   "required": [
@@ -202,7 +202,7 @@
       }
     }
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "examples": [
     {
       "accepted_claim_types": [

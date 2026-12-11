@@ -205,7 +205,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "lift_dimension": {
                       "$ref": "#/$defs/LiftDimension"
@@ -218,7 +218,7 @@
                 "scope",
                 "metric_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "properties": {
@@ -299,7 +299,7 @@
                           ]
                         }
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "brand_kit_override": {
                       "type": "object",
@@ -415,7 +415,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false,
+                  "additionalProperties": true,
                   "examples": [
                     {
                       "domain": "nova-brands.com",
@@ -491,7 +491,7 @@
                         "interval",
                         "unit"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
                     "lift_dimension": {
                       "$ref": "#/$defs/LiftDimension"
@@ -505,7 +505,7 @@
                 "vendor",
                 "metric_id"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ],
           "x-status": "experimental"
@@ -599,7 +599,7 @@
                   ]
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "brand_kit_override": {
               "type": "object",
@@ -715,7 +715,7 @@
           "required": [
             "domain"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "examples": [
             {
               "domain": "nova-brands.com",
@@ -810,7 +810,7 @@
                   ]
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "brand_kit_override": {
               "type": "object",
@@ -926,7 +926,7 @@
           "required": [
             "domain"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
           "examples": [
             {
               "domain": "nova-brands.com",
@@ -1010,10 +1010,10 @@
                 "upper",
                 "level"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "evidence_ref": {
           "type": "string",
@@ -1259,7 +1259,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -1319,7 +1319,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -1559,7 +1559,7 @@
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }

@@ -12,7 +12,7 @@
     "error_code_policy",
     "specialisms"
   ],
-  "additionalProperties": false,
+  "additionalProperties": true,
   "properties": {
     "$schema": {
       "type": "string",
@@ -44,7 +44,7 @@
           "response_schema",
           "async_response_schemas"
         ],
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "protocol": {
             "type": "string",
@@ -105,7 +105,7 @@
           "legacy_fallback": {
             "type": "object",
             "description": "How an SDK exposing this tool's current API may satisfy it against a peer that only exposes a legacy tool. This is caller-side adaptation metadata, not authorization or idempotency equivalence.",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "properties": {
               "tool": {
                 "$ref": "#/definitions/tool_name",
@@ -202,7 +202,7 @@
         "terminal_schema_pointer_template",
         "terminal_schema_overrides"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "discriminator_field": {
           "type": "string",
@@ -231,7 +231,7 @@
         "default_unknown_recovery",
         "note"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "default_unknown_recovery": {
           "type": "string",
@@ -259,7 +259,7 @@
           "description",
           "suggestion"
         ],
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "recovery": {
             "type": "string",
@@ -295,7 +295,7 @@
           "entry_point_tools",
           "exercised_tools"
         ],
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "protocol": {
             "type": "string",

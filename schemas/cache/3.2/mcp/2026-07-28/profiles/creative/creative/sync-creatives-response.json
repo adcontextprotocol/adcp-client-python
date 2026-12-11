@@ -386,14 +386,14 @@
           "type": "string"
         },
         "context": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1context.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1context.json"
         },
         "task_id": {
           "type": "string",
           "x-entity": "task"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1task-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1task-status.json"
         },
         "message": {
           "type": "string"
@@ -407,10 +407,10 @@
           "default": false
         },
         "adcp_error": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1error.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1error.json"
         },
         "push_notification_config": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1push-notification-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1push-notification-config.json"
         },
         "governance_context": {
           "type": "string",
@@ -553,7 +553,7 @@
                     "property_name",
                     "value"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               }
             },
@@ -625,7 +625,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -639,7 +639,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -678,10 +678,10 @@
           "type": "string"
         },
         "status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1account-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1account-status.json"
         },
         "brand": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1brand-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1brand-ref.json"
         },
         "operator": {
           "type": "string",
@@ -689,14 +689,14 @@
           "x-entity": "operator"
         },
         "operator_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-unit.json"
         },
         "revision": {
           "type": "integer",
           "minimum": 1
         },
         "identity_change": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1account-identity-change.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1account-identity-change.json"
         },
         "currency": {
           "type": "string",
@@ -707,10 +707,10 @@
           "minLength": 1
         },
         "billing": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1billing-party.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1billing-party.json"
         },
         "billing_entity": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1business-entity.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1business-entity.json"
         },
         "destination_billing_entity": {
           "not": {}
@@ -719,7 +719,7 @@
           "type": "string"
         },
         "payment_terms": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1payment-terms.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1payment-terms.json"
         },
         "credit_limit": {
           "type": "object",
@@ -759,7 +759,7 @@
           "additionalProperties": true
         },
         "account_scope": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1account-scope.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1account-scope.json"
         },
         "governance_agents": {
           "type": "array",
@@ -775,7 +775,7 @@
             "required": [
               "url"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "maxItems": 1
@@ -784,7 +784,7 @@
           "type": "object",
           "properties": {
             "protocol": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1cloud-storage-protocol.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1cloud-storage-protocol.json"
             },
             "bucket": {
               "type": "string",
@@ -836,7 +836,7 @@
             "bucket",
             "file_retention_days"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "sandbox": {
           "type": "boolean"
@@ -844,7 +844,7 @@
         "notification_configs": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1notification-config.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1notification-config.json"
           },
           "maxItems": 16
         },
@@ -852,19 +852,19 @@
           "type": "array",
           "x-status": "experimental",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-config-state.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-config-state.json"
           },
           "maxItems": 16
         },
         "webhook_activity": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1webhook-activity-record.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1webhook-activity-record.json"
           },
           "maxItems": 200
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -903,7 +903,7 @@
           "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
         },
         "brand_id": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1brand-id.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1brand-id.json"
         },
         "countries": {
           "type": "array",
@@ -951,13 +951,13 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "brand_kit_override": {
           "type": "object",
           "properties": {
             "logo": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1image-asset.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1image-asset.json"
             },
             "colors": {
               "type": "object",
@@ -990,7 +990,7 @@
       "required": [
         "domain"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/brand-id.json": {
       "type": "string",
@@ -1048,7 +1048,7 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -1063,7 +1063,7 @@
       "type": "object",
       "properties": {
         "digital_source_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1digital-source-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1digital-source-type.json"
         },
         "synthetic_depiction": {
           "type": "boolean"
@@ -1144,7 +1144,7 @@
             "type": "object",
             "properties": {
               "method": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1embedded-provenance-method.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1embedded-provenance-method.json"
               },
               "standard": {
                 "type": "string"
@@ -1167,7 +1167,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -1187,7 +1187,7 @@
             "type": "object",
             "properties": {
               "media_type": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1watermark-media-type.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1watermark-media-type.json"
               },
               "provider": {
                 "type": "string"
@@ -1207,10 +1207,10 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1c2pa-watermark-action.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1c2pa-watermark-action.json"
               },
               "embedded_at": {
                 "type": "string",
@@ -1251,7 +1251,7 @@
                     "minProperties": 1,
                     "properties": {
                       "persistence": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-persistence.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-persistence.json"
                       },
                       "min_duration_ms": {
                         "type": "integer",
@@ -1260,13 +1260,13 @@
                       "positions": {
                         "type": "array",
                         "items": {
-                          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-position.json"
+                          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-position.json"
                         },
                         "minItems": 1,
                         "uniqueItems": true
                       },
                       "ext": {
-                        "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+                        "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
                       }
                     }
                   }
@@ -1322,7 +1322,7 @@
           }
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
         }
       }
     },
@@ -1407,7 +1407,7 @@
       "required": [
         "id"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/account-identity-change.json": {
       "oneOf": [
@@ -1419,7 +1419,7 @@
               "const": "pending_approval"
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-identity.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-identity.json"
             },
             "requested_at": {
               "type": "string",
@@ -1430,7 +1430,12 @@
             "status",
             "requested_operator_identity"
           ],
-          "additionalProperties": false
+          "additionalProperties": true,
+          "not": {
+            "required": [
+              "reason"
+            ]
+          }
         },
         {
           "type": "object",
@@ -1440,7 +1445,7 @@
               "const": "rejected"
             },
             "requested_operator_identity": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-identity.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-identity.json"
             },
             "requested_at": {
               "type": "string",
@@ -1457,7 +1462,7 @@
             "requested_operator_identity",
             "reason"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -1470,13 +1475,13 @@
           "x-entity": "operator"
         },
         "operator_unit": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-unit.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1operator-unit.json"
         }
       },
       "required": [
         "operator"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/billing-party.json": {
       "type": "string",
@@ -1535,7 +1540,7 @@
             "postal_code",
             "country"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "contacts": {
           "type": "array",
@@ -1568,7 +1573,7 @@
             "required": [
               "role"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "maxItems": 10
         },
@@ -1600,16 +1605,16 @@
           "required": [
             "account_holder"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
         "legal_name"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/payment-terms.json": {
       "type": "string",
@@ -1696,7 +1701,7 @@
             "schemes": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1auth-scheme.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1auth-scheme.json"
               },
               "minItems": 1,
               "maxItems": 1
@@ -1709,14 +1714,14 @@
           "required": [
             "schemes"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "active": {
           "type": "boolean",
           "default": true
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -1747,17 +1752,17 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-delivery-config-state.json": {
       "x-status": "experimental",
       "type": "object",
       "properties": {
         "configuration": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-config.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-config.json"
         },
         "state": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-config-state.json/$defs/ReportingDeliveryConfigLifecycleState"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-config-state.json/$defs/ReportingDeliveryConfigLifecycleState"
         },
         "destination_ref": {
           "type": "string",
@@ -1786,7 +1791,7 @@
           "format": "date-time"
         },
         "current_coverage": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json"
         },
         "setup": {
           "type": "object",
@@ -1819,12 +1824,12 @@
             "action",
             "message"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "issues": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-status-issue.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-status-issue.json"
           },
           "minItems": 1
         }
@@ -1928,7 +1933,7 @@
         "safe_setup_url": "Reject URL userinfo, non-HTTPS, credential-like query/fragment values, redirects or origins outside the seller/named provider allowlist. Agents must surface the URL for explicit human action without fetching or interpreting its content.",
         "core_readiness": "A configuration selecting a Core offering (no method) reaches ready without any destination, provider grant, or setup action: validation covers scope, schedule, and offering match only. destination_ref and destination proof are required for ready when and only when the selected offering declares a method."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingDeliveryConfigLifecycleState": {
           "x-adcp-model-context-inline": true,
@@ -1970,7 +1975,7 @@
           "default": true
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "report_definition_id": {
           "type": "string",
@@ -1995,7 +2000,7 @@
             "media_buy_ids": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -2003,7 +2008,7 @@
           },
           "minProperties": 1,
           "maxProperties": 1,
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "coverage_requirement": {
           "type": "string",
@@ -2013,10 +2018,10 @@
           ]
         },
         "required_finality": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1reporting-finality.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1reporting-finality.json"
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-reconciliation-mode.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-reconciliation-mode.json"
         },
         "authoritative_party": {
           "type": "string",
@@ -2027,10 +2032,10 @@
           "default": "seller"
         },
         "schedule": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule.json"
         },
         "method": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json"
         },
         "revocation_effective_at": {
           "type": "string",
@@ -2117,7 +2122,7 @@
         "authoritative_party": "Reserved for the billing-authority unification tracked in issue 7440. Absence is identical to seller. A seller that does not implement a buyer-deposited billing revision task \u2014 every seller in 3.2 \u2014 MUST reject a configuration generation declaring authoritative_party: consumer with UNSUPPORTED_FEATURE at sync_accounts validation, before the generation becomes ready and before any obligation is created. It MUST NOT silently coerce the value to seller. Only one implication is conditioned on this field: feed_purpose billing implies reconciliation_mode consumer_receipt when authoritative_party is seller or absent, so a later minor can define the consumer-authoritative shape additively. The other two constraints are unconditional for both values \u2014 reconciliation_mode consumer_receipt still implies method, and feed_purpose billing still requires required_finality official. Naming measurement authority for invoicing remains measurement_terms.billing_measurement on the media buy; this field only records which party produces the reporting feed that carries it.",
         "coverage_requirement": "A full configuration MUST NOT become ready for a current nonempty partial, none, or unknown scope and any later incomplete period becomes action_required with REPORTING_COVERAGE_INCOMPLETE. allow_partial MAY become ready when some scope is covered, but every obligation and revision freezes exact coverage and aggregate consumers keep the partial label."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-delivery-offering.json": {
       "x-status": "experimental",
@@ -2131,7 +2136,7 @@
           "x-entity": "reporting_offering"
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "report_definition_id": {
           "type": "string",
@@ -2188,7 +2193,7 @@
             "primary_keys": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
               },
               "minItems": 1,
               "uniqueItems": true
@@ -2226,27 +2231,27 @@
             "grain",
             "primary_keys"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "schedule": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule-offering.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule-offering.json"
         },
         "supported_finality": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1reporting-finality.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1reporting-finality.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "reconciliation_mode": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-reconciliation-mode.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-reconciliation-mode.json"
         },
         "method": {
           "type": "object",
           "properties": {
             "pattern": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingDeliveryPattern"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingDeliveryPattern"
             },
             "transport": {
               "type": "string",
@@ -2255,7 +2260,7 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination_modes": {
               "type": "array",
@@ -2280,7 +2285,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "format": {
               "type": "string",
@@ -2312,7 +2317,7 @@
                   "required": [
                     "domain"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "identity": {
                   "type": "string",
@@ -2320,7 +2325,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -2332,7 +2337,7 @@
                 "provider",
                 "identity"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "dependentRequired": {
                 "cloud": [
                   "region"
@@ -2345,7 +2350,7 @@
             "reader_compatibility": {
               "type": "array",
               "items": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
               },
               "uniqueItems": true
             }
@@ -2404,7 +2409,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -2472,7 +2477,7 @@
         "safe_schema_fetch": "schema_uri, canonicalization_uri, and report_definition_uri origins must be the authenticated seller, the named provider, or an AdCP registry. Reject userinfo, IP literals, localhost, private/reserved DNS results, redirects, and DNS/connect-target mismatch; pin resolution, cap bytes/time, require the expected content type, verify the corresponding SHA-256 before parsing, and cache by digest. The canonicalization and report-definition documents MUST validate against their AdCP contract schemas. The fetched row schema's $schema MUST equal schema_dialect, whose metaschema is SDK-bundled and never network-fetched. Before compiling with no network-capable resolver installed, recursively reject every $ref not beginning with #, all $dynamicRef and $recursiveRef keywords, cyclic references, excessive depth/node count, oversized regexes, and unsupported vocabularies. Fetched content and annotations are untrusted data, never agent or LLM instructions.",
         "snapshot_declaration": "A snapshot claim is the atomic combination of supported_finality containing snapshot, this exact schedule, report definition/profile, and delivery method. Sellers MUST NOT imply a faster snapshot cadence from polling, webhook, or transport support that is not advertised by such an offering."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingFeedPurpose": {
           "x-adcp-model-context-inline": true,
@@ -2516,7 +2521,7 @@
         "primary_keys": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-canonicalization-contract.json/$defs/ReportingPrimaryKey"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -2557,7 +2562,7 @@
                 "canonical_utf8_base64",
                 "sha256"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "ordering_encoding": {
               "type": "object",
@@ -2595,7 +2600,7 @@
                 "canonical_utf8_base64",
                 "sha256"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             "additional": {
               "type": "array",
@@ -2634,7 +2639,7 @@
                   "canonical_utf8_base64",
                   "sha256"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             }
           },
@@ -2642,7 +2647,7 @@
             "empty_report",
             "ordering_encoding"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -2657,7 +2662,7 @@
         "algorithm": "adcp_jcs_rows_v1 rejects duplicate JSON object keys, non-finite numbers, lone Unicode surrogates, missing/non-scalar primary keys, and duplicate primary-key tuples. Validate every row against the pinned row schema; do not normalize Unicode. RFC 8785-encode each primary-key value array and sort rows by unsigned lexicographic comparison of those UTF-8 bytes. RFC 8785-encode each complete row, then emit the UTF-8 bytes for '[' + the encoded rows joined by ',' + ']'. SHA-256 is computed over exactly those bytes.",
         "binding": "schema_sha256 and primary_keys MUST exactly equal the selected offering. Golden-vector names MUST be unique across empty_report, ordering_encoding, and additional. empty_report is the exact [] case. ordering_encoding is non-trivial: its input row order differs from canonical primary-key order and its object member order differs from JCS order. SDKs MUST strictly base64-decode canonical_utf8_base64, reproduce every golden vector's exact bytes and sha256, and reject any mismatch before using the contract."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingPrimaryKey": {
           "x-adcp-model-context-inline": true,
@@ -2676,7 +2681,7 @@
           "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$"
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
         },
         "period_anchor_policy": {
           "type": "string",
@@ -2854,7 +2859,7 @@
         "iana_timezone": "Every advertised fixed period_timezone MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Unknown identifiers and numeric UTC offsets are invalid.",
         "source_compatibility": "The resolved schedule MUST be compatible with the pinned report definition calendar. A seller MUST NOT advertise or accept a schedule merely because it can query the source eventually; it must be able to produce the exact promised periods natively or through lossless finer-grained re-bucketing."
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:core/reporting-schedule.json": {
       "x-status": "experimental",
@@ -2865,7 +2870,7 @@
           "pattern": "^P(?=.*[1-9])(?=\\d|T)(?:\\d+Y)?(?:\\d+M)?(?:\\d+D)?(?:T(?=\\d)(?:\\d+H)?(?:\\d+M)?(?:\\d+S)?)?$"
         },
         "alignment": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-schedule.json/$defs/ReportingScheduleAlignment"
         },
         "period_anchor": {
           "type": "string",
@@ -2949,7 +2954,7 @@
         "iana_timezone": "Every period_timezone and echoed period.source_timezone value MUST be a recognized IANA Time Zone Database zone name or link, including UTC. Reject unknown identifiers before accepting a configuration; do not silently substitute the host timezone or a numeric offset.",
         "source_compatibility": "Before accepting a configuration, the seller MUST prove that its upstream source can produce every configured half-open period exactly, either natively or by lossless re-bucketing from finer-grained source data. source_timezone MUST equal the upstream reporting calendar used by the pinned report definition. A structural incompatibility MUST fail configuration validation and MUST NOT be represented as indefinitely waiting reporting. If incompatibility is discovered after acceptance, the configuration becomes action_required with the seller responsible."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingScheduleAlignment": {
           "x-adcp-model-context-inline": true,
@@ -2996,10 +3001,10 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-write-destination.json"
             },
             "format": {
               "type": "string",
@@ -3019,7 +3024,7 @@
             "destination",
             "format"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -3035,10 +3040,10 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-dataset-share-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-dataset-share-destination.json"
             }
           },
           "required": [
@@ -3047,7 +3052,7 @@
             "orchestration",
             "destination"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         {
           "type": "object",
@@ -3063,10 +3068,10 @@
               "pattern": "^[a-z][a-z0-9_.-]*$"
             },
             "orchestration": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-method.json/$defs/ReportingOrchestration"
             },
             "destination": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-write-destination.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-write-destination.json"
             }
           },
           "required": [
@@ -3075,7 +3080,7 @@
             "orchestration",
             "destination"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ],
       "$defs": {
@@ -3213,7 +3218,7 @@
                   "maxLength": 512
                 },
                 "cloud": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-dataset-share-destination.json/$defs/ReportingCloud"
                 },
                 "region": {
                   "type": "string",
@@ -3285,7 +3290,7 @@
           "maxLength": 2048
         },
         "native_version_ref": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-native-version-ref.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-native-version-ref.json"
         },
         "manifest_version": {
           "type": "string",
@@ -3309,7 +3314,7 @@
         "reader_compatibility": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-resource.json/$defs/ReportingReaderCompatibilityItem"
           },
           "uniqueItems": true
         }
@@ -3361,7 +3366,7 @@
       "x-adcp-validation": {
         "retention": "expires_at MUST be no earlier than the owning obligation.resource_retained_until and publication plus advertised resource_retention_days. A completed obligation cannot rely on deterministic rematerialization in place of a readable exact resource."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingReaderCompatibilityItem": {
           "x-adcp-model-context-inline": true,
@@ -3397,63 +3402,63 @@
         "media_buy_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
         "fully_covered_media_buy_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
         "partially_covered_media_buy_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
         "unsupported_media_buy_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
         "unknown_media_buy_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "uniqueItems": true
         },
         "package_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
         "covered_package_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
         "unsupported_package_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
         "unknown_package_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "uniqueItems": true
         },
@@ -3473,12 +3478,12 @@
                 ]
               },
               "media_buy_id": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
               },
               "package_ids": {
                 "type": "array",
                 "items": {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
                 },
                 "minItems": 1,
                 "uniqueItems": true
@@ -3488,7 +3493,7 @@
               "reason",
               "media_buy_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           }
         }
       },
@@ -3511,7 +3516,7 @@
         "status": "full requires every media buy to be fully covered and every package covered; the explicit empty denominator is full. partial requires at least one covered package, fully covered media buy, or partially covered media buy and at least one partial, unsupported, or unknown item. A partially covered media buy counts as a covered item when excluding none and unknown. none requires a nonempty denominator, no covered item, at least one unsupported item, and no unknown item. unknown requires a nonempty denominator, no covered item, and at least one unknown item.",
         "aggregation": "Metrics computed only over covered_package_ids MUST be labeled partial whenever status is not full and MUST NOT be represented as complete media-buy or campaign totals. Implementations MUST NOT weaken the selected report definition to create an undeclared lowest-common-denominator profile."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingMediaBuyId": {
           "x-adcp-model-context-inline": true,
@@ -3558,7 +3563,7 @@
           ]
         },
         "severity": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-status-issue.json/$defs/ReportingStatusSeverity"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-status-issue.json/$defs/ReportingStatusSeverity"
         },
         "opened_at": {
           "type": "string",
@@ -3637,12 +3642,12 @@
           "minimum": 1
         },
         "feed_purpose": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-delivery-offering.json/$defs/ReportingFeedPurpose"
         },
         "media_buy_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingMediaBuyId"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3650,7 +3655,7 @@
         "package_ids": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reporting-coverage.json/$defs/ReportingPackageId"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3745,7 +3750,7 @@
         "consumer_mismatch_escalation": "A CONSUMER_STATUS_MISMATCH issue MUST carry opened_at and the reporting_status_id that caused it. When the seller advertises consumer_mismatch_escalation_seconds, an open or acknowledged issue still unresolved at opened_at plus that window MUST be emitted at severity action_required with a recommended_action in the contact_ family \u2014 contact_buyer, contact_seller, or contact_provider \u2014 naming the diagnosed responsible_party, and the seller MUST advertise operations_contact so the named party is reachable. wait_for_retry MUST NOT survive the escalation boundary: an unattended mismatch is an escalation, not a retry. This escalation takes precedence over the stale-received grace window in get-reporting-status-response.json: when the two windows overlap, the escalation boundary wins and the issue is action_required even if the grace window has not closed. An issue already retired under consumer_mismatch_lifecycle is not subject to this rule, because it is no longer in issues[].",
         "revision_unreadable": "REVISION_UNREADABLE means the seller cannot currently serve or verify the content of a published revision that it still owes through exact reads within status_retention_days. Examples: the stored rows are missing, or they no longer reproduce row_count, control_totals, and revision_content_sha256. PRODUCTION_FAILED does not apply, because the revision was produced and published. The issue names one affected reporting_obligation_id and the reporting_revision_id. When one revision serves several of the caller's obligations, the seller emits one issue per obligation. An affected obligation is neither healthy nor complete while the issue is open. The issue is delayed with wait_for_retry while automatic repair is in progress, and action_required with contact_seller once the seller cannot restore the content automatically. While the issue is open, an exact read of the revision by a caller authorized for it MUST return SERVICE_UNAVAILABLE. It MUST NOT return REFERENCE_NOT_FOUND, and it MUST NOT return rows that fail the binding. Unauthorized callers still receive the nondisclosing REFERENCE_NOT_FOUND. The revision's metadata stays listed in the ledger. The issue is retired when exact reads again return content that matches the committed binding, or when the revision's status_retention_days window ends. A seller MUST NOT retire it by serving different content under the same reporting_revision_id. Because an official revision cannot be superseded, an obligation whose official revision is lost does not become complete."
       },
-      "additionalProperties": false,
+      "additionalProperties": true,
       "$defs": {
         "ReportingStatusSeverity": {
           "x-adcp-model-context-inline": true,
@@ -3784,7 +3789,7 @@
           "format": "date-time"
         },
         "notification_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1notification-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1notification-type.json"
         },
         "sequence_number": {
           "type": "integer",
@@ -3835,7 +3840,7 @@
           "maxLength": 500
         },
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
         }
       },
       "required": [
@@ -3846,7 +3851,7 @@
         "status",
         "url"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "external:enums/notification-type.json": {
       "type": "string",
@@ -3956,7 +3961,7 @@
             "type": "object",
             "properties": {
               "language_range": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
               },
               "locale_variant_id": {
                 "type": "string",
@@ -3992,14 +3997,14 @@
                     "x-entity": "creative_locale_variant"
                   },
                   "locale": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
                   },
                   "role": {
                     "type": "string",
                     "const": "source"
                   },
                   "assets": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1creative-localization-readback.json/$defs/resolvedAssets"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1creative-localization-readback.json/$defs/resolvedAssets"
                   }
                 },
                 "required": [
@@ -4039,14 +4044,14 @@
                     "x-entity": "creative_locale_variant"
                   },
                   "locale": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
                   },
                   "role": {
                     "type": "string",
                     "const": "target"
                   },
                   "assets": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1creative-localization-readback.json/$defs/resolvedAssets"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1creative-localization-readback.json/$defs/resolvedAssets"
                   }
                 },
                 "required": [
@@ -4098,12 +4103,12 @@
             "^[a-z0-9_]+$": {
               "anyOf": [
                 {
-                  "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1localized-creative-asset.json"
+                  "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1localized-creative-asset.json"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1localized-creative-asset.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1localized-creative-asset.json"
                   },
                   "minItems": 1
                 }
@@ -4147,7 +4152,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1asset-union.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1asset-union.json"
         },
         {
           "if": {
@@ -4166,7 +4171,7 @@
           "then": {
             "properties": {
               "language": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1locale-tag.json"
               }
             }
           }
@@ -4178,67 +4183,67 @@
       "type": "object",
       "oneOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1image-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1image-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1video-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1video-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1audio-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1audio-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1vast-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1vast-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1display-tag-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1display-tag-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1text-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1text-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1url-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1url-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1html-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1html-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1javascript-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1javascript-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1zip-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1zip-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1webhook-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1webhook-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1css-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1css-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1daast-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1daast-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1markdown-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1markdown-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1brief-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1brief-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1catalog-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1catalog-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1published-post-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1published-post-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1card-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1card-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1pixel-tracker-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1pixel-tracker-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1vast-tracker-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1vast-tracker-asset.json"
         },
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1daast-tracker-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1daast-tracker-asset.json"
         }
       ],
       "discriminator": {
@@ -4286,10 +4291,10 @@
           "type": "string"
         },
         "frame_rate_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1frame-rate-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1frame-rate-type.json"
         },
         "scan_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1scan-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1scan-type.json"
         },
         "color_space": {
           "type": "string",
@@ -4331,10 +4336,10 @@
           "type": "number"
         },
         "gop_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1gop-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1gop-type.json"
         },
         "moov_atom_position": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1moov-atom-position.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1moov-atom-position.json"
         },
         "has_audio": {
           "type": "boolean"
@@ -4346,7 +4351,7 @@
           "type": "integer"
         },
         "audio_channels": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1audio-channel-layout.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1audio-channel-layout.json"
         },
         "audio_bit_depth": {
           "type": "integer",
@@ -4382,7 +4387,7 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -4459,7 +4464,7 @@
           "type": "integer"
         },
         "channels": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1audio-channel-layout.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1audio-channel-layout.json"
         },
         "bit_depth": {
           "type": "integer",
@@ -4485,7 +4490,7 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -4502,12 +4507,12 @@
           "const": "vast"
         },
         "vast_version": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1vast-version.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1vast-version.json"
         },
         "macro_declarations": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
           },
           "minItems": 1
         },
@@ -4521,7 +4526,7 @@
         "tracking_events": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1vast-tracking-event.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1vast-tracking-event.json"
           }
         },
         "captions_url": {
@@ -4535,7 +4540,7 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -4549,7 +4554,7 @@
               "const": "url"
             },
             "url": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
             },
             "macro_declarations": {
               "items": {
@@ -4640,7 +4645,7 @@
           "minLength": 1
         },
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -4655,19 +4660,19 @@
           "minLength": 1
         },
         "mapping_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-mapping-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-mapping-status.json"
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
         },
         "operation": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-processing-operation.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-processing-operation.json"
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolver.json"
         },
         "translation_target": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-translation-target.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-translation-target.json"
         },
         "location": {
           "type": "object",
@@ -4687,7 +4692,7 @@
               "minimum": 0
             },
             "context": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-value-context.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-value-context.json"
             }
           },
           "required": [
@@ -4695,10 +4700,10 @@
             "occurrence",
             "context"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "encoding": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
         },
         "required": {
           "type": "boolean"
@@ -4725,7 +4730,7 @@
         "required",
         "unavailable_behavior"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -4821,7 +4826,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"
@@ -5341,7 +5346,7 @@
           "minLength": 1
         },
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -5356,20 +5361,20 @@
           "minLength": 1
         },
         "mapping_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-mapping-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-mapping-status.json"
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
         },
         "next_operation": {
           "type": "string",
           "const": "resolve_value"
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolver.json"
         },
         "encoding": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
         }
       },
       "required": [
@@ -5381,7 +5386,7 @@
         "performed_by",
         "encoding"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -5512,7 +5517,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"
@@ -5589,7 +5594,7 @@
         "kind",
         "depth"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -5730,12 +5735,12 @@
         "macro_declarations": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
           },
           "minItems": 1
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -5757,7 +5762,7 @@
               "items": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
                   },
                   {
                     "properties": {
@@ -5775,14 +5780,14 @@
               "minItems": 1
             },
             "provenance": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
             },
             "delivery_type": {
               "type": "string",
               "const": "tag_url"
             },
             "url": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
             }
           },
           "required": [
@@ -5822,7 +5827,7 @@
               "items": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
                   },
                   {
                     "properties": {
@@ -5840,7 +5845,7 @@
               "minItems": 1
             },
             "provenance": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
             },
             "delivery_type": {
               "type": "string",
@@ -5898,7 +5903,7 @@
               "items": {
                 "allOf": [
                   {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
                   },
                   {
                     "properties": {
@@ -5919,17 +5924,17 @@
               "minItems": 1
             },
             "provenance": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
             },
             "delivery_type": {
               "type": "string",
               "const": "paired_redirect"
             },
             "ad_request_url": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
             },
             "clickthrough_url": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
             }
           },
           "required": [
@@ -5970,7 +5975,7 @@
           "type": "string"
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -5987,17 +5992,17 @@
           "const": "url"
         },
         "url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
         },
         "url_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1url-asset-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1url-asset-type.json"
         },
         "macro_declarations": {
           "type": "array",
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
               },
               {
                 "properties": {
@@ -6021,7 +6026,7 @@
           "type": "string"
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -6071,7 +6076,7 @@
           }
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -6091,7 +6096,7 @@
           "type": "string"
         },
         "module_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1javascript-module-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1javascript-module-type.json"
         },
         "accessibility": {
           "type": "object",
@@ -6112,7 +6117,7 @@
           }
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -6180,7 +6185,7 @@
           }
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -6201,7 +6206,7 @@
           "format": "uri"
         },
         "method": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1http-method.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1http-method.json",
           "default": "POST"
         },
         "timeout_ms": {
@@ -6215,7 +6220,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
               },
               {
                 "type": "string"
@@ -6228,7 +6233,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
               },
               {
                 "type": "string"
@@ -6237,13 +6242,13 @@
           }
         },
         "response_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1webhook-response-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1webhook-response-type.json"
         },
         "security": {
           "type": "object",
           "properties": {
             "method": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1webhook-security-method.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1webhook-security-method.json"
             },
             "hmac_header": {
               "type": "string"
@@ -6257,7 +6262,7 @@
           ]
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -6306,7 +6311,7 @@
           "type": "string"
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -6323,7 +6328,7 @@
           "const": "daast"
         },
         "daast_version": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1daast-version.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1daast-version.json"
         },
         "duration_ms": {
           "type": "integer",
@@ -6332,7 +6337,7 @@
         "tracking_events": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1daast-tracking-event.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1daast-tracking-event.json"
           }
         },
         "companion_ads": {
@@ -6344,12 +6349,12 @@
           "x-accessibility": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         },
         "macro_declarations": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
           },
           "minItems": 1
         }
@@ -6365,7 +6370,7 @@
               "const": "url"
             },
             "url": {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
             },
             "macro_declarations": {
               "items": {
@@ -6469,7 +6474,7 @@
           "type": "string"
         },
         "markdown_flavor": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1markdown-flavor.json",
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1markdown-flavor.json",
           "default": "commonmark"
         },
         "allow_raw_html": {
@@ -6503,7 +6508,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1creative-brief.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1creative-brief.json"
         }
       ]
     },
@@ -6556,7 +6561,7 @@
         "reference_assets": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reference-asset.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1reference-asset.json"
           }
         },
         "compliance": {
@@ -6571,7 +6576,7 @@
                     "type": "string"
                   },
                   "position": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-position.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-position.json"
                   },
                   "jurisdictions": {
                     "type": "array",
@@ -6592,7 +6597,7 @@
                     "type": "string"
                   },
                   "persistence": {
-                    "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-persistence.json"
+                    "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1disclosure-persistence.json"
                   }
                 },
                 "required": [
@@ -6660,7 +6665,7 @@
       ],
       "allOf": [
         {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1catalog.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1catalog.json"
         }
       ]
     },
@@ -6675,17 +6680,17 @@
           "type": "string"
         },
         "type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1catalog-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1catalog-type.json"
         },
         "url": {
           "type": "string",
           "format": "uri"
         },
         "feed_format": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1feed-format.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1feed-format.json"
         },
         "update_frequency": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1update-frequency.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1update-frequency.json"
         },
         "items": {
           "type": "array",
@@ -6725,18 +6730,18 @@
         "conversion_events": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1event-type.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1event-type.json"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "content_id_type": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1content-id-type.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1content-id-type.json"
         },
         "feed_field_mappings": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1catalog-field-mapping.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1catalog-field-mapping.json"
           },
           "minItems": 1
         }
@@ -6877,7 +6882,7 @@
         },
         "default": {},
         "ext": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1ext.json"
         }
       },
       "allOf": [
@@ -6974,7 +6979,7 @@
           "additionalProperties": true
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -7008,10 +7013,10 @@
         "media": {
           "oneOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1image-asset.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1image-asset.json"
             },
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1video-asset.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1video-asset.json"
             }
           ],
           "discriminator": {
@@ -7028,16 +7033,16 @@
           "type": "string"
         },
         "landing_page_url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1url-asset.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1assets~1url-asset.json"
         },
         "platform_extensions": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1platform-extension-ref.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1platform-extension-ref.json"
           }
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "additionalProperties": true
@@ -7069,7 +7074,7 @@
           "const": "pixel_tracker"
         },
         "event": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1pixel-tracking-event.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1pixel-tracking-event.json"
         },
         "method": {
           "type": "string",
@@ -7080,14 +7085,14 @@
           "default": "img"
         },
         "url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
         },
         "macro_declarations": {
           "type": "array",
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
               },
               {
                 "properties": {
@@ -7108,7 +7113,7 @@
           "type": "string"
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -7166,7 +7171,7 @@
         "vast_event": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1vast-tracking-event.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1vast-tracking-event.json"
             },
             {
               "not": {
@@ -7186,14 +7191,14 @@
           ]
         },
         "url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
         },
         "macro_declarations": {
           "type": "array",
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
               },
               {
                 "properties": {
@@ -7224,7 +7229,7 @@
           "default": "linear"
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -7263,7 +7268,7 @@
         "daast_event": {
           "allOf": [
             {
-              "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1daast-tracking-event.json"
+              "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1daast-tracking-event.json"
             },
             {
               "not": {
@@ -7283,14 +7288,14 @@
           ]
         },
         "url": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-bearing-url.json"
         },
         "macro_declarations": {
           "type": "array",
           "items": {
             "allOf": [
               {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-declaration.json"
               },
               {
                 "properties": {
@@ -7320,7 +7325,7 @@
           "default": "linear"
         },
         "provenance": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1provenance.json"
         }
       },
       "required": [
@@ -7372,7 +7377,7 @@
           "minLength": 1
         },
         "dialect": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-dialect.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-dialect.json"
         },
         "dialect_namespace": {
           "type": "string",
@@ -7387,19 +7392,19 @@
           "minLength": 1
         },
         "mapping_status": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-mapping-status.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-mapping-status.json"
         },
         "universal_semantic": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
         },
         "operation": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-processing-operation.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-processing-operation.json"
         },
         "performed_by": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolver.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolver.json"
         },
         "requested_encoding": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
         },
         "required": {
           "type": "boolean"
@@ -7423,12 +7428,12 @@
           ]
         },
         "reason": {
-          "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolution-reason.json"
+          "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1macro-resolution-reason.json"
         },
         "matched_encodings": {
           "type": "array",
           "items": {
-            "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
+            "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:core~1macro-encoding.json"
           }
         },
         "message": {
@@ -7450,7 +7455,7 @@
         "status",
         "reason"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "allOf": [
         {
           "if": {
@@ -7592,7 +7597,7 @@
             ],
             "properties": {
               "dialect_semantic": {
-                "$ref": "https://adcontextprotocol.org/schemas/3.2.7/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
+                "$ref": "https://adcontextprotocol.org/schemas/3.2.12/mcp/2026-07-28/profiles/creative/creative/sync-creatives-response.json#/$defs/external:enums~1universal-macro.json"
               },
               "mapping_status": {
                 "const": "verified_universal"

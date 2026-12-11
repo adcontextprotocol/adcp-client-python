@@ -94,6 +94,7 @@
       "description": "Array of change requests for iterating on products and proposals from a previous get_products response. Each entry declares a scope (request, product, or proposal) and what the buyer is asking for. Only valid when buying_mode is 'refine'. The seller responds to each entry via refinement_applied in the response, matched by position.\n\nFinalize-exclusivity rule: if any entry has `action: 'finalize'`, ALL entries in the array MUST be proposal-scoped with `action: 'finalize'` \u2014 mixing finalize entries with `include`/`omit` entries or with request- / product-scoped entries MUST be rejected by the seller with `INVALID_REQUEST`. Finalize is a commit, not a refinement; the buyer expressing intent to commit means refinements have already converged. Buyers needing to refine AND commit in close succession sequence the calls: first a refine call (no finalize), then a finalize call against the resulting `proposal_id`(s).\n\nMulti-finalize semantics: multiple finalize entries against different `proposal_id` values in a single call are allowed and MUST be **atomic at the observation point** \u2014 sellers MUST NOT return a success response unless every named proposal has both completed and been persisted as committed. Pre-commit validation runs before any side-effects (inventory pull, terms lock, governance attestation); if any proposal fails validation, the seller MUST reject the entire call without committing any of the named proposals. There is no rollback operation in the spec \u2014 an `unfinalize` would itself be a new mutation surface; the atomicity guarantee runs entirely on the seller's pre-commit validation gate, not on post-commit reversal. Sellers that cannot guarantee atomic pre-commit validation MUST reject multi-finalize arrays with `MULTI_FINALIZE_UNSUPPORTED` (preferred \u2014 distinguishes seller-side capability gap from a malformed request) or `INVALID_REQUEST` (acceptable fallback for sellers on a pre-3.1 error catalog). If a mid-commit failure occurs *after* validation passed but before all proposals persist (e.g., a downstream ad server fails between commits one and two), the seller MUST return `INTERNAL_ERROR` with `refinement_applied[]` carrying per-position outcomes \u2014 the spec does NOT define a recovery path for this case, and buyers SHOULD treat the resulting state as undefined and re-read via `get_media_buys` / equivalent before retrying. Buyers MUST NOT assume multi-finalize support without a successful first attempt \u2014 there is no capability flag for this; the failure response is the discovery surface. Buyers whose intent specifically requires atomic commit (e.g., budget-shared proposals where one finalizing without the other is incoherent) MUST be prepared to abandon the intent if the seller returns `MULTI_FINALIZE_UNSUPPORTED` \u2014 there is no recovery for that loss of buyer intent beyond sequencing single-finalize calls and accepting the looser commit guarantee.",
       "minItems": 1,
       "items": {
+        "description": "Only the product scope takes `package`; the request and proposal scopes reject it.",
         "type": "object",
         "discriminator": {
           "propertyName": "scope"
@@ -116,7 +117,12 @@
               "scope",
               "ask"
             ],
-            "additionalProperties": false
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "package"
+              ]
+            }
           },
           {
             "properties": {
@@ -150,7 +156,7 @@
               "scope",
               "product_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           {
             "properties": {
@@ -184,7 +190,12 @@
               "scope",
               "proposal_id"
             ],
-            "additionalProperties": false
+            "additionalProperties": true,
+            "not": {
+              "required": [
+                "package"
+              ]
+            }
           }
         ]
       }
@@ -262,7 +273,7 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "brand_kit_override": {
           "type": "object",
@@ -378,7 +389,7 @@
       "required": [
         "domain"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "examples": [
         {
           "domain": "nova-brands.com",
@@ -428,7 +439,7 @@
             "required": [
               "subject_category"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -650,7 +661,7 @@
         ]
       },
       "minProperties": 1,
-      "additionalProperties": false,
+      "additionalProperties": true,
       "x-adcp-schema-uri": "/schemas/media-buy/acceptance-context.json"
     },
     "catalog": {
@@ -1158,7 +1169,41 @@
           "required": [
             "account_id"
           ],
-          "additionalProperties": false
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "brand"
+                ]
+              },
+              {
+                "required": [
+                  "operator"
+                ]
+              },
+              {
+                "required": [
+                  "operator_unit"
+                ]
+              },
+              {
+                "required": [
+                  "currency"
+                ]
+              },
+              {
+                "required": [
+                  "timezone"
+                ]
+              },
+              {
+                "required": [
+                  "sandbox"
+                ]
+              }
+            ]
+          },
+          "additionalProperties": true
         },
         {
           "properties": {
@@ -1235,7 +1280,7 @@
                       ]
                     }
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 "brand_kit_override": {
                   "type": "object",
@@ -1351,7 +1396,7 @@
               "required": [
                 "domain"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "domain": "nova-brands.com",
@@ -1401,7 +1446,7 @@
               "required": [
                 "id"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
               "examples": [
                 {
                   "id": "234284238",
@@ -1433,7 +1478,12 @@
             "brand",
             "operator"
           ],
-          "additionalProperties": false
+          "not": {
+            "required": [
+              "account_id"
+            ]
+          },
+          "additionalProperties": true
         }
       ],
       "examples": [
@@ -1802,7 +1852,7 @@
               "system",
               "code"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -2026,7 +2076,7 @@
               "minItems": 1
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "audience_activation_methods": {
           "type": "array",
@@ -2046,7 +2096,7 @@
                 "required": [
                   "pattern"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "type": "object",
@@ -2068,13 +2118,13 @@
                     "required": [
                       "agent_url"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 },
                 "required": [
                   "pattern"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "type": "object",
@@ -2180,7 +2230,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -2296,7 +2346,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -2321,7 +2371,7 @@
                 "required": [
                   "pattern"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "type": "object",
@@ -2404,7 +2454,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -2520,7 +2570,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -2545,7 +2595,7 @@
                 "required": [
                   "pattern"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "type": "object",
@@ -2628,7 +2678,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -2744,7 +2794,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -2769,7 +2819,7 @@
                 "required": [
                   "pattern"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
                 "type": "object",
@@ -2852,7 +2902,7 @@
                             ]
                           }
                         ],
-                        "additionalProperties": false
+                        "additionalProperties": true
                       },
                       "brand_kit_override": {
                         "type": "object",
@@ -2968,7 +3018,7 @@
                     "required": [
                       "domain"
                     ],
-                    "additionalProperties": false,
+                    "additionalProperties": true,
                     "examples": [
                       {
                         "domain": "nova-brands.com",
@@ -2993,7 +3043,7 @@
                 "required": [
                   "pattern"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             ]
           },
@@ -3356,7 +3406,7 @@
                 }
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -4362,9 +4412,10 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
+                "description": "Rejects `country`: the fused legacy system already names the country.",
                 "title": "PostalAreaWithFusedSystem",
                 "deprecated": true,
                 "type": "object",
@@ -4385,7 +4436,12 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "not": {
+                  "required": [
+                    "country"
+                  ]
+                },
+                "additionalProperties": true
               }
             ]
           },
@@ -4431,7 +4487,7 @@
                   "value",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "transport_mode": {
                 "$ref": "#/$defs/TransportMode"
@@ -4453,7 +4509,7 @@
                   "value",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "geometry": {
                 "type": "object",
@@ -4476,7 +4532,7 @@
                   "type",
                   "coordinates"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               }
             },
             "oneOf": [
@@ -4666,7 +4722,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "brand_kit_override": {
                     "type": "object",
@@ -4782,7 +4838,7 @@
                 "required": [
                   "domain"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "domain": "nova-brands.com",
@@ -4968,7 +5024,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "brand_kit_override": {
                     "type": "object",
@@ -5084,7 +5140,7 @@
                 "required": [
                   "domain"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "domain": "nova-brands.com",
@@ -5134,7 +5190,7 @@
                 ]
               }
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1,
           "examples": [
@@ -5186,7 +5242,7 @@
             "required": [
               "keyword"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -5317,7 +5373,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "brand_kit_override": {
                     "type": "object",
@@ -5433,7 +5489,7 @@
                 "required": [
                   "domain"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "domain": "nova-brands.com",
@@ -5532,7 +5588,7 @@
                         ]
                       }
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   "brand_kit_override": {
                     "type": "object",
@@ -5648,7 +5704,7 @@
                 "required": [
                   "domain"
                 ],
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "examples": [
                   {
                     "domain": "nova-brands.com",
@@ -5740,7 +5796,7 @@
                     "interval",
                     "unit"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 },
                 {
                   "properties": {
@@ -5858,7 +5914,7 @@
                                 ]
                               }
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           "brand_kit_override": {
                             "type": "object",
@@ -5974,7 +6030,7 @@
                         "required": [
                           "domain"
                         ],
-                        "additionalProperties": false,
+                        "additionalProperties": true,
                         "examples": [
                           {
                             "domain": "nova-brands.com",
@@ -6006,7 +6062,7 @@
                       "type",
                       "brand"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "AttestationAgentIssuer",
@@ -6034,7 +6090,7 @@
                       "type",
                       "agent_url"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   },
                   {
                     "title": "AttestationOriginIssuer",
@@ -6062,7 +6118,7 @@
                       "type",
                       "origin"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": true
                   }
                 ],
                 "examples": [
@@ -6127,7 +6183,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "ext": {
           "title": "Extension Object",
@@ -6221,7 +6277,7 @@
               "system",
               "values"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -6247,7 +6303,7 @@
               "system",
               "values"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -6437,9 +6493,10 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
+                "description": "Rejects `country`: the fused legacy system already names the country.",
                 "title": "PostalAreaWithFusedSystem",
                 "deprecated": true,
                 "type": "object",
@@ -6460,7 +6517,12 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "not": {
+                  "required": [
+                    "country"
+                  ]
+                },
+                "additionalProperties": true
               }
             ]
           },
@@ -6652,9 +6714,10 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               {
+                "description": "Rejects `country`: the fused legacy system already names the country.",
                 "title": "PostalAreaWithFusedSystem",
                 "deprecated": true,
                 "type": "object",
@@ -6675,7 +6738,12 @@
                   "system",
                   "values"
                 ],
-                "additionalProperties": false
+                "not": {
+                  "required": [
+                    "country"
+                  ]
+                },
+                "additionalProperties": true
               }
             ]
           },
@@ -6832,7 +6900,7 @@
                 }
               }
             ],
-            "additionalProperties": false,
+            "additionalProperties": true,
             "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
           },
           "minItems": 1
@@ -6988,7 +7056,7 @@
                 }
               }
             ],
-            "additionalProperties": false,
+            "additionalProperties": true,
             "x-adcp-schema-uri": "/schemas/core/geo-place-area.json"
           },
           "minItems": 1
@@ -7068,7 +7136,7 @@
               "start_hour",
               "end_hour"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -8739,7 +8807,7 @@
                     "interval",
                     "unit"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ],
               "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -8791,7 +8859,7 @@
                     "interval",
                     "unit"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ],
               "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -8853,7 +8921,7 @@
             "agent_url",
             "list_id"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "property_list_exclude": {
           "title": "Property List Reference",
@@ -8880,7 +8948,7 @@
             "agent_url",
             "list_id"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "collection_list": {
           "title": "Collection List Reference",
@@ -8907,7 +8975,7 @@
             "agent_url",
             "list_id"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "collection_list_exclude": {
           "title": "Collection List Reference",
@@ -8934,7 +9002,7 @@
             "agent_url",
             "list_id"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "placement_selection": {
           "title": "Placement Selection",
@@ -9015,7 +9083,7 @@
                               "publisher_domain",
                               "placement_id"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           },
                           {
                             "title": "Seller inline placement identity",
@@ -9046,7 +9114,7 @@
                                 "required": [
                                   "agent_url"
                                 ],
-                                "additionalProperties": false,
+                                "additionalProperties": true,
                                 "examples": [
                                   {
                                     "agent_url": "https://agent.acme.example"
@@ -9065,7 +9133,7 @@
                               "seller_agent",
                               "placement_id"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": true
                           }
                         ]
                       }
@@ -9085,9 +9153,10 @@
                 "mode",
                 "placement_refs"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
+              "description": "Rejects `placement_refs`: the default mode names no placements.",
               "title": "Product default placements",
               "type": "object",
               "properties": {
@@ -9105,7 +9174,12 @@
               "required": [
                 "mode"
               ],
-              "additionalProperties": false
+              "additionalProperties": true,
+              "not": {
+                "required": [
+                  "placement_refs"
+                ]
+              }
             }
           ]
         },
@@ -9176,7 +9250,7 @@
                 "mode",
                 "collections"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "title": "Product default collections",
@@ -9196,7 +9270,7 @@
               "required": [
                 "mode"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ]
         },
@@ -9227,7 +9301,7 @@
           "required": [
             "min"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "device_platform": {
           "type": "array",
@@ -9352,7 +9426,7 @@
                   "value",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "transport_mode": {
                 "$ref": "#/$defs/TransportMode"
@@ -9374,7 +9448,7 @@
                   "value",
                   "unit"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "geometry": {
                 "type": "object",
@@ -9397,7 +9471,7 @@
                   "type",
                   "coordinates"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "ext": {
                 "title": "Extension Object",
@@ -9529,7 +9603,7 @@
               "keyword",
               "match_type"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         },
@@ -9555,7 +9629,7 @@
               "keyword",
               "match_type"
             ],
-            "additionalProperties": false
+            "additionalProperties": true
           },
           "minItems": 1
         }
@@ -9677,7 +9751,7 @@
                     "interval",
                     "unit"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ],
               "description": "Cooldown period between consecutive exposures to the same entity. Prevents back-to-back ad delivery (e.g. {\"interval\": 60, \"unit\": \"minutes\"} for a 1-hour cooldown). Preferred over suppress_minutes."
@@ -9729,7 +9803,7 @@
                     "interval",
                     "unit"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": true
                 }
               ],
               "description": "Time window for the max_impressions cap (e.g. {\"interval\": 7, \"unit\": \"days\"} or {\"interval\": 1, \"unit\": \"campaign\"} for the full flight). Required when max_impressions is set."
@@ -9805,7 +9879,7 @@
             },
             {
               "title": "Geographic Region Requirement",
-              "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead.",
+              "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
               "type": "object",
               "properties": {
                 "countries": {
@@ -9815,6 +9889,7 @@
                     "pattern": "^[A-Z]{2}$"
                   },
                   "additionalProperties": {
+                    "description": "`all_values` and `values` exclude each other.",
                     "anyOf": [
                       {
                         "type": "object",
@@ -9828,7 +9903,12 @@
                         "required": [
                           "all_values"
                         ],
-                        "additionalProperties": false
+                        "not": {
+                          "required": [
+                            "values"
+                          ]
+                        },
+                        "additionalProperties": true
                       },
                       {
                         "type": "object",
@@ -9847,7 +9927,12 @@
                         "required": [
                           "values"
                         ],
-                        "additionalProperties": false
+                        "not": {
+                          "required": [
+                            "all_values"
+                          ]
+                        },
+                        "additionalProperties": true
                       }
                     ]
                   },
@@ -9857,7 +9942,21 @@
               "required": [
                 "countries"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "max_values_per_package"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "max_packages"
+                    ]
+                  }
+                ]
+              },
               "x-adcp-validation": {
                 "verifier_constraints": {
                   "country_prefix_matches_map_key": {
@@ -9878,7 +9977,7 @@
             },
             {
               "title": "Geographic Region Requirement",
-              "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead.",
+              "description": "Buyer minimum requirements for ISO 3166-2 subdivision values that must remain independently selectable later. Country keys prevent a false cross-country capability claim. all_values requires support for every protocol-valid ISO subdivision active in the seller's support snapshot when the declaration is issued; values requests an exact finite candidate set. Exact delivery values known now belong in get_products.targeting_overlay instead. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
               "type": "object",
               "properties": {
                 "countries": {
@@ -9888,6 +9987,7 @@
                     "pattern": "^[A-Z]{2}$"
                   },
                   "additionalProperties": {
+                    "description": "`all_values` and `values` exclude each other.",
                     "anyOf": [
                       {
                         "type": "object",
@@ -9901,7 +10001,12 @@
                         "required": [
                           "all_values"
                         ],
-                        "additionalProperties": false
+                        "not": {
+                          "required": [
+                            "values"
+                          ]
+                        },
+                        "additionalProperties": true
                       },
                       {
                         "type": "object",
@@ -9920,7 +10025,12 @@
                         "required": [
                           "values"
                         ],
-                        "additionalProperties": false
+                        "not": {
+                          "required": [
+                            "all_values"
+                          ]
+                        },
+                        "additionalProperties": true
                       }
                     ]
                   },
@@ -9930,7 +10040,21 @@
               "required": [
                 "countries"
               ],
-              "additionalProperties": false,
+              "additionalProperties": true,
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "max_values_per_package"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "max_packages"
+                    ]
+                  }
+                ]
+              },
               "x-adcp-validation": {
                 "verifier_constraints": {
                   "country_prefix_matches_map_key": {
@@ -9952,7 +10076,7 @@
         },
         "geo_places": {
           "title": "Geographic Place Requirement",
-          "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later.",
+          "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
           "type": "object",
           "properties": {
             "systems": {
@@ -9991,12 +10115,26 @@
           "required": [
             "systems"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "max_values_per_package"
+                ]
+              },
+              {
+                "required": [
+                  "max_packages"
+                ]
+              }
+            ]
+          },
           "x-adcp-schema-uri": "/schemas/core/geo-place-requirement.json"
         },
         "geo_places_exclude": {
           "title": "Geographic Place Requirement",
-          "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later.",
+          "description": "Identifier systems and collision-safe country/type pairs the buyer must be allowed to select later. Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
           "type": "object",
           "properties": {
             "systems": {
@@ -10035,7 +10173,21 @@
           "required": [
             "systems"
           ],
-          "additionalProperties": false,
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "max_values_per_package"
+                ]
+              },
+              {
+                "required": [
+                  "max_packages"
+                ]
+              }
+            ]
+          },
           "x-adcp-schema-uri": "/schemas/core/geo-place-requirement.json"
         },
         "geo_postal_areas": {
@@ -10486,6 +10638,7 @@
               "$ref": "#/definitions/required"
             },
             {
+              "description": "Rejects the seller limit `max_values_per_package`, which only product support discloses.",
               "type": "object",
               "properties": {
                 "radius": {
@@ -10528,7 +10681,12 @@
                   ]
                 }
               ],
-              "additionalProperties": false
+              "additionalProperties": true,
+              "not": {
+                "required": [
+                  "max_values_per_package"
+                ]
+              }
             }
           ]
         },
@@ -10559,7 +10717,7 @@
               "required": [
                 "age"
               ],
-              "additionalProperties": false
+              "additionalProperties": true
             }
           ]
         },
@@ -10615,7 +10773,7 @@
               "uniqueItems": true
             }
           },
-          "additionalProperties": false
+          "additionalProperties": true
         },
         "property_list": {
           "$ref": "#/definitions/required"
@@ -10679,7 +10837,7 @@
           "frequency_cap_support"
         ]
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "required_media_buy_support": {
       "title": "Product Media Buy Support Requirements",
@@ -10744,7 +10902,7 @@
                   "uniqueItems": true
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": true
             },
             {
               "type": "object",
@@ -10778,7 +10936,7 @@
         ]
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "property_list": {
       "title": "Property List Reference",
@@ -10805,7 +10963,7 @@
         "agent_url",
         "list_id"
       ],
-      "additionalProperties": false,
+      "additionalProperties": true,
       "deprecated": true
     },
     "fields": {
@@ -10910,7 +11068,7 @@
             "interval",
             "unit"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ],
       "description": "Maximum time the buyer will commit to this request. The seller returns the best results achievable within this budget and does not start processes (human approvals, expensive external queries) that cannot complete in time. When omitted, the seller decides timing."
@@ -10971,7 +11129,7 @@
             "schemes",
             "credentials"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       },
       "required": [
@@ -10995,7 +11153,7 @@
           "description": "Opaque cursor from a previous response to fetch the next page"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "if_wholesale_feed_version": {
       "type": "string",
@@ -11215,7 +11373,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "embedded_at": {
                 "type": "string",
@@ -11275,7 +11433,7 @@
                 "required": [
                   "agent_url"
                 ],
-                "additionalProperties": false
+                "additionalProperties": true
               },
               "c2pa_action": {
                 "title": "C2PA Watermark Action",
@@ -11728,13 +11886,13 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "definitions": {
     "scope_capability": {
       "type": "object",
-      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other.",
+      "description": "Support at one authored scope, partitioned by the media buy's resulting allocation mode. Omitted contexts are unsupported; claims in one context make no claim about the other. Rejects `modes`, `cost_per_strengths`, `roas_strengths` and `supported_combinations`, which belong to policy_profile one level down.",
       "properties": {
         "fixed": {
           "$ref": "#/definitions/policy_profile",
@@ -11746,7 +11904,31 @@
         }
       },
       "minProperties": 1,
-      "additionalProperties": false
+      "additionalProperties": true,
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "modes"
+            ]
+          },
+          {
+            "required": [
+              "cost_per_strengths"
+            ]
+          },
+          {
+            "required": [
+              "roas_strengths"
+            ]
+          },
+          {
+            "required": [
+              "supported_combinations"
+            ]
+          }
+        ]
+      }
     },
     "policy_profile": {
       "type": "object",
@@ -11875,7 +12057,7 @@
           }
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "max_bid_with_cost_per": {
       "type": "object",
@@ -11902,7 +12084,7 @@
         "kind",
         "cost_per_strengths"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "max_bid_with_roas": {
       "type": "object",
@@ -11929,7 +12111,7 @@
         "kind",
         "roas_strengths"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     },
     "required": {
       "type": "boolean",
@@ -11941,6 +12123,7 @@
           "$ref": "#/definitions/required"
         },
         {
+          "description": "Rejects the seller limits `max_values_per_package` and `max_packages`, which only product support discloses.",
           "type": "object",
           "properties": {
             "systems": {
@@ -11964,7 +12147,21 @@
           "required": [
             "systems"
           ],
-          "additionalProperties": false
+          "additionalProperties": true,
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "max_values_per_package"
+                ]
+              },
+              {
+                "required": [
+                  "max_packages"
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -12000,7 +12197,7 @@
           "required": [
             "supported_match_types"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -12038,7 +12235,7 @@
           "required": [
             "families"
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -12109,7 +12306,7 @@
               }
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": true
         }
       ]
     },
@@ -12185,11 +12382,11 @@
       "required": [
         "countries"
       ],
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "_bundled": {
-    "generatedAt": "2026-10-24T17:35:51.774Z",
+    "generatedAt": "2026-11-20T14:56:00.049Z",
     "note": "This is a bundled schema with all $ref resolved inline. For the modular version with references, use the parent directory."
   }
 }
