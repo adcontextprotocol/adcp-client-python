@@ -131,6 +131,7 @@ from adcp.reporting.ledger.models import (
     ReportingConfigurationGenerationKey,
     ReportingIssueLifecycle,
     ReportingObligationRecord,
+    ReportingPeriodBoundary,
     ReportingRevisionRecord,
 )
 from adcp.reporting.ledger.notification_models import (
@@ -1584,6 +1585,12 @@ class PgReportingLedgerStore:
     async def commit_obligation(
         self, obligation: ReportingObligationRecord
     ) -> ReportingObligationRecord:
+        stored, _ = await self.commit_obligation_with_status(obligation)
+        return stored
+
+    async def commit_obligation_with_status(
+        self, obligation: ReportingObligationRecord
+    ) -> tuple[ReportingObligationRecord, bool]:
         key = obligation.generation_key
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, key.account_id)
@@ -1606,7 +1613,7 @@ class PgReportingLedgerStore:
                 )
             ).fetchone()
             if existing_row is not None:
-                return _obligation_from_row(existing_row)
+                return _obligation_from_row(existing_row), False
             if await self._period_is_tombstoned(connection, obligation):
                 raise LedgerConflictError(
                     "PERIOD_RETIRED",
@@ -1688,7 +1695,7 @@ class PgReportingLedgerStore:
                             "obligation", obligation.reporting_obligation_id
                         ),
                     )
-                return obligation
+                return obligation, True
         # Another worker won the period close; converge on its obligation.
         existing = await self.find_obligation(
             account_id=obligation.account_id,
@@ -1703,7 +1710,7 @@ class PgReportingLedgerStore:
             raise LedgerConflictError(
                 "OBLIGATION_LOST", "the obligation vanished between insert and read"
             )
-        return existing
+        return existing, False
 
     async def get_obligation(
         self, *, account_id: str, reporting_obligation_id: str
@@ -4363,6 +4370,33 @@ class PgReportingLedgerStore:
                 *identity,
             ),
         )
+
+    @asynccontextmanager
+    async def lease_reporting_period(
+        self, configuration: ReportingConfiguration, period: ReportingPeriodBoundary
+    ) -> AsyncIterator[bool]:
+        """Hold a transaction-scoped claim for one generation and period."""
+        key = configuration.generation_key
+        identity = [
+            "adcp.reporting.period",
+            key.account_id,
+            key.consumer_id,
+            key.delivery_config_id,
+            key.delivery_config_version,
+            period.start.astimezone(timezone.utc).isoformat(),
+            period.end.astimezone(timezone.utc).isoformat(),
+        ]
+        lock_id = int.from_bytes(
+            hashlib.sha256(canonical_json_utf8_v1(identity)).digest()[:8],
+            byteorder="big",
+            signed=True,
+        )
+        async with self._pool.connection() as connection, connection.transaction():
+            row = await (
+                await connection.execute("SELECT pg_try_advisory_xact_lock(%s)", (lock_id,))
+            ).fetchone()
+            assert row is not None
+            yield bool(row[0])
 
     async def lease_period_close(
         self, *, worker_id: str, now: datetime, lease_seconds: float

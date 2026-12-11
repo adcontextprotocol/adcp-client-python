@@ -52,6 +52,7 @@ from adcp.server import ADCPHandler
 from adcp.server.mcp_tools import get_tools_for_handler
 from adcp.types import GetMediaBuyDeliveryResponse
 from adcp.validation.schema_loader import get_named_validator
+from tests.test_reporting_settling import _capabilities as settling_capabilities
 
 # The snapshot fixture declares a thirty-minute availability lag.
 NOW = datetime(2026, 11, 1, 3, 30, tzinfo=timezone.utc)
@@ -1308,6 +1309,81 @@ async def test_scheduled_retry_commits_after_real_postgres_row_lock_timeout(monk
         finally:
             release_other.set()
             await service.close()
+
+
+async def test_latest_subday_service_filters_definitions_without_the_turn_lock() -> None:
+    service = ReliableReportingService.memory(account_context=_account_context, clock=lambda: NOW)
+    adapter = ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)])
+    service.sources.register("gam", adapter)
+    configuration = _configuration()
+    await service.configure(configuration)
+    try:
+        skipped = await service.run_latest_closed_subday_periods(
+            NOW, definition_ids=["another-definition"]
+        )
+        assert skipped.configurations == {}
+        assert adapter.calls == []
+
+        async with service._turn_lock:
+            completed = await asyncio.wait_for(
+                service.run_latest_closed_subday_periods(
+                    NOW, definition_ids=[configuration.report_definition_id]
+                ),
+                timeout=2,
+            )
+        assert set(completed.configurations) == {configuration.generation_key}
+        assert (
+            len(completed.configurations[configuration.generation_key].obligations_committed) == 1
+        )
+        assert len(completed.configurations[configuration.generation_key].revisions_committed) == 1
+        outcome = completed.configurations[configuration.generation_key].latest_period
+        assert outcome is not None
+        assert outcome.state == "published"
+        assert outcome.report_definition_id == configuration.report_definition_id
+        assert outcome.period_end == datetime(2026, 11, 1, 3, tzinfo=timezone.utc)
+        assert outcome.obligation_created_at == NOW
+        assert outcome.revision_committed_at == NOW
+        assert len(adapter.calls) == 1
+
+        ordinary = await service.run_worker(now=NOW)
+        assert ordinary.configurations[configuration.generation_key].revisions_committed == []
+        assert len(adapter.calls) == 1
+    finally:
+        await service.close()
+
+
+async def test_latest_subday_service_does_not_restate_a_published_period() -> None:
+    clock = [datetime(2026, 11, 1, 3, 1, tzinfo=timezone.utc)]
+    service = ReliableReportingService.memory(
+        account_context=_account_context, clock=lambda: clock[0], read_jitter_window=timedelta(0)
+    )
+    adapter = ScriptedReportingAdapter(
+        settling_capabilities(restatement_window="PT1H", restatement_cadence="PT47M"),
+        [_rows(10), _rows(20)],
+    )
+    service.sources.register("gam", adapter)
+    configuration = _configuration()
+    await service.configure(configuration)
+    try:
+        first = await service.run_latest_closed_subday_periods(clock[0])
+        assert len(first.configurations[configuration.generation_key].revisions_committed) == 1
+        assert len(adapter.calls) == 1
+
+        clock[0] += timedelta(minutes=47)
+        repeated = await service.run_latest_closed_subday_periods(clock[0])
+        assert repeated.configurations[configuration.generation_key].revisions_committed == []
+        outcome = repeated.configurations[configuration.generation_key].latest_period
+        assert outcome is not None
+        assert outcome.state == "already_published"
+        assert outcome.obligation_created_at is None
+        assert outcome.revision_committed_at is None
+        assert len(adapter.calls) == 1
+
+        ordinary = await service.run_worker(now=clock[0])
+        assert len(ordinary.configurations[configuration.generation_key].revisions_committed) == 1
+        assert len(adapter.calls) == 2
+    finally:
+        await service.close()
 
 
 async def test_background_worker_reports_an_error_and_recovers_on_the_next_turn() -> None:

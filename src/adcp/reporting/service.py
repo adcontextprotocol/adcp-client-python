@@ -69,6 +69,7 @@ from adcp.reporting.ledger.media_buy_scope import (
     MediaBuyScopeResolver,
     reject_unsupported_media_buy_scope,
 )
+from adcp.reporting.ledger.models import iso_duration_to_timedelta
 from adcp.reporting.ledger.package_roster import PackageRosterResolver
 from adcp.reporting.ledger.producer import (
     _advertised_reporting_delivery,
@@ -2570,6 +2571,57 @@ class ReliableReportingService:
         await self.initialize()
         await self._lifecycle.activate()
         return await self._lifecycle.call(lambda: self._run_worker(now=now))
+
+    async def run_latest_closed_subday_periods(
+        self, now: datetime, definition_ids: Sequence[str] | None = None
+    ) -> ReliableReportingTurn:
+        """Write the latest closed period for each selected sub-day definition."""
+        if self._production is not None or self._production_options is not None:
+            raise ReliableReportingConfigurationError("production workers are owned by start/close")
+        await self.initialize()
+        await self._lifecycle.activate()
+        return await self._lifecycle.call(
+            lambda: self._run_latest_closed_subday_periods(now, definition_ids=definition_ids)
+        )
+
+    async def _run_latest_closed_subday_periods(
+        self, now: datetime, *, definition_ids: Sequence[str] | None
+    ) -> ReliableReportingTurn:
+        self._lifecycle.require_ready()
+        selected = frozenset(definition_ids) if definition_ids is not None else None
+        async with self._configuration_lock:
+            bindings = tuple(
+                (key, binding)
+                for key, binding in self._bindings.items()
+                if binding.configuration.schedule.period_duration.startswith("PT")
+                and iso_duration_to_timedelta(binding.configuration.schedule.period_duration)
+                < timedelta(days=1)
+                and (selected is None or binding.configuration.report_definition_id in selected)
+            )
+        turn = ReliableReportingTurn()
+        capacity = asyncio.Semaphore(8)
+
+        async def run_binding(key: ReportingConfigurationGenerationKey, binding: _Binding) -> None:
+            async with capacity:
+                if self._lifecycle.stopping:
+                    return
+                try:
+                    with source_turn():
+                        result = await binding.producer.run_latest_closed_period(
+                            binding.configuration, now=now
+                        )
+                except Exception as error:
+                    turn.configuration_errors[key] = error
+                    await self._report_worker_error(
+                        "latest_period:"
+                        f"{key.account_id}:{key.delivery_config_id}@{key.delivery_config_version}",
+                        error,
+                    )
+                else:
+                    turn.configurations[key] = result
+
+        await asyncio.gather(*(run_binding(key, binding) for key, binding in bindings))
+        return turn
 
     async def _run_worker(self, *, now: datetime | None) -> ReliableReportingTurn:
         async with self._turn_lock:

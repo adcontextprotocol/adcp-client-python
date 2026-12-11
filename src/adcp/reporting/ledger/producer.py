@@ -123,6 +123,8 @@ from adcp.reporting.ledger.store import (
     LedgerConflictError,
     ReportingLedgerStore,
     ReportingPeriodCloseCursor,
+    ReportingObligationCreationStore,
+    ReportingPeriodLeaseStore,
     ReportingRowStagingStore,
     ReportingSourcePublicationStore,
     ReportingWorkerRetryPolicy,
@@ -483,6 +485,26 @@ class ProducerOfferings:
         return self.official_offering_id if finality == "official" else self.snapshot_offering_id
 
 
+LatestClosedPeriodState: TypeAlias = Literal[
+    "published", "already_published", "not_ready", "failed", "busy"
+]
+
+
+@dataclass(frozen=True)
+class LatestClosedPeriodOutcome:
+    """Observed result for one period selected by the bounded producer lane."""
+
+    period_start: datetime
+    period_end: datetime
+    report_definition_id: str
+    state: LatestClosedPeriodState
+    reporting_obligation_id: str
+    obligation_created_at: datetime | None
+    reporting_revision_id: str | None
+    revision_committed_at: datetime | None
+    failure_code: str | None
+
+
 @dataclass
 class WorkerTurn:
     """What one turn of the worker actually did.
@@ -498,6 +520,11 @@ class WorkerTurn:
     slices_failed: list[str] = field(default_factory=list)
     escalated: list[str] = field(default_factory=list)
     earliest_retry_at: datetime | None = None
+    latest_period: LatestClosedPeriodOutcome | None = None
+    _slice_errors: dict[str, tuple[str, str]] = field(
+        default_factory=dict, repr=False, compare=False
+    )
+    _period_claim_contended: set[str] = field(default_factory=set, repr=False, compare=False)
     _retry_keys_by_obligation: dict[str, tuple[str, str, str]] = field(
         default_factory=dict, repr=False, compare=False
     )
@@ -847,6 +874,118 @@ class ReportingProducer:
                 return turn
         return turn
 
+    async def run_latest_closed_period(
+        self, configuration: ReportingConfiguration, *, now: datetime
+    ) -> WorkerTurn:
+        """Write the latest closed sub-day period without traversing earlier periods."""
+        from adcp.reporting.ledger.schedule import committed_periods
+        from adcp.reporting.production.contracts import _SourceAuthorizationRevokedError
+
+        if configuration.quarantined:
+            raise LedgerConflictError(
+                "REPORTING_GENERATION_QUARANTINED", "legacy generations cannot run"
+            )
+        duration = iso_duration_to_timedelta(configuration.schedule.period_duration)
+        if duration >= timedelta(days=1) or not configuration.schedule.period_duration.startswith(
+            "PT"
+        ):
+            raise ValueError("latest closed period requires a sub-day schedule")
+        if not isinstance(self._store, ReportingPeriodLeaseStore):
+            raise LedgerConflictError("UNSUPPORTED_STORE", "period-level leasing is unavailable")
+        if not isinstance(self._store, ReportingObligationCreationStore):
+            raise LedgerConflictError(
+                "UNSUPPORTED_STORE", "obligation creation status is unavailable"
+            )
+
+        latest = None
+        for period in committed_periods(configuration, near_start=now):
+            if _utc(period.end) > _utc(now):
+                break
+            latest = period
+        turn = WorkerTurn()
+        if latest is None:
+            return turn
+        with source_turn():
+            try:
+                require_account_work(configuration.account_id)
+                await self._close_elapsed_periods(
+                    configuration,
+                    turn,
+                    now=now,
+                    roster_deadline=self._roster_deadline(),
+                    selected_boundaries=(latest,),
+                )
+                await self._acquire_pending(
+                    configuration,
+                    turn,
+                    now=now,
+                    selected_boundaries=(latest,),
+                    initial_publication_only=True,
+                )
+                obligation = await self._store.find_obligation(
+                    account_id=configuration.account_id,
+                    consumer_id=configuration.consumer_id,
+                    delivery_config_id=configuration.delivery_config_id,
+                    delivery_config_version=configuration.delivery_config_version,
+                    period_start=latest.start,
+                    period_end=latest.end,
+                )
+                if obligation is None:
+                    raise LedgerConflictError(
+                        "HISTORY_UNAVAILABLE", "latest closed obligation is unavailable"
+                    )
+                revisions = await self._store.list_revisions(
+                    account_id=obligation.account_id,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                )
+                revision_id = turn.revisions_committed[-1] if turn.revisions_committed else None
+                state: LatestClosedPeriodState
+                if revision_id is not None:
+                    state = "published"
+                    committed_at = self._clock()
+                    failure_code = None
+                elif revisions:
+                    state = "already_published"
+                    committed_at = None
+                    failure_code = None
+                elif obligation.reporting_obligation_id in turn._period_claim_contended:
+                    state = "busy"
+                    committed_at = None
+                    failure_code = None
+                elif obligation.reporting_obligation_id in turn.slices_failed:
+                    code, retry = turn._slice_errors.get(
+                        obligation.reporting_obligation_id, ("PRODUCER_SLICE_FAILED", "terminal")
+                    )
+                    state = (
+                        "not_ready"
+                        if code == "PARTIAL_RESULT" and retry == "retryable"
+                        else "failed"
+                    )
+                    committed_at = None
+                    failure_code = code if state == "failed" else None
+                else:
+                    state = "not_ready"
+                    committed_at = None
+                    failure_code = None
+                turn.latest_period = LatestClosedPeriodOutcome(
+                    period_start=latest.start,
+                    period_end=latest.end,
+                    report_definition_id=obligation.report_definition_id,
+                    state=state,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                    obligation_created_at=(
+                        obligation.created_at
+                        if obligation.reporting_obligation_id in turn.obligations_committed
+                        else None
+                    ),
+                    reporting_revision_id=revision_id,
+                    revision_committed_at=committed_at,
+                    failure_code=failure_code,
+                )
+            except _SourceAuthorizationRevokedError:
+                return turn
+        return turn
+
     # -- step 1: obligations before reports ------------------------------
 
     async def close_elapsed_periods(
@@ -881,6 +1020,7 @@ class ReportingProducer:
         now: datetime,
         roster_deadline: float,
         admit_first_core_delivery: bool = False,
+        selected_boundaries: Sequence[ReportingPeriodBoundary] | None = None,
     ) -> list[ReportingObligationRecord]:
         from adcp.reporting.ledger.producer_progress import ReportingProducerProgress
 
@@ -907,21 +1047,34 @@ class ReportingProducer:
         frozen = None
         if isinstance(selected, ReportingStabilizedPolicy):
             frozen = await self._recover_stabilization_schedule(configuration, required=False)
-        progress = self._store if isinstance(self._store, ReportingProducerProgress) else None
+        progress = (
+            self._store
+            if selected_boundaries is None and isinstance(self._store, ReportingProducerProgress)
+            else None
+        )
         if progress is not None and self._configuration_fence is not None:
             raise LedgerConflictError(
                 "UNSUPPORTED_FEATURE", "configuration fencing requires the core ledger"
             )
-        cursor = self._store if isinstance(self._store, ReportingPeriodCloseCursor) else None
+        cursor = (
+            self._store
+            if selected_boundaries is None and isinstance(self._store, ReportingPeriodCloseCursor)
+            else None
+        )
         after = None if cursor is None else await cursor.producer_closed_through(configuration)
         committed: list[ReportingObligationRecord] = []
         boundaries: list[ReportingPeriodBoundary] = []
-        for boundary in self._elapsed_periods(
-            configuration,
-            now=now,
-            after=after,
-            limit=self._max_periods_per_turn if cursor is not None else None,
-        ):
+        periods = (
+            selected_boundaries
+            if selected_boundaries is not None
+            else self._elapsed_periods(
+                configuration,
+                now=now,
+                after=after,
+                limit=self._max_periods_per_turn if cursor is not None else None,
+            )
+        )
+        for boundary in periods:
             existing = await self._store.find_obligation(
                 account_id=configuration.account_id,
                 consumer_id=configuration.consumer_id,
@@ -1165,17 +1318,24 @@ class ReportingProducer:
             resolved = self._currency_resolver(configuration, obligation)
             currency = await resolved if inspect.isawaitable(resolved) else resolved
             obligation = replace(obligation, currency=validate_currency(currency))
-            if self._configuration_fence is not None:
+            if selected_boundaries is not None:
+                assert isinstance(self._store, ReportingObligationCreationStore)
+                stored, inserted = await self._store.commit_obligation_with_status(obligation)
+            elif self._configuration_fence is not None:
                 stored = await self._configuration_fence(configuration, obligation)
+                inserted = True
             elif progress is None:
                 stored = await self._store.commit_obligation(obligation)
+                inserted = True
             else:
                 stored = await progress.commit_producer_period(
                     configuration, obligation, previous_end=after
                 )
+                inserted = True
             after = boundary.end
-            committed.append(stored)
-            turn.obligations_committed.append(stored.reporting_obligation_id)
+            if inserted:
+                committed.append(stored)
+                turn.obligations_committed.append(stored.reporting_obligation_id)
             if len(committed) >= self._max_periods_per_turn:
                 break
             if selected is not None and self._optional_publication_store() is None:
@@ -1250,20 +1410,41 @@ class ReportingProducer:
 
     # -- steps 2-4: acquire, commit, restate -----------------------------
 
+    @asynccontextmanager
+    async def _lease_obligation_period(
+        self, configuration: ReportingConfiguration, obligation: ReportingObligationRecord
+    ) -> AsyncIterator[bool]:
+        if not isinstance(self._store, ReportingPeriodLeaseStore):
+            yield True
+            return
+        async with self._store.lease_reporting_period(configuration, obligation.period) as acquired:
+            yield acquired
+
     async def _acquire_pending(
-        self, configuration: ReportingConfiguration, turn: WorkerTurn, *, now: datetime
+        self,
+        configuration: ReportingConfiguration,
+        turn: WorkerTurn,
+        *,
+        now: datetime,
+        selected_boundaries: Sequence[ReportingPeriodBoundary] | None = None,
+        initial_publication_only: bool = False,
     ) -> None:
         from adcp.reporting.ledger.producer_progress import ReportingProducerProgress
 
-        if configuration.owed_set:
+        if selected_boundaries is None and configuration.owed_set:
             await self._acquire_owed_set(configuration, turn, now=now)
             return
-        if isinstance(self._store, ReportingProducerProgress):
+        if selected_boundaries is None and isinstance(self._store, ReportingProducerProgress):
             await self._acquire_progress(self._store, configuration, turn, now=now)
             return
         refused: ReportingRowCoverageError | None = None
-        acquired = 0
-        for boundary in await self._fair_elapsed_periods(configuration, now=now):
+        worked = 0
+        periods = (
+            selected_boundaries
+            if selected_boundaries is not None
+            else await self._fair_elapsed_periods(configuration, now=now)
+        )
+        for boundary in periods:
             obligation = await self._store.find_obligation(
                 account_id=configuration.account_id,
                 consumer_id=configuration.consumer_id,
@@ -1274,82 +1455,97 @@ class ReportingProducer:
             )
             if obligation is None:
                 continue
-            if await self._close_without_source(configuration, obligation, turn, now=now):
-                continue
-            if not await self._automatic_read_ready(configuration, obligation, now=now):
-                continue
-            try:
-                policy = self._settling_policy(configuration, obligation)
-                if policy is None:
-                    await self.acquire_obligation(configuration, obligation, turn=turn, now=now)
-                    attempted = True
-                else:
-                    revisions = await self._store.list_revisions(
-                        account_id=obligation.account_id,
-                        reporting_obligation_id=obligation.reporting_obligation_id,
-                    )
-                    if any(item.finality == "official" for item in revisions):
-                        await self._acquire_with_settling_policy(
-                            configuration,
-                            obligation,
-                            policy=policy,
-                            turn=turn,
-                            now=now,
+            async with self._lease_obligation_period(configuration, obligation) as claimed:
+                if not claimed:
+                    turn._period_claim_contended.add(obligation.reporting_obligation_id)
+                    continue
+                if initial_publication_only and await self._store.list_revisions(
+                    account_id=obligation.account_id,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                ):
+                    continue
+                if await self._close_without_source(configuration, obligation, turn, now=now):
+                    continue
+                if not await self._automatic_read_ready(configuration, obligation, now=now):
+                    continue
+                try:
+                    policy = self._settling_policy(configuration, obligation)
+                    if policy is None:
+                        await self.acquire_obligation(
+                            configuration, obligation, turn=turn, now=now
                         )
-                        attempted = False
+                        attempted = True
                     else:
-                        self._restatement_store()
-                        observation_store = self._observation_store()
-                        before = await observation_store.get_provisional_observation(
+                        revisions = await self._store.list_revisions(
                             account_id=obligation.account_id,
                             reporting_obligation_id=obligation.reporting_obligation_id,
                         )
-                        before_turn = (
-                            len(turn.revisions_committed),
-                            len(turn.slices_failed),
-                            len(turn._retry_keys_by_obligation),
-                        )
-                        await self._acquire_with_settling_policy(
-                            configuration,
-                            obligation,
-                            policy=policy,
-                            turn=turn,
-                            now=now,
-                        )
-                        after = await observation_store.get_provisional_observation(
-                            account_id=obligation.account_id,
-                            reporting_obligation_id=obligation.reporting_obligation_id,
-                        )
-                        attempted = before != after or before_turn != (
-                            len(turn.revisions_committed),
-                            len(turn.slices_failed),
-                            len(turn._retry_keys_by_obligation),
-                        )
-            except ReportingRowCoverageError as error:
-                attempted = True
-                refused = refused or error
-                await self._park_rows_outside_coverage(error, obligation, turn, now=now)
-            except (ReportingCurrencyError, LedgerConflictError) as error:
-                attempted = True
-                if isinstance(error, LedgerConflictError) and error.code not in {
-                    "OBSERVATION_CONFLICT",
-                    "STABILIZATION_ORIGIN_UNAVAILABLE",
-                    "STABILIZATION_ORIGIN_CONFLICT",
-                }:
-                    raise
-                # Currency interpretation and competing observations are local
-                # slice failures. Let later periods make progress; a later turn
-                # can read the winning observation or retry the same reservation.
-                logger.info(
-                    "reporting slice failed obligation=%s code=%s",
-                    obligation.reporting_obligation_id,
-                    error.code,
-                )
-                turn.slices_failed.append(obligation.reporting_obligation_id)
-                self._note_escalation(obligation, turn, now=now)
-            acquired += int(attempted)
-            if acquired >= self._max_periods_per_turn:
-                break
+                        if any(item.finality == "official" for item in revisions):
+                            await self._acquire_with_settling_policy(
+                                configuration,
+                                obligation,
+                                policy=policy,
+                                turn=turn,
+                                now=now,
+                            )
+                            attempted = False
+                        else:
+                            self._restatement_store()
+                            observation_store = self._observation_store()
+                            before = await observation_store.get_provisional_observation(
+                                account_id=obligation.account_id,
+                                reporting_obligation_id=obligation.reporting_obligation_id,
+                            )
+                            before_turn = (
+                                len(turn.revisions_committed),
+                                len(turn.slices_failed),
+                                len(turn._retry_keys_by_obligation),
+                            )
+                            await self._acquire_with_settling_policy(
+                                configuration,
+                                obligation,
+                                policy=policy,
+                                turn=turn,
+                                now=now,
+                            )
+                            after = await observation_store.get_provisional_observation(
+                                account_id=obligation.account_id,
+                                reporting_obligation_id=obligation.reporting_obligation_id,
+                            )
+                            attempted = before != after or before_turn != (
+                                len(turn.revisions_committed),
+                                len(turn.slices_failed),
+                                len(turn._retry_keys_by_obligation),
+                            )
+                except ReportingRowCoverageError as error:
+                    attempted = True
+                    refused = refused or error
+                    await self._park_rows_outside_coverage(error, obligation, turn, now=now)
+                except (ReportingCurrencyError, LedgerConflictError) as error:
+                    attempted = True
+                    if isinstance(error, LedgerConflictError) and error.code not in {
+                        "OBSERVATION_CONFLICT",
+                        "STABILIZATION_ORIGIN_UNAVAILABLE",
+                        "STABILIZATION_ORIGIN_CONFLICT",
+                    }:
+                        raise
+                    # Currency interpretation and competing observations are local
+                    # slice failures. Let later periods make progress; a later turn
+                    # can read the winning observation or retry the same reservation.
+                    logger.info(
+                        "reporting slice failed obligation=%s code=%s",
+                        obligation.reporting_obligation_id,
+                        error.code,
+                    )
+                    turn.slices_failed.append(obligation.reporting_obligation_id)
+                    turn._slice_errors[obligation.reporting_obligation_id] = (
+                        error.code,
+                        "terminal",
+                    )
+                    self._note_escalation(obligation, turn, now=now)
+                worked += int(attempted)
+                if worked >= self._max_periods_per_turn:
+                    break
         if refused is not None:
             raise refused
 
@@ -1464,58 +1660,64 @@ class ReportingProducer:
             )
             if obligation is None or obligation.generation_key != configuration.generation_key:
                 raise LedgerConflictError("HISTORY_UNAVAILABLE", "producer history is unavailable")
-            if await self._close_without_source(configuration, obligation, turn, now=now):
-                await progress.finish_producer_acquisition(
-                    configuration, reporting_obligation_id=identifier
-                )
-                continue
-            if not await self._automatic_read_ready(configuration, obligation, now=now):
-                # Waiting for the declared source window is not completion.
-                # Leave the durable work item available to a later turn.
-                continue
-            policy = self._settling_policy(configuration, obligation)
-            finished = policy is None
-            try:
-                if policy is None:
-                    await self.acquire_obligation(configuration, obligation, turn=turn, now=now)
-                    if obligation.definition and isinstance(
-                        obligation.definition.finality_policy, ReportingContractualCutoffPolicy
-                    ):
-                        finished = identifier not in turn._retry_keys_by_obligation
-                else:
-                    finished = await self._acquire_with_settling_policy(
-                        configuration, obligation, policy=policy, turn=turn, now=now
+            async with self._lease_obligation_period(configuration, obligation) as claimed:
+                if not claimed:
+                    continue
+                if await self._close_without_source(configuration, obligation, turn, now=now):
+                    await progress.finish_producer_acquisition(
+                        configuration, reporting_obligation_id=identifier
                     )
-            except ReportingRowCoverageError as error:
-                # Immutable coverage cannot admit these rows on any later read:
-                # retire the work item, as for other parked ledger conflicts.
-                refused = refused or error
-                await self._park_rows_outside_coverage(error, obligation, turn, now=now)
-                finished = True
-            except (ReportingCurrencyError, LedgerConflictError) as error:
-                if isinstance(error, LedgerConflictError) and error.code not in {
-                    "HISTORY_UNAVAILABLE",
-                    "STABILIZATION_ORIGIN_UNAVAILABLE",
-                    "STABILIZATION_ORIGIN_CONFLICT",
-                    "EMPTY_DENOMINATOR",
-                    "OBSERVATION_CONFLICT",
-                }:
-                    raise
-                turn.slices_failed.append(identifier)
-                self._note_escalation(obligation, turn, now=now)
-                # Retain the existing corrupt-history parking check. A transient
-                # currency failure or observation conflict must not retire work.
-                finished = error.code != "OBSERVATION_CONFLICT" and (
-                    policy is None or isinstance(error, LedgerConflictError)
-                )
-                if obligation.definition and isinstance(
-                    obligation.definition.finality_policy, ReportingStabilizedPolicy
-                ):
-                    finished = False
-            if finished:
-                await progress.finish_producer_acquisition(
-                    configuration, reporting_obligation_id=identifier
-                )
+                    continue
+                if not await self._automatic_read_ready(configuration, obligation, now=now):
+                    # Waiting for the declared source window is not completion.
+                    # Leave the durable work item available to a later turn.
+                    continue
+                policy = self._settling_policy(configuration, obligation)
+                finished = policy is None
+                try:
+                    if policy is None:
+                        await self.acquire_obligation(
+                            configuration, obligation, turn=turn, now=now
+                        )
+                        if obligation.definition and isinstance(
+                            obligation.definition.finality_policy,
+                            ReportingContractualCutoffPolicy,
+                        ):
+                            finished = identifier not in turn._retry_keys_by_obligation
+                    else:
+                        finished = await self._acquire_with_settling_policy(
+                            configuration, obligation, policy=policy, turn=turn, now=now
+                        )
+                except ReportingRowCoverageError as error:
+                    # Immutable coverage cannot admit these rows on any later read:
+                    # retire the work item, as for other parked ledger conflicts.
+                    refused = refused or error
+                    await self._park_rows_outside_coverage(error, obligation, turn, now=now)
+                    finished = True
+                except (ReportingCurrencyError, LedgerConflictError) as error:
+                    if isinstance(error, LedgerConflictError) and error.code not in {
+                        "HISTORY_UNAVAILABLE",
+                        "STABILIZATION_ORIGIN_UNAVAILABLE",
+                        "STABILIZATION_ORIGIN_CONFLICT",
+                        "EMPTY_DENOMINATOR",
+                        "OBSERVATION_CONFLICT",
+                    }:
+                        raise
+                    turn.slices_failed.append(identifier)
+                    self._note_escalation(obligation, turn, now=now)
+                    # Retain the existing corrupt-history parking check. A transient
+                    # currency failure or observation conflict must not retire work.
+                    finished = error.code != "OBSERVATION_CONFLICT" and (
+                        policy is None or isinstance(error, LedgerConflictError)
+                    )
+                    if obligation.definition and isinstance(
+                        obligation.definition.finality_policy, ReportingStabilizedPolicy
+                    ):
+                        finished = False
+                if finished:
+                    await progress.finish_producer_acquisition(
+                        configuration, reporting_obligation_id=identifier
+                    )
         if refused is not None:
             raise refused
 
@@ -3678,6 +3880,10 @@ class ReportingProducer:
             # the execution explicitly until even synchronous work has settled.
             await cancel_and_settle(execution)
             turn.slices_failed.append(obligation.reporting_obligation_id)
+            turn._slice_errors[obligation.reporting_obligation_id] = (
+                "DEADLINE_EXCEEDED",
+                "retryable",
+            )
             await self._schedule_retry(
                 obligation,
                 turn,
@@ -3718,6 +3924,7 @@ class ReportingProducer:
                 error.retry,
             )
             turn.slices_failed.append(obligation.reporting_obligation_id)
+            turn._slice_errors[obligation.reporting_obligation_id] = (error.code, error.retry)
             await self._schedule_retry(
                 obligation,
                 turn,
