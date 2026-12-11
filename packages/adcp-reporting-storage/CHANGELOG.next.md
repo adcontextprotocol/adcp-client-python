@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.19](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.18...adcp-reporting-storage-v0.2.0-beta.19) (2026-12-11)
+
+
+### Bug Fixes
+
+* **reporting-storage:** scope ledger page candidates in SQL ([#2070](https://github.com/adcontextprotocol/adcp-client-python/issues/2070)) ([a57e519](https://github.com/adcontextprotocol/adcp-client-python/commit/a57e519babe81d223e3649eb3d731285db962435))
+
 ## [0.2.0-beta.18](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.17...adcp-reporting-storage-v0.2.0-beta.18) (2026-12-10)
 
 
