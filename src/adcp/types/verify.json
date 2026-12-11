@@ -1,10 +1,10 @@
 {
  "causes": {
-  "fail:accepts:no_witness": 16,
+  "fail:accepts:no_witness": 4,
   "fail:accepts:witness_refused": 1
  },
  "graded": 2919,
- "not_pass": 17,
+ "not_pass": 5,
  "not_pass_rows": [
   {
    "accepts": "accepts=fail:witness_refused",
@@ -17,110 +17,6 @@
    "refuses": "refuses=absent:no_payload",
    "undeclared": "undeclared=absent:unrun",
    "verdict": "verdict=fail:accepts:witness_refused",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "CollectionPropertyDeliveryMetrics",
-   "document": "core/collection-property-delivery-metrics.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "GenerationContextArtifact",
-   "document": "core/creative-variant.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#/allOf/1/properties/generation_context/properties/artifact",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "Identifier",
-   "document": "core/identifier.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; #/allOf/0/if: a value the if admits could not be drawn: the node states no constructible instance: the least instance needs 'value': pattern '^(?:\\\\*\\\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\\\s\\\\S])' is not",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=fail:unproved_widening"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "InstallmentPropertyDeliveryMetrics",
-   "document": "core/installment-property-delivery-metrics.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "PlacementPropertyDeliveryMetrics",
-   "document": "core/placement-property-delivery-metrics.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "PropertyDeliveryMetrics",
-   "document": "core/property-delivery-metrics.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "PropertyCreatedProperty",
-   "document": "core/registry-event.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#/oneOf/0",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "PropertyCreatedPropertyPayload",
-   "document": "core/registry-event.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#/oneOf/0/properties/payload",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
    "widening": "widening=absent:no_declarations"
   },
   {
@@ -152,58 +48,6 @@
   {
    "accepts": "accepts=fail:no_witness",
    "admits": "admits=absent:unrun",
-   "class": "DirectIdentifiersSource",
-   "document": "property/base-property-source.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#/oneOf/2",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "DeliveryRecord",
-   "document": "property/delivery-record.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "ValidatePropertyDeliveryRequest",
-   "document": "property/validate-property-delivery-request.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
-   "class": "ValidationResult",
-   "document": "property/validation-result.json",
-   "dump": "dump=absent:no_instance_reached_the_dump",
-   "note": "the construction answers no value for this node; the construction builds no class over this node's subtree; the accepts check drew no instance; the accepts check drew no instance",
-   "pointer": "#",
-   "refuses": "refuses=absent:no_payload",
-   "undeclared": "undeclared=absent:unrun",
-   "verdict": "verdict=fail:accepts:no_witness",
-   "widening": "widening=absent:no_declarations"
-  },
-  {
-   "accepts": "accepts=fail:no_witness",
-   "admits": "admits=absent:unrun",
    "class": "Acknowledgement",
    "document": "trust/v1/trust.json",
    "dump": "dump=absent:no_instance_reached_the_dump",
@@ -228,44 +72,44 @@
    "widening": "widening=absent:no_declarations"
   }
  ],
- "pass": 2902,
+ "pass": 2914,
  "per_check": {
   "accepts": {
    "absent": 0,
-   "fail": 17,
-   "pass": 2902
+   "fail": 5,
+   "pass": 2914
   },
   "admits": {
-   "absent": 16,
+   "absent": 4,
    "fail": 0,
-   "pass": 2903
+   "pass": 2915
   },
   "dump": {
-   "absent": 17,
+   "absent": 5,
    "fail": 0,
-   "pass": 2902
+   "pass": 2914
   },
   "refuses": {
-   "absent": 17,
+   "absent": 5,
    "fail": 0,
-   "pass": 2898
+   "pass": 2910
   },
   "undeclared": {
-   "absent": 156,
+   "absent": 145,
    "fail": 0,
-   "pass": 2763
+   "pass": 2774
   },
   "widening": {
    "absent": 2687,
-   "fail": 3,
-   "pass": 229
+   "fail": 2,
+   "pass": 230
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/9bc1d23b6dea170ca0df5088514b5a73552a5d9435198741a2767e0512a13dc8",
-  "head": "897bc3016",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/7eac698e7de6c51070e39292ce22661e4376e2cdafe35d8b67a3cefe6c47b35e",
+  "head": "fde205a6c+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 597.2,
- "seconds_per_pair": 0.2046
+ "seconds": 767.9,
+ "seconds_per_pair": 0.2631
 }

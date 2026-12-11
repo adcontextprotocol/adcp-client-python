@@ -348,6 +348,20 @@ BUILD = (
     #: behalf ("ONCE means one name on the whole surface, not one per domain").  The title is
     #: the node's own description's words and gives it a one-segment chain of its own.
     "patches/proximity-geometry-title",
+    #: **AN `examples` INSTANCE WHERE NO GENERATOR CAN DRAW ONE.**  `core/identifier.json`'s
+    #: root states `allOf/0` as an `if` on `type: "domain"` whose `then` narrows `value` with a
+    #: lookahead-anchored domain pattern and a nested `if`/`else` on `maxLength`; nothing this
+    #: repository runs draws a string through that conjunction, and the document offers no
+    #: example to fall back on.  Measured 2026-12-11 over the harness's 17 not-passing pairs:
+    #: **11 of the 15 documents involved reach `core/identifier.json` by reference**, so the
+    #: subject is one blocker and not a family of them.
+    #:
+    #: The harness reads a document's own `examples` as a witness candidate -- unwrapping the
+    #: `{description, data}` form the bundle uses at 68 of 112 files -- and validates every
+    #: candidate against the document and the pair's node before offering it, so an example is
+    #: evidence the document carries about itself and never a figure asserted here.  The two
+    #: values are the ones the description already names in prose.
+    "patches/witness-examples",
 )
 
 
