@@ -56,6 +56,8 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "WHAT DOES THE SCHEMA SAY AT THIS NODE, AND WHAT DID WE EMIT FOR IT?",
         (
+            "titled_properties",
+            "dict_positions",
             "query",
             "probe_emission",
             "approximation_reasons",
@@ -101,6 +103,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "WHAT COLLIDES WITH WHAT, AND WHICH WORD MOVES?",
         (
+            "redundant_bases",
             "catalogue_homes",
             "name_conflicts",
             "conflict_scope",
@@ -114,6 +117,9 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "WHAT DID THE SUITE SPEND, AND WHAT IS RED?",
         (
+            "sdk_triage",
+            "sdk_345_residue",
+            "sdk_suite_causes",
             "suite_timing",
             "suite_memory",
             "suite_frames",
