@@ -65,6 +65,7 @@ from adcp.reporting.ledger.status_projection import (
     apply_intents_to_snapshot,
     lifecycle_intents,
     mismatch_key,
+    project_obligation_status_scopes,
     project_status_scope,
     status_retained_from,
 )
@@ -805,6 +806,8 @@ class ReportingStatusHandler:
                 "issues": _issues_to_wire(result.issues),
             }, None
         owners = {o.reporting_obligation_id: o for o in obligations}
+        projections = {item.obligation.reporting_obligation_id: item for item in result.obligations}
+        projection_statuses = project_obligation_status_scopes(value, result)
         records: dict[tuple[str, str], Any] = {
             ("obligation", o.reporting_obligation_id): o for o in obligations
         }
@@ -841,19 +844,14 @@ class ReportingStatusHandler:
         rendered = []
         for ordinal, (kind, record) in enumerate(selected):
             if kind == "obligation":
-                scoped = project_status_scope(
-                    replace(
-                        value, scope=ReportingStatusScope.for_obligation(record, scope.consumer_id)
-                    ),
-                    find_next_due_at=False,
-                )
-                item = scoped.obligations[0]
+                item = projections[record.reporting_obligation_id]
+                health, issues = projection_statuses[record.reporting_obligation_id]
                 wire = _obligation_to_wire(
                     record,
                     revisions=item.revisions,
-                    health=scoped.health,
+                    health=health,
                     production_status=item.projection.production_status,
-                    issues=scoped.issues,
+                    issues=issues,
                     statuses=item.statuses,
                 )
             elif kind == "revision":

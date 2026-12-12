@@ -672,6 +672,125 @@ def period_selected(
     )
 
 
+def _retained_history_issues(
+    value: StatusProjectionInput,
+    configurations: Sequence[ReportingConfiguration],
+) -> tuple[ReportingIssue, ...]:
+    retained_from = status_retained_from(configurations, value.snapshot.as_of)
+    if value.period_start is None or value.period_start >= retained_from:
+        return ()
+    return tuple(
+        ReportingIssue(
+            issue_id=issue_id_for(
+                "history-unavailable-v1",
+                value.snapshot.account_id,
+                configuration.delivery_config_id,
+                configuration.delivery_config_version,
+                value.period_start.isoformat(),
+                value.period_end.isoformat() if value.period_end else "",
+            ),
+            code="HISTORY_UNAVAILABLE",
+            severity="action_required",
+            responsible_party="seller",
+            recommended_action="contact_seller",
+            delivery_config_id=configuration.delivery_config_id,
+            delivery_config_version=configuration.delivery_config_version,
+            feed_purpose=configuration.feed_purpose,
+            period_start=value.period_start,
+            period_end=min(retained_from, value.period_end or value.snapshot.as_of),
+            message="The requested horizon predates retained reporting evidence.",
+        )
+        for configuration in configurations
+    )
+
+
+def _configuration_required_issues(
+    snapshot: ReportingStatusSnapshot,
+    scope: ReportingStatusScope,
+    configurations: Sequence[ReportingConfiguration],
+    obligation_ids: set[str],
+    live: dict[str, ReportingIssueLifecycle],
+    issue_scopes: dict[str, ReportingStatusScope],
+    mismatch_keys: frozenset[str],
+) -> tuple[ReportingIssue, ...]:
+    generations = {configuration.generation_key for configuration in configurations}
+    issues = []
+    for issue in live.values():
+        if issue.issue_key in mismatch_keys or not issue.published:
+            continue
+        issue_scope = issue_scopes.get(
+            issue.issue_id,
+            ReportingStatusScope(snapshot.account_id, consumer_id=issue.consumer_id),
+        )
+        if not _selected(issue_scope, scope):
+            continue
+        if issue_scope.generation_key is not None and issue_scope.generation_key not in generations:
+            continue
+        if (
+            issue_scope.reporting_obligation_id is not None
+            and issue_scope.reporting_obligation_id not in obligation_ids
+        ):
+            continue
+        key = issue_scope.generation_key
+        issues.append(
+            ReportingIssue(
+                issue_id=issue.issue_id,
+                code="CONFIGURATION_REQUIRED",
+                severity="action_required",
+                responsible_party="seller",
+                recommended_action="contact_seller",
+                reporting_obligation_id=issue_scope.reporting_obligation_id,
+                delivery_config_id=key.delivery_config_id if key else None,
+                delivery_config_version=key.delivery_config_version if key else None,
+                feed_purpose=issue_scope.feed_purpose,
+                opened_at=issue.opened_at,
+                issue_state=issue.issue_state,
+                external_ref=issue.external_ref,
+            )
+        )
+    return tuple(issues)
+
+
+def project_obligation_status_scopes(
+    value: StatusProjectionInput,
+    result: StatusProjectionResult,
+) -> dict[str, tuple[ReportingHealth, tuple[ReportingIssue, ...]]]:
+    """Project obligation wire health from an existing account projection."""
+    index = value.snapshot._index
+    issue_scopes = dict(value.snapshot.issue_scopes)
+    scoped = {}
+    for item in result.obligations:
+        obligation_id = item.obligation.reporting_obligation_id
+        scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
+        configurations = tuple(
+            configuration
+            for configuration in result.configurations
+            if configuration.generation_key == item.obligation.generation_key
+        )
+        issues = _sorted_issues(
+            (
+                *item.projection.issues,
+                *_retained_history_issues(value, configurations),
+                *_configuration_required_issues(
+                    value.snapshot,
+                    scope,
+                    configurations,
+                    {obligation_id},
+                    index.live,
+                    issue_scopes,
+                    index.mismatch_keys,
+                ),
+            )
+        )
+        health = item.projection.health
+        if any(issue.severity == "action_required" for issue in issues):
+            health = "action_required"
+        elif any(issue.severity == "delayed" for issue in issues):
+            health = "delayed"
+        scoped[obligation_id] = health, issues
+    return scoped
+
+
 def _missing_obligation_issues(
     value: StatusProjectionInput,
     configurations: Sequence[ReportingConfiguration],
@@ -831,31 +950,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
                 message="The retained reporting scope has no available source history.",
             )
         )
-    retained_from = status_retained_from(configurations, snapshot.as_of)
-    if value.period_start is not None and value.period_start < retained_from:
-        for configuration in configurations:
-            issues.append(
-                ReportingIssue(
-                    issue_id=issue_id_for(
-                        "history-unavailable-v1",
-                        snapshot.account_id,
-                        configuration.delivery_config_id,
-                        configuration.delivery_config_version,
-                        value.period_start.isoformat(),
-                        value.period_end.isoformat() if value.period_end else "",
-                    ),
-                    code="HISTORY_UNAVAILABLE",
-                    severity="action_required",
-                    responsible_party="seller",
-                    recommended_action="contact_seller",
-                    delivery_config_id=configuration.delivery_config_id,
-                    delivery_config_version=configuration.delivery_config_version,
-                    feed_purpose=configuration.feed_purpose,
-                    period_start=value.period_start,
-                    period_end=min(retained_from, value.period_end or snapshot.as_of),
-                    message="The requested horizon predates retained reporting evidence.",
-                )
-            )
+    issues.extend(_retained_history_issues(value, configurations))
     for obligation in obligations:
         revisions = tuple(
             sorted(
@@ -1052,38 +1147,17 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
                 )
             )
     obligation_ids = {o.reporting_obligation_id for o in obligations}
-    for issue in live.values():
-        if issue.issue_key in mismatch_keys or not issue.published:
-            continue
-        issue_scope = issue_scopes.get(
-            issue.issue_id, ReportingStatusScope(snapshot.account_id, consumer_id=issue.consumer_id)
+    issues.extend(
+        _configuration_required_issues(
+            snapshot,
+            scope,
+            configurations,
+            obligation_ids,
+            live,
+            issue_scopes,
+            mismatch_keys,
         )
-        if not _selected(issue_scope, scope):
-            continue
-        if issue_scope.generation_key is not None and issue_scope.generation_key not in generations:
-            continue
-        if (
-            issue_scope.reporting_obligation_id is not None
-            and issue_scope.reporting_obligation_id not in obligation_ids
-        ):
-            continue
-        key = issue_scope.generation_key
-        issues.append(
-            ReportingIssue(
-                issue_id=issue.issue_id,
-                code="CONFIGURATION_REQUIRED",
-                severity="action_required",
-                responsible_party="seller",
-                recommended_action="contact_seller",
-                reporting_obligation_id=issue_scope.reporting_obligation_id,
-                delivery_config_id=key.delivery_config_id if key else None,
-                delivery_config_version=key.delivery_config_version if key else None,
-                feed_purpose=issue_scope.feed_purpose,
-                opened_at=issue.opened_at,
-                issue_state=issue.issue_state,
-                external_ref=issue.external_ref,
-            )
-        )
+    )
     full_issues = _sorted_issues(issues)
     horizon_end = value.period_end or snapshot.as_of
     owed_through = dict(snapshot.owed_through)
