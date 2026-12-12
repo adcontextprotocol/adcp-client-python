@@ -26,9 +26,9 @@
    "pass": 2915
   },
   "undeclared": {
-   "absent": 142,
+   "absent": 139,
    "fail": 0,
-   "pass": 2777
+   "pass": 2780
   },
   "widening": {
    "absent": 2687,
@@ -37,10 +37,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/d7a78193d7e83c982dc0476806983b0306f736a6924b5761f73a156a740e4d14",
-  "head": "e90449c24",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/47ff9a1743a33e132f3b50caee86e4338157f72c2712d5283967502dff92021b",
+  "head": "5400b3fe9+dirty",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 671.9,
- "seconds_per_pair": 0.2302
+ "seconds": 691.9,
+ "seconds_per_pair": 0.237
 }

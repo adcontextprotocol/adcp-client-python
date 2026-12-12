@@ -92,7 +92,7 @@ case "$suite" in
     # `--basetemp` EMPTIES the directory it is given, so this is a dedicated path keyed by
     # worktree and suite, never a real one. `TMPDIR` carries the same root to the build
     # subprocesses, which do not inherit pytest's notion of a temp root. The `chmod` is not
-    # decoration: the default umask here yields `0o775`, which the check above refuses.
+    # decoration: the default umask here yields `0o775`, which that check refuses.
     basetemp="$HOME/.adcp-suite-scratch/$(basename "$(pwd)")/$suite"
     mkdir -p "$basetemp"
     chmod 700 "$HOME/.adcp-suite-scratch" "$HOME/.adcp-suite-scratch/$(basename "$(pwd)")" "$basetemp"
