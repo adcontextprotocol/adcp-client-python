@@ -561,7 +561,7 @@ def owners() -> Table:
             "own binding instead; emit the facade from a template that carries it"
         )
     realised = _realised()
-    index, by_name, size = _reverse(realised)
+    index, by_name, size, exports = _reverse(realised)
 
     # word -> the PUBLISHER module that advertises it, for a word the chain cannot reach.
     # Built from the same enumeration ``published`` concatenates, so the router and the
@@ -633,7 +633,22 @@ def owners() -> Table:
                     f"its __module__ is {getattr(value, '__module__', None)!r}"
                 )
                 continue
-            rank, module, attr = min(offers, key=lambda o: (o[0], o[2] != name, size[o[1]], o))
+            # **THE MODULE THAT EXPORTS THE WORD BEATS THE SMALLER ONE.**  Size cannot
+            # separate a definer from a consumer -- the two candidates for `CurrencyCode`
+            # both bind 18 names -- so without this the choice is alphabetical and the
+            # facade records a provenance that a schema edit moves. `__all__` is also the
+            # rule `no_implicit_reexport` applies, so this is what makes the written import
+            # one a type checker accepts.
+            rank, module, attr = min(
+                offers,
+                key=lambda o: (
+                    o[0],
+                    o[2] != name,
+                    o[2] not in exports.get(o[1], frozenset()),
+                    size[o[1]],
+                    o,
+                ),
+            )
             where = (module, attr)
         module, attr = where
         owned.setdefault(module, []).append(name)
@@ -773,8 +788,10 @@ def _reverse(
     dict[int, list[tuple[int, str, str]]],
     dict[tuple[str, int], list[tuple[int, str, str]]],
     dict[str, int],
+    dict[str, frozenset[str]],
 ]:
-    """The two indexes a word with no ``__module__`` is looked up in, and each module's size.
+    """The two indexes a word with no ``__module__`` is looked up in, each module's size, and
+    what each module EXPORTS.
 
     ``index`` is keyed on the object's ``id`` alone and is restricted to TYPE-LIKE values --
     a class, or something ``typing``/``types`` built, which is what a type alias is.  A
@@ -786,10 +803,21 @@ def _reverse(
     ``size`` is how many names each module binds, which is the tie-break between two modules
     that both declare one alias: the smaller namespace is the cheaper import, and it is a
     measurement rather than a preference about paths.
+
+    ``exports`` is each module's ``__all__``, and it is the tie-break that has to come FIRST,
+    because size cannot tell a definer from a consumer. ``CurrencyCode`` is defined at
+    ``_schemas/core/currency_code.py``; ``_schemas/core/account_candidate.py`` imports it to
+    type one field; both are rank 1, and both bind exactly 18 names -- so the choice fell to
+    alphabetical order and the consumer won. The emitted modules already carry the answer,
+    and it is the same rule mypy applies: ``currency_code.__all__`` is ``['CurrencyCode']``
+    and ``account_candidate.__all__`` is ``['AccountCandidate']``. Measured 2026-12-12, the
+    facade wrote 168 imports mypy refuses under ``no_implicit_reexport``, every one of them a
+    name taken from a module that only consumes it.
     """
     index: dict[int, list[tuple[int, str, str]]] = {}
     by_name: dict[tuple[str, int], list[tuple[int, str, str]]] = {}
     size: dict[str, int] = {}
+    exports: dict[str, frozenset[str]] = {}
     shared = (bool, int, float, str, bytes, tuple, frozenset, type(None))
     # Asked once rather than per module: :func:`flat_layers` reads the chain, which is an
     # import, and the answer is the same for all 1,437 of them.
@@ -797,6 +825,10 @@ def _reverse(
     for module, held in realised.items():
         bound = vars(held)
         size[module] = len(bound)
+        declared = bound.get("__all__")
+        exports[module] = frozenset(
+            word for word in declared if isinstance(word, str)
+        ) if isinstance(declared, (list, tuple)) else frozenset()
         where = _rank(module, held, flat)
         for attr, value in sorted(bound.items()):
             by_name.setdefault((attr, id(value)), []).append((where, module, attr))
@@ -807,7 +839,7 @@ def _reverse(
             )
             if typelike and not isinstance(value, shared):
                 index.setdefault(id(value), []).append((where, module, attr))
-    return index, by_name, size
+    return index, by_name, size, exports
 
 
 def _rank(module: str, held: ModuleType, flat: frozenset[str]) -> int:

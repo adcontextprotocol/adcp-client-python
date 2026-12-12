@@ -5963,11 +5963,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AccountAuthorization",
         "StandardScope",
     ),
-    "adcp.types._schemas.core.account_candidate": (
-        "AccountCandidate",
-        "CurrencyCode",
-        "PricingCurrency",
-    ),
+    "adcp.types._schemas.core.account_candidate": ("AccountCandidate",),
     "adcp.types._schemas.core.account_change": (
         "AccountChange",
         "AccountChangeActor",
@@ -6444,11 +6440,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AudienceEvidenceRelationship",
         "AudienceEvidenceUnit",
     ),
-    "adcp.types._schemas.core.audience_evidence_pin": (
-        "AudienceEvidencePin",
-        "Ext",
-        "ExtensionObject",
-    ),
+    "adcp.types._schemas.core.audience_evidence_pin": ("AudienceEvidencePin",),
     "adcp.types._schemas.core.audience_evidence_requirements": (
         "AudienceEvidenceRequirements",
         "AudienceEvidenceRequirementsMaximumAge",
@@ -6589,7 +6581,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.canonical_forecast_vendor_metric_value": (
         "CanonicalForecastVendorMetricValue",
-        "VendorMetricID",
     ),
     "adcp.types._schemas.core.canonical_format_kind": ("CanonicalFormatKind",),
     "adcp.types._schemas.core.canonical_format_option": ("CanonicalFormatOption",),
@@ -6704,7 +6695,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.catalog": (
         "Catalog",
+        "Category",
         "Gtin",
+        "Gtins",
+        "Ids",
+        "Query",
     ),
     "adcp.types._schemas.core.catalog_field_mapping": (
         "CatalogFieldMapping",
@@ -6739,13 +6734,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.catalog_item_reference_not_found_error": (
         "CatalogItemReferenceNotFoundError",
     ),
-    "adcp.types._schemas.core.catalog_selection": (
-        "CatalogSelection",
-        "Category",
-        "Gtins",
-        "Ids",
-        "Query",
-    ),
+    "adcp.types._schemas.core.catalog_selection": ("CatalogSelection",),
     "adcp.types._schemas.core.catchment": (
         "Catchment",
         "CatchmentGeometry",
@@ -6775,10 +6764,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SelectedCollections",
         "SelectedCollectionsCollectionsItem",
     ),
-    "adcp.types._schemas.core.collection_selector": (
-        "CollectionSelector",
-        "DomainName",
-    ),
+    "adcp.types._schemas.core.collection_selector": ("CollectionSelector",),
     "adcp.types._schemas.core.committed_metric": (
         "CommittedMetric",
         "CommittedMetric1",
@@ -6880,7 +6866,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreativeReviewSLAClock",
         "CreativeReviewSla",
     ),
-    "adcp.types._schemas.core.creative_revision_id": ("CreativeRevisionId",),
+    "adcp.types._schemas.core.creative_revision_id": (
+        "CreativeRevisionID",
+        "CreativeRevisionId",
+    ),
     "adcp.types._schemas.core.creative_staged_update": (
         "CreativeStagedUpdate",
         "CreativeStagedUpdateStatus",
@@ -6896,6 +6885,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreativeVariantGenerationContextArtifact",
         "GenerationContext",
     ),
+    "adcp.types._schemas.core.currency_code": (
+        "CurrencyCode",
+        "PricingCurrency",
+    ),
     "adcp.types._schemas.core.daast_tracker_constraints": (
         "DAASTTrackerConstraints",
         "DAASTTrackerConstraintsDaastEvent",
@@ -6904,6 +6897,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DaastOffset",
         "DaastTarget",
         "DaastTrackerConstraints",
+        "DaastVersions",
     ),
     "adcp.types._schemas.core.data_provider_signal_selector": (
         "DataProviderSignalSelector",
@@ -7060,6 +7054,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DiagnosticIssueSeverity",
         "Severity",
     ),
+    "adcp.types._schemas.core.domain_name": ("DomainName",),
     "adcp.types._schemas.core.dooh_inventory_summary": (
         "DOOHInventorySummary",
         "DOOHInventorySummaryDoohVenueCount",
@@ -7141,6 +7136,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ExperimentalFeature",
         "ExperimentalFeatureID",
         "ExperimentalFeatureId",
+    ),
+    "adcp.types._schemas.core.ext": (
+        "Ext",
+        "ExtensionObject",
     ),
     "adcp.types._schemas.core.feature_requirement": (
         "FeatureRequirement",
@@ -7378,10 +7377,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GeographicPlaceResolverAuth",
     ),
     "adcp.types._schemas.core.geo_place_support": ("GeographicPlaceSystemSupport",),
-    "adcp.types._schemas.core.geo_place_system": (
-        "GeographicPlaceIdentifierSystem",
-        "HTTPSURL",
-    ),
+    "adcp.types._schemas.core.geo_place_system": ("GeographicPlaceIdentifierSystem",),
     "adcp.types._schemas.core.geo_place_type": ("GeographicPlaceType",),
     "adcp.types._schemas.core.geo_region_requirement": (
         "AllValues",
@@ -7411,7 +7407,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "HotelItem",
         "HotelItemAddress",
     ),
-    "adcp.types._schemas.core.https_url": ("HttpsUrl",),
+    "adcp.types._schemas.core.https_url": (
+        "HTTPSURL",
+        "HttpsUrl",
+    ),
     "adcp.types._schemas.core.iana_timezone": (
         "IANATimezoneIdentifier",
         "IanaTimezoneIdentifier",
@@ -8653,7 +8652,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.requirements.daast_asset_requirements": (
         "DAASTAssetRequirements",
         "DaastAssetRequirements",
-        "DaastVersions",
     ),
     "adcp.types._schemas.core.requirements.html_asset_requirements": (
         "HTMLAssetRequirements",
@@ -8882,21 +8880,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.store_item": ("StoreItem",),
     "adcp.types._schemas.core.talent": ("Talent",),
     "adcp.types._schemas.core.targeting": (
-        "Geometry",
-        "ProximityBoundaryGeometry",
-        "ProximityBoundaryGeometryType",
-        "StoreCatchment",
-        "TargetingOverlay",
-        "TargetingOverlayAgeRestriction",
-        "TargetingOverlayGeoProximityItem",
-        "TargetingOverlayGeoProximityItemGeometry",
-        "TargetingOverlayGeoProximityItemLatLngRadius",
-        "TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime",
-        "TargetingOverlayGeoProximityItemRadius",
-        "TargetingOverlayGeoProximityItemTravelTime",
-        "TargetingOverlayStoreCatchmentsItem",
-    ),
-    "adcp.types._schemas.core.targeting_input": (
         "AudienceExclude",
         "AudienceInclude",
         "AxeExcludeSegment",
@@ -8918,12 +8901,25 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GeoRegions",
         "GeoRegionsExclude",
         "GeoValueLabels",
+        "Geometry",
+        "ProximityBoundaryGeometry",
+        "ProximityBoundaryGeometryType",
+        "StoreCatchment",
         "StoreCatchments",
+        "TargetingOverlay",
+        "TargetingOverlayAgeRestriction",
         "TargetingOverlayDevicePlatform",
         "TargetingOverlayDeviceType",
         "TargetingOverlayGeoProximity",
-        "TargetingOverlayInput",
+        "TargetingOverlayGeoProximityItem",
+        "TargetingOverlayGeoProximityItemGeometry",
+        "TargetingOverlayGeoProximityItemLatLngRadius",
+        "TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime",
+        "TargetingOverlayGeoProximityItemRadius",
+        "TargetingOverlayGeoProximityItemTravelTime",
+        "TargetingOverlayStoreCatchmentsItem",
     ),
+    "adcp.types._schemas.core.targeting_input": ("TargetingOverlayInput",),
     "adcp.types._schemas.core.targeting_modification": (
         "RemoveTargetingSetValues",
         "RemoveTargetingSetValuesPath",
@@ -8987,13 +8983,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.targeting_verified_age_basis_constraint": (
         "TargetingVerifiedAgeBasisConstraint",
     ),
-    "adcp.types._schemas.core.task_id": ("TaskId",),
+    "adcp.types._schemas.core.task_id": (
+        "TaskID",
+        "TaskId",
+    ),
     "adcp.types._schemas.core.task_input_required": ("TaskInputRequired",),
     "adcp.types._schemas.core.task_message": ("TaskMessage",),
-    "adcp.types._schemas.core.task_submitted": (
-        "TaskID",
-        "TaskSubmitted",
-    ),
+    "adcp.types._schemas.core.task_submitted": ("TaskSubmitted",),
     "adcp.types._schemas.core.task_working": ("TaskWorking",),
     "adcp.types._schemas.core.tasks_get_request": ("TasksGetRequest",),
     "adcp.types._schemas.core.tasks_get_response": (
@@ -9085,7 +9081,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VehicleItemTransmission",
         "VehicleUnit",
     ),
-    "adcp.types._schemas.core.vendor_metric_id": ("VendorMetricId",),
+    "adcp.types._schemas.core.vendor_metric_id": (
+        "VendorMetricID",
+        "VendorMetricId",
+    ),
     "adcp.types._schemas.core.vendor_metric_optimization": ("VendorMetricOptimization",),
     "adcp.types._schemas.core.vendor_metric_optimization_supported_metric": (
         "VendorMetricOptimizationSupportedMetric",
@@ -9872,13 +9871,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreativeRepresentationUnresolvedDetails",
     ),
     "adcp.types._schemas.error_details.creative_revision_content_mismatch": (
-        "AcceptancePolicyProfileId",
         "CreativeRevisionContentMismatchDetails",
-        "CreativeRevisionID",
-        "DownstreamConnectionRequiredForItem",
-        "ProductDiscoveryProductId",
-        "RequestProposalsProductId",
-        "RequiredForItem",
     ),
     "adcp.types._schemas.error_details.execution_requirement_unmet": (
         "ExecutionRequirementUnmetDetails",
@@ -10866,23 +10859,28 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ProductResponseFields",
         "ProductResponseFieldsItem",
     ),
-    "adcp.types._schemas.media_buy.product_purchase": ("ProductPurchase",),
-    "adcp.types._schemas.media_buy.product_purchase_input": (
+    "adcp.types._schemas.media_buy.product_purchase": (
+        "AcceptancePolicyProfileId",
         "AgencyEstimateNumber",
         "AudienceEvidencePins",
         "Budget",
         "CatalogIds",
         "DailyBudgetCap",
+        "DownstreamConnectionRequiredForItem",
         "EndTime",
         "FormatOptionRefs",
         "MinSpendTarget",
         "OptimizationGoals",
         "PerformanceStandards",
         "PricingOptionId",
+        "ProductDiscoveryProductId",
         "ProductId",
-        "ProductPurchaseInput",
+        "ProductPurchase",
+        "RequestProposalsProductId",
+        "RequiredForItem",
         "StartTime",
     ),
+    "adcp.types._schemas.media_buy.product_purchase_input": ("ProductPurchaseInput",),
     "adcp.types._schemas.media_buy.product_refinement": (
         "Action11",
         "ProductRefinementRequests",
@@ -12138,7 +12136,7 @@ _SPELLED: dict[str, str] = {
     "AcceptProposalRequestOpportunity": "Opportunity",
     "AcceptanceContextSubjectsItem": "Item",
     "AcceptancePolicyProfileCoverage": "Coverage",
-    "AcceptancePolicyProfileId": "StrMinLen1",
+    "AcceptancePolicyProfileId": "PricingOptionId",
     "AcceptancePolicyProfileIds": "AcceptancePolicyProfileIDs",
     "AcceptancePolicyProfilePolicyRefsItem": "PolicyRefsItem",
     "AcceptancePolicyProfileScope": "Scope",
@@ -13081,7 +13079,7 @@ _SPELLED: dict[str, str] = {
     "DoohMetrics1": "DoohMetrics",
     "DoohMotionType": "DOOHMotionType",
     "DownstreamConnectionExecutionRequirementConnection": "Connection",
-    "DownstreamConnectionRequiredForItem": "StrMinLen1",
+    "DownstreamConnectionRequiredForItem": "PricingOptionId",
     "DownstreamConnectionRequirementConnectionType": "ConnectionType",
     "DownstreamConnectionRequirementResourceRef": "ResourceRef",
     "DownstreamConnectionRequirementScope": "Scope",
@@ -13945,7 +13943,7 @@ _SPELLED: dict[str, str] = {
     "ProductConversionTracking": "ConversionTracking",
     "ProductConversionTrackingSupportedTargetsItem": "ConversionTrackingSupportedTargetsItem",
     "ProductDeliveryMeasurement": "DeliveryMeasurement",
-    "ProductDiscoveryProductId": "StrMinLen1",
+    "ProductDiscoveryProductId": "PricingOptionId",
     "ProductExecutionRequirement1": "EventSourceExecutionRequirement",
     "ProductExecutionRequirement2": "CatalogExecutionRequirement",
     "ProductExecutionRequirement3": "DownstreamConnectionExecutionRequirement",
@@ -14283,7 +14281,7 @@ _SPELLED: dict[str, str] = {
     "RepresentationRejectionCode": "Code",
     "RepresentationSelectionResolvedBy": "ResolvedBy",
     "Request": "Item",
-    "RequestProposalsProductId": "StrMinLen1",
+    "RequestProposalsProductId": "PricingOptionId",
     "RequestProposalsRequestOpportunity": "Opportunity",
     "RequestProposalsResponse1": "ProposedCompleted",
     "RequestProposalsResponse2": "ProductsAvailableCompleted",
@@ -14296,7 +14294,7 @@ _SPELLED: dict[str, str] = {
     "RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem": "LossesItem",
     "RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion": "SourceAdcpVersion",  # noqa: E501
     "RequiredDisclosure": "Item",
-    "RequiredForItem": "StrMinLen1",
+    "RequiredForItem": "PricingOptionId",
     "RequiredPerformanceStandard": "RequiredPerformanceStandardsItem",
     "ResolvedPolicy": "ResolvedPoliciesItem",
     "Resolver": "ResolversItem",
@@ -17090,8 +17088,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account_authorization import AccountAuthorization as AccountAuthorization
     from adcp.types._schemas.core.account_authorization import StandardScope as StandardScope
     from adcp.types._schemas.core.account_candidate import AccountCandidate as AccountCandidate
-    from adcp.types._schemas.core.account_candidate import CurrencyCode as CurrencyCode
-    from adcp.types._schemas.core.account_candidate import CurrencyCode as PricingCurrency
     from adcp.types._schemas.core.account_change import AccountChange as AccountChange
     from adcp.types._schemas.core.account_change import Actor as AccountChangeActor
     from adcp.types._schemas.core.account_change import Actor as Actor
@@ -17501,8 +17497,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.audience_evidence import Subject as AudienceEvidenceAttestationRefsItemSubject
     from adcp.types._schemas.core.audience_evidence import Unit as AudienceEvidenceUnit
     from adcp.types._schemas.core.audience_evidence_pin import AudienceEvidencePin as AudienceEvidencePin
-    from adcp.types._schemas.core.audience_evidence_pin import ExtensionObject as Ext
-    from adcp.types._schemas.core.audience_evidence_pin import ExtensionObject as ExtensionObject
     from adcp.types._schemas.core.audience_evidence_requirements import AudienceEvidenceRequirements as AudienceEvidenceRequirements
     from adcp.types._schemas.core.audience_evidence_requirements import MaximumAge as AudienceEvidenceRequirementsMaximumAge
     from adcp.types._schemas.core.audience_evidence_selection import ActionBinding as AudienceEvidenceSelectionAttestationEvaluationsItemEvaluationActionBinding
@@ -17606,7 +17600,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_forecast_point import Metrics as CanonicalForecastPointMetrics
     from adcp.types._schemas.core.canonical_forecast_point import Viewability as CanonicalForecastPointViewability
     from adcp.types._schemas.core.canonical_forecast_vendor_metric_value import CanonicalForecastVendorMetricValue as CanonicalForecastVendorMetricValue
-    from adcp.types._schemas.core.canonical_forecast_vendor_metric_value import VendorMetricID as VendorMetricID
     from adcp.types._schemas.core.canonical_format_kind import CanonicalFormatKind as CanonicalFormatKind
     from adcp.types._schemas.core.canonical_format_option import CanonicalFormatOption as CanonicalFormatOption
     from adcp.types._schemas.core.canonical_installment import CanonicalInstallment as CanonicalInstallment
@@ -17688,6 +17681,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.capabilities_changed_webhook import CapabilitiesChangedWebhookReason as CapabilitiesChangedWebhookReason
     from adcp.types._schemas.core.catalog import CanonicalProductCatalogMatchMatchedGtinsItem as Gtin
     from adcp.types._schemas.core.catalog import Catalog as Catalog
+    from adcp.types._schemas.core.catalog import Category as Category
+    from adcp.types._schemas.core.catalog import Gtins as Gtins
+    from adcp.types._schemas.core.catalog import Ids as Ids
+    from adcp.types._schemas.core.catalog import Query as Query
     from adcp.types._schemas.core.catalog_field_mapping import CatalogFieldMapping as CatalogFieldMapping
     from adcp.types._schemas.core.catalog_field_mapping import Transform as CatalogFieldMappingTransform
     from adcp.types._schemas.core.catalog_field_mapping import Transform as Transform
@@ -17708,10 +17705,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.catalog_item_delivery_metrics import CatalogItemDeliveryMetrics as CatalogItemDeliveryMetrics
     from adcp.types._schemas.core.catalog_item_reference_not_found_error import CatalogItemReferenceNotFoundError as CatalogItemReferenceNotFoundError
     from adcp.types._schemas.core.catalog_selection import CatalogSelection as CatalogSelection
-    from adcp.types._schemas.core.catalog_selection import Category as Category
-    from adcp.types._schemas.core.catalog_selection import Gtins as Gtins
-    from adcp.types._schemas.core.catalog_selection import Ids as Ids
-    from adcp.types._schemas.core.catalog_selection import Query as Query
     from adcp.types._schemas.core.catchment import Catchment as Catchment
     from adcp.types._schemas.core.catchment import CatchmentGeometry as CatchmentGeometry
     from adcp.types._schemas.core.catchment import CatchmentRadius as CatchmentRadius
@@ -17732,7 +17725,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.collection_selection import SelectedCollections as CollectionSelection1
     from adcp.types._schemas.core.collection_selection import SelectedCollections as SelectedCollections
     from adcp.types._schemas.core.collection_selector import CollectionSelector as CollectionSelector
-    from adcp.types._schemas.core.collection_selector import DomainName as DomainName
     from adcp.types._schemas.core.committed_metric import CommittedMetric as CommittedMetric
     from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as CommittedMetric1
     from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as CommittedMetricStandard
@@ -17806,6 +17798,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.creative_review_sla import Clock as CreativeReviewSLAClock
     from adcp.types._schemas.core.creative_review_sla import CreativeReviewSLA as CreativeReviewSLA
     from adcp.types._schemas.core.creative_review_sla import CreativeReviewSLA as CreativeReviewSla
+    from adcp.types._schemas.core.creative_revision_id import CreativeRevisionID as CreativeRevisionID
     from adcp.types._schemas.core.creative_revision_id import CreativeRevisionId as CreativeRevisionId
     from adcp.types._schemas.core.creative_staged_update import CreativeStagedUpdate as CreativeStagedUpdate
     from adcp.types._schemas.core.creative_staged_update import Status as CreativeStagedUpdateStatus
@@ -17816,6 +17809,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.creative_variant import GenerationContext as CreativeVariantGenerationContext
     from adcp.types._schemas.core.creative_variant import GenerationContext as GenerationContext
     from adcp.types._schemas.core.creative_variant import GenerationContextArtifact as CreativeVariantGenerationContextArtifact
+    from adcp.types._schemas.core.currency_code import CurrencyCode as CurrencyCode
+    from adcp.types._schemas.core.currency_code import CurrencyCode as PricingCurrency
     from adcp.types._schemas.core.daast_tracker_constraints import DAASTTrackerConstraints as DAASTTrackerConstraints
     from adcp.types._schemas.core.daast_tracker_constraints import DAASTTrackerConstraints as DaastTrackerConstraints
     from adcp.types._schemas.core.daast_tracker_constraints import DaastEvent as DAASTTrackerConstraintsDaastEvent
@@ -17823,6 +17818,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.daast_tracker_constraints import DaastOffset as DaastOffset
     from adcp.types._schemas.core.daast_tracker_constraints import DaastTarget as DAASTTrackerConstraintsDaastTarget
     from adcp.types._schemas.core.daast_tracker_constraints import DaastTarget as DaastTarget
+    from adcp.types._schemas.core.daast_tracker_constraints import DaastVersions as DaastVersions
     from adcp.types._schemas.core.data_provider_signal_selector import DataProviderSignalSelector as DataProviderSignalSelector
     from adcp.types._schemas.core.data_provider_signal_selector import DataProviderSignalSelectorAll as DataProviderSignalSelector1
     from adcp.types._schemas.core.data_provider_signal_selector import DataProviderSignalSelectorAll as DataProviderSignalSelectorAll
@@ -17946,6 +17942,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.diagnostic_issue import DiagnosticIssue as DiagnosticIssue
     from adcp.types._schemas.core.diagnostic_issue import Severity as DiagnosticIssueSeverity
     from adcp.types._schemas.core.diagnostic_issue import Severity as Severity
+    from adcp.types._schemas.core.domain_name import DomainName as DomainName
     from adcp.types._schemas.core.dooh_inventory_summary import DOOHInventorySummary as DOOHInventorySummary
     from adcp.types._schemas.core.dooh_inventory_summary import DOOHInventorySummary as DoohInventorySummary
     from adcp.types._schemas.core.dooh_inventory_summary import DoohVenueCount as DOOHInventorySummaryDoohVenueCount
@@ -18006,6 +18003,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeature
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeatureID
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId
+    from adcp.types._schemas.core.ext import ExtensionObject as Ext
+    from adcp.types._schemas.core.ext import ExtensionObject as ExtensionObject
     from adcp.types._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
     from adcp.types._schemas.core.feature_requirement import IfNotCovered as FeatureRequirementIfNotCovered
     from adcp.types._schemas.core.feature_requirement import IfNotCovered as IfNotCovered
@@ -18213,7 +18212,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.geo_place_resolver import GeographicPlaceResolver as GeographicPlaceResolver
     from adcp.types._schemas.core.geo_place_support import GeographicPlaceSystemSupport as GeographicPlaceSystemSupport
     from adcp.types._schemas.core.geo_place_system import GeographicPlaceIdentifierSystem as GeographicPlaceIdentifierSystem
-    from adcp.types._schemas.core.geo_place_system import HTTPSURL as HTTPSURL
     from adcp.types._schemas.core.geo_place_type import GeographicPlaceType as GeographicPlaceType
     from adcp.types._schemas.core.geo_region_requirement import AllValues as AllValues
     from adcp.types._schemas.core.geo_region_requirement import GeographicRegionRequirement as GeographicRegionRequirement
@@ -18231,6 +18229,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.hold_policy import PositiveDuration as PositiveDuration
     from adcp.types._schemas.core.hotel_item import Address as HotelItemAddress
     from adcp.types._schemas.core.hotel_item import HotelItem as HotelItem
+    from adcp.types._schemas.core.https_url import HTTPSURL as HTTPSURL
     from adcp.types._schemas.core.https_url import HttpsUrl as HttpsUrl
     from adcp.types._schemas.core.iana_timezone import IANATimezoneIdentifier as IANATimezoneIdentifier
     from adcp.types._schemas.core.iana_timezone import IanaTimezoneIdentifier as IanaTimezoneIdentifier
@@ -19236,7 +19235,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.css_asset_requirements import CSSAssetRequirements as CssAssetRequirements
     from adcp.types._schemas.core.requirements.daast_asset_requirements import DAASTAssetRequirements as DAASTAssetRequirements
     from adcp.types._schemas.core.requirements.daast_asset_requirements import DAASTAssetRequirements as DaastAssetRequirements
-    from adcp.types._schemas.core.requirements.daast_asset_requirements import DaastVersions as DaastVersions
     from adcp.types._schemas.core.requirements.html_asset_requirements import HTMLAssetRequirements as HTMLAssetRequirements
     from adcp.types._schemas.core.requirements.html_asset_requirements import HTMLAssetRequirements as HtmlAssetRequirements
     from adcp.types._schemas.core.requirements.html_asset_requirements import Sandbox as HTMLAssetRequirementsSandbox
@@ -19412,43 +19410,43 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.store_item import StoreItem as StoreItem
     from adcp.types._schemas.core.talent import Talent as Talent
     from adcp.types._schemas.core.targeting import AgeRestriction as TargetingOverlayAgeRestriction
+    from adcp.types._schemas.core.targeting import AudienceExclude as AudienceExclude
+    from adcp.types._schemas.core.targeting import AudienceInclude as AudienceInclude
+    from adcp.types._schemas.core.targeting import AxeExcludeSegment as AxeExcludeSegment
+    from adcp.types._schemas.core.targeting import AxeIncludeSegment as AxeIncludeSegment
+    from adcp.types._schemas.core.targeting import Browser as Browser
+    from adcp.types._schemas.core.targeting import BrowserExclude as BrowserExclude
+    from adcp.types._schemas.core.targeting import CollectionLists as CollectionLists
+    from adcp.types._schemas.core.targeting import CollectionListsExclude as CollectionListsExclude
+    from adcp.types._schemas.core.targeting import DaypartTargets as DaypartTargets
+    from adcp.types._schemas.core.targeting import DevicePlatformExclude as DevicePlatformExclude
+    from adcp.types._schemas.core.targeting import DeviceTypeExclude as DeviceTypeExclude
+    from adcp.types._schemas.core.targeting import GeoCountries as GeoCountries
+    from adcp.types._schemas.core.targeting import GeoCountriesExclude as GeoCountriesExclude
+    from adcp.types._schemas.core.targeting import GeoMetrosExclude as GeoMetrosExclude
+    from adcp.types._schemas.core.targeting import GeoPlaces as GeoPlaces
+    from adcp.types._schemas.core.targeting import GeoPlacesExclude as GeoPlacesExclude
+    from adcp.types._schemas.core.targeting import GeoPostalAreas as GeoPostalAreas
+    from adcp.types._schemas.core.targeting import GeoPostalAreasExclude as GeoPostalAreasExclude
     from adcp.types._schemas.core.targeting import GeoProximityItem as TargetingOverlayGeoProximityItem
+    from adcp.types._schemas.core.targeting import GeoRegions as GeoRegions
+    from adcp.types._schemas.core.targeting import GeoRegionsExclude as GeoRegionsExclude
+    from adcp.types._schemas.core.targeting import GeoValueLabels as GeoValueLabels
     from adcp.types._schemas.core.targeting import ProximityBoundaryGeometry as Geometry
     from adcp.types._schemas.core.targeting import ProximityBoundaryGeometry as ProximityBoundaryGeometry
     from adcp.types._schemas.core.targeting import ProximityBoundaryGeometryType as ProximityBoundaryGeometryType
     from adcp.types._schemas.core.targeting import Radius as TargetingOverlayGeoProximityItemRadius
+    from adcp.types._schemas.core.targeting import StoreCatchments as StoreCatchments
     from adcp.types._schemas.core.targeting import StoreCatchmentsItem as StoreCatchment
     from adcp.types._schemas.core.targeting import StoreCatchmentsItem as TargetingOverlayStoreCatchmentsItem
     from adcp.types._schemas.core.targeting import TargetingOverlay as TargetingOverlay
+    from adcp.types._schemas.core.targeting import TargetingOverlayDevicePlatform as TargetingOverlayDevicePlatform
+    from adcp.types._schemas.core.targeting import TargetingOverlayDeviceType as TargetingOverlayDeviceType
+    from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximity as TargetingOverlayGeoProximity
     from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximityItemGeometry as TargetingOverlayGeoProximityItemGeometry
     from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximityItemLatLngRadius as TargetingOverlayGeoProximityItemLatLngRadius
     from adcp.types._schemas.core.targeting import TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime as TargetingOverlayGeoProximityItemLatLngTransportModeTravelTime
     from adcp.types._schemas.core.targeting import TravelTime as TargetingOverlayGeoProximityItemTravelTime
-    from adcp.types._schemas.core.targeting_input import AudienceExclude as AudienceExclude
-    from adcp.types._schemas.core.targeting_input import AudienceInclude as AudienceInclude
-    from adcp.types._schemas.core.targeting_input import AxeExcludeSegment as AxeExcludeSegment
-    from adcp.types._schemas.core.targeting_input import AxeIncludeSegment as AxeIncludeSegment
-    from adcp.types._schemas.core.targeting_input import Browser as Browser
-    from adcp.types._schemas.core.targeting_input import BrowserExclude as BrowserExclude
-    from adcp.types._schemas.core.targeting_input import CollectionLists as CollectionLists
-    from adcp.types._schemas.core.targeting_input import CollectionListsExclude as CollectionListsExclude
-    from adcp.types._schemas.core.targeting_input import DaypartTargets as DaypartTargets
-    from adcp.types._schemas.core.targeting_input import DevicePlatformExclude as DevicePlatformExclude
-    from adcp.types._schemas.core.targeting_input import DeviceTypeExclude as DeviceTypeExclude
-    from adcp.types._schemas.core.targeting_input import GeoCountries as GeoCountries
-    from adcp.types._schemas.core.targeting_input import GeoCountriesExclude as GeoCountriesExclude
-    from adcp.types._schemas.core.targeting_input import GeoMetrosExclude as GeoMetrosExclude
-    from adcp.types._schemas.core.targeting_input import GeoPlaces as GeoPlaces
-    from adcp.types._schemas.core.targeting_input import GeoPlacesExclude as GeoPlacesExclude
-    from adcp.types._schemas.core.targeting_input import GeoPostalAreas as GeoPostalAreas
-    from adcp.types._schemas.core.targeting_input import GeoPostalAreasExclude as GeoPostalAreasExclude
-    from adcp.types._schemas.core.targeting_input import GeoRegions as GeoRegions
-    from adcp.types._schemas.core.targeting_input import GeoRegionsExclude as GeoRegionsExclude
-    from adcp.types._schemas.core.targeting_input import GeoValueLabels as GeoValueLabels
-    from adcp.types._schemas.core.targeting_input import StoreCatchments as StoreCatchments
-    from adcp.types._schemas.core.targeting_input import TargetingOverlayDevicePlatform as TargetingOverlayDevicePlatform
-    from adcp.types._schemas.core.targeting_input import TargetingOverlayDeviceType as TargetingOverlayDeviceType
-    from adcp.types._schemas.core.targeting_input import TargetingOverlayGeoProximity as TargetingOverlayGeoProximity
     from adcp.types._schemas.core.targeting_input import TargetingOverlayInput as TargetingOverlayInput
     from adcp.types._schemas.core.targeting_modification import RemoveTargetingSetValues as RemoveTargetingSetValues
     from adcp.types._schemas.core.targeting_modification import RemoveTargetingSetValues as TargetingModification2
@@ -19503,10 +19501,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.targeting_overlay_support import TimezoneModes as TimezoneModes
     from adcp.types._schemas.core.targeting_unknown_age_eligibility_constraint import TargetingUnknownAgeEligibilityConstraint as TargetingUnknownAgeEligibilityConstraint
     from adcp.types._schemas.core.targeting_verified_age_basis_constraint import TargetingVerifiedAgeBasisConstraint as TargetingVerifiedAgeBasisConstraint
+    from adcp.types._schemas.core.task_id import TaskID as TaskID
     from adcp.types._schemas.core.task_id import TaskId as TaskId
     from adcp.types._schemas.core.task_input_required import TaskInputRequired as TaskInputRequired
     from adcp.types._schemas.core.task_message import TaskMessage as TaskMessage
-    from adcp.types._schemas.core.task_submitted import TaskID as TaskID
     from adcp.types._schemas.core.task_submitted import TaskSubmitted as TaskSubmitted
     from adcp.types._schemas.core.task_working import TaskWorking as TaskWorking
     from adcp.types._schemas.core.tasks_get_request import TasksGetRequest as TasksGetRequest
@@ -19579,6 +19577,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.vehicle_item import Unit as VehicleItemMileageUnit
     from adcp.types._schemas.core.vehicle_item import Unit as VehicleUnit
     from adcp.types._schemas.core.vehicle_item import VehicleItem as VehicleItem
+    from adcp.types._schemas.core.vendor_metric_id import VendorMetricID as VendorMetricID
     from adcp.types._schemas.core.vendor_metric_id import VendorMetricId as VendorMetricId
     from adcp.types._schemas.core.vendor_metric_optimization import VendorMetricOptimization as VendorMetricOptimization
     from adcp.types._schemas.core.vendor_metric_optimization_supported_metric import Item as VendorMetricOptimizationSupportedMetricSupportedTargetsItem
@@ -20397,12 +20396,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.error_details.creative_rejected import CreativeRejectedDetails as CreativeRejectedDetails
     from adcp.types._schemas.error_details.creative_representation_unresolved import CreativeRepresentationUnresolvedDetails as CreativeRepresentationUnresolvedDetails
     from adcp.types._schemas.error_details.creative_revision_content_mismatch import CreativeRevisionContentMismatchDetails as CreativeRevisionContentMismatchDetails
-    from adcp.types._schemas.error_details.creative_revision_content_mismatch import CreativeRevisionID as CreativeRevisionID
-    from adcp.types._schemas.error_details.creative_revision_content_mismatch import StrMinLen1 as AcceptancePolicyProfileId
-    from adcp.types._schemas.error_details.creative_revision_content_mismatch import StrMinLen1 as DownstreamConnectionRequiredForItem
-    from adcp.types._schemas.error_details.creative_revision_content_mismatch import StrMinLen1 as ProductDiscoveryProductId
-    from adcp.types._schemas.error_details.creative_revision_content_mismatch import StrMinLen1 as RequestProposalsProductId
-    from adcp.types._schemas.error_details.creative_revision_content_mismatch import StrMinLen1 as RequiredForItem
     from adcp.types._schemas.error_details.execution_requirement_unmet import ExecutionRequirementUnmetDetails as ExecutionRequirementUnmetDetails
     from adcp.types._schemas.error_details.execution_requirement_unmet import Item as ExecutionRequirementUnmetDetailsUnmetRequirementsItem
     from adcp.types._schemas.error_details.execution_requirement_unmet import Item as UnmetRequirement
@@ -21306,21 +21299,26 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.product_fields import Item as ProductResponseField
     from adcp.types._schemas.media_buy.product_fields import Item as ProductResponseFieldsItem
     from adcp.types._schemas.media_buy.product_fields import ProductResponseFields as ProductResponseFields
+    from adcp.types._schemas.media_buy.product_purchase import AgencyEstimateNumber as AgencyEstimateNumber
+    from adcp.types._schemas.media_buy.product_purchase import AudienceEvidencePins as AudienceEvidencePins
+    from adcp.types._schemas.media_buy.product_purchase import Budget as Budget
+    from adcp.types._schemas.media_buy.product_purchase import CatalogIds as CatalogIds
+    from adcp.types._schemas.media_buy.product_purchase import DailyBudgetCap as DailyBudgetCap
+    from adcp.types._schemas.media_buy.product_purchase import EndTime as EndTime
+    from adcp.types._schemas.media_buy.product_purchase import FormatOptionRefs as FormatOptionRefs
+    from adcp.types._schemas.media_buy.product_purchase import MinSpendTarget as MinSpendTarget
+    from adcp.types._schemas.media_buy.product_purchase import OptimizationGoals as OptimizationGoals
+    from adcp.types._schemas.media_buy.product_purchase import PerformanceStandards as PerformanceStandards
+    from adcp.types._schemas.media_buy.product_purchase import PricingOptionId as AcceptancePolicyProfileId
+    from adcp.types._schemas.media_buy.product_purchase import PricingOptionId as DownstreamConnectionRequiredForItem
+    from adcp.types._schemas.media_buy.product_purchase import PricingOptionId as PricingOptionId
+    from adcp.types._schemas.media_buy.product_purchase import PricingOptionId as ProductDiscoveryProductId
+    from adcp.types._schemas.media_buy.product_purchase import PricingOptionId as RequestProposalsProductId
+    from adcp.types._schemas.media_buy.product_purchase import PricingOptionId as RequiredForItem
+    from adcp.types._schemas.media_buy.product_purchase import ProductId as ProductId
     from adcp.types._schemas.media_buy.product_purchase import ProductPurchase as ProductPurchase
-    from adcp.types._schemas.media_buy.product_purchase_input import AgencyEstimateNumber as AgencyEstimateNumber
-    from adcp.types._schemas.media_buy.product_purchase_input import AudienceEvidencePins as AudienceEvidencePins
-    from adcp.types._schemas.media_buy.product_purchase_input import Budget as Budget
-    from adcp.types._schemas.media_buy.product_purchase_input import CatalogIds as CatalogIds
-    from adcp.types._schemas.media_buy.product_purchase_input import DailyBudgetCap as DailyBudgetCap
-    from adcp.types._schemas.media_buy.product_purchase_input import EndTime as EndTime
-    from adcp.types._schemas.media_buy.product_purchase_input import FormatOptionRefs as FormatOptionRefs
-    from adcp.types._schemas.media_buy.product_purchase_input import MinSpendTarget as MinSpendTarget
-    from adcp.types._schemas.media_buy.product_purchase_input import OptimizationGoals as OptimizationGoals
-    from adcp.types._schemas.media_buy.product_purchase_input import PerformanceStandards as PerformanceStandards
-    from adcp.types._schemas.media_buy.product_purchase_input import PricingOptionId as PricingOptionId
-    from adcp.types._schemas.media_buy.product_purchase_input import ProductId as ProductId
+    from adcp.types._schemas.media_buy.product_purchase import StartTime as StartTime
     from adcp.types._schemas.media_buy.product_purchase_input import ProductPurchaseInput as ProductPurchaseInput
-    from adcp.types._schemas.media_buy.product_purchase_input import StartTime as StartTime
     from adcp.types._schemas.media_buy.product_refinement import Item as ProductRefinementRequests1
     from adcp.types._schemas.media_buy.product_refinement import Item as ProductRefinementRequestsItem
     from adcp.types._schemas.media_buy.product_refinement import ProductAction as ProductRefinementRequestsItemProductAction
