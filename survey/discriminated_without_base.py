@@ -33,7 +33,9 @@ import fresh  # noqa: E402
 from codegen import bundle  # noqa: E402
 
 __all__ = [
+    "bindings",
     "case_of",
+    "declared",
     "dispatching_sites",
     "keyword_sites",
     "nodes_of",
@@ -137,12 +139,24 @@ def dispatching_sites():
     return found
 
 
-def stamped():
-    """``(document, pointer)`` -> the symbols our tree declares AT that node.
+def bindings():
+    """``(document, pointer)`` -> ``[(binding name, class), ...]`` our tree declares there.
 
     Read off the IMPORTED classes' own ``__adcp_schema__`` and never off emitted text: the
     subject is whether a consumer has a class to ``isinstance`` against, and a class is
     what answers that.
+
+    The pair is kept because the two readers of this walk need different halves, and
+    collapsing either one loses a measurement:
+
+    * :func:`stamped` wants every NAME, so a class answering to two words reports two --
+      ``A2UIBoundValue`` and ``A2UiBoundValue`` at ``a2ui/bound-value.json#``;
+    * :func:`declared` wants each CLASS once, so a question about fields or branches is not
+      asked twice of one object.
+
+    Counting a binding as a class is its own recorded error -- "3,145 emitted names, 437
+    over 30 characters" was 3,145 bindings over 2,401 classes, in
+    docs/plan/measurements-that-returned-the-wrong-answer.md.
     """
     import adcp.types._schemas as schemas
 
@@ -159,7 +173,38 @@ def stamped():
                 and getattr(obj, "__adcp_schema__", None) is not None
             ):
                 ref = obj.__adcp_schema__
-                out[(ref.document, ref.pointer)].append(name)
+                out[(ref.document, ref.pointer)].append((name, obj))
+    return out
+
+
+def declared():
+    """``(document, pointer)`` -> each CLASS our tree declares at that node, once.
+
+    What a caller asking about the OBJECT needs -- its fields, its branches, its MRO.
+    Filtering :func:`stamped`'s values for ``isinstance(obj, type)`` answers ZERO, because
+    those values are strings, and that zero reads as "the tree declares no classes". It cost
+    one reading of ``test-results/union-parent-fields`` before a probe of the return value
+    caught it.
+    """
+    out = collections.defaultdict(list)
+    for node, pairs in bindings().items():
+        seen = []
+        for _, obj in pairs:
+            if obj not in seen:
+                seen.append(obj)
+        out[node] = seen
+    return out
+
+
+def stamped():
+    """``(document, pointer)`` -> the symbols our tree declares AT that node.
+
+    Every BINDING name, which is what a gate asking "does a consumer have a word to import
+    at this node" reads.
+    """
+    out = collections.defaultdict(list)
+    for node, pairs in bindings().items():
+        out[node] = [name for name, _ in pairs]
     return out
 
 

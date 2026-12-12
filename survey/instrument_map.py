@@ -57,6 +57,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "WHAT DOES THE SCHEMA SAY AT THIS NODE, AND WHAT DID WE EMIT FOR IT?",
         (
             "titled_properties",
+            "union_parent_fields",
             "dict_positions",
             "query",
             "probe_emission",
