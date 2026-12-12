@@ -75,12 +75,20 @@ def _write(tmp_path: Path, documents: dict[str, dict]) -> Path:
     return root
 
 
-def _defaulted(required: list[str]) -> dict:
-    """One object root with a defaulted boolean property, required or not."""
+def _defaulted(required: list[str], *, pinned: bool = False) -> dict:
+    """One object root with a defaulted boolean property.
+
+    ``pinned`` adds the ``const`` that makes the node admit exactly ONE value, which is the
+    half of the rule where a default is KEPT: it decides nothing for the caller, because the
+    value cannot differ.
+    """
+    node: dict = {"type": "boolean", "default": True}
+    if pinned:
+        node["const"] = True
     return {
         "title": "Probe",
         "type": "object",
-        "properties": {"active": {"type": "boolean", "default": True}},
+        "properties": {"active": node},
         "required": required,
     }
 
@@ -88,20 +96,38 @@ def _defaulted(required: list[str]) -> dict:
 # --------------------------------------------------------------------------- #
 # a default on a required property: dropped, and reported
 # --------------------------------------------------------------------------- #
-def test_a_default_is_dropped_where_the_property_is_required_and_kept_where_it_is_not(
+def test_a_default_is_kept_only_where_the_node_admits_one_value(
     tmp_path,
 ) -> None:
-    """The one distinction, run both ways on two documents differing in ``required``.
+    """The distinction, run three ways over documents differing in ``required`` and ``const``.
 
-    The ``jsonschema`` lines are what make this a measurement rather than a
-    restatement of the code: with the key required the document refuses the empty
-    object, so no admitted instance omits the key and the default has no instance to
-    apply to; without it the empty object is admitted and the default is the value the
-    document then means.  That is why one is dropped and the other is rendered.
+    **THE OWNER, 2026-12-12:** *"model dump should emit valid payload for 3.3. If that
+    requires default - then produce it, otherwise no."*  So requiredness is no longer the
+    whole rule, and this check used to assert the half that changed -- it demanded ``= True``
+    on an optional property, which is exactly what the ruling removes.
+
+    The ``jsonschema`` lines keep it a measurement rather than a restatement of the code:
+
+    * REQUIRED. The document refuses the empty object, so no admitted instance omits the key
+      and the default has no instance to apply to. Dropped.
+    * OPTIONAL, several values admitted. The empty object is admitted, and the reader applies
+      the document's default itself -- so sending it says nothing extra, while sending it to
+      a release that pins the property to another value is refused outright. Dropped, and the
+      field carries no default.
+    * OPTIONAL, ONE value admitted. ``const`` leaves the caller no choice to take away, which
+      is CLAUDE.md section 2's own row. Kept.
+
+    ``out.drops`` grades the same three from the other side, so a default that reappeared or
+    a drop that stopped being reported reddens this clause either way.
     """
     demanded, optional = _defaulted(["active"]), _defaulted([])
+    pinned = _defaulted([], pinned=True)
     assert not jsonschema.Draft7Validator(demanded).is_valid({})
     assert jsonschema.Draft7Validator(optional).is_valid({})
+    assert jsonschema.Draft7Validator(pinned).is_valid({})
+    # The pin is what makes the node admit one value, which is the whole of why its default
+    # decides nothing: `False` is refused with or without the default.
+    assert not jsonschema.Draft7Validator(pinned).is_valid({"active": False})
 
     #: **THE RENDERED SPELLINGS WERE PINNED AS ``bool`` AND ARE TWO DECISIONS OLD.**  This
     #: clause could not run at all until the fixture closure landed -- ``suite.prev`` shows
@@ -132,10 +158,19 @@ def test_a_default_is_dropped_where_the_property_is_required_and_kept_where_it_i
 
     out = emit.emit(_write(tmp_path / "b", {"core/probe.json": optional}), ["core/probe.json"])
     assert out.refusals == {}, out.refusals
+    assert out.drops == {"core/probe.json": {"/properties/active": True}}, out.drops
+    # The `= None` is requiredness alone, not the document's default: this module's own
+    # reading, *"the `= None` a reader sees in the emitted class comes from
+    # `required=False`"*. The probe is that `True` is gone from the line.
+    assert "    active: StrictBool | None = None\n" in out.files["core/probe.py"], out.files[
+        "core/probe.py"
+    ]
+
+    out = emit.emit(_write(tmp_path / "c", {"core/probe.json": pinned}), ["core/probe.json"])
+    assert out.refusals == {}, out.refusals
     assert out.drops == {}, out.drops
     assert (
-        "    active: StrictBool | None = True\n"
-        in out.files["core/probe.py"]
+        "    active: Literal[True] | None = True\n" in out.files["core/probe.py"]
     ), out.files["core/probe.py"]
 
 

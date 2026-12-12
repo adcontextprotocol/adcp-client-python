@@ -303,10 +303,7 @@ def fields(
                 # ``emit.emit``, which prints it and hands it to the suite.  5 of the
                 # bundle's 339 property defaults sit on a required property.
                 mod.drops[at] = stated
-            elif "const" in child.annotations or (
-                isinstance(child.annotations.get("enum"), list)
-                and len(child.annotations["enum"]) == 1
-            ):
+            elif len(field_type.literals) == 1:
                 # **THE OWNER, 2026-12-12:** *"model dump should emit valid payload for 3.3.
                 # If that requires default - then produce it, otherwise no."*
                 #
@@ -316,6 +313,12 @@ def fields(
                 # wanted"*. Measured over the bundle: 360 property nodes state a default and
                 # NONE of them is of this kind, so this branch carries nothing today and
                 # exists because the rule has two halves and the next bundle may state one.
+                #
+                # Asked of the LOWERED TYPE and not of the raw keywords, which is the same
+                # reading the pin narrowing earlier in this function takes: `const` and a
+                # single-member `enum` both arrive here as one literal, so one condition
+                # covers both and
+                # a node whose pin was resolved through a `$ref` is not missed.
                 default = stated
             else:
                 # The node admits SEVERAL values, so a default puts a value on the wire the
