@@ -52,6 +52,7 @@ from adcp.server import ADCPHandler
 from adcp.server.mcp_tools import get_tools_for_handler
 from adcp.types import GetMediaBuyDeliveryResponse
 from adcp.validation.schema_loader import get_named_validator
+from tests.test_reporting_settling import _capabilities as settling_capabilities
 
 # The snapshot fixture declares a thirty-minute availability lag.
 NOW = datetime(2026, 11, 1, 3, 30, tzinfo=timezone.utc)
@@ -1308,6 +1309,139 @@ async def test_scheduled_retry_commits_after_real_postgres_row_lock_timeout(monk
         finally:
             release_other.set()
             await service.close()
+
+
+async def test_latest_subday_service_filters_definitions_without_the_turn_lock() -> None:
+    service = ReliableReportingService.memory(account_context=_account_context, clock=lambda: NOW)
+    adapter = ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)])
+    service.sources.register("gam", adapter)
+    configuration = _configuration()
+    await service.configure(configuration)
+    try:
+        skipped = await service.run_latest_closed_subday_periods(
+            NOW, definition_ids=["another-definition"]
+        )
+        assert skipped.configurations == {}
+        assert adapter.calls == []
+
+        async with service._turn_lock:
+            completed = await asyncio.wait_for(
+                service.run_latest_closed_subday_periods(
+                    NOW, definition_ids=[configuration.report_definition_id]
+                ),
+                timeout=2,
+            )
+        assert set(completed.configurations) == {configuration.generation_key}
+        assert completed.configuration_definition_ids == {
+            configuration.generation_key: configuration.report_definition_id
+        }
+        assert (
+            len(completed.configurations[configuration.generation_key].obligations_committed) == 1
+        )
+        assert len(completed.configurations[configuration.generation_key].revisions_committed) == 1
+        outcome = completed.configurations[configuration.generation_key].latest_period
+        assert outcome is not None
+        assert outcome.state == "published"
+        assert outcome.report_definition_id == configuration.report_definition_id
+        assert outcome.period_end == datetime(2026, 11, 1, 3, tzinfo=timezone.utc)
+        assert outcome.obligation_created_at == NOW
+        assert outcome.revision_committed_at == NOW
+        assert len(adapter.calls) == 1
+
+        ordinary = await service.run_worker(now=NOW)
+        assert ordinary.configurations[configuration.generation_key].revisions_committed == []
+        assert len(adapter.calls) == 1
+    finally:
+        await service.close()
+
+
+async def test_latest_subday_service_respects_store_batch_capacity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ConstrainedStore(InMemoryReportingLedgerStore):
+        latest_period_batch_capacity = 1
+
+    service = ReliableReportingService(
+        store=ConstrainedStore(), account_context=_account_context, clock=lambda: NOW
+    )
+    configurations = (_configuration("gam"), _configuration("freewheel"))
+    for route, configuration in zip(("gam", "freewheel"), configurations):
+        service.sources.register(
+            route, ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)])
+        )
+        await service.configure(configuration)
+    active = 0
+    peak = 0
+
+    async def run(_configuration: ReportingConfiguration, *, now: datetime) -> WorkerTurn:
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        return WorkerTurn()
+
+    try:
+        for configuration in configurations:
+            producer = service._bindings[configuration.generation_key].producer
+            monkeypatch.setattr(producer, "run_latest_closed_period", run)
+        turn = await service.run_latest_closed_subday_periods(NOW)
+        assert set(turn.configurations) == {
+            configuration.generation_key for configuration in configurations
+        }
+        assert peak == 1
+    finally:
+        await service.close()
+
+
+async def test_latest_subday_service_rejects_insufficient_store_capacity() -> None:
+    class ConstrainedStore(InMemoryReportingLedgerStore):
+        latest_period_batch_capacity = 0
+
+    service = ReliableReportingService(
+        store=ConstrainedStore(), account_context=_account_context, clock=lambda: NOW
+    )
+    service.sources.register("gam", ScriptedReportingAdapter(redacted_capabilities(), []))
+    await service.configure(_configuration())
+    try:
+        with pytest.raises(ReliableReportingConfigurationError, match="positive batch capacity"):
+            await service.run_latest_closed_subday_periods(NOW)
+    finally:
+        await service.close()
+
+
+async def test_latest_subday_service_does_not_restate_a_published_period() -> None:
+    clock = [datetime(2026, 11, 1, 3, 1, tzinfo=timezone.utc)]
+    service = ReliableReportingService.memory(
+        account_context=_account_context, clock=lambda: clock[0], read_jitter_window=timedelta(0)
+    )
+    adapter = ScriptedReportingAdapter(
+        settling_capabilities(restatement_window="PT1H", restatement_cadence="PT47M"),
+        [_rows(10), _rows(20)],
+    )
+    service.sources.register("gam", adapter)
+    configuration = _configuration()
+    await service.configure(configuration)
+    try:
+        first = await service.run_latest_closed_subday_periods(clock[0])
+        assert len(first.configurations[configuration.generation_key].revisions_committed) == 1
+        assert len(adapter.calls) == 1
+
+        clock[0] += timedelta(minutes=47)
+        repeated = await service.run_latest_closed_subday_periods(clock[0])
+        assert repeated.configurations[configuration.generation_key].revisions_committed == []
+        outcome = repeated.configurations[configuration.generation_key].latest_period
+        assert outcome is not None
+        assert outcome.state == "already_published"
+        assert outcome.obligation_created_at is None
+        assert outcome.revision_committed_at is None
+        assert len(adapter.calls) == 1
+
+        ordinary = await service.run_worker(now=clock[0])
+        assert len(ordinary.configurations[configuration.generation_key].revisions_committed) == 1
+        assert len(adapter.calls) == 2
+    finally:
+        await service.close()
 
 
 async def test_background_worker_reports_an_error_and_recovers_on_the_next_turn() -> None:

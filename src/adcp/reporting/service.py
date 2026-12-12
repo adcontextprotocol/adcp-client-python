@@ -69,6 +69,7 @@ from adcp.reporting.ledger.media_buy_scope import (
     MediaBuyScopeResolver,
     reject_unsupported_media_buy_scope,
 )
+from adcp.reporting.ledger.models import iso_duration_to_timedelta
 from adcp.reporting.ledger.package_roster import PackageRosterResolver
 from adcp.reporting.ledger.producer import (
     _advertised_reporting_delivery,
@@ -714,6 +715,9 @@ class ReliableReportingTurn:
     configuration_errors: dict[ReportingConfigurationGenerationKey, BaseException] = field(
         default_factory=dict
     )
+    configuration_definition_ids: dict[ReportingConfigurationGenerationKey, str] = field(
+        default_factory=dict
+    )
     extension_results: list[Any] = field(default_factory=list)
     extension_errors: dict[str, BaseException] = field(default_factory=dict)
     #: Reporting-subscription obligations written this turn.
@@ -1001,6 +1005,9 @@ class ReliableReportingService:
         self._initialized = False
         self._configuration_lock = asyncio.Lock()
         self._initialization_errors: dict[ReportingConfigurationGenerationKey, Exception] = {}
+        self._initialization_error_configurations: dict[
+            ReportingConfigurationGenerationKey, ReportingConfiguration
+        ] = {}
         self._pending_recovery: dict[
             ReportingConfigurationGenerationKey, ReportingConfiguration
         ] = {}
@@ -1756,6 +1763,7 @@ class ReliableReportingService:
         else:
             await self._install_binding(binding, persist=persist)
         self._initialization_errors.pop(key, None)
+        self._initialization_error_configurations.pop(key, None)
         self._pending_recovery.pop(key, None)
         self._pending_deactivations.pop(key, None)
 
@@ -1870,6 +1878,7 @@ class ReliableReportingService:
                 raise
             key = configuration.generation_key
             self._initialization_errors[key] = error
+            self._initialization_error_configurations[key] = configuration
             if permanent:
                 self._pending_recovery.pop(key, None)
             else:
@@ -2570,6 +2579,80 @@ class ReliableReportingService:
         await self.initialize()
         await self._lifecycle.activate()
         return await self._lifecycle.call(lambda: self._run_worker(now=now))
+
+    async def run_latest_closed_subday_periods(
+        self, now: datetime, definition_ids: Sequence[str] | None = None
+    ) -> ReliableReportingTurn:
+        """Write the latest closed period for each selected sub-day definition."""
+        if self._production is not None or self._production_options is not None:
+            raise ReliableReportingConfigurationError("production workers are owned by start/close")
+        await self.initialize()
+        await self._lifecycle.activate()
+        return await self._lifecycle.call(
+            lambda: self._run_latest_closed_subday_periods(now, definition_ids=definition_ids)
+        )
+
+    async def _run_latest_closed_subday_periods(
+        self, now: datetime, *, definition_ids: Sequence[str] | None
+    ) -> ReliableReportingTurn:
+        self._lifecycle.require_ready()
+        selected = frozenset(definition_ids) if definition_ids is not None else None
+
+        def selected_subday(configuration: ReportingConfiguration) -> bool:
+            return (
+                configuration.schedule.period_duration.startswith("PT")
+                and iso_duration_to_timedelta(configuration.schedule.period_duration)
+                < timedelta(days=1)
+                and (selected is None or configuration.report_definition_id in selected)
+            )
+
+        async with self._configuration_lock:
+            bindings = tuple(
+                (key, binding)
+                for key, binding in self._bindings.items()
+                if selected_subday(binding.configuration)
+            )
+            failed_bindings = tuple(
+                (key, configuration, self._initialization_errors[key])
+                for key, configuration in self._initialization_error_configurations.items()
+                if selected_subday(configuration)
+            )
+        turn = ReliableReportingTurn()
+        turn.configuration_errors.update((key, error) for key, _, error in failed_bindings)
+        turn.configuration_definition_ids.update(
+            (key, binding.configuration.report_definition_id) for key, binding in bindings
+        )
+        turn.configuration_definition_ids.update(
+            (key, configuration.report_definition_id) for key, configuration, _ in failed_bindings
+        )
+        store_capacity = getattr(self.store, "latest_period_batch_capacity", 8)
+        if not isinstance(store_capacity, int) or store_capacity < 1:
+            raise ReliableReportingConfigurationError(
+                "latest period production requires positive batch capacity"
+            )
+        capacity = asyncio.Semaphore(min(8, store_capacity))
+
+        async def run_binding(key: ReportingConfigurationGenerationKey, binding: _Binding) -> None:
+            async with capacity:
+                if self._lifecycle.stopping:
+                    return
+                try:
+                    with source_turn():
+                        result = await binding.producer.run_latest_closed_period(
+                            binding.configuration, now=now
+                        )
+                except Exception as error:
+                    turn.configuration_errors[key] = error
+                    await self._report_worker_error(
+                        "latest_period:"
+                        f"{key.account_id}:{key.delivery_config_id}@{key.delivery_config_version}",
+                        error,
+                    )
+                else:
+                    turn.configurations[key] = result
+
+        await asyncio.gather(*(run_binding(key, binding) for key, binding in bindings))
+        return turn
 
     async def _run_worker(self, *, now: datetime | None) -> ReliableReportingTurn:
         async with self._turn_lock:

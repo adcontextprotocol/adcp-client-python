@@ -72,6 +72,7 @@ from adcp.reporting.ledger.models import (
     ReportingConfigurationGenerationKey,
     ReportingIssueLifecycle,
     ReportingObligationRecord,
+    ReportingPeriodBoundary,
     ReportingRevisionRecord,
 )
 from adcp.reporting.ledger.notification_models import (
@@ -110,6 +111,8 @@ __all__ = [
     "LedgerConflictError",
     "LedgerPage",
     "ReportingLedgerStore",
+    "ReportingObligationCreationStore",
+    "ReportingPeriodLeaseStore",
     "RestatementCheckpoint",
     "RestatementCheckpointStore",
     "RetryScheduleEntry",
@@ -433,6 +436,30 @@ class ReportingPeriodCloseCursor(Protocol):
     async def producer_closed_through(
         self, configuration: ReportingConfiguration
     ) -> datetime | None: ...
+
+
+@runtime_checkable
+class ReportingPeriodLeaseStore(Protocol):
+    """Claim one period independently of a configuration producer turn."""
+
+    def lease_reporting_period(
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+        *,
+        lease_seconds: float = 900.0,
+    ) -> AbstractAsyncContextManager[bool]:
+        pass
+
+
+@runtime_checkable
+class ReportingObligationCreationStore(Protocol):
+    """Return whether a period obligation was committed by this attempt."""
+
+    async def commit_obligation_with_status(
+        self, obligation: ReportingObligationRecord
+    ) -> tuple[ReportingObligationRecord, bool]:
+        pass
 
 
 @runtime_checkable
@@ -1074,6 +1101,9 @@ class InMemoryReportingLedgerStore:
         self._change_owners: dict[int, str] = {}
         self._sequence = 0
         self._leases: dict[ReportingConfigurationGenerationKey, tuple[str, datetime]] = {}
+        self._period_leases: set[tuple[ReportingConfigurationGenerationKey, datetime, datetime]] = (
+            set()
+        )
         # When each generation was last handed to a worker, so releasing a
         # lease sends that generation to the back of the queue instead of
         # letting it win every turn.
@@ -1314,6 +1344,12 @@ class InMemoryReportingLedgerStore:
     async def commit_obligation(
         self, obligation: ReportingObligationRecord
     ) -> ReportingObligationRecord:
+        stored, _ = await self.commit_obligation_with_status(obligation)
+        return stored
+
+    async def commit_obligation_with_status(
+        self, obligation: ReportingObligationRecord
+    ) -> tuple[ReportingObligationRecord, bool]:
         async with self._mutation():
             key = (
                 obligation.generation_key,
@@ -1322,7 +1358,7 @@ class InMemoryReportingLedgerStore:
             )
             existing_id = self._obligation_by_period.get(key)
             if existing_id is not None:
-                return self._obligations[existing_id]
+                return self._obligations[existing_id], False
             if obligation.reporting_obligation_id in self._obligations:
                 raise LedgerConflictError(
                     "OBLIGATION_IDENTITY_CONFLICT",
@@ -1352,7 +1388,7 @@ class InMemoryReportingLedgerStore:
                     "obligation",
                     after=ReportingStatusEvidence("obligation", obligation.reporting_obligation_id),
                 )
-            return obligation
+            return obligation, True
 
     async def commit_agent_obligation(
         self, configuration: ReportingConfiguration, obligation: ReportingObligationRecord
@@ -2856,6 +2892,29 @@ class InMemoryReportingLedgerStore:
             held = self._leases.get(key)
             if held == (worker_id, _utc(lease.lease_expires_at)):
                 del self._leases[key]
+
+    @asynccontextmanager
+    async def lease_reporting_period(
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+        *,
+        lease_seconds: float = 900.0,
+    ) -> AsyncIterator[bool]:
+        """Release the period claim when the attempt exits or is cancelled."""
+        if lease_seconds <= 0:
+            raise ValueError("period lease duration must be positive")
+        key = (configuration.generation_key, _utc(period.start), _utc(period.end))
+        async with self._lock:
+            acquired = key not in self._period_leases
+            if acquired:
+                self._period_leases.add(key)
+        try:
+            yield acquired
+        finally:
+            if acquired:
+                async with self._lock:
+                    self._period_leases.remove(key)
 
 
 def reject_unfrozen_media_buy_scope(configuration: ReportingConfiguration) -> None:

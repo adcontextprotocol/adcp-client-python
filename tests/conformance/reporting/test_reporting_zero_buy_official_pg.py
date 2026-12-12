@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
-from typing import Any
 
 from adcp_reporting_storage import PgReportingLedgerStore
 
@@ -14,7 +13,7 @@ from tests.test_reporting_source_availability import _harness
 from ._generation_support import isolated_reporting_pool
 
 
-async def test_two_producers_commit_one_zero_buy_official_revision(monkeypatch: Any) -> None:
+async def test_two_producers_commit_one_zero_buy_official_revision() -> None:
     async with isolated_reporting_pool() as pool:
         producer, store, configuration, obligation, calls, clock = await _harness(
             lambda **options: PgReportingLedgerStore(pool=pool, **options),
@@ -33,26 +32,6 @@ async def test_two_producers_commit_one_zero_buy_official_revision(monkeypatch: 
             object_reader=producer._object_reader,
             clock=lambda: clock[0],
         )
-        entered = 0
-        both_ready = asyncio.Event()
-        wait_lock = asyncio.Lock()
-
-        def pause_before_commit(original: Any) -> Any:
-            async def commit(revision: Any, rows: Any) -> Any:
-                nonlocal entered
-                async with wait_lock:
-                    entered += 1
-                    if entered == 2:
-                        both_ready.set()
-                await both_ready.wait()
-                return await original(revision, rows)
-
-            return commit
-
-        monkeypatch.setattr(store, "commit_revision", pause_before_commit(store.commit_revision))
-        monkeypatch.setattr(
-            peer_store, "commit_revision", pause_before_commit(peer_store.commit_revision)
-        )
         turns = await asyncio.wait_for(
             asyncio.gather(
                 producer.run_configuration(configuration, now=clock[0]),
@@ -67,9 +46,8 @@ async def test_two_producers_commit_one_zero_buy_official_revision(monkeypatch: 
         assert len(revisions) == 1
         assert (revisions[0].finality, revisions[0].row_count) == ("official", 0)
         assert not calls
-        assert all(
-            turn.revisions_committed == [revisions[0].reporting_revision_id] for turn in turns
-        )
+        committed = [revision_id for turn in turns for revision_id in turn.revisions_committed]
+        assert committed == [revisions[0].reporting_revision_id]
 
         clock[0] += timedelta(minutes=1)
         again = await peer.run_configuration(configuration, now=clock[0])

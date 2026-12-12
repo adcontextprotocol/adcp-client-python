@@ -106,6 +106,14 @@ CREATE TABLE IF NOT EXISTS adcp_reporting_configuration_lease_turns (
     PRIMARY KEY (account_id, consumer_id, delivery_config_id, delivery_config_version)
 );
 
+-- Mutable exact-period claims live outside the immutable reporting catalog.
+-- Expiry permits takeover after process death; the token fences stale writers.
+CREATE TABLE IF NOT EXISTS adcp_reporting_period_leases (
+    lease_key TEXT COLLATE "C" PRIMARY KEY,
+    lease_token TEXT COLLATE "C" NOT NULL,
+    lease_expires_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS reporting_obligations (
     reporting_obligation_id TEXT COLLATE "C" NOT NULL PRIMARY KEY,
     account_id              TEXT COLLATE "C" NOT NULL,

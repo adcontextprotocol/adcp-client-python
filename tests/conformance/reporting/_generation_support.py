@@ -39,7 +39,7 @@ NOW = START + timedelta(hours=3)
 
 @asynccontextmanager
 async def isolated_reporting_pool(
-    *, autocommit: bool = False
+    *, autocommit: bool = False, max_size: int = 8
 ) -> AsyncIterator[AsyncConnectionPool]:
     """Never touch an adopter's tables; each invocation owns one random schema."""
     url = os.environ.get("ADCP_PG_TEST_URL")
@@ -60,8 +60,8 @@ async def isolated_reporting_pool(
                     "options": f"-csearch_path={schema} -cstatement_timeout=15000",
                     "autocommit": autocommit,
                 },
-                min_size=2,
-                max_size=8,
+                min_size=min(2, max_size),
+                max_size=max_size,
                 open=False,
             ) as pool:
                 await pool.wait(timeout=10)

@@ -86,6 +86,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
+from uuid import uuid4
 
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
     "reporting_bound_connection", default=None
@@ -131,6 +132,7 @@ from adcp.reporting.ledger.models import (
     ReportingConfigurationGenerationKey,
     ReportingIssueLifecycle,
     ReportingObligationRecord,
+    ReportingPeriodBoundary,
     ReportingRevisionRecord,
 )
 from adcp.reporting.ledger.notification_models import (
@@ -223,6 +225,19 @@ _PROVISIONAL_HISTORY_VIEW = "adcp_reporting_provisional_history"
 _BIGINT_MAX = 2**63 - 1
 
 __all__ = ["PG_AVAILABLE", "PgReportingLedgerStore"]
+
+
+@dataclass(frozen=True)
+class _PeriodLease:
+    pool: object
+    lease_key: str
+    token: str
+    generation_key: ReportingConfigurationGenerationKey
+    period_start: datetime
+    period_end: datetime
+
+
+_PERIOD_LEASE: ContextVar[_PeriodLease | None] = ContextVar("reporting_period_lease", default=None)
 
 
 def _utc(value: datetime) -> datetime:
@@ -380,6 +395,11 @@ class PgReportingLedgerStore:
     @property
     def storage_identity(self) -> object:
         return self._pool
+
+    @property
+    def latest_period_batch_capacity(self) -> int:
+        """Leave a connection available for the ordinary producer when possible."""
+        return max(1, int(self._pool.max_size) - 1)
 
     @property
     def storage_open(self) -> bool:
@@ -1584,6 +1604,12 @@ class PgReportingLedgerStore:
     async def commit_obligation(
         self, obligation: ReportingObligationRecord
     ) -> ReportingObligationRecord:
+        stored, _ = await self.commit_obligation_with_status(obligation)
+        return stored
+
+    async def commit_obligation_with_status(
+        self, obligation: ReportingObligationRecord
+    ) -> tuple[ReportingObligationRecord, bool]:
         key = obligation.generation_key
         async with self._connection() as connection, connection.transaction():
             await self._lock_account(connection, key.account_id)
@@ -1606,7 +1632,7 @@ class PgReportingLedgerStore:
                 )
             ).fetchone()
             if existing_row is not None:
-                return _obligation_from_row(existing_row)
+                return _obligation_from_row(existing_row), False
             if await self._period_is_tombstoned(connection, obligation):
                 raise LedgerConflictError(
                     "PERIOD_RETIRED",
@@ -1688,7 +1714,7 @@ class PgReportingLedgerStore:
                             "obligation", obligation.reporting_obligation_id
                         ),
                     )
-                return obligation
+                return obligation, True
         # Another worker won the period close; converge on its obligation.
         existing = await self.find_obligation(
             account_id=obligation.account_id,
@@ -1703,7 +1729,7 @@ class PgReportingLedgerStore:
             raise LedgerConflictError(
                 "OBLIGATION_LOST", "the obligation vanished between insert and read"
             )
-        return existing
+        return existing, False
 
     async def get_obligation(
         self, *, account_id: str, reporting_obligation_id: str
@@ -1920,6 +1946,7 @@ class PgReportingLedgerStore:
                     "OBLIGATION_NOT_FOUND",
                     "a revision must attach to an obligation committed at the period close",
                 )
+            await self._require_period_lease(connection, _obligation_from_row(obligation))
             await self._require_writable_generation(
                 connection, _obligation_from_row(obligation).generation_key
             )
@@ -2410,6 +2437,7 @@ class PgReportingLedgerStore:
                     "OBSERVATION_CONFLICT",
                     "observation replay differs: acquisition does not bind this obligation",
                 )
+            await self._require_period_lease(connection, obligation)
             require_origin = acquisition.requires_snapshot_origin(obligation)
             existing = await (
                 await connection.execute(
@@ -4363,6 +4391,96 @@ class PgReportingLedgerStore:
                 *identity,
             ),
         )
+
+    @staticmethod
+    def _period_lease_key(
+        configuration: ReportingConfiguration, period: ReportingPeriodBoundary
+    ) -> str:
+        key = configuration.generation_key
+        identity = [
+            "adcp.reporting.period",
+            key.account_id,
+            key.consumer_id,
+            key.delivery_config_id,
+            key.delivery_config_version,
+            period.start.astimezone(timezone.utc).isoformat(),
+            period.end.astimezone(timezone.utc).isoformat(),
+        ]
+        return hashlib.sha256(canonical_json_utf8_v1(identity)).hexdigest()
+
+    async def _require_period_lease(
+        self, connection: Any, obligation: ReportingObligationRecord
+    ) -> None:
+        lease = _PERIOD_LEASE.get()
+        if lease is None:
+            return
+        if (
+            lease.pool is not self._pool
+            or lease.generation_key != obligation.generation_key
+            or lease.period_start != _utc(obligation.period.start)
+            or lease.period_end != _utc(obligation.period.end)
+        ):
+            raise LedgerConflictError("PERIOD_LEASE_MISMATCH", "publication differs from claim")
+        row = await (
+            await connection.execute(
+                "SELECT 1 FROM adcp_reporting_period_leases"
+                " WHERE lease_key=%s AND lease_token=%s"
+                " AND lease_expires_at>clock_timestamp() FOR UPDATE",
+                (lease.lease_key, lease.token),
+            )
+        ).fetchone()
+        if row is None:
+            raise LedgerConflictError("PERIOD_LEASE_LOST", "period claim expired or was replaced")
+
+    @asynccontextmanager
+    async def lease_reporting_period(
+        self,
+        configuration: ReportingConfiguration,
+        period: ReportingPeriodBoundary,
+        *,
+        lease_seconds: float = 900.0,
+    ) -> AsyncIterator[bool]:
+        """Claim one period durably without holding a connection during source work."""
+        if lease_seconds <= 0:
+            raise ValueError("period lease duration must be positive")
+        lease_key = self._period_lease_key(configuration, period)
+        token = uuid4().hex
+        async with self._pool.connection() as connection, connection.transaction():
+            row = await (
+                await connection.execute(
+                    "INSERT INTO adcp_reporting_period_leases"
+                    " (lease_key, lease_token, lease_expires_at)"
+                    " VALUES (%s, %s, clock_timestamp() + %s * interval '1 second')"
+                    " ON CONFLICT (lease_key) DO UPDATE"
+                    " SET lease_token=EXCLUDED.lease_token,"
+                    " lease_expires_at=EXCLUDED.lease_expires_at"
+                    " WHERE adcp_reporting_period_leases.lease_expires_at<=clock_timestamp()"
+                    " RETURNING lease_token",
+                    (lease_key, token, lease_seconds),
+                )
+            ).fetchone()
+        if row is None:
+            yield False
+            return
+        lease = _PeriodLease(
+            self._pool,
+            lease_key,
+            token,
+            configuration.generation_key,
+            _utc(period.start),
+            _utc(period.end),
+        )
+        context_token = _PERIOD_LEASE.set(lease)
+        try:
+            yield True
+        finally:
+            _PERIOD_LEASE.reset(context_token)
+            async with self._pool.connection() as connection, connection.transaction():
+                await connection.execute(
+                    "DELETE FROM adcp_reporting_period_leases"
+                    " WHERE lease_key=%s AND lease_token=%s",
+                    (lease_key, token),
+                )
 
     async def lease_period_close(
         self, *, worker_id: str, now: datetime, lease_seconds: float
