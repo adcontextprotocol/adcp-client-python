@@ -149,9 +149,7 @@ def reject_unsupported_media_buy_scope(
 
     Raises ``UNSUPPORTED_FEATURE`` when no :data:`MediaBuyScopeResolver` is
     wired (membership could never be frozen), and for ``required_finality``
-    ``official``: such a generation can freeze a period to zero buys, and a
-    zero-buy official close needs a seller attestation hook that does not
-    exist yet, so that obligation could never be fulfilled.
+    ``official``, which this admission path does not support.
     """
     if configuration.media_buy_scope != "all_media_buys":
         return
@@ -166,8 +164,7 @@ def reject_unsupported_media_buy_scope(
     if configuration.required_finality == "official":
         raise LedgerConflictError(
             "UNSUPPORTED_FEATURE",
-            "all_media_buys reporting at official finality is unsupported: a zero-buy official "
-            "close needs a seller attestation hook that does not exist yet",
+            "all_media_buys reporting at official finality is unsupported",
         )
 
 

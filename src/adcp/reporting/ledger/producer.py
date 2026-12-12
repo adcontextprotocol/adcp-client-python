@@ -1559,37 +1559,66 @@ class ReportingProducer:
         An account obligation whose frozen coverage is not full publishes no
         revision, unless its ``allow_partial`` generation can publish the
         covered subset: the status projection reports a withheld one as
-        ``REPORTING_COVERAGE_INCOMPLETE``. A proven zero-buy snapshot obligation
-        closes with a zero-row snapshot. Other zero-buy obligations have no
-        source work and remain without a revision.
+        ``REPORTING_COVERAGE_INCOMPLETE``. A proven zero-buy obligation with
+        snapshot or Official finality publishes a zero-row revision without
+        source work when its pinned policy permits publication.
         """
         if _withheld(configuration, obligation):
             return True
         if _zero_buy_obligation(obligation):
-            if obligation.required_finality == "snapshot":
-                await self._commit_zero_buy_snapshot(obligation, turn=turn, now=now)
+            await self._commit_zero_buy_revision(obligation, turn=turn, now=now)
             return True
         return False
 
-    async def _commit_zero_buy_snapshot(
+    async def _commit_zero_buy_revision(
         self, obligation: ReportingObligationRecord, *, turn: WorkerTurn, now: datetime
     ) -> ReportingRevisionRecord | None:
-        """Publish the zero-row snapshot of a proven zero-buy period, once.
+        """Publish the zero-row revision of a proven zero-buy period, once.
 
         The empty denominator was proven when the period closed, so there is
         no source work: the revision is the explicit zero, with no rows and
-        zero totals. An official close is never minted this way.
+        zero totals. The frozen empty scope proves the zero result from period
+        end; the selected finality policy determines when it may be published.
         """
-        if await self._store.list_revisions(
+        policy = obligation.definition.finality_policy if obligation.definition else None
+        official = obligation.required_finality == "official"
+        proof = None
+        if official:
+            if isinstance(policy, ReportingSourceFinalPolicy):
+                eligible_at = obligation.period.end
+            elif isinstance(policy, ReportingContractualCutoffPolicy):
+                eligible_at = contractual_cutoff_at(obligation, policy)
+            elif isinstance(policy, ReportingStabilizedPolicy):
+                eligible_at = _utc(obligation.period.end) + max(
+                    timedelta(milliseconds=iso_duration_milliseconds_v1(policy.minimum_age)),
+                    timedelta(milliseconds=iso_duration_milliseconds_v1(policy.unchanged_for)),
+                )
+            else:
+                raise LedgerConflictError(
+                    "FINALITY_POLICY_UNPROVEN", "official finality requires a selected policy"
+                )
+            if _utc(now) < _utc(eligible_at):
+                return None
+            proof = FinalityProof(policy.finality_policy_id, policy.basis, eligible_at)
+            proof.validate_time(obligation, now)
+        revisions = await self._store.list_revisions(
             account_id=obligation.account_id,
             reporting_obligation_id=obligation.reporting_obligation_id,
+        )
+        if revisions and (
+            not official or any(revision.finality == "official" for revision in revisions)
         ):
             return None
         require_frozen_currency(obligation.currency)
         revision_id = (
             "rpr_"
             + hashlib.sha256(
-                canonical_json_utf8_v1(["zero-buy-snapshot-v1", obligation.reporting_obligation_id])
+                canonical_json_utf8_v1(
+                    [
+                        "zero-buy-official-v1" if official else "zero-buy-snapshot-v1",
+                        obligation.reporting_obligation_id,
+                    ]
+                )
             ).hexdigest()[:40]
         )
         totals: tuple[tuple[str, str], ...] = ()
@@ -1600,7 +1629,7 @@ class ReportingProducer:
             reporting_revision_id=revision_id,
             account_id=obligation.account_id,
             reporting_obligation_id=obligation.reporting_obligation_id,
-            finality="snapshot",
+            finality="official" if official else "snapshot",
             revision_content_sha256=revision_content_sha256(
                 reporting_revision_id=revision_id,
                 row_count=0,
@@ -1609,9 +1638,12 @@ class ReportingProducer:
             ),
             row_count=0,
             control_totals=totals,
-            observed_at=now,
+            observed_at=obligation.period.end if official else now,
             data_through=obligation.period.end,
             created_at=now,
+            finality_basis=proof.basis if proof else None,
+            finality_policy_id=proof.finality_policy_id if proof else None,
+            finalized_at=proof.finalized_at if proof else None,
         )
         if self._revision_verifier is not None:
             from adcp.reporting.materializer.publication import verified_publication
@@ -3364,9 +3396,7 @@ class ReportingProducer:
         if _withheld(configuration, obligation):
             return None
         if _zero_buy_obligation(obligation):
-            if obligation.required_finality == "snapshot":
-                return await self._commit_zero_buy_snapshot(obligation, turn=turn, now=now)
-            return None
+            return await self._commit_zero_buy_revision(obligation, turn=turn, now=now)
         finality = target_finality or obligation.required_finality
         selected_policy = obligation.definition.finality_policy if obligation.definition else None
         if finality == "official" and isinstance(selected_policy, ReportingStabilizedPolicy):

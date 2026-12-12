@@ -649,7 +649,7 @@ async def test_an_explicit_empty_snapshot_scope_also_closes_with_zero_rows() -> 
     assert len(turn.revisions_committed) == 1 and turn.slices_failed == []
 
 
-async def test_a_zero_buy_official_period_skips_source_without_fabricating_finality() -> None:
+async def test_a_zero_buy_official_period_publishes_final_zero_without_source() -> None:
     store = InMemoryReportingLedgerStore(clock=lambda: FIRST_CLOSE)
     configuration = _configuration(media_buy_ids=(), required_finality="official")
     await store.put_configuration(configuration)
@@ -662,18 +662,21 @@ async def test_a_zero_buy_official_period_skips_source_without_fabricating_final
     )
     (obligation,) = await producer.close_elapsed_periods(configuration, now=FIRST_CLOSE)
     turn = WorkerTurn()
-    assert (
-        await producer.acquire_obligation(configuration, obligation, turn=turn, now=FIRST_CLOSE)
-        is None
+    revision = await producer.acquire_obligation(
+        configuration, obligation, turn=turn, now=FIRST_CLOSE
     )
-    assert source.calls == 0 and turn.revisions_committed == []
-    assert (
-        await store.list_revisions(
-            account_id=obligation.account_id,
-            reporting_obligation_id=obligation.reporting_obligation_id,
-        )
-        == ()
+    assert revision is not None
+    assert (revision.finality, revision.row_count, revision.finality_basis) == (
+        "official",
+        0,
+        "source_final",
     )
+    assert revision.finalized_at == obligation.period.end
+    assert source.calls == 0 and turn.revisions_committed == [revision.reporting_revision_id]
+    assert await store.list_revisions(
+        account_id=obligation.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    ) == (revision,)
 
 
 async def test_a_zero_buy_official_period_does_not_block_later_source_work() -> None:
@@ -716,13 +719,11 @@ async def test_a_zero_buy_official_period_does_not_block_later_source_work() -> 
     ]
     assert source.calls == 1
     assert turn.slices_failed == []
-    assert (
-        await store.list_revisions(
-            account_id=configuration.account_id,
-            reporting_obligation_id=obligations[0].reporting_obligation_id,
-        )
-        == ()
+    (zero_revision,) = await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligations[0].reporting_obligation_id,
     )
+    assert (zero_revision.finality, zero_revision.row_count) == ("official", 0)
     (revision,) = await store.list_revisions(
         account_id=configuration.account_id,
         reporting_obligation_id=obligations[1].reporting_obligation_id,
@@ -863,7 +864,9 @@ async def test_service_refuses_all_scope_at_official_finality() -> None:
     service = await _service(
         media_buy_scope_resolver=_Scope(CompleteMediaBuyScope(())), admit_all_media_buys=True
     )
-    with pytest.raises(LedgerConflictError, match="attestation hook") as refused:
+    with pytest.raises(
+        LedgerConflictError, match="all_media_buys reporting at official finality"
+    ) as refused:
         await service.configure(_all_scope(required_finality="official"))
     assert refused.value.code == "UNSUPPORTED_FEATURE"
 

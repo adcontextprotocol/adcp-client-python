@@ -32,8 +32,10 @@ from adcp.reporting.ledger import (
     ReportingProducer,
     ReportingScheduleSpec,
     ReportingSourceFinalPolicy,
+    ReportingStabilizedPolicy,
     WorkerTurn,
 )
+from adcp.reporting.ledger.producer_progress import acquisition_state
 from adcp.reporting.source import (
     MediaBuyConstituentV1,
     ProvisionalSnapshotOfferingV1,
@@ -115,7 +117,15 @@ class ProgressStore(InMemoryReportingLedgerStore):
     async def finish_producer_acquisition(
         self, configuration: ReportingConfiguration, *, reporting_obligation_id: str
     ) -> None:
-        self.pending.pop(reporting_obligation_id, None)
+        obligation = await self.get_obligation(
+            account_id=configuration.account_id, reporting_obligation_id=reporting_obligation_id
+        )
+        assert obligation is not None
+        revisions = await self.list_revisions(
+            account_id=configuration.account_id, reporting_obligation_id=reporting_obligation_id
+        )
+        if acquisition_state(obligation, revisions) != "pending":
+            self.pending.pop(reporting_obligation_id, None)
         self.finished.append(reporting_obligation_id)
 
 
@@ -127,10 +137,12 @@ class EvidenceSource:
         capabilities: ReportingSourceCapabilitiesV1,
         clock: list[datetime],
         calls: list[datetime],
+        reject_calls: bool = False,
     ) -> None:
         self.capabilities = capabilities
         self.clock = clock
         self.calls = calls
+        self.reject_calls = reject_calls
         self.requests: list[ReportingSourceSliceRequestV1] = []
         self.signal: str | None = "delivery.is_final"
         self.basis = "provider_declared"
@@ -142,6 +154,8 @@ class EvidenceSource:
         self, request: ReportingSourceSliceRequestV1, **kwargs: Any
     ) -> ReportingSourceExecutorResult:
         self.calls.append(self.clock[0])
+        if self.reject_calls:
+            raise AssertionError("a zero-buy obligation must not call the source")
         self.requests.append(request)
         result, self.manifest, self.reader = redacted_completed_result(
             request, observed_at=self.clock[0], page_bodies=[PROVIDER_ROW]
@@ -173,6 +187,8 @@ async def _harness(
     capabilities: ReportingSourceCapabilitiesV1 | None = None,
     finality_policy: ReportingFinalityPolicy | None = None,
     read_jitter_window: timedelta = timedelta(0),
+    media_buy_ids: tuple[str, ...] = ("media-buy-redacted",),
+    reject_source_calls: bool = False,
     **changes: Any,
 ) -> tuple[Any, ...]:
     clock = [END + timedelta(seconds=30)]
@@ -220,7 +236,7 @@ async def _harness(
         ),
         automated_recovery_window=timedelta(0),
         activated_at=END - timedelta(days=1, minutes=10),
-        media_buy_ids=("media-buy-redacted",),
+        media_buy_ids=media_buy_ids,
     )
     await store.put_configuration(configuration)
     offerings = ProducerOfferings(
@@ -235,7 +251,11 @@ async def _harness(
         source_scope=dict(capabilities.source_scope),
         publication_namespace="reporting-source:fixture",
     )
-    provider = EvidenceSource(capabilities, clock, calls) if finality_policy is not None else None
+    provider = (
+        EvidenceSource(capabilities, clock, calls, reject_source_calls)
+        if finality_policy is not None
+        else None
+    )
     producer = ReportingProducer(
         source=provider or source,
         offerings=offerings,
@@ -305,6 +325,162 @@ async def test_snapshot_official_close_waits_for_the_authoritative_offering(
     assert {revision.finality for revision in revisions} == {"snapshot", "official"}
     if isinstance(store, ProgressStore):
         assert obligation.reporting_obligation_id not in store.pending
+
+
+@pytest.mark.parametrize("store_class", [InMemoryReportingLedgerStore, ProgressStore])
+@pytest.mark.parametrize(
+    ("media_buy_ids", "expected_rows"),
+    [
+        ((), 0),
+        (("media-buy-redacted",), 1),
+    ],
+    ids=["zero-buy", "buy-bearing"],
+)
+async def test_official_source_finality_publishes_one_revision_for_each_scope(
+    store_class: Any,
+    media_buy_ids: tuple[str, ...],
+    expected_rows: int,
+) -> None:
+    producer, store, configuration, obligation, calls, clock = await _harness(
+        store_class,
+        official=True,
+        finality_policy=ReportingSourceFinalPolicy("delivery-v1", "delivery.is_final"),
+        media_buy_ids=media_buy_ids,
+        reject_source_calls=not media_buy_ids,
+        days_after_period_end=0,
+        source_local_ready_time="00:00",
+    )
+    assert obligation.media_buy_ids == media_buy_ids
+    if media_buy_ids:
+        before_source = await producer.run_configuration(configuration, now=clock[0])
+        assert not before_source.revisions_committed
+        assert not calls
+        clock[0] = END + timedelta(hours=1)
+    published = await producer.run_configuration(configuration, now=clock[0])
+    revisions = await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+    assert len(published.revisions_committed) == 1
+    assert len(revisions) == 1
+    assert revisions[0].finality == "official"
+    assert revisions[0].row_count == expected_rows
+    assert revisions[0].finality_policy_id == "delivery-v1"
+    assert revisions[0].finality_basis == "source_final"
+    assert revisions[0].finalized_at == (clock[0] if media_buy_ids else END)
+    if media_buy_ids:
+        assert revisions[0].source_publication_id is not None
+    else:
+        assert revisions[0].source_publication_id is None
+    assert calls == ([clock[0]] if media_buy_ids else [])
+
+    clock[0] += timedelta(minutes=1)
+    assert not (await producer.run_configuration(configuration, now=clock[0])).revisions_committed
+    assert (
+        len(
+            await store.list_revisions(
+                account_id=configuration.account_id,
+                reporting_obligation_id=obligation.reporting_obligation_id,
+            )
+        )
+        == 1
+    )
+    assert len(calls) == (1 if media_buy_ids else 0)
+
+
+async def test_overdue_zero_buy_official_obligation_is_repaired_by_the_next_producer_pass() -> None:
+    producer, store, configuration, obligation, calls, clock = await _harness(
+        ProgressStore,
+        official=True,
+        finality_policy=ReportingSourceFinalPolicy("delivery-v1", "delivery.is_final"),
+        media_buy_ids=(),
+        reject_source_calls=True,
+        days_after_period_end=0,
+        source_local_ready_time="00:00",
+    )
+    await store.finish_producer_acquisition(
+        configuration, reporting_obligation_id=obligation.reporting_obligation_id
+    )
+    assert obligation.reporting_obligation_id in store.pending
+    assert not await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+
+    clock[0] = END + timedelta(hours=7)
+    repaired = await producer.run_configuration(configuration, now=clock[0])
+    revisions = await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+    assert repaired.revisions_committed == [revisions[0].reporting_revision_id]
+    assert revisions[0].finality == "official"
+    assert revisions[0].row_count == 0
+    assert not calls
+    assert obligation.reporting_obligation_id not in store.pending
+
+
+@pytest.mark.parametrize("store_class", [InMemoryReportingLedgerStore, ProgressStore])
+@pytest.mark.parametrize(
+    ("policy", "eligible_after", "basis"),
+    [
+        (
+            ReportingContractualCutoffPolicy("cutoff-v1", "PT2H"),
+            timedelta(hours=2),
+            "contractual_cutoff",
+        ),
+        (ReportingStabilizedPolicy("stable-v1", "PT2H", "PT3H"), timedelta(hours=3), "stabilized"),
+    ],
+)
+async def test_zero_buy_official_waits_for_its_pinned_finality_without_source(
+    store_class: Any,
+    policy: ReportingFinalityPolicy,
+    eligible_after: timedelta,
+    basis: str,
+) -> None:
+    producer, store, configuration, obligation, calls, clock = await _harness(
+        store_class,
+        official=True,
+        finality_policy=policy,
+        media_buy_ids=(),
+        reject_source_calls=True,
+        capabilities=_capabilities(
+            restatement_window="PT6H", restatement_cadence="PT1H", official_close_lag="PT6H"
+        ),
+    )
+    clock[0] = END + eligible_after - timedelta(seconds=1)
+    early = await producer.run_configuration(configuration, now=clock[0])
+    assert not early.revisions_committed
+    assert not await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+    if isinstance(store, ProgressStore):
+        assert obligation.reporting_obligation_id in store.pending
+
+    clock[0] = END + eligible_after
+    published = await producer.run_configuration(configuration, now=clock[0])
+    (revision,) = await store.list_revisions(
+        account_id=configuration.account_id,
+        reporting_obligation_id=obligation.reporting_obligation_id,
+    )
+    assert published.revisions_committed == [revision.reporting_revision_id]
+    assert (revision.finality, revision.row_count, revision.finality_basis) == (
+        "official",
+        0,
+        basis,
+    )
+    assert revision.finality_policy_id == policy.finality_policy_id
+    assert revision.finalized_at == END + eligible_after
+    assert revision.source_publication_id is None
+    assert calls == []
+    if isinstance(store, ProgressStore):
+        assert obligation.reporting_obligation_id not in store.pending
+
+    clock[0] += timedelta(minutes=1)
+    again = await producer.run_configuration(configuration, now=clock[0])
+    assert not again.revisions_committed
+    assert calls == []
 
 
 @pytest.mark.parametrize("retryable", [True, False])
