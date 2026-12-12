@@ -37,10 +37,10 @@
   }
  },
  "provenance": {
-  "bundle": "/srv/ws/.adcp-cache/patched-bundle/47ff9a1743a33e132f3b50caee86e4338157f72c2712d5283967502dff92021b",
-  "head": "e3e0514ee+dirty",
+  "bundle": "/srv/ws/.adcp-cache/patched-bundle/e8e23f8b6096d65039a4edd91fb3d0c0554bb24f91da01862896599d0e19de1c",
+  "head": "04e3f436c",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 691.1,
- "seconds_per_pair": 0.2368
+ "seconds": 666.1,
+ "seconds_per_pair": 0.2282
 }
