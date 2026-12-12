@@ -64,7 +64,21 @@ case "$suite" in
     cp -r test-results/emit/suite "$out.subjects" 2>/dev/null || true
     ;;
   *)
-    python -m pytest "${@:-tests/}" -q -p no:randomly -p no:cacheprovider \
+    # **THE SUITE'S SCRATCH LIVES IN THE WORKTREE, NOT ON THE SHARED `/tmp`.**  `/tmp` is a
+    # tmpfs with a FIXED 1,048,576 inodes, and five test modules shell out to
+    # `python -m build`, each writing 5,516 small schema files. Measured 2026-12-12: inodes
+    # reached 97% with blocks at 24%, and nine tests failed with
+    # `No space left on device` -- eight builds and one `write_text` of a 300-byte file.
+    # `df -h` reads fine throughout, so the failure looks like a code regression and the
+    # two-way diff attributes it to whatever is under test.
+    #
+    # `--basetemp` EMPTIES the directory it is given, so this is a dedicated path under
+    # `test-results/` and never a real one. `TMPDIR` carries the same root to the build
+    # subprocesses, which do not inherit pytest's notion of a temp root.
+    basetemp="$(pwd)/test-results/tmp/$suite"
+    mkdir -p "$basetemp"
+    TMPDIR="$basetemp" python -m pytest "${@:-tests/}" -q -p no:randomly -p no:cacheprovider \
+      --basetemp="$basetemp" \
       --timeout=900 --timeout-method=thread -n 8 \
       --junitxml="$out.xml" --json-report --json-report-file="$out.json" \
       2>&1 | tee "$out.txt"

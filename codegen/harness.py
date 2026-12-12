@@ -2385,7 +2385,7 @@ def unreached_conditionals(
         if not isinstance(arm, dict):
             out.append(
                 f"the instance is outside the region {condition} selects and the node "
-                f"states no {which}, so no arm is in force and no value was offered"
+                f"states no {which}, so no branch is in force and no value was offered"
             )
             continue
         if not any(True for _ in _violating(arm, instance)):
