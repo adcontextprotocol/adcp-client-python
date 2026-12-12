@@ -50,7 +50,9 @@ class Bound:
     #: ``(document, pointer)`` from the class's own ``__adcp_schema__``, or ``None`` for a
     #: re-export whose target this module does not declare and for a non-class binding.
     subject: tuple[str, str] | None
-    #: Where a re-export points, as ``(module, name)``, or ``None`` for a declaration.
+    #: Where a re-export points, as ``(module, name)``, or ``None`` for a declaration. The
+    #: module is ABSOLUTE: a relative import is resolved by :func:`_absolute`, because the
+    #: tail alone names nothing a caller can import.
     points_at: tuple[str, str] | None
     declared: bool
 
@@ -59,6 +61,32 @@ def _module_name(path: Path, tree: Path) -> str:
     rel = path.relative_to(tree).with_suffix("")
     parts = [p for p in rel.parts if p != "__init__"]
     return ".".join(["adcp", "types", *parts])
+
+
+def _absolute(module: str, path: Path, node: ast.ImportFrom) -> str:
+    """The module a ``from ... import`` names, with a RELATIVE one resolved absolutely.
+
+    ``ast.ImportFrom.module`` is only the tail -- ``brand`` for ``from .brand import
+    KellerType`` -- and the dots live in ``node.level``. Recording the tail made the origin
+    unresolvable, so a caller following a re-export to its declaration wrote
+    ``from brand import KellerType`` and the module it generated stopped importing. The
+    surface gate could not see that: the facade consults the generated module last and
+    skips a publisher raising ``ImportError`` (adcp-client-python-rq1e).
+
+    ``__init__.py`` is its own package, so one dot means the package itself; for any other
+    file one dot means the package that contains it.
+    """
+    # An ABSOLUTE import already names its module; prefixing the containing package onto it
+    # produced `adcp.types._schemas.core.adcp.types.constraints`, and the generated module
+    # stopped importing.
+    if not node.level:
+        return node.module or ""
+    base = module.split(".")
+    if path.name != "__init__.py":
+        base = base[:-1]
+    for _ in range(node.level - 1):
+        base = base[:-1]
+    return ".".join([*base, node.module] if node.module else base)
 
 
 def _schema_ref(body: list[ast.stmt]) -> tuple[str, str] | None:
@@ -110,7 +138,8 @@ def bindings(tree: Path = TREE) -> list[Bound]:
         for node in parsed.body:
             if isinstance(node, ast.ClassDef):
                 out.append(Bound(module, node.name, _schema_ref(node.body), None, True))
-            elif isinstance(node, ast.ImportFrom) and node.module:
+            elif isinstance(node, ast.ImportFrom) and (node.module or node.level):
+                origin = _absolute(module, path, node)
                 for alias in node.names:
                     if alias.name == "*":
                         continue
@@ -119,7 +148,7 @@ def bindings(tree: Path = TREE) -> list[Bound]:
                             module,
                             alias.asname or alias.name,
                             None,
-                            (node.module, alias.name),
+                            (origin, alias.name),
                             False,
                         )
                     )

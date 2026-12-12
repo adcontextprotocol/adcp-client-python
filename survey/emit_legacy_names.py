@@ -102,6 +102,67 @@ def _bound_in(module: str) -> frozenset[str]:
     return frozenset(read_our_tree.names_of(module))
 
 
+@functools.cache
+def _chain() -> dict[tuple[str, str], tuple[str, str] | None]:
+    """``(module, name)`` -> where that module says it GOT the name, or ``None`` if it
+    declares it.
+
+    ``read_our_tree.bindings`` already separates the two: a ``class`` or an assignment
+    carries no origin, and a ``from X import Y as Z`` carries ``(X, Y)``. One pass over that
+    list is the whole index, so this adds no second reading of the tree.
+    """
+    return {(b.module, b.name): b.points_at for b in read_our_tree.bindings()}
+
+
+def _definer(module: str, symbol: str) -> tuple[str, str]:
+    """The module that DECLARES ``symbol``, followed from ``module``'s own import statement.
+
+    **IDENTITY IS PRESERVED AND NOT GUESSED.**  Each hop is what the module itself says --
+    ``from .currency_code import CurrencyCode`` -- so the object this arrives at is the
+    object the target named. A name declared in several modules is therefore not a hazard:
+    the walk never chooses between them, it follows one statement at a time.
+
+    Why redirect at all: a target naming a module that only CONSUMES the word emits an
+    import ``no_implicit_reexport`` refuses, and 106 of the 111 such errors left after
+    abb1e0723 are this module's. ``_schemas/core/account_candidate.py`` imports
+    ``CurrencyCode`` to type one field, and a row pointing there is a true statement about
+    identity and a false one about provenance.
+
+    Stops where the chain leaves our tree (a pydantic name), where a hop is unknown, and at
+    a bound depth, returning the last in-tree position -- so a cycle or a dangling row
+    returns what it was given rather than raising.
+    """
+    chain = _chain()
+    at = (module, symbol)
+    for _ in range(8):
+        origin = chain.get(at, MISSING)
+        if origin is MISSING or origin is None:
+            break
+        # **THE CHAIN MAY END AT THE LIBRARY, AND THAT IS THE TRUTHFUL ANSWER.** Upstream
+        # published `Path`, `Union`, `Tag` and `Discriminator` -- stdlib and pydantic words
+        # their generated namespace leaked -- so this table binds them, and
+        # `adcp.types._base` is only where ours imports them too. `from pydantic import
+        # Discriminator as Discriminator` is what a type checker accepts; naming a module of
+        # ours that merely imported it is refused.
+        #
+        # SAFE ONLY BECAUSE EVERY RECORDED ORIGIN IS ABSOLUTE. `read_our_tree` used to
+        # keep `ast.ImportFrom.module`, the bare tail of a relative import, and following
+        # one wrote `from brand import KellerType` -- 27 of them, after which
+        # `adcp.types.legacy_names` stopped importing while the surface gate still read
+        # 4,988 words and 0 raising, because the facade skips a publisher that raises
+        # (adcp-client-python-rq1e). So the check is importing the publisher, not asking the
+        # surface.
+        at = origin
+        if origin not in chain:
+            break
+    return at
+
+
+#: Distinguishes "this module declares the name" (``None``) from "the index has never heard
+#: of the pair", which a bare ``.get`` collapses into one answer and walks past.
+MISSING = object()
+
+
 def main() -> int:
     table = json.loads(TABLE.read_text())
     #: **THE ASSERTED BINDINGS, OVERLAID BEFORE ANYTHING IS RENDERED**
@@ -230,8 +291,15 @@ def main() -> int:
         if symbol not in _bound_in(module) and not _is_module(module, symbol):
             unbound_target.extend(by_target[target])
             continue
+        # **THE WORD IS IMPORTED FROM THE MODULE THAT DECLARES IT.**  The preceding screens
+        # have confirmed the target binds the symbol; this follows the target's own import
+        # statement to where the symbol is DECLARED, which is the same object and a
+        # provenance a type checker accepts. A target that already declares it is unmoved.
+        where, spelled = _definer(module, symbol)
+        if where == "adcp.types.legacy_names":
+            where, spelled = module, symbol
         for name in sorted(set(by_target[target])):
-            stmt = f"from {module} import {symbol} as {name}"
+            stmt = f"from {where} import {spelled} as {name}"
             # The casing of a name is UPSTREAM'S and is not ours to correct: they publish
             # lowercase words for classes and mixed-case words for constants, and an alias
             # that renamed them would answer no caller.  So the convention rules are
