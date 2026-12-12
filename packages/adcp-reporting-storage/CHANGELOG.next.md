@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.21](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.20...adcp-reporting-storage-v0.2.0-beta.21) (2026-12-12)
+
+
+### Features
+
+* **reporting:** publish latest closed subday periods ([#2073](https://github.com/adcontextprotocol/adcp-client-python/issues/2073)) ([39e4a88](https://github.com/adcontextprotocol/adcp-client-python/commit/39e4a882c83249157e9bd5c2a2c53bb1b66593f7))
+
 ## [0.2.0-beta.20](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.19...adcp-reporting-storage-v0.2.0-beta.20) (2026-12-12)
 
 
