@@ -31,8 +31,23 @@ def _client(**kwargs: Any) -> ADCPClient:
 
 
 def _ts_capabilities(served: str | None) -> dict[str, Any]:
-    """The ``get_adcp_capabilities`` shape of a default ``@adcp/sdk`` 17.1 seller."""
+    """The ``get_adcp_capabilities`` body of a default ``@adcp/sdk`` 17.1 seller.
+
+    ``status`` is carried because the document REQUIRES it and the subject here is
+    negotiation. Requiredness is a conjunction: nothing in
+    ``protocol/get-adcp-capabilities-response.json`` names ``status``, and
+    ``core/protocol-envelope.json`` requires it one ``allOf`` up, so a body without it is
+    refused however complete it looks on its own.
+
+    Omitting it did not test a tolerant client, it tested the REFUSAL path and nothing else.
+    ``client.py:2225`` states the policy: a response that fails validation while still
+    looking structurally like v3 is a defect in what the AGENT put on the wire, and the
+    client raises ``_CapabilitiesFetchError`` rather than negotiating. So all eight tests reached that
+    raise, no second call was ever sent, and each failed as ``<tool> was never sent`` --
+    a message about the fixture, reading as a defect in the dispatcher.
+    """
     body: dict[str, Any] = {
+        "status": "completed",
         "adcp": {"major_versions": [3], "idempotency": {"supported": False}},
         "supported_protocols": ["media_buy"],
     }
