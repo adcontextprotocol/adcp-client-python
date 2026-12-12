@@ -428,8 +428,12 @@
     },
     "domain": {
       "description": "A lowercase DNS host name (internationalized names in punycode).",
+      "examples": [
+        "example.com",
+        "nova-brands.example"
+      ],
       "maxLength": 253,
-      "pattern": "^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
       "type": "string"
     },
     "grant": {

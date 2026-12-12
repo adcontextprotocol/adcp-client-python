@@ -3785,7 +3785,7 @@
               }
             ],
             "maxLength": 255,
-            "pattern": "^(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+            "pattern": "^(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
           }
         }
       }
@@ -3805,7 +3805,7 @@
         "properties": {
           "value": {
             "maxLength": 253,
-            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
           }
         }
       }
@@ -4623,6 +4623,16 @@
                                   }
                                 ],
                                 "description": "Operational identity of the property that delivered.",
+                                "examples": [
+                                  {
+                                    "type": "domain",
+                                    "value": "example.com"
+                                  },
+                                  {
+                                    "type": "domain",
+                                    "value": "*.example.com"
+                                  }
+                                ],
                                 "properties": {
                                   "type": {
                                     "$ref": "#/definitions/Shared80"
@@ -6159,6 +6169,16 @@
                                   }
                                 ],
                                 "description": "Operational identity of the property that delivered the installment.",
+                                "examples": [
+                                  {
+                                    "type": "domain",
+                                    "value": "example.com"
+                                  },
+                                  {
+                                    "type": "domain",
+                                    "value": "*.example.com"
+                                  }
+                                ],
                                 "properties": {
                                   "type": {
                                     "$ref": "#/definitions/Shared80"
@@ -6541,6 +6561,16 @@
                                   }
                                 ],
                                 "description": "Primary operational identifier of the property that delivered.",
+                                "examples": [
+                                  {
+                                    "type": "domain",
+                                    "value": "example.com"
+                                  },
+                                  {
+                                    "type": "domain",
+                                    "value": "*.example.com"
+                                  }
+                                ],
                                 "properties": {
                                   "type": {
                                     "$ref": "#/definitions/Shared80"
@@ -6774,6 +6804,16 @@
                                   }
                                 ],
                                 "description": "Primary operational identifier of the property that delivered. Required even when catalog enrichment is unavailable.",
+                                "examples": [
+                                  {
+                                    "type": "domain",
+                                    "value": "example.com"
+                                  },
+                                  {
+                                    "type": "domain",
+                                    "value": "*.example.com"
+                                  }
+                                ],
                                 "properties": {
                                   "type": {
                                     "$ref": "#/definitions/Shared80"

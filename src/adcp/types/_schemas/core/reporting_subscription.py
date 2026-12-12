@@ -23,7 +23,6 @@ from adcp.types.constraints import (
     ReportingScheduleOfferingPeriodDuration,
     ReportingSubscriptionDestinationPathTemplate,
     StrMinLen1MaxLen255,
-    SubscriptionId,
     UnpublishedDefault,
 )
 
@@ -140,7 +139,7 @@ class ReportingSubscription(AdCPBaseModel):
         Approximation(document='core/reporting-subscription.json', pointer='#/allOf/4', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'scope': {'anyOf': [{'required': ['all_authorized_accounts']}, {'properties': {'account_ids': {'minItems': 2}}, 'required': ['account_ids']}]}}, 'required': ['scope']}, reason='no-rule-carries-the-conditional'),
         Approximation(document='core/reporting-subscription.json', pointer='#/allOf/5', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'selector': {'properties': {'feed_purpose': {'const': 'billing'}}, 'required': ['feed_purpose']}}, 'required': ['selector']}, reason='no-rule-carries-the-conditional'),
     )
-    subscription_id: Annotated[SubscriptionId, Field(description='Caller-selected stable key, unique within the authenticated principal and not equal to any delivery_config_id the caller uses on any account with this seller. Never . or .., because it may appear in a destination path.')]
+    subscription_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description='Caller-selected stable key, unique within the authenticated principal and not equal to any delivery_config_id the caller uses on any account with this seller. Never . or .., because it may appear in a destination path.')]
     subscription_version: Annotated[IntMin1, Field(description='Caller-selected immutable semantic generation, with its own accepted_at. Increment when the selector, reconciliation_mode, destination (including destination_overrides), the scope kind (all_authorized_accounts or account_ids), or operator_domains change. Membership edits, adding or removing account_ids and changing exclude_account_ids, apply in place without a new version (see membership), as do active and replace_account_configs. Sellers reject a reused version with different semantic content.')]
     active: Annotated[StrictBool, Field(description='Whether the subscription creates new obligations. false is a cutover at deactivated_at: periods that started before it remain owed in full, and no later ones are created. The subscription stays readable for history.')]
     scope: Annotated[Scope, Field(description="Accounts covered. all_authorized_accounts is an explicit acknowledgment, never implicit, and follows the caller's account authority as it changes, including accounts other operators grant later; narrow it with operator_domains when the destination serves one operator. account_ids names specific accounts.")]

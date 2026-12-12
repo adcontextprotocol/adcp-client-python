@@ -1922,7 +1922,7 @@
                         }
                       ],
                       "maxLength": 255,
-                      "pattern": "^(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+                      "pattern": "^(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
                     }
                   }
                 }
@@ -1942,13 +1942,23 @@
                   "properties": {
                     "value": {
                       "maxLength": 253,
-                      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$(?![\\s\\S])"
+                      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
                     }
                   }
                 }
               }
             ],
             "description": "A property identifier with type and value. Used to identify properties across platforms (domains, app store IDs, etc.).",
+            "examples": [
+              {
+                "type": "domain",
+                "value": "example.com"
+              },
+              {
+                "type": "domain",
+                "value": "*.example.com"
+              }
+            ],
             "properties": {
               "type": {
                 "$schema": "http://json-schema.org/draft-07/schema#",
