@@ -72,11 +72,30 @@ case "$suite" in
     # `df -h` reads fine throughout, so the failure looks like a code regression and the
     # two-way diff attributes it to whatever is under test.
     #
-    # `--basetemp` EMPTIES the directory it is given, so this is a dedicated path under
-    # `test-results/` and never a real one. `TMPDIR` carries the same root to the build
-    # subprocesses, which do not inherit pytest's notion of a temp root.
-    basetemp="$(pwd)/test-results/tmp/$suite"
+    # **NOT INSIDE THE WORKTREE, AND NOT UNDER A GROUP-WRITABLE ANCESTOR.**  Two constraints
+    # found by breaking the suite twice, and `$HOME` is where they both hold.
+    #
+    # Under `test-results/` it broke 64 tests that SCAN the repository: a build extracts the
+    # package into its scratch, so `test_ci_scope.py`, `test_native_ci.py`,
+    # `test_purchase_continuation.py` and `test_migrate_v3_to_v4.py` counted thousands of
+    # Python files that are not the repository's.
+    #
+    # Under `/srv/ws` it broke 57 more, and that one is the SDK enforcing a real security
+    # property rather than a quirk: `adcp.compat.sqlite_continuation_store` refuses a
+    # database whose parent is group-writable or whose ANCESTOR is group-writable without the
+    # sticky bit (`sqlite_continuation_store.py:457-470`). `/srv/ws` is `0o775` and not
+    # sticky, so every store under it is refused; `/tmp` is `1777` AND sticky, which is why
+    # the default location satisfied the check. `/home/claudeuser` is `0o750`.
+    #
+    # Each of those tests passes alone, which is how a path-shaped cause reads as flakiness.
+    #
+    # `--basetemp` EMPTIES the directory it is given, so this is a dedicated path keyed by
+    # worktree and suite, never a real one. `TMPDIR` carries the same root to the build
+    # subprocesses, which do not inherit pytest's notion of a temp root. The `chmod` is not
+    # decoration: the default umask here yields `0o775`, which the check above refuses.
+    basetemp="$HOME/.adcp-suite-scratch/$(basename "$(pwd)")/$suite"
     mkdir -p "$basetemp"
+    chmod 700 "$HOME/.adcp-suite-scratch" "$HOME/.adcp-suite-scratch/$(basename "$(pwd)")" "$basetemp"
     TMPDIR="$basetemp" python -m pytest "${@:-tests/}" -q -p no:randomly -p no:cacheprovider \
       --basetemp="$basetemp" \
       --timeout=900 --timeout-method=thread -n 8 \
