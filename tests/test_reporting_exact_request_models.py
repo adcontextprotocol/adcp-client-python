@@ -123,10 +123,16 @@ def test_aggregate_defaults_and_explicit_flags_are_preserved(flags):
         request.model_dump(mode="json"),
         json.loads(request.model_dump_json()),
     ):
-        assert value["include_package_daily_breakdown"] is flags.get(
-            "include_package_daily_breakdown", False
-        )
-        assert value["include_window_breakdown"] is flags.get("include_window_breakdown", False)
+        # **A FLAG RIDES THE WIRE ONLY WHERE THE CALLER SUPPLIED IT.** Both properties
+        # carry `default: false` in the document on a node admitting both booleans, and
+        # neither is required, so the emitter renders no default -- the owner's rule of
+        # 2026-12-12. The reader applies the document's default itself, so an omitted flag
+        # and an explicit `false` say the same thing to a peer, and this clause used to
+        # demand the explicit form.
+        for flag in ("include_package_daily_breakdown", "include_window_breakdown"):
+            assert (flag in value) is (flag in flags), flag
+            if flag in flags:
+                assert value[flag] is flags[flag]
         validator = get_named_validator("media-buy/get-media-buy-delivery-request.json")
         assert not list(validator.iter_errors(value))
     assert request.model_fields_set == fields
@@ -182,6 +188,8 @@ def test_exact_request_subclasses_and_nesting_preserve_the_selected_mode():
     assert parent.request.model_fields_set == fields
     # Aggregate-mode defaults remain available as attributes; serialization is
     # mode-aware and never changes the model or a caller-owned input mapping.
-    assert parent.request.include_package_daily_breakdown is False
-    assert parent.request.include_window_breakdown is False
+    # Unsupplied, so absent rather than `False` -- the document's default is the reader's
+    # to apply, not the sender's to transmit.
+    assert parent.request.include_package_daily_breakdown is None
+    assert parent.request.include_window_breakdown is None
     assert raw == exact_request()

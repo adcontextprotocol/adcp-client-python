@@ -202,18 +202,23 @@ def test_projection_preserves_requested_signal_targeting_allowed() -> None:
     assert result.signal_targeting_allowed is True
 
 
-def test_projection_does_not_corrupt_default_false_bool_fields() -> None:
-    """property_targeting_allowed / signal_targeting_allowed have default=False.
-    Projection must not change them to None."""
+def test_projection_does_not_corrupt_an_unset_bool_field() -> None:
+    """Projection must leave an unset boolean exactly as it found it.
+
+    Both properties state ``default: false`` in the document and neither is required, so the
+    emitter renders no default and an unset field reads ``None`` -- the owner's rule of
+    2026-12-12. The subject is unchanged: projection must not alter a value it was not asked
+    to project, and inventing ``False`` where the caller said nothing is the same defect as
+    nulling a ``False`` the caller chose.
+    """
     product = _make_product()
-    # Both fields default to False (not None).
-    assert product.property_targeting_allowed is False
-    assert product.signal_targeting_allowed is False
+    assert product.property_targeting_allowed is None
+    assert product.signal_targeting_allowed is None
     response = _make_response(product)
     projected = _project_product_fields(response, [GetProductsField.product_id])
     result = projected.products[0]
-    assert result.property_targeting_allowed is False
-    assert result.signal_targeting_allowed is False
+    assert result.property_targeting_allowed is None
+    assert result.signal_targeting_allowed is None
 
 
 def test_projection_applies_to_all_products_in_response() -> None:

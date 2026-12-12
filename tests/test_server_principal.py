@@ -68,7 +68,11 @@ async def test_sync_persists_state_negotiation_and_exact_replay() -> None:
     assert first.model_dump(mode="json", exclude={"replayed"}) == replay.model_dump(
         mode="json", exclude={"replayed"}
     )
-    assert first.replayed is False
+    # `replayed` carries no default: `core/protocol-envelope.json` states one and
+    # the emitter renders a default only where a valid 3.3 payload needs it, so a
+    # responder that says nothing leaves the field ABSENT. 3.2 pins the same
+    # property to `const: true`, which absence satisfies and `false` does not.
+    assert first.replayed is None
     assert replay.replayed is True
     assert first.result.kind == "applied"
     # ``core/context.json`` declares no ``properties``, so §4's "What becomes

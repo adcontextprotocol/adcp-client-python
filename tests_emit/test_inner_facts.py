@@ -222,7 +222,33 @@ def _same_instance_below(node: dict, pointer: str) -> list[tuple[str, dict]]:
     return out
 
 
-def _defaults_on_required_properties() -> dict[tuple[str, str], Any]:
+def _node_at(document: str, pointer: str) -> Any:
+    """The node ``pointer`` names in ``document``, or ``None``."""
+    root = bundle.read(BUNDLE, document)
+    for at, node in bundle.nodes(root):
+        if at == pointer:
+            return node
+    return None
+
+
+def _admits_one_value(node: Any) -> bool:
+    """Does ``node`` admit exactly ONE value -- a ``const``, or a one-member ``enum``?
+
+    The documents' half of the rule the emitter reads off its lowered type
+    (``len(field_type.literals) == 1``). Two derivations of one fact is what CLAUDE.md warns
+    about, and they are kept apart here on purpose: this one is a reading of the BUNDLE and
+    the emitter's is a reading of its own lowering, so the check can disagree with the
+    compiler instead of restating it.
+    """
+    if not isinstance(node, dict):
+        return False
+    if "const" in node:
+        return True
+    enum = node.get("enum")
+    return isinstance(enum, list) and len(enum) == 1
+
+
+def _defaults_on_required_properties(*, only_required: bool = True) -> dict[tuple[str, str], Any]:
     """Every (document, pointer) in the bundle where a property's declaration states a
     ``default`` -- its own, or its local ``$ref`` target's -- and its enclosing object
     REQUIRES the key, against the VALUE that declaration states.
@@ -281,7 +307,7 @@ def _defaults_on_required_properties() -> dict[tuple[str, str], Any]:
                 if stated is MISSING:
                     continue
                 here = key in demanded
-                if here:
+                if here or not only_required:
                     found[(document, f"{pointer}/properties/{key}")] = stated
                 # §2's intersection at every same-instance descendant of this object,
                 # which is where the same fact is handed to a second declaration.  The
@@ -293,7 +319,11 @@ def _defaults_on_required_properties() -> dict[tuple[str, str], Any]:
                     own = (branch.get("properties") or {}).get(key)
                     theirs = _stated_default(document, root, own)
                     wanted = branch.get("required")
-                    if not here and key not in (wanted if isinstance(wanted, list) else []):
+                    if (
+                        only_required
+                        and not here
+                        and key not in (wanted if isinstance(wanted, list) else [])
+                    ):
                         continue
                     found[(document, f"{where}/properties/{key}")] = (
                         stated if theirs is MISSING else theirs
@@ -301,7 +331,7 @@ def _defaults_on_required_properties() -> dict[tuple[str, str], Any]:
     return found
 
 
-def test_every_drop_the_run_reports_is_a_default_on_a_property_its_document_requires()\
+def test_every_drop_the_run_reports_is_a_default_the_emitter_declines_to_render()\
         -> None:
     """The reported drops are exactly the shape section 5's row names, over the whole
     portable set, and the set is not empty.
@@ -318,11 +348,29 @@ def test_every_drop_the_run_reports_is_a_default_on_a_property_its_document_requ
         "drops the run reported",
         {(d, p) for d, sites in out.drops.items() for p in sites},
     )
-    stated_by = _defaults_on_required_properties()
-    stated = claimed("defaults the bundle states on a required property",
-                     stated_by, inside=None)
+    stated_by = _defaults_on_required_properties(only_required=False)
+    stated = claimed("defaults the bundle states on a property", stated_by, inside=None)
     assert reported <= stated, sorted(reported - stated)
     partitions(stated, reported=reported, never_reached=stated - reported)
+    # **AND NO OPTIONAL DROP SITS ON A NODE THAT ADMITS ONE VALUE**, which is the half of
+    # the rule that KEEPS a default: `const` or a single-member `enum` leaves the caller no
+    # choice to take away. Derived from the documents rather than from the run, so a pin the
+    # emitter stopped honouring reddens here and not only in the three-case check earlier.
+    #
+    # REQUIREDNESS WINS WHERE BOTH APPLY, and two sites of the bundle are exactly that:
+    # `formats/canonical/seller_rendered_stateful_display.json`'s
+    # `/properties/transitions/items/oneOf/3/properties/transition_mode` and
+    # `media-buy/proposal-refinement.json`'s `/oneOf/2/anyOf/7/properties/change_kind`. Each
+    # is a union branch restating the key with a `const` while inheriting the enclosing
+    # object's `default`, and each is required there -- so the older row drops it, because a
+    # pydantic field with a default is not required and no admitted instance omits the key.
+    demanded = set(_defaults_on_required_properties())
+    pinned = sorted(
+        site
+        for site in reported - demanded
+        if _admits_one_value(_node_at(site[0], site[1]))
+    )
+    assert pinned == [], pinned
     for document, pointer in sorted(reported):
         assert out.drops[document][pointer] == stated_by[(document, pointer)], (
             document,

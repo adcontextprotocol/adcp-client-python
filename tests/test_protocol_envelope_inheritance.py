@@ -176,7 +176,12 @@ def test_replayed_and_status_round_trip_as_declared_fields() -> None:
     response = SyncCreativesSuccessResponse.model_validate(
         {"creatives": [], "status": "completed"}
     )
-    assert response.replayed is False
+    # `replayed` follows the same rule the comment preceding this states for `status`, and
+    # for the same reason: `core/protocol-envelope.json` states `default: false` on a node
+    # admitting BOTH booleans, so rendering it puts a value on the wire the responder never
+    # chose. Absent until set, which is what 3.2 requires anyway -- it pins the
+    # property to `const: true`.
+    assert response.replayed is None
     assert response.model_extra == {}
 
     response.replayed = True

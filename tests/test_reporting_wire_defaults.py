@@ -24,7 +24,7 @@ _DOCUMENT_DEFAULTED = ("managed_delivery", "reconciled_billing", "supports_webho
 
 
 @pytest.mark.parametrize("explicit", [False, True])
-def test_reporting_capability_wire_carries_required_and_defaulted_keys(explicit):
+def test_reporting_capability_wire_carries_what_was_supplied_and_nothing_else(explicit):
     """One model, and the dump keys follow the document rather than supply.
 
     Two things changed from what stood here, both of them decisions:
@@ -32,13 +32,18 @@ def test_reporting_capability_wire_carries_required_and_defaulted_keys(explicit)
     * **There is no bundled/canonical PAIR to parametrize over.** §4's one class
       per SUBJECT means `MediaBuy` is the class; `MediaBuy.__bases__[0]` is
       `AdCPBaseModel`, which states no `reporting_delivery` at all.
-    * **A default is a VALUE, so the dump keeps it.** The omission rule is
-      "the dump omits `None` unless the document requires the property"
-      (decision index). `managed_delivery`, `reconciled_billing` and
-      `supports_webhook_activity` each carry `default: false` in the document,
-      so they are `False` and not `None`, and they ride the wire whether or not
-      the caller supplied them. `model_fields_set` is what still distinguishes
-      supplied from defaulted, and it is asserted here.
+    * **A DOCUMENT DEFAULT IS NOT RENDERED, so an unsupplied key does not ride the
+      wire.** The owner, 2026-12-12: *"model dump should emit valid payload for
+      3.3. If that requires default - then produce it, otherwise no."*
+      `managed_delivery`, `reconciled_billing` and `supports_webhook_activity`
+      each carry `default: false` on a node admitting both booleans, and none is
+      required -- so a caller who says nothing sends nothing, and the reader
+      applies the document's default itself. This clause used to demand the
+      opposite, which is the half the ruling reverses.
+
+    What the check is FOR is unchanged: the dump follows the document and the
+    supply, never the class's own convenience. `model_fields_set` still
+    distinguishes the two and is asserted here.
     """
     supplied = dict(_REQUIRED)
     if explicit:
@@ -55,7 +60,10 @@ def test_reporting_capability_wire_carries_required_and_defaulted_keys(explicit)
     for wire in (model.model_dump(mode="json"), json.loads(model.model_dump_json())):
         value = wire["reporting_delivery"]
         assert set(_REQUIRED) <= set(value)
-        assert all(key in value for key in _DOCUMENT_DEFAULTED)
+        # A defaulted key rides the wire only where the caller supplied it, which is
+        # `managed_delivery` in the explicit case and nothing in the other.
+        for key in _DOCUMENT_DEFAULTED:
+            assert (key in value) is (key in supplied), key
         assert value["configuration_task"] == "sync_accounts"
         assert value["status_task"] == "get_reporting_status"
         assert ("reliable_reporting_version" in value) is explicit

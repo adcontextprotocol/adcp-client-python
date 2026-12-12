@@ -901,11 +901,13 @@ def test_a_ref_conjunct_becomes_a_base_in_the_documents_own_conjunct_order(
 def test_a_subclass_restating_only_annotations_re_uses_the_inherited_field(
     tmp_path, monkeypatch
 ) -> None:
-    """The merge rule's annotation-only arm: the FIELD is the base's, the
+    """The merge rule's annotation-only branch: the FIELD is the base's, the
     annotations are this document's, and the shadow is still unspellable.
 
     The restatement states a default and a description and nothing about the
-    instance.  It is the subclass's field, because a document's own declaration
+    instance.  The DESCRIPTION is what reaches the field; the default does not,
+    because the node admits several values and the owner's rule of 2026-12-12
+    renders one only where a valid 3.3 payload needs it.  It is the subclass's field, because a document's own declaration
     carries the annotation at its own pointer -- and its TYPE is re-used from the
     base rather than decided from the restatement, which on its own would be
     ``Any`` over a typed base.  The assertion is on the module TEXT as well as on
@@ -955,8 +957,14 @@ def test_a_subclass_restating_only_annotations_re_uses_the_inherited_field(
     for bad in (0, 100):
         with pytest.raises(pydantic.ValidationError):
             cls.model_validate({"adcp_major_version": bad, "label": "xy", "kind": "ab"})
-    # and the annotations are the DOCUMENT's
-    assert cls.model_fields["adcp_major_version"].default == 1
+    # and the annotations are the DOCUMENT's -- the description, not the default.
+    #
+    # **THE RESTATED DEFAULT IS NOT RENDERED**, and the reason is not about merging: the
+    # property is optional and its node admits several values, so the emitter declines the
+    # default and reports it (`out.drops`). The subject this check grades is WHOSE field and
+    # WHOSE annotations, and both answers are unchanged -- the description still comes from
+    # the restatement and the type still comes from the base.
+    assert cls.model_fields["adcp_major_version"].default is None
     assert cls.model_fields["adcp_major_version"].description == "restated, and states no fact"
 
 

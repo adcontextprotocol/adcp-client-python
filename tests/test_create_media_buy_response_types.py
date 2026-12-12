@@ -52,7 +52,11 @@ def test_submitted_payload_validates() -> None:
     assert resp.task_id == "task_abc123"
     assert resp.adcp_version is None
     assert resp.context_id is None
-    assert resp.replayed is False
+    # `replayed` carries no default: `core/protocol-envelope.json` states one and
+    # the emitter renders a default only where a valid 3.3 payload needs it, so a
+    # responder that says nothing leaves the field ABSENT. 3.2 pins the same
+    # property to `const: true`, which absence satisfies and `false` does not.
+    assert resp.replayed is None
     assert resp.push_notification_config is None
     assert resp.governance_context is None
 

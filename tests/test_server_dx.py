@@ -342,7 +342,11 @@ class TestUpdateMediaBuyResponse:
         assert result.task_id == "task-123"
         assert result.adcp_version is None
         assert result.context_id is None
-        assert result.replayed is False
+        # `replayed` carries no default: `core/protocol-envelope.json` states one and
+        # the emitter renders a default only where a valid 3.3 payload needs it, so a
+        # responder that says nothing leaves the field ABSENT. 3.2 pins the same
+        # property to `const: true`, which absence satisfies and `false` does not.
+        assert result.replayed is None
         assert result.push_notification_config is None
         assert result.governance_context is None
 
