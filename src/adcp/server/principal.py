@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from adcp._deferred_adapters import deferred_adapter
 from adcp._principal_ref import PrincipalRef
@@ -692,7 +692,19 @@ class PrincipalService:
         identity: PrincipalIdentity,
         request: SyncPrincipalRequest | Mapping[str, Any],
     ) -> SyncPrincipalResponse:
-        request = SyncPrincipalRequest.model_validate(request)
+        # **A WIRE PAYLOAD THIS CANNOT PARSE IS AN `INVALID_REQUEST`, NOT AN EXCEPTION.**  The
+        # parameter admits a `Mapping`, so a caller reaches here with whatever arrived on the
+        # wire, and a buyer sending a malformed configuration is owed the same structured
+        # answer the empty-configuration clause below gives -- a refusal it can read, not a
+        # `ValidationError` escaping the handler. Pydantic's message names the node it
+        # refused, which is what makes the refusal actionable.
+        # Validated unconditionally, including an already-typed request: this call also
+        # NORMALISES, and skipping it for a `SyncPrincipalRequest` instance changed what two
+        # passing tests read back. Only the refusal is translated.
+        try:
+            request = SyncPrincipalRequest.model_validate(request)
+        except ValidationError as refused:
+            return _failed("INVALID_REQUEST", str(refused))
         if not request.configuration.model_fields_set:
             return _failed(
                 "INVALID_REQUEST",
