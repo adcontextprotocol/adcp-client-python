@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.20](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.19...adcp-reporting-storage-v0.2.0-beta.20) (2026-12-12)
+
+
+### Performance Improvements
+
+* **reporting-storage:** persist status walks in one statement ([#2075](https://github.com/adcontextprotocol/adcp-client-python/issues/2075)) ([649e0c5](https://github.com/adcontextprotocol/adcp-client-python/commit/649e0c5b0679c51562795f55d897fcaa6bec4772))
+
 ## [0.2.0-beta.19](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.18...adcp-reporting-storage-v0.2.0-beta.19) (2026-12-11)
 
 
