@@ -107,15 +107,25 @@ def project_account_for_response(account: Account) -> Account:
     The original ``account`` object is not modified.
     """
     update: dict[str, Any] = {}
-    if account.destination_billing_entity is not None:
-        update["destination_billing_entity"] = None
+    # **`destination_billing_entity` IS NOT A FIELD OF THIS MODEL AND CANNOT BE READ AS ONE.**
+    # `core/account.json` states the property as `{"not": {}}` -- a node that admits no value
+    # -- beside a root `not: {"required": ["destination_billing_entity"]}`, and its own
+    # description says *"Request-only staging field. It MUST NOT appear in account read
+    # models."* So the compiler omits it, `account.destination_billing_entity` raises
+    # `AttributeError`, and the clause that used to clear it took 8 of this module's tests
+    # with it. The field is emitted where the document does state it: `AccountsItem` at
+    # `account/sync-accounts-request.json#/properties/accounts/items`, with its two branches.
+    #
+    # It is stripped as a KEY rather than read as an attribute, which holds under either
+    # extra policy: with `ignore` the value never survives validation, and with `allow` it
+    # lands in `__pydantic_extra__`, where this is the only thing that removes it.
     if account.billing_entity is not None and account.billing_entity.bank is not None:
         update["billing_entity"] = account.billing_entity.model_copy(update={"bank": None})
     projected = account.model_copy(update=update) if update else account.model_copy()
     extra = projected.__pydantic_extra__
-    if extra and not _FRAMEWORK_INTERNAL_ACCOUNT_KEYS.isdisjoint(extra):
+    if extra and not _NEVER_ON_A_READ_MODEL.isdisjoint(extra):
         projected.__pydantic_extra__ = {
-            k: v for k, v in extra.items() if k not in _FRAMEWORK_INTERNAL_ACCOUNT_KEYS
+            k: v for k, v in extra.items() if k not in _NEVER_ON_A_READ_MODEL
         }
     return projected
 
@@ -412,6 +422,14 @@ CREDENTIAL_BEARING_METHODS: frozenset[str] = frozenset(
 #: No AdCP ``Account``, account-with-authorization, ``sync_accounts`` or
 #: ``sync_governance`` row schema defines either key.
 _FRAMEWORK_INTERNAL_ACCOUNT_KEYS: frozenset[str] = frozenset({"metadata", "auth_info"})
+
+#: Every key :func:`project_account_for_response` removes from an account's extras, whatever
+#: carried it there. The two framework-internal keys ride the model as extras and are no wire
+#: field of an ``Account``; ``destination_billing_entity`` is a wire field of the REQUEST
+#: models and one `core/account.json` forbids on a read model in two keywords at once.
+_NEVER_ON_A_READ_MODEL: frozenset[str] = _FRAMEWORK_INTERNAL_ACCOUNT_KEYS | {
+    "destination_billing_entity"
+}
 
 
 def _drop_framework_internal_account_keys(value: Any) -> Any:

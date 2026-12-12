@@ -123,18 +123,38 @@ def test_project_account_does_not_mutate_input() -> None:
 
 
 def test_project_account_clears_destination_billing_entity() -> None:
-    """Request-only handoff staging never rides an account read model."""
+    """Request-only handoff staging never rides an account read model.
+
+    Graded as a KEY and never as an attribute. ``core/account.json`` states the property as
+    ``{"not": {}}`` -- a node admitting no value -- beside a root
+    ``not: {"required": ["destination_billing_entity"]}``, so the compiler emits no such
+    field and ``projected.destination_billing_entity`` raises ``AttributeError`` rather than
+    answering ``None``. Asking for the attribute graded the test's own expectation of the
+    class instead of the behaviour it names, which is why this clause passed for as long as
+    the field was carried and could never pass afterwards.
+
+    ``model_copy(update=...)`` is how the field reaches the input at all: it bypasses
+    validation and, for a key that is no field of the model, puts the value in
+    ``__pydantic_extra__``. That is the closest thing to an adopter who staged the field on a
+    request model and handed the object to a response path, and it is also why a PLAIN
+    ``Account`` raises on the attribute while an updated one answers it -- under
+    ``extra='allow'`` the extras hold only what was supplied.
+    """
     account = _account_fixture().model_copy(
         update={"destination_billing_entity": {"legal_name": "Destination GmbH"}}
     )
 
     projected = project_account_for_response(account)
 
-    assert projected.destination_billing_entity is None
-    assert "destination_billing_entity" not in projected.model_dump(mode="json", exclude_none=True)
+    dumped = projected.model_dump(mode="json", exclude_none=True)
+    assert "destination_billing_entity" not in dumped
+    assert "destination_billing_entity" not in (projected.__pydantic_extra__ or {})
     assert projected.billing_entity is not None
     assert projected.billing_entity.bank is None
-    assert account.destination_billing_entity == {"legal_name": "Destination GmbH"}
+    # The input is unchanged, which is this helper's defensive-copy contract.
+    assert (account.__pydantic_extra__ or {})["destination_billing_entity"] == {
+        "legal_name": "Destination GmbH"
+    }
 
 
 def test_project_account_drops_framework_internal_extras() -> None:
