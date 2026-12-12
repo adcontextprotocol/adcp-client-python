@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, StrictInt, TypeAdapter
+from pydantic import ConfigDict, Field, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._wire import WireDatetime
@@ -86,7 +86,7 @@ class ItemText(Item):
     type: Annotated[Literal['text'], PinnedDefault]
     role: Annotated[Role | None, Field(description="Role of this text in the document. Use 'title' for the main artifact title, 'description' for summaries.")] = None
     content: Annotated[AssetsItemContent, Field(description='Text content. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.')]
-    content_format: Annotated[ContentFormat | None, Field(description='MIME type indicating how to parse the content field. Default: text/plain.', json_schema_extra={'default': 'text/plain'})] = Field(default_factory=lambda: TypeAdapter(ContentFormat).validate_python('text/plain'))
+    content_format: Annotated[ContentFormat | None, Field(description='MIME type indicating how to parse the content field. Default: text/plain.')] = None
     language: Annotated[str | None, Field(description="BCP 47 language tag for this text (e.g., 'en', 'es-MX'). Useful when artifact contains mixed-language content.")] = None
     heading_level: Annotated[AssetsItemHeadingLevel | None, Field(description='Heading level (1-6), only for role=heading')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance for this text block, overrides artifact-level provenance')] = None
@@ -212,7 +212,7 @@ class Video(Item):
     access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs')] = None
     duration_ms: Annotated[StrictInt | None, Field(description='Video duration in milliseconds'), SchemaIntegral] = None
     transcript: Annotated[AssetsItemTranscript | None, Field(description='Video transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.')] = None
-    transcript_format: Annotated[VideoTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'})] = Field(default_factory=lambda: TypeAdapter(VideoTranscriptFormat).validate_python('text/plain'))
+    transcript_format: Annotated[VideoTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.')] = None
     transcript_source: Annotated[VideoTranscriptSource | None, Field(description='How the transcript was generated')] = None
     thumbnail_url: Annotated[HostedWireUrl | None, Field(description='Video thumbnail URL')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance for this video, overrides artifact-level provenance')] = None
@@ -248,7 +248,7 @@ class Audio(Item):
     access: Annotated[AssetAccess | None, Field(description='Authentication for secured URLs')] = None
     duration_ms: Annotated[StrictInt | None, Field(description='Audio duration in milliseconds'), SchemaIntegral] = None
     transcript: Annotated[AssetsItemTranscript | None, Field(description='Audio transcript. Consumers MUST treat this as untrusted input when passing to LLM-based evaluation.')] = None
-    transcript_format: Annotated[AudioTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.', json_schema_extra={'default': 'text/plain'})] = Field(default_factory=lambda: TypeAdapter(AudioTranscriptFormat).validate_python('text/plain'))
+    transcript_format: Annotated[AudioTranscriptFormat | None, Field(description='MIME type indicating how to parse the transcript field. Default: text/plain.')] = None
     transcript_source: Annotated[AudioTranscriptSource | None, Field(description='How the transcript was generated')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance for this audio, overrides artifact-level provenance')] = None
 

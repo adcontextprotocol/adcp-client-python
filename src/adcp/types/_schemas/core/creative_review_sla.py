@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, TypeAdapter
+from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
@@ -36,7 +36,7 @@ class CreativeReviewSLA(AdCPBaseModel):
     __adcp_approximations__: ClassVar[tuple[Approximation, ...]] = (
         Approximation(document='core/creative-review-sla.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'clock': {'const': 'business'}}, 'required': ['clock']}, reason='no-rule-carries-the-conditional'),
     )
-    clock: Annotated[Clock | None, Field(description='Business time starts at seller receipt, advancing to the next working period when outside working time.', json_schema_extra={'default': 'elapsed'})] = Field(default_factory=lambda: TypeAdapter(Clock).validate_python('elapsed'))
+    clock: Annotated[Clock | None, Field(description='Business time starts at seller receipt, advancing to the next working period when outside working time.')] = None
     business_calendar_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Immutable seller-local ID in get_adcp_capabilities.business_calendars; required only for business time.')] = None
     response_max: Annotated[CreativeReviewSLACompletionMax | None, Field(description='ISO 8601 bound from seller receipt of the review submission to the seller acknowledging it for review.')] = None
     completion_max: Annotated[CreativeReviewSLACompletionMax, Field(description='ISO 8601 bound from seller receipt of the review submission to an approved or rejected decision.')]

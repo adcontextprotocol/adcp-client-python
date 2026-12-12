@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool, TypeAdapter
+from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
@@ -25,7 +25,7 @@ class CanonicalFormatDAASTAudio(CanonicalFormatBase):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         ForbiddenGroups((('daast_version', 'daast_versions'),)),
     )
-    slots: Annotated[list[Item] | None, Field(description="Default slots for audio_daast canonical. Buyer ships a DAAST tag (URL or inline XML, 1.0 or 1.1) plus an optional clickthrough URL. Tracking events are inherent to DAAST and don't require explicit slots.", json_schema_extra={'default': [{'asset_group_id': 'daast_tag', 'asset_type': 'daast', 'required': True}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]})] = Field(default_factory=lambda: TypeAdapter(list[Item]).validate_python([{'asset_group_id': 'daast_tag', 'asset_type': 'daast', 'required': True}, {'asset_group_id': 'landing_page_url', 'asset_type': 'url', 'required': False}]))
+    slots: Annotated[list[Item] | None, Field(description="Default slots for audio_daast canonical. Buyer ships a DAAST tag (URL or inline XML, 1.0 or 1.1) plus an optional clickthrough URL. Tracking events are inherent to DAAST and don't require explicit slots.")] = None
     daast_version: Annotated[DAASTVersion | None, Field(deprecated=True, description='Deprecated one-element alias for `daast_versions`. Producers use either the singular legacy alias or the plural 3.2 field, never both.')] = None
     daast_versions: Annotated[DaastVersions | None, Field(description="Accepted DAAST versions for this format option. A tracker execution selector's daast_versions must be a nonempty subset of this set.")] = None
     duration_ms_range: Annotated[list[NonNegativeInt] | None, Field(description='[min, max] duration in milliseconds. **Precedence**: `duration_ms_exact` takes precedence when both ship. SDKs SHOULD lint a warning when both fields ship.', max_length=2, min_length=2)] = None

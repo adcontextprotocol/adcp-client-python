@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, TypeAdapter
+from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types.constraints import IntMin1
@@ -20,9 +20,9 @@ class DeliveryBreakdownControls(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/delivery-breakdown-controls.json', pointer='#')
-    limit: Annotated[IntMin1 | None, Field(description='Maximum number of rows to return. Defaults to 25.')] = 25
-    sort_by: Annotated[SortMetric | None, Field(description='Metric used to order rows. Falls back to spend when unavailable at this row grain; on fallback sort_direction resets to desc. Rows lacking a value for the applied sort metric order last regardless of direction.', json_schema_extra={'default': 'spend'})] = Field(default_factory=lambda: TypeAdapter(SortMetric).validate_python('spend'))
-    sort_direction: Annotated[SortDirection | None, Field(description='Direction for sort_by ordering. Sellers MUST apply the requested direction to the applied sort metric; direction has no availability fallback.', json_schema_extra={'default': 'desc'})] = Field(default_factory=lambda: TypeAdapter(SortDirection).validate_python('desc'))
+    limit: Annotated[IntMin1 | None, Field(description='Maximum number of rows to return. Defaults to 25.')] = None
+    sort_by: Annotated[SortMetric | None, Field(description='Metric used to order rows. Falls back to spend when unavailable at this row grain; on fallback sort_direction resets to desc. Rows lacking a value for the applied sort metric order last regardless of direction.')] = None
+    sort_direction: Annotated[SortDirection | None, Field(description='Direction for sort_by ordering. Sellers MUST apply the requested direction to the applied sort metric; direction has no availability fallback.')] = None
 
 
 __all__ = ["DeliveryBreakdownControls"]

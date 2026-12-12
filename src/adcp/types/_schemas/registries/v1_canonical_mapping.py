@@ -5,7 +5,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Annotated, Any, ClassVar
 
-from pydantic import ConfigDict, Field, StrictBool, StrictInt, TypeAdapter
+from pydantic import ConfigDict, Field, StrictBool, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, SchemaRef
 from adcp.types.constraints import SchemaIntegral, StrMinLen1
@@ -80,7 +80,7 @@ class ParameterMappingsItem(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='registries/v1-canonical-mapping.json', pointer='#/properties/mappings/items/properties/v2/properties/parameter_mappings/items')
     source_field: Annotated[StrMinLen1, Field(description='Field read from the matched v1 format_id object.')]
     target_parameter: Annotated[StrMinLen1, Field(description='Field written into the projected v2 params object.')]
-    transform: Annotated[Transform | None, Field(description='Value transform applied during forwarding. identity copies the value; singleton_array wraps it in a one-element array.', json_schema_extra={'default': 'identity'})] = Field(default_factory=lambda: TypeAdapter(Transform).validate_python('identity'))
+    transform: Annotated[Transform | None, Field(description='Value transform applied during forwarding. identity copies the value; singleton_array wraps it in a one-element array.')] = None
 
 
 class V2(AdCPBaseModel):
@@ -97,7 +97,7 @@ class MappingsItem(AdCPBaseModel):
     )
     v1_pattern: Annotated[V1Pattern, Field(description='Match pattern. Carries either format_id_glob OR structural, not both.')]
     v2: V2
-    deprecated: Annotated[StrictBool | None, Field(description='When true, this mapping is retained for backward-compatibility but should not be used for new mappings. SDKs SHOULD emit lint warnings when matching a deprecated entry.')] = False
+    deprecated: Annotated[StrictBool | None, Field(description='When true, this mapping is retained for backward-compatibility but should not be used for new mappings. SDKs SHOULD emit lint warnings when matching a deprecated entry.')] = None
     notes: Annotated[str | None, Field(description='Optional human-readable explanation, examples, or rationale.')] = None
 
 

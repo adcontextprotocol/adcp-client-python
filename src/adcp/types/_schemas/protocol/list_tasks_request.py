@@ -28,7 +28,7 @@ class ListTasksRequest(AdCPVersionEnvelope, AdcpRequest):
     filters: Annotated[Filters | None, Field(description='Filter criteria for querying tasks')] = None
     sort: Annotated[Sort | None, Field(description='Sorting parameters')] = None
     pagination: PaginationRequest | None = None
-    include_history: Annotated[StrictBool | None, Field(description='Include full conversation history for each task (may significantly increase response size)')] = False
+    include_history: Annotated[StrictBool | None, Field(description='Include full conversation history for each task (may significantly increase response size)')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

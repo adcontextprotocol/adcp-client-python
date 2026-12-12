@@ -46,8 +46,8 @@ class CanonicalFormatOption(AdCPBaseModel):
     applies_to_channels: Annotated[list[MediaChannel] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     seller_preference: SellerPreference | None = None
     locale_policy: CreativeLocalePolicy | None = None
-    canonical_formats_only: StrictBool | None = False
-    experimental: StrictBool | None = False
+    canonical_formats_only: StrictBool | None = None
+    experimental: StrictBool | None = None
     format_kind: CanonicalFormatKind
     params: dict[str, Any]
     format_shape: StrMinLen1 | None = None

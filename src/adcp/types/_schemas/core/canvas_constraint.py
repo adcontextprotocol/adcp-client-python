@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, ClassVar
+from typing import ClassVar
 
-from pydantic import ConfigDict, Field, NonNegativeFloat, TypeAdapter
+from pydantic import ConfigDict, NonNegativeFloat
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import Dependencies, Rule
@@ -41,7 +41,7 @@ class Region(AdCPBaseModel):
     y: NonNegativeFloat
     width: FloatGt0
     height: FloatGt0
-    unit: Annotated[Unit | None, Field(json_schema_extra={'default': 'px'})] = Field(default_factory=lambda: TypeAdapter(Unit).validate_python('px'))
+    unit: Unit | None = None
 
 
 class CanvasConstraint(AdCPBaseModel):

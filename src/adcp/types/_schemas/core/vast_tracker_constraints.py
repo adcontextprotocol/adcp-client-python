@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import AfterValidator, Field, TypeAdapter
+from pydantic import AfterValidator, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Distinct, Match, NegatedConditional, Rule
@@ -108,7 +108,7 @@ class VASTTrackerConstraints(AdCPBaseModel):
         Approximation(document='core/vast-tracker-constraints.json', pointer='#/allOf/10', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'vast_event': {'const': 'closeLinear'}}, 'required': ['vast_event']}, reason='no-rule-carries-the-conditional'),
     )
     vast_event: VastEvent | None = None
-    target: Annotated[VastTarget | None, Field(json_schema_extra={'default': 'linear'})] = Field(default_factory=lambda: TypeAdapter(VastTarget).validate_python('linear'))
+    target: VastTarget | None = None
     offset: VastOffset | None = None
     vast_versions: VastVersions | None = None
 

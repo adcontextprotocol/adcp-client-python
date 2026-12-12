@@ -45,7 +45,7 @@ class Modalities(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/modalities')
-    conversational: Annotated[StrictBool | None, Field(description='Pure text exchange - the baseline modality')] = True
+    conversational: Annotated[StrictBool | None, Field(description='Pure text exchange - the baseline modality')] = None
     voice: Annotated[StrictBool | Voice | None, Field(description='Audio-based interaction using brand voice')] = None
     video: Annotated[StrictBool | Video | None, Field(description='Brand video content playback')] = None
     avatar: Annotated[StrictBool | Avatar | None, Field(description='Animated video presence with brand avatar')] = None
@@ -97,7 +97,7 @@ class A2ui(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='sponsored-intelligence/si-capabilities.json', pointer='#/properties/a2ui')
-    supported: Annotated[StrictBool | None, Field(description='Supports A2UI surface rendering')] = False
+    supported: Annotated[StrictBool | None, Field(description='Supports A2UI surface rendering')] = None
     catalogs: Annotated[list[StrMaxLen128] | None, Field(description="Supported A2UI component catalogs (e.g., 'si-standard', 'standard')", max_length=32)] = None
 
 
@@ -113,7 +113,7 @@ class SICapabilities(AdCPBaseModel):
     components: Annotated[Components | None, Field(description='Visual components supported')] = None
     commerce: Annotated[Commerce | None, Field(description='Commerce capabilities')] = None
     a2ui: Annotated[A2ui | None, Field(description='A2UI (Agent-to-UI) capabilities')] = None
-    mcp_apps: Annotated[StrictBool | None, Field(description='Supports MCP Apps for rendering A2UI surfaces in iframes')] = False
+    mcp_apps: Annotated[StrictBool | None, Field(description='Supports MCP Apps for rendering A2UI surfaces in iframes')] = None
 
 
 SiCapabilities = SICapabilities

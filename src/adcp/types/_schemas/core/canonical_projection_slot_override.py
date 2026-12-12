@@ -19,9 +19,9 @@ class CanonicalProjectionSlotOverride(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/canonical-projection-slot-override.json', pointer='#')
     asset_group_id: Annotated[str, Field(description='Asset group identifier from `asset-group-vocabulary.json` (e.g., `generation_prompt`, `creative_brief`, `image_main`, `video_main`).')]
     asset_type: Annotated[str, Field(description='Asset type — `image`, `video`, `audio`, `text`, `html`, `javascript`, `url`, `zip`, `brief`, `catalog`, `published_post`, or another canonical slot asset type.')]
-    required: Annotated[StrictBool | None, Field(description='Whether the slot is required in the projected declaration.')] = False
+    required: Annotated[StrictBool | None, Field(description='Whether the slot is required in the projected declaration.')] = None
     max_chars: Annotated[IntMin1 | None, Field(description='Max character count for text slots.')] = None
-    consumed_for_production: Annotated[StrictBool | None, Field(description="When false, slot is for moderation/review only and is NOT consumed by the seller's renderer (e.g., a brand-safety brief that informs review but doesn't appear in the rendered ad).")] = True
+    consumed_for_production: Annotated[StrictBool | None, Field(description="When false, slot is for moderation/review only and is NOT consumed by the seller's renderer (e.g., a brand-safety brief that informs review but doesn't appear in the rendered ad).")] = None
 
 
 __all__ = ["CanonicalProjectionSlotOverride"]

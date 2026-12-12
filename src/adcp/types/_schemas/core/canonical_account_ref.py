@@ -52,7 +52,7 @@ class CanonicalAccountReferenceBrandOperator(CanonicalAccountReference):
     operator_unit: Annotated[OperatorUnit | None, Field(description='Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.')] = None
     currency: Annotated[CurrencyCode | None, Field(description='ISO 4217 transaction currency when the advertiser object is currency-bound. An account attribute that acts as a lookup filter; all media buys on the account use it. Omit for per-media-buy currency selection.')] = None
     timezone: Annotated[StrMinLen1 | None, Field(description='Account timezone. An account attribute that acts as a lookup filter, sent only for buyer-selected account_fixed accounts.')] = None
-    sandbox: StrictBool | None = False
+    sandbox: StrictBool | None = None
 
 
 CanonicalAccountReference._branch_models = (CanonicalAccountReferenceAccountId, CanonicalAccountReferenceBrandOperator,)

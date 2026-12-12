@@ -73,9 +73,9 @@ class Multiplicity(AdCPBaseModel):
     _adcp_rules: ClassVar[tuple[Rule, ...]] = (
         UniqueItems('variant_dimensions'),
     )
-    supports_catalog_fanout: Annotated[StrictBool | None, Field(description='Whether this transformer accepts max_creatives.')] = False
+    supports_catalog_fanout: Annotated[StrictBool | None, Field(description='Whether this transformer accepts max_creatives.')] = None
     max_creatives_limit: Annotated[IntMin1 | None, Field(description='Per-transformer ceiling on max_creatives (≤ the agent ceiling).')] = None
-    supports_variants: Annotated[StrictBool | None, Field(description='Whether this transformer accepts max_variants > 1 / variant_axis.')] = False
+    supports_variants: Annotated[StrictBool | None, Field(description='Whether this transformer accepts max_variants > 1 / variant_axis.')] = None
     max_variants_limit: Annotated[IntMin1 | None, Field(description='Per-transformer ceiling on max_variants (≤ the agent ceiling).')] = None
     variant_dimensions: Annotated[list[VariantDimensionsItem] | None, Field(description="Variant axis dimensions this transformer supports (⊆ the agent's).", json_schema_extra={'uniqueItems': True})] = None
 

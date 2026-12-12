@@ -82,7 +82,7 @@ class LaterProposals(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/opportunity-context.json', pointer='#/properties/later_proposals')
     accepted: Annotated[StrictBool, Field(description='Whether the seller may create later proposals.')]
     until: Annotated[WireDatetime | None, Field(description='Later-proposal window end.')] = None
-    max_count: Annotated[IntMin1Max50 | None, Field(description='Defaults to 5.')] = 5
+    max_count: Annotated[IntMin1Max50 | None, Field(description='Defaults to 5.')] = None
     min_interval: Annotated[Duration | None, Field(description='Defaults to 1 day.')] = None
 
 

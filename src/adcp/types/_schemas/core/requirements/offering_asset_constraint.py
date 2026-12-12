@@ -23,7 +23,7 @@ class OfferingAssetConstraint(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/requirements/offering-asset-constraint.json', pointer='#')
     asset_group_id: Annotated[str, Field(description="The asset group this constraint applies to. Values are canonical-format vocabulary — each declaration chooses its own group IDs (e.g., 'headlines', 'images', 'videos'). Buyers discover them through Product.format_options[], publisher adagents.json formats[], or creative.supported_formats[] according to context.")]
     asset_type: Annotated[AssetContentType, Field(description='The expected content type for this group.')]
-    required: Annotated[StrictBool | None, Field(description='Whether this asset group must be present in each offering. Defaults to true.')] = True
+    required: Annotated[StrictBool | None, Field(description='Whether this asset group must be present in each offering. Defaults to true.')] = None
     min_count: Annotated[IntMin1 | None, Field(description='Minimum number of items required in this group.')] = None
     max_count: Annotated[IntMin1 | None, Field(description='Maximum number of items allowed in this group.')] = None
     asset_requirements: Annotated[AssetRequirements | None, Field(description='Technical requirements for each item in this group (e.g., max_length for text, min_width/aspect_ratio for images). Applies uniformly to all items in the group.')] = None

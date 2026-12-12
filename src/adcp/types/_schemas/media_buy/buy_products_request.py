@@ -90,7 +90,7 @@ class BuyProductsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequest):
     end_time: WireDatetime
     pacing: Annotated[Pacing | None, Field(description='Aggregate media-buy pacing. In seller-optimized allocation, a seller declaring media_buy.features.seller_optimized_budget MUST accept omission and `even`; it MAY reject `asap` or `front_loaded` with UNSUPPORTED_FEATURE (error.field `pacing`) before any provider mutation and MUST NOT silently coerce them to `even`. Fixed-allocation semantics are unchanged.')] = None
     bidding: BiddingPolicy | None = None
-    paused: StrictBool | None = False
+    paused: StrictBool | None = None
     purchase_order_ref: StrMinLen1MaxLen255 | None = None
     agency_estimate_number: StrMaxLen100 | None = None
     invoice_recipient: Annotated[BusinessEntity | None, Field(description='Authorized per-buy billing entity override.')] = None

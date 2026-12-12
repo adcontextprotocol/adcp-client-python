@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, TypeAdapter
+from pydantic import ConfigDict, Field
 
 from adcp.types._base import MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
@@ -42,9 +42,9 @@ class ListAccountChangesRequest(AdCPVersionEnvelope, AdcpRequest):
     adcp_major_version: AdcpMajorVersion | None = None
     account: Annotated[AccountReference, Field(description='Account whose change feed to read. The resolved account and returned cursor are bound to the authenticated principal.')]
     cursor: Annotated[StrMinLen1MaxLen4096 | None, Field(description='Opaque checkpoint returned by a prior call using the same authenticated principal, authorization scope epoch, account, and normalized filters. Returns changes strictly after the scanned high-water represented by this value. Sellers MUST reject reuse under a different principal, account, or filter set with INVALID_REQUEST at field cursor; an authorization-scope epoch change returns CURSOR_EXPIRED and requires snapshot rebootstrap.')] = None
-    starting_position: Annotated[StartingPosition | None, Field(description='Initial position when cursor is absent. Mutually exclusive with cursor; sellers enforce this semantic rule at runtime so the emitted MCP input schema can remain a plain root object. earliest intentionally begins at the oldest retained change. latest returns a checkpoint at the current seller-ingestion high-water and is used before a race-free snapshot bootstrap.', json_schema_extra={'default': 'earliest'})] = Field(default_factory=lambda: TypeAdapter(StartingPosition).validate_python('earliest'))
+    starting_position: Annotated[StartingPosition | None, Field(description='Initial position when cursor is absent. Mutually exclusive with cursor; sellers enforce this semantic rule at runtime so the emitted MCP input schema can remain a plain root object. earliest intentionally begins at the oldest retained change. latest returns a checkpoint at the current seller-ingestion high-water and is used before a race-free snapshot bootstrap.')] = None
     resource_types: Annotated[list[ListAccountChangesRequestResourceTypesItem] | None, Field(description='Optional exact resource-type filter. The cursor is bound to the normalized filter. Unknown resource types are allowed for forward compatibility.', json_schema_extra={'uniqueItems': True}, max_length=50, min_length=1)] = None
-    max_results: Annotated[IntMin1Max100 | None, Field(description='Maximum changes to return. Sellers still scan through nonmatching records and advance the returned cursor.')] = 50
+    max_results: Annotated[IntMin1Max100 | None, Field(description='Maximum changes to return. Sellers still scan through nonmatching records and advance the returned cursor.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

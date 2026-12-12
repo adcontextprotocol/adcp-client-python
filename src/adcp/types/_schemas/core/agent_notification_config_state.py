@@ -51,7 +51,7 @@ class AgentNotificationConfigState(AdCPBaseModel):
     all_authorized_accounts: Annotated[StrictBool | None, Field(description='Echoed scope acknowledgment for account-anchored event types.')] = None
     include_future_event_types: Annotated[StrictBool | None, Field(description='Echoed from the desired configuration when set.')] = None
     authentication: Annotated[Authentication | None, Field(deprecated=True, description='Rejects `credentials`: credentials are write-only and never read back.')] = None
-    active: StrictBool | None = True
+    active: StrictBool | None = None
     ext: ExtensionObject | None = None
 
 

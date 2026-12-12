@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, TypeAdapter
+from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, AdCPRootModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types.constraints import StrMinLen1
@@ -50,7 +50,7 @@ class ProductRefinementRequestsItemProduct(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/1')
     scope: Annotated[Literal['product'], Field(description='Change scoped to a specific product.'), PinnedDefault]
     product_id: Annotated[StrMinLen1, Field(description='Product ID from a previous product-discovery response.')]
-    action: Annotated[ProductAction | None, Field(description='Requested product-level action.', json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(ProductAction).validate_python('include'))
+    action: Annotated[ProductAction | None, Field(description='Requested product-level action.')] = None
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this product.')] = None
 
 
@@ -73,7 +73,7 @@ class ProductRefinementRequestsItemProposal(Item):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/product-refinement.json', pointer='#/items/oneOf/2')
     scope: Annotated[Literal['proposal'], Field(description='Change scoped to a specific proposal.'), PinnedDefault]
     proposal_id: Annotated[StrMinLen1, Field(description='Proposal ID from a previous product-discovery response.')]
-    action: Annotated[ProposalAction | None, Field(description='Requested proposal-level action.', json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(ProposalAction).validate_python('include'))
+    action: Annotated[ProposalAction | None, Field(description='Requested proposal-level action.')] = None
     ask: Annotated[StrMinLen1 | None, Field(description='What the buyer is asking for on this proposal.')] = None
 
 

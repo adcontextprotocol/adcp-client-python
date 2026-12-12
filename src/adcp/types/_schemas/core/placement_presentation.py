@@ -26,7 +26,7 @@ class Canvas(AdCPBaseModel):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/placement-presentation.json', pointer='#/properties/canvas')
     width: IntMin1Max8192
     height: IntMin1Max8192
-    background_color: BrandDiscoveryColorValue | None = '#ffffff'
+    background_color: BrandDiscoveryColorValue | None = None
 
 
 _VALUES_CONTAIN_COVER_STRETCH: tuple[str, ...] = (

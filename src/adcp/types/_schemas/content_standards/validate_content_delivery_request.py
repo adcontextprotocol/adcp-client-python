@@ -35,7 +35,7 @@ class ValidateContentDeliveryRequest(AdCPVersionEnvelope, AdcpRequest):
     standards_id: Annotated[str, Field(description='Standards configuration to validate against')]
     records: Annotated[list[Item], Field(description='Delivery records to validate (max 10,000)', max_length=10000, min_length=1)]
     feature_ids: Annotated[list[str] | None, Field(description='Specific features to evaluate (defaults to all)', min_length=1)] = None
-    include_passed: Annotated[StrictBool | None, Field(description='Include passed records in results')] = True
+    include_passed: Annotated[StrictBool | None, Field(description='Include passed records in results')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

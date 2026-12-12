@@ -46,8 +46,8 @@ class CreativeOperationFormatDeclaration(AdCPBaseModel):
     applies_to_channels: Annotated[list[MediaChannel] | None, Field(json_schema_extra={'uniqueItems': True})] = None
     seller_preference: SellerPreference | None = None
     locale_policy: CreativeLocalePolicy | None = None
-    canonical_formats_only: StrictBool | None = False
-    experimental: StrictBool | None = False
+    canonical_formats_only: StrictBool | None = None
+    experimental: StrictBool | None = None
     format_shape: str | None = None
     v1_format_ref: Annotated[list[FormatReferenceStructuredObject] | None, Field(min_length=1)] = None
     format_schema: PlatformExtensionReference | None = None

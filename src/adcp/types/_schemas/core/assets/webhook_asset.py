@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, TypeAdapter
+from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types.constraints import HostedWireUrl, IntMin10Max5000
@@ -40,8 +40,8 @@ class WebhookAsset(AdCPBaseModel):
     )
     asset_type: Annotated[Literal['webhook'], Field(description='Discriminator identifying this as a webhook asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
     url: Annotated[HostedWireUrl, Field(description='Webhook URL to call for dynamic content')]
-    method: Annotated[HTTPMethod | None, Field(description='HTTP method', json_schema_extra={'default': 'POST'})] = Field(default_factory=lambda: TypeAdapter(HTTPMethod).validate_python('POST'))
-    timeout_ms: Annotated[IntMin10Max5000 | None, Field(description='Maximum time to wait for response in milliseconds')] = 500
+    method: Annotated[HTTPMethod | None, Field(description='HTTP method')] = None
+    timeout_ms: Annotated[IntMin10Max5000 | None, Field(description='Maximum time to wait for response in milliseconds')] = None
     supported_macros: Annotated[list[UniversalMacro | str] | None, Field(description='Universal macros that can be passed to webhook (e.g., DEVICE_TYPE, COUNTRY). See docs/creative/universal-macros.mdx for full list.')] = None
     required_macros: Annotated[list[UniversalMacro | str] | None, Field(description='Universal macros that must be provided for webhook to function')] = None
     response_type: Annotated[WebhookResponseType, Field(description='Expected content type of webhook response')]

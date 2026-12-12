@@ -303,8 +303,38 @@ def fields(
                 # ``emit.emit``, which prints it and hands it to the suite.  5 of the
                 # bundle's 339 property defaults sit on a required property.
                 mod.drops[at] = stated
-            else:
+            elif "const" in child.annotations or (
+                isinstance(child.annotations.get("enum"), list)
+                and len(child.annotations["enum"]) == 1
+            ):
+                # **THE OWNER, 2026-12-12:** *"model dump should emit valid payload for 3.3.
+                # If that requires default - then produce it, otherwise no."*
+                #
+                # A node admitting exactly one value is the case where producing it decides
+                # nothing for the caller, which is CLAUDE.md section 2's own row: *"the node
+                # admits exactly one (const, or a single-member enum) -> CORRECT, and
+                # wanted"*. Measured over the bundle: 360 property nodes state a default and
+                # NONE of them is of this kind, so this branch carries nothing today and
+                # exists because the rule has two halves and the next bundle may state one.
                 default = stated
+            else:
+                # The node admits SEVERAL values, so a default puts a value on the wire the
+                # caller never chose -- section 2's middle row, *"the class picks one of the
+                # caller's options"*. An optional property is never needed for a valid 3.3
+                # payload, and omitting it says the same thing as sending the document's own
+                # default, because the reader applies that default itself. So the field is
+                # left absent and the model's absence rule keeps it out of the dump.
+                #
+                # Measured: all 360 of the bundle's property defaults are this kind. The one
+                # that forced the question is `replayed`, stated as
+                # `{"type": "boolean", "default": false}` by `core/protocol-envelope.json`:
+                # 3.2 pins the same property to `const: true`, so a dump carrying
+                # `replayed: false` is refused by an older peer at
+                # `#/properties/replayed/const` while absence is valid to both.
+                #
+                # REPORTED through the same channel as the required-property case, so a fact
+                # the document states and the emitter declines to render stays visible.
+                mod.drops[at] = stated
         # **THE ROW'S OTHER HALF IS A DEFAULT NO DOCUMENT STATES, and it is decided at
         # the renderer rather than here, because here there is nothing to decide:** this
         # arm leaves ``default`` at :data:`MISSING`, and the ``= None`` a reader sees in

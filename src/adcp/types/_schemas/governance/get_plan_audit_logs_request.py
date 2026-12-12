@@ -31,7 +31,7 @@ class GetPlanAuditLogsRequest(AdCPVersionEnvelope, AdcpRequest):
     portfolio_plan_ids: Annotated[list[StrMaxLen255] | None, Field(description='Portfolio plan IDs. The governance agent expands each to its member_plan_ids and returns combined audit data.', max_length=100, min_length=1)] = None
     governance_contexts: Annotated[list[StrMaxLen4096] | None, Field(description='Filter audit entries by governance context. Returns only checks and outcomes that share these governance contexts, enabling lifecycle tracing across purchase types.', max_length=100, min_length=1)] = None
     purchase_types: Annotated[list[PurchaseType] | None, Field(description="Filter audit entries by purchase type. Returns only checks and outcomes matching these purchase types (e.g., ['rights_license'] to see all rights activity).", max_length=32, min_length=1)] = None
-    include_entries: Annotated[StrictBool | None, Field(description='Include the full audit trail. Default: false.')] = False
+    include_entries: Annotated[StrictBool | None, Field(description='Include the full audit trail. Default: false.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

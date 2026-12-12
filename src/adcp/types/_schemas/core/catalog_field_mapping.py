@@ -46,7 +46,7 @@ class CatalogFieldMapping(AdCPBaseModel):
     format: Annotated[str | None, Field(description="For transform 'date': the input date format string (e.g., 'YYYYMMDD', 'MM/DD/YYYY', 'DD-MM-YYYY'). Output is always ISO 8601 (e.g., '2025-03-01'). Uses Unicode date pattern tokens.")] = None
     timezone: Annotated[str | None, Field(description="For transform 'date': the timezone of the input value. IANA timezone identifier (e.g., 'UTC', 'America/New_York', 'Europe/Amsterdam'). Defaults to UTC when omitted.")] = None
     by: Annotated[FloatGt0 | None, Field(description="For transform 'divide': the divisor to apply (e.g., 100 to convert integer cents to decimal dollars).")] = None
-    separator: Annotated[str | None, Field(description="For transform 'split': the separator character or string to split on. Defaults to ','.")] = ','
+    separator: Annotated[str | None, Field(description="For transform 'split': the separator character or string to split on. Defaults to ','.")] = None
     default: Annotated[Any | None, Field(description='Fallback value to use when feed_field is absent, null, or empty. Applied after any transform would have been applied. Allows optional feed fields to have a guaranteed baseline value.'), OmittedWhenNone] = None
     ext: ExtensionObject | None = None
 

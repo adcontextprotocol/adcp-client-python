@@ -104,7 +104,7 @@ class AgeRestriction(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/targeting.json', pointer='#/properties/age_restriction')
     min: Annotated[AgeRestrictionMin, Field(description='Minimum age required')]
-    verification_required: Annotated[StrictBool | None, Field(description='Whether verified age (not inferred) is required for compliance')] = False
+    verification_required: Annotated[StrictBool | None, Field(description='Whether verified age (not inferred) is required for compliance')] = None
     accepted_methods: Annotated[list[AgeVerificationMethod] | None, Field(description='Accepted verification methods. If omitted, any method the platform supports is acceptable.', min_length=1)] = None
 
 

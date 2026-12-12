@@ -37,7 +37,7 @@ class PropertyList(AdCPBaseModel):
     filters: Annotated[PropertyListFilters | None, Field(description='Dynamic filters applied when resolving the list')] = None
     brand: Annotated[BrandReference | None, Field(description='Brand reference used to automatically apply appropriate rules. Resolved to full brand identity at execution time.')] = None
     webhook_url: Annotated[HostedWireUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
-    cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period.')] = 24
+    cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period.')] = None
     created_at: Annotated[WireDatetime | None, Field(description='When the list was created')] = None
     updated_at: Annotated[WireDatetime | None, Field(description='When the list was last modified')] = None
     property_count: Annotated[StrictInt | None, Field(description='Number of properties in the resolved list (at time of last resolution)'), SchemaIntegral] = None

@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, StrictBool, TypeAdapter
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, RequiredGroups, Rule
@@ -51,7 +51,7 @@ class Item(AdCPBaseModel):
     inputs: Annotated[list[BuildCreativeSuccessPreviewPreviewsItemInput] | None, Field(description='Array of input sets for generating multiple preview variants', min_length=1)] = None
     template_id: Annotated[str | None, Field(description='Specific template ID for custom format rendering')] = None
     quality: Annotated[CreativeQuality | None, Field(description='Render quality for this preview. Overrides batch-level default.')] = None
-    output_format: Annotated[PreviewOutputFormat | None, Field(description='Output format for this preview. Overrides batch-level default.', json_schema_extra={'default': 'url'})] = Field(default_factory=lambda: TypeAdapter(PreviewOutputFormat).validate_python('url'))
+    output_format: Annotated[PreviewOutputFormat | None, Field(description='Output format for this preview. Overrides batch-level default.')] = None
     item_limit: Annotated[IntMin1 | None, Field(description='Maximum number of catalog items to render in this preview.')] = None
 
 
@@ -79,12 +79,12 @@ class PreviewCreativeRequest(AdCPVersionEnvelope, AdcpRequest):
     inputs: Annotated[list[BuildCreativeSuccessPreviewPreviewsItemInput] | None, Field(description='Array of input sets for generating multiple preview variants. Each input set defines macros and context values for one preview rendering. Used in single mode.', min_length=1)] = None
     template_id: Annotated[str | None, Field(description='Specific template ID for custom format rendering. Used in single mode.')] = None
     quality: Annotated[CreativeQuality | None, Field(description="Render quality. 'draft' produces fast, lower-fidelity renderings. 'production' produces full-quality renderings. In batch mode, sets the default for all requests (individual items can override).")] = None
-    output_format: Annotated[PreviewOutputFormat | None, Field(description="Output format. 'url' returns preview_url (iframe-embeddable URL), 'html' returns preview_html (raw HTML). In batch mode, sets the default for all requests (individual items can override). Default: 'url'.", json_schema_extra={'default': 'url'})] = Field(default_factory=lambda: TypeAdapter(PreviewOutputFormat).validate_python('url'))
+    output_format: Annotated[PreviewOutputFormat | None, Field(description="Output format. 'url' returns preview_url (iframe-embeddable URL), 'html' returns preview_html (raw HTML). In batch mode, sets the default for all requests (individual items can override). Default: 'url'.")] = None
     item_limit: Annotated[IntMin1 | None, Field(description='Maximum number of catalog items to render per preview variant. Used in single mode. Creative agents SHOULD default to a reasonable sample when omitted and the catalog is large.')] = None
     requests: Annotated[list[Item] | None, Field(description="Array of preview requests (1-50 items). Required when request_type is 'batch'. Each item follows the single request structure.", max_length=50, min_length=1)] = None
     variant_id: Annotated[str | None, Field(description="Agent-assigned AdCP served-execution identifier from get_creative_delivery. Required when request_type is 'variant'. It is agent-unique when the source agent advertises creative.supports_revisions; for legacy agents the published scope remains agent plus creative, and callers SHOULD also send creative_id to disambiguate reused values.")] = None
     creative_id: Annotated[str | None, Field(description='Creative-library identifier. In single mode, previews the stored canonical creative without requiring the caller to reconstruct its manifest. Also available as context in variant mode.')] = None
-    allow_async: Annotated[StrictBool | None, Field(description="Opt in to an asynchronous preview response. When true, the creative agent MAY return status 'submitted' with a task_id only when rendering has been handed to a queue or external renderer and will continue after the request connection is released. Active processing on an open connection uses working progress instead. The buyer polls get_task_status for completion. When false or absent, the agent MUST return a synchronous preview response or a terminal protocol error; it MUST NOT return the submitted shape. This field applies to preview_creative only; build_creative already defines its own async lifecycle.")] = False
+    allow_async: Annotated[StrictBool | None, Field(description="Opt in to an asynchronous preview response. When true, the creative agent MAY return status 'submitted' with a task_id only when rendering has been handed to a queue or external renderer and will continue after the request connection is released. Active processing on an open connection uses working progress instead. The buyer polls get_task_status for completion. When false or absent, the agent MUST return a synchronous preview response or a terminal protocol error; it MUST NOT return the submitted shape. This field applies to preview_creative only; build_creative already defines its own async lifecycle.")] = None
     push_notification_config: Annotated[PushNotificationConfig | None, Field(description='Optional webhook configuration for terminal completion/failure notifications when allow_async is true and preview_creative returns a submitted task envelope. Submitted tasks remain pollable through get_task_status whether or not this field is present. If the agent accepts this configuration and returns submitted, it MUST deliver at least the terminal notification; if it cannot honor the webhook, it MUST return a structured error. Presence of this field alone MUST NOT cause asynchronous execution.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

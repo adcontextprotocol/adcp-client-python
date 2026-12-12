@@ -35,7 +35,7 @@ class OfferPrice(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='trusted-match/offer-price.json', pointer='#')
     amount: Annotated[NonNegativeFloat, Field(description='Price amount in the specified currency')]
-    currency: Annotated[StrCurrencyCode | None, Field(description='ISO 4217 currency code')] = 'USD'
+    currency: Annotated[StrCurrencyCode | None, Field(description='ISO 4217 currency code')] = None
     model: Annotated[Model, Field(description='Pricing model for this offer')]
 
 

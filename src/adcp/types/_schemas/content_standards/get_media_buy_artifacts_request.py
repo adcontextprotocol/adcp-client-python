@@ -33,7 +33,7 @@ class GetMediaBuyArtifactsRequest(AdCPVersionEnvelope, AdcpRequest):
     account: Annotated[AccountReference | None, Field(description='Filter artifacts to a specific account. When omitted, returns artifacts across all accessible accounts.')] = None
     media_buy_id: Annotated[str, Field(description='Media buy to get artifacts from')]
     package_ids: Annotated[list[str] | None, Field(description='Filter to specific packages within the media buy', min_length=1)] = None
-    failures_only: Annotated[StrictBool | None, Field(description="When true, only return artifacts where the seller's local model returned local_verdict: 'fail'. Useful for auditing false positives. Not useful when the seller does not run a local evaluation model (all verdicts are 'unevaluated').")] = False
+    failures_only: Annotated[StrictBool | None, Field(description="When true, only return artifacts where the seller's local model returned local_verdict: 'fail'. Useful for auditing false positives. Not useful when the seller does not run a local evaluation model (all verdicts are 'unevaluated').")] = None
     time_range: Annotated[TimeRange | None, Field(description='Filter to specific time period')] = None
     pagination: Annotated[ObjMaxResultsCursor | None, Field(description='Pagination parameters. Uses higher limits than standard pagination because artifact result sets can be very large.')] = None
     context: ContextObject | None = None

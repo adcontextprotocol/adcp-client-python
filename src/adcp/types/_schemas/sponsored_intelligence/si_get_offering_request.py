@@ -25,8 +25,8 @@ class SIGetOfferingRequest(AdCPVersionEnvelope, AdcpRequest):
     offering_id: Annotated[StrMaxLen255, Field(description='Offering identifier from the catalog to get details for')]
     intent: Annotated[StrMaxLen255 | None, Field(description="Optional natural language description of user intent for personalized results (e.g., 'mens size 14 near Cincinnati'). Must be anonymous - no PII.")] = None
     context: ContextObject | None = None
-    include_products: Annotated[StrictBool | None, Field(description='Whether to include matching products in the response')] = False
-    product_limit: Annotated[IntMin1Max50 | None, Field(description='Maximum number of matching products to return')] = 5
+    include_products: Annotated[StrictBool | None, Field(description='Whether to include matching products in the response')] = None
+    product_limit: Annotated[IntMin1Max50 | None, Field(description='Maximum number of matching products to return')] = None
     ext: ExtensionObject | None = None
 
 

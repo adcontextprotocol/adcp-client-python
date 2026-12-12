@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool, TypeAdapter
+from pydantic import ConfigDict, Field, NonNegativeFloat, NonNegativeInt, StrictBool
 
 from adcp.types._base import (
     AdCPBaseModel,
@@ -306,7 +306,7 @@ class BuildCreativeVariantSuccess(BuildCreativeResponse):
     currency: Annotated[CurrencyCode | None, Field(description='ISO 4217 currency code for the aggregate vendor_cost.')] = None
     keep_mode_applied: Annotated[KeepMode | None, Field(description="Echoes the `keep_mode` the agent applied (mirrors the request hint). Present when the request set `keep_mode`. `keep_mode` is advisory — it does not change what is produced or billed (you pay for every leaf in `variants[]`) — so this echo is the buyer's confirmation that the hint was received, the audit paper trail for a 'I asked for keep_one but was billed for N' dispute. Whether the agent acted on it shows in the `recommended`/`rank` it set on the leaves.")] = None
     selection_strategy_applied: Annotated[CreativeSelectionStrategy | None, Field(description='Echoes the selection_strategy the agent applied when max_creatives sampling occurred (mirrors keep_mode_applied). Present when the request set selection_strategy. The ranking itself shows in the rank/recommended on creatives[].variants[].')] = None
-    budget_status: Annotated[BudgetStatus | None, Field(description='`complete` (default; absent == complete for back-compat) means the agent produced everything requested. `capped` means a `max_spend` ceiling stopped production early: every returned leaf is real/billed, and an advisory `BUDGET_CAP_REACHED` entry in `errors[]` is the authoritative cap signal. The leaf-granular shortfall is `leaves_returned` < `leaves_total` (do NOT rely on items_returned < items_total — that is also the normal max_creatives-sampling signal and does not capture a mid-item or variant-only cap). This is a successful partial build, not a failure.', json_schema_extra={'default': 'complete'})] = Field(default_factory=lambda: TypeAdapter(BudgetStatus).validate_python('complete'))
+    budget_status: Annotated[BudgetStatus | None, Field(description='`complete` (default; absent == complete for back-compat) means the agent produced everything requested. `capped` means a `max_spend` ceiling stopped production early: every returned leaf is real/billed, and an advisory `BUDGET_CAP_REACHED` entry in `errors[]` is the authoritative cap signal. The leaf-granular shortfall is `leaves_returned` < `leaves_total` (do NOT rely on items_returned < items_total — that is also the normal max_creatives-sampling signal and does not capture a mid-item or variant-only cap). This is a successful partial build, not a failure.')] = None
     errors: Annotated[list[Error] | None, Field(description='Advisory (non-terminal) entries on an otherwise-successful build — e.g. a `BUDGET_CAP_REACHED` notice when `budget_status` is `capped`. Terminal failures use the BuildCreativeError shape, not this field.')] = None
     sandbox: Annotated[StrictBool | None, Field(description='When true, this response contains simulated data from sandbox mode.')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp when the earliest generated asset URL expires across all variants. Re-build after this time to get fresh URLs.')] = None

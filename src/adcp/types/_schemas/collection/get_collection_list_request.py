@@ -23,7 +23,7 @@ class ObjMaxResultsCursor(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/get-collection-list-request.json', pointer='#/properties/pagination')
-    max_results: Annotated[PaginationMaxResults | None, Field(description='Maximum number of collections to return per page')] = 1000
+    max_results: Annotated[PaginationMaxResults | None, Field(description='Maximum number of collections to return per page')] = None
     cursor: Annotated[str | None, Field(description='Opaque cursor from a previous response to fetch the next page')] = None
 
 
@@ -37,7 +37,7 @@ class GetCollectionListRequest(AdCPVersionEnvelope, AdcpRequest):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='collection/get-collection-list-request.json', pointer='#')
     list_id: Annotated[str, Field(description='ID of the collection list to retrieve')]
     account: Annotated[AccountReference | None, Field(description='Account that owns the list. Required when the authenticated agent has access to multiple accounts and the list_id is not globally unique within that scope; optional otherwise.')] = None
-    resolve: Annotated[StrictBool | None, Field(description='Whether to apply filters and return resolved collections (default: true)')] = True
+    resolve: Annotated[StrictBool | None, Field(description='Whether to apply filters and return resolved collections (default: true)')] = None
     pagination: Annotated[ObjMaxResultsCursor | None, Field(description='Pagination parameters. Uses higher limits than standard pagination because collection lists can contain thousands of entries.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

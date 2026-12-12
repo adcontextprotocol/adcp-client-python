@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import ConfigDict, Field, StrictBool, TypeAdapter
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
@@ -68,8 +68,8 @@ class Sort(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/tasks-list-request.json', pointer='#/properties/sort')
-    field: Annotated[SortField | None, Field(description='Field to sort by', json_schema_extra={'default': 'created_at'})] = Field(default_factory=lambda: TypeAdapter(SortField).validate_python('created_at'))
-    direction: Annotated[SortDirection | None, Field(description='Sort direction', json_schema_extra={'default': 'desc'})] = Field(default_factory=lambda: TypeAdapter(SortDirection).validate_python('desc'))
+    field: Annotated[SortField | None, Field(description='Field to sort by')] = None
+    direction: Annotated[SortDirection | None, Field(description='Sort direction')] = None
 
 
 class TasksListRequest(AdCPVersionEnvelope):
@@ -84,7 +84,7 @@ class TasksListRequest(AdCPVersionEnvelope):
     filters: Annotated[Filters | None, Field(description='Filter criteria for querying tasks')] = None
     sort: Annotated[Sort | None, Field(description='Sorting parameters')] = None
     pagination: PaginationRequest | None = None
-    include_history: Annotated[StrictBool | None, Field(description='Include full conversation history for each task (may significantly increase response size)')] = False
+    include_history: Annotated[StrictBool | None, Field(description='Include full conversation history for each task (may significantly increase response size)')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

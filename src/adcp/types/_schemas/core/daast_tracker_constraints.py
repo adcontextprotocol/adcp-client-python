@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, ClassVar
 
-from pydantic import AfterValidator, Field, TypeAdapter
+from pydantic import AfterValidator, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Distinct, Match, NegatedConditional, Rule
@@ -71,7 +71,7 @@ class DAASTTrackerConstraints(AdCPBaseModel):
         Approximation(document='core/daast-tracker-constraints.json', pointer='#/allOf/1', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'target': {'const': 'companion'}}, 'required': ['target']}, reason='no-rule-carries-the-conditional'),
     )
     daast_event: DaastEvent | None = None
-    target: Annotated[DaastTarget | None, Field(json_schema_extra={'default': 'linear'})] = Field(default_factory=lambda: TypeAdapter(DaastTarget).validate_python('linear'))
+    target: DaastTarget | None = None
     offset: DaastOffset | None = None
     daast_versions: DaastVersions | None = None
 

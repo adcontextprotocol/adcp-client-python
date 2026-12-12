@@ -245,7 +245,7 @@ class Delivery(AdCPBaseModel):
     reporting_period: Annotated[DatetimeRange | None, Field(description='Start and end timestamps for the reporting window.')] = None
     cumulative_spend: Annotated[NonNegativeFloat | None, Field(description='Buyer-attributed cumulative spend for the governed action.')] = None
     currency: CurrencyCode | None = None
-    period_closed: Annotated[StrictBool | None, Field(description='Buyer-declared operational closure of this governance reporting period. When true, governance freezes the period after recording this observation. An unresolved mismatch becomes closed_unresolved and no longer blocks later governance. Closure is not final billing or commercial settlement.')] = False
+    period_closed: Annotated[StrictBool | None, Field(description='Buyer-declared operational closure of this governance reporting period. When true, governance freezes the period after recording this observation. An unresolved mismatch becomes closed_unresolved and no longer blocks later governance. Closure is not final billing or commercial settlement.')] = None
     impressions: NonNegativeInt | None = None
 
 

@@ -17,7 +17,7 @@ class PaginationRequest(AdCPBaseModel):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/pagination-request.json', pointer='#')
-    max_results: Annotated[IntMin1Max100 | None, Field(description='Maximum number of items to return per page')] = 50
+    max_results: Annotated[IntMin1Max100 | None, Field(description='Maximum number of items to return per page')] = None
     cursor: Annotated[str | None, Field(description='Opaque cursor from a previous response to fetch the next page')] = None
 
 

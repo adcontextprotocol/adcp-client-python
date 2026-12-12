@@ -153,8 +153,8 @@ class ProductAudienceEvidenceRequirements(AdCPBaseModel):
     accepted_resolution_methods: Annotated[list[AudienceResolutionMethod] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     minimum_confidence: FloatMin0Max1 | None = None
     maximum_age: MaximumAge | None = None
-    methodology_documentation_required: StrictBool | None = False
-    independent_attestation_required: StrictBool | None = False
+    methodology_documentation_required: StrictBool | None = None
+    independent_attestation_required: StrictBool | None = None
     accepted_attestation_issuers: Annotated[list[Item] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     accepted_attestation_claim_types: Annotated[list[HostedWireUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     ext: ExtensionObject | None = None

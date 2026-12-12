@@ -36,7 +36,7 @@ class CollectionList(AdCPBaseModel):
     filters: Annotated[CollectionListFilters | None, Field(description='Dynamic filters applied when resolving the list')] = None
     brand: Annotated[BrandReference | None, Field(description='Brand reference used to automatically apply appropriate rules. Resolved to full brand identity at execution time.')] = None
     webhook_url: Annotated[HostedWireUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
-    cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period. Defaults to 168 (one week) because collection metadata changes less frequently than property metadata.')] = 168
+    cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period. Defaults to 168 (one week) because collection metadata changes less frequently than property metadata.')] = None
     created_at: Annotated[WireDatetime | None, Field(description='When the list was created')] = None
     updated_at: Annotated[WireDatetime | None, Field(description='When the list was last modified')] = None
     collection_count: Annotated[StrictInt | None, Field(description='Number of collections in the resolved list (at time of last resolution)'), SchemaIntegral] = None

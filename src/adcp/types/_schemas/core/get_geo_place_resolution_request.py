@@ -34,7 +34,7 @@ class GetGeographicPlaceResolutionRequest(AdCPBaseModel):
     system_version: Annotated[StrMinLen1 | None, Field(description='Optional exact supported catalog version to search.')] = None
     locale: Annotated[LanguageTag | None, Field(description='Optional BCP 47 language tag for returned labels.')] = None
     cursor: StrMinLen1 | None = None
-    limit: IntMin1Max100 | None = 20
+    limit: IntMin1Max100 | None = None
 
 
 __all__ = ["GetGeographicPlaceResolutionRequest"]

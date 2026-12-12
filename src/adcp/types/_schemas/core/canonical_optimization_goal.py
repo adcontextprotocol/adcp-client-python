@@ -104,7 +104,7 @@ class Item(AdCPBaseModel):
     event_type: EventType
     custom_event_name: StrMinLen1 | None = None
     value_field: StrMinLen1 | None = None
-    value_factor: StrictFloat | None = 1
+    value_factor: StrictFloat | None = None
 
 
 class CanonicalOptimizationGoalEvent(CanonicalOptimizationGoal):

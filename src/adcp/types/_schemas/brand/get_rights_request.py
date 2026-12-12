@@ -33,7 +33,7 @@ class GetRightsRequest(AdCPVersionEnvelope, AdcpRequest):
     countries: Annotated[list[CountryCode] | None, Field(description='Countries where rights are needed (ISO 3166-1 alpha-2). Filters to rights available in these markets.', max_length=256)] = None
     brand_id: Annotated[StrMaxLen255 | None, Field(description="Search within a specific brand's rights. If omitted, searches across the agent's full roster.")] = None
     right_type: Annotated[RightType | None, Field(description='Filter by type of rights (talent, music, stock_media, etc.)')] = None
-    include_excluded: Annotated[StrictBool | None, Field(description='Include filtered-out results in the excluded array with reasons. Defaults to false.')] = False
+    include_excluded: Annotated[StrictBool | None, Field(description='Include filtered-out results in the excluded array with reasons. Defaults to false.')] = None
     pagination: Annotated[PaginationRequest | None, Field(description='Pagination parameters for large result sets')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

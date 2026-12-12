@@ -112,7 +112,7 @@ class Repair(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/account-change.json', pointer='#/properties/repair')
     task: Annotated[Task, Field(description='Allowlisted authoritative read task. This is a repair hint, never an instruction to dispatch dynamically. The buyer constructs and validates the request locally from the authenticated feed account and resource identity. list_proposals repairs resource.type proposal records (actions created and status_changed, with parent_ids.opportunity_id when the proposal has one); sellers MUST NOT emit proposal records to callers whose negotiated AdCP version is below 3.3. A proposal record older than the 30-day terminal retention repairs with available false and unavailable_reason deleted.')]
-    available: Annotated[StrictBool | None, Field(description='False when deletion or compelled erasure makes the resource unavailable on the repair read.')] = True
+    available: Annotated[StrictBool | None, Field(description='False when deletion or compelled erasure makes the resource unavailable on the repair read.')] = None
     unavailable_reason: UnavailableReason | None = None
 
 

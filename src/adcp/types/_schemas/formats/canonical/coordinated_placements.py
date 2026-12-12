@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import AfterValidator, ConfigDict, Field, NonNegativeInt, StrictBool, TypeAdapter
+from pydantic import AfterValidator, ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import AtLeastOne, ForbiddenGroups, Rule, UniqueItems
@@ -277,7 +277,7 @@ class SharedSlotsItem(AdCPBaseModel):
     )
     asset_group_id: BrandDiscoveryAgentId
     asset_type: AssetType
-    required: StrictBool | None = False
+    required: StrictBool | None = None
     min: NonNegativeInt | None = None
     max: IntMin1 | None = None
     consumed_by: Annotated[list[str], Field(description='Component IDs that consume this shared asset. Every value MUST resolve to `components[].component_id`.', json_schema_extra={'uniqueItems': True}, min_length=1)]
@@ -291,10 +291,10 @@ class CanonicalFormatCoordinatedPlacements(CanonicalFormatBase):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='formats/canonical/coordinated_placements.json', pointer='#')
-    experimental: Annotated[StrictBool | None, Field(description='Experimental in AdCP 3.2 while the creative working group gathers implementation evidence for atomic cross-placement composition.')] = True
-    v1_translatable: Annotated[StrictBool | None, Field(description='No v1 named-format equivalent can express a coordinated multi-placement buy.')] = False
-    since_version: Annotated[CanonicalFormatBaseMigrationTargetVersion | None, Field(description="AdCP MAJOR.MINOR version that introduced this canonical (e.g., '3.1', '3.2'). Lets adopters reason about minimum protocol version requirements when consuming a format declaration. Patch precision is intentionally rejected — canonicals are introduced at minor-version boundaries.")] = '3.2'
-    composition_model: Annotated[CompositionModel | None, Field(description='Whether the surface composes deterministically (buyer can predict per-slot rendering — sponsored_placement, image, video) or algorithmically (surface chooses combinations or phrasing — responsive_creative, agent_placement).', json_schema_extra={'default': 'deterministic'})] = Field(default_factory=lambda: TypeAdapter(CompositionModel).validate_python('deterministic'))
+    experimental: Annotated[StrictBool | None, Field(description='Experimental in AdCP 3.2 while the creative working group gathers implementation evidence for atomic cross-placement composition.')] = None
+    v1_translatable: Annotated[StrictBool | None, Field(description='No v1 named-format equivalent can express a coordinated multi-placement buy.')] = None
+    since_version: Annotated[CanonicalFormatBaseMigrationTargetVersion | None, Field(description="AdCP MAJOR.MINOR version that introduced this canonical (e.g., '3.1', '3.2'). Lets adopters reason about minimum protocol version requirements when consuming a format declaration. Patch precision is intentionally rejected — canonicals are introduced at minor-version boundaries.")] = None
+    composition_model: Annotated[CompositionModel | None, Field(description='Whether the surface composes deterministically (buyer can predict per-slot rendering — sponsored_placement, image, video) or algorithmically (surface chooses combinations or phrasing — responsive_creative, agent_placement).')] = None
     components: Annotated[Annotated[list[ComponentsItem], AfterValidator(AtLeastOne(values=(), pinned=(('required', True),)))], Field(min_length=2)]
     shared_slots: Annotated[list[SharedSlotsItem] | None, Field(description='Manifest slots supplied once and consumed by one or more coordinated components.')] = None
 

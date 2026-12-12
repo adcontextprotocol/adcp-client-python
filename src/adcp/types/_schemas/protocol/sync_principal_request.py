@@ -72,7 +72,7 @@ class SyncPrincipalRequest(AdCPVersionEnvelope, AdcpRequest):
     expected_configuration_version: Annotated[StrMinLen1MaxLen255 | None, Field(description='Optional optimistic-concurrency fence returned by a previous successful sync. When present and stale, the seller rejects the whole request without mutation. Compare only for equality.')] = None
     expected_principal_kind: Annotated[PrincipalKind | None, Field(deprecated=True, description='Deprecated in 3.3. Optional assertion fence, not identity input: the caller states which party kind it believes it is authenticating as. When present and different from the seller-resolved principal_kind, the seller rejects the whole request with CONFLICT before mutation. The field never influences resolution.')] = None
     configuration: Annotated[Configuration, Field(description='Sections to replace atomically. At least one section is required. A present array is complete desired state for that section; [] clears it; omission leaves it unchanged.')]
-    dry_run: Annotated[StrictBool | None, Field(description='Validate the proposed replacements and report the would-be action without persisting them, issuing durable identifiers or grants, or sending endpoint proof challenges.')] = False
+    dry_run: Annotated[StrictBool | None, Field(description='Validate the proposed replacements and report the would-be action without persisting them, issuing durable identifiers or grants, or sending endpoint proof challenges.')] = None
     context: ContextObject | None = None
     ext: ExtensionObject | None = None
 

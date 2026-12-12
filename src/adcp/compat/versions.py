@@ -1274,6 +1274,72 @@ def log_conversion_summary(
     )
 
 
+def _drop_a_fresh_replay_marker(
+    tool: str,
+    result: dict[str, Any],
+    source: str,
+    target: str,
+    step: int,
+    losses: list[ConversionLoss],
+) -> None:
+    """Drop ``replayed: false`` when the target release pins the property to another value.
+
+    ``core/protocol-envelope.json`` states ``replayed`` as ``{"type": "boolean", "default":
+    false}`` and says what the two forms mean: *"Set to true when this response was returned
+    from the idempotency cache rather than from a fresh execution. Set to false (or omitted)
+    when the request was executed fresh."* So on 3.3 ``false`` and absence are the SAME
+    statement.
+
+    Under 3.2 the property is ``{"type": "boolean", "const": true}`` -- it exists only to
+    mark a cached replay, and a fresh execution is expressed by OMITTING it. ``false`` is not
+    a value that release admits, so a response carrying it is refused at
+    ``#/properties/replayed/const``. Nine tests of
+    ``tests/test_property_list_integration.py`` failed exactly there, and the SDK emits the
+    key because the document states the default and ``model_dump`` writes a field holding
+    one.
+
+    Dropping is therefore the faithful translation and not a convenience: absence carries the
+    same meaning to the older peer, which is why it is recorded as a loss rather than a
+    silent edit.
+
+    **ASKED OF THE TARGET'S OWN SCHEMA, and NOT generalised to every pin a payload
+    violates.** A blanket rule would drop a ``status`` of ``failed`` where the target pinned
+    ``completed``, which misreports a failure as a missing key. What licenses this one is the
+    document's own sentence equating absence with ``false``; no keyword states that, so the
+    property is named here and the CONDITION is read from the release.
+    """
+    if step >= 0 or result.get("replayed") is not False:
+        return
+    pinned = _pinned_in_target("replayed", tool, target)
+    if pinned is _NO_PIN or pinned is False:
+        return
+    del result["replayed"]
+    losses.append(ConversionLoss("/replayed", source, target))
+
+
+#: ``_pinned_in_target``'s answer where the release states no ``const`` for the property,
+#: which a bare ``None`` could not distinguish from a pin whose value IS ``None``.
+_NO_PIN = object()
+
+
+def _pinned_in_target(name: str, tool: str, target: str) -> Any:
+    """The ``const`` the ``target`` release states for a root property, or :data:`_NO_PIN`.
+
+    Read through the same validator the response is graded against, so the pin this consults
+    and the pin that refuses a payload cannot come apart. A release with no schema for the
+    tool, or a validator that cannot be built, answers :data:`_NO_PIN` -- a conversion must
+    not fail because a release is unknown.
+    """
+    try:
+        from adcp.validation.schema_validator import get_validator
+
+        schema = getattr(get_validator(tool, "sync", version=target), "schema", None) or {}
+        node = (schema.get("properties") or {}).get(name) or {}
+    except Exception:
+        return _NO_PIN
+    return node["const"] if "const" in node else _NO_PIN
+
+
 def _convert_compact_status(
     tool: str,
     result: dict[str, Any],
@@ -1386,6 +1452,7 @@ def _convert_payload(
                 result.setdefault("cache_scope", scope)
         if direction != "request":
             _convert_compact_status(tool, result, source, target, step, losses)
+            _drop_a_fresh_replay_marker(tool, result, source, target, step, losses)
             if step < 0 and minor == 3:
                 for name in _LATEST_LINE_ONLY_FIELDS.get(tool, ()):
                     if name in result:

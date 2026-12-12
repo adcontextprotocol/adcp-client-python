@@ -52,7 +52,7 @@ class AccountReferenceBrandOperator(AccountReference):
     operator_unit: Annotated[OperatorUnit | None, Field(description='Optional operator-owned business unit, agency seat, or platform account. An account attribute: id acts as a lookup filter; name is display metadata and never filters.')] = None
     currency: Annotated[CurrencyCode | None, Field(description="ISO 4217 transaction currency when the seller's advertiser object is currency-bound. An account attribute that acts as a lookup filter; media buys on the account MUST use it. Omit when currency is selected independently per media buy.")] = None
     timezone: Annotated[StrMinLen1 | None, Field(description='Account timezone. An account attribute that acts as a lookup filter when get_adcp_capabilities.account.timezone declares account_fixed with buyer_selected; omit it for seller_fixed or seller_assigned accounts.')] = None
-    sandbox: Annotated[StrictBool | None, Field(description='When true, selects the sandbox account for this brand/operator pair. Defaults to false, which selects the production account.')] = False
+    sandbox: Annotated[StrictBool | None, Field(description='When true, selects the sandbox account for this brand/operator pair. Defaults to false, which selects the production account.')] = None
 
 
 AccountReference._branch_models = (AccountReferenceAccountId, AccountReferenceBrandOperator,)

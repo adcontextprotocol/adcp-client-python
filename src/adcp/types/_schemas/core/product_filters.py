@@ -5,7 +5,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, StrictBool, TypeAdapter
+from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Presence, RequiredGroups, Rule, UniqueItems
@@ -222,7 +222,7 @@ class SignalTargetingItem(BranchDispatchMixin, AdCPBaseModel):
     @classmethod
     def _branch_combinator(cls) -> str:
         return "oneOf"
-    targeting_mode: Annotated[TargetingMode | None, Field(description="Desired use of this signal on the product. 'include' requires the product option to allow use in an any group. 'exclude' requires the product option to allow use in a none group.", json_schema_extra={'default': 'include'})] = Field(default_factory=lambda: TypeAdapter(TargetingMode).validate_python('include'))
+    targeting_mode: Annotated[TargetingMode | None, Field(description="Desired use of this signal on the product. 'include' requires the product option to allow use in an any group. 'exclude' requires the product option to allow use in a none group.")] = None
 
 
 class ItemBinary(SignalTargetingItem, SignalTargetingBinary):
@@ -340,7 +340,7 @@ class KeywordsItem(AdCPBaseModel):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/keywords/items')
     keyword: Annotated[StrMinLen1, Field(description='The keyword to target')]
-    match_type: Annotated[MatchType | None, Field(json_schema_extra={'default': 'broad'})] = Field(default_factory=lambda: TypeAdapter(MatchType).validate_python('broad'))
+    match_type: MatchType | None = None
 
 
 class ProductFilters(AdCPBaseModel):

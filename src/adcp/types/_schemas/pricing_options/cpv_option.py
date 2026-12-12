@@ -53,7 +53,7 @@ class CPVPricingOption(AdCPBaseModel):
     currency: Annotated[CurrencyCode, Field(description='ISO 4217 currency code')]
     fixed_price: Annotated[NonNegativeFloat | None, Field(description='Fixed price per view. If present, this is fixed pricing. If absent, auction-based.')] = None
     floor_price: Annotated[NonNegativeFloat | None, Field(description='Minimum acceptable bid for auction pricing (mutually exclusive with fixed_price). Bids below this value will be rejected.')] = None
-    max_bid: Annotated[StrictBool | None, Field(deprecated=True, description='DEPRECATED in 3.2 and removed in the next major. Legacy hint used only to normalize package bid_price to bidding.max_bid (true) or bidding.bid_amount (false/absent). New buyers express intent directly in bidding.')] = False
+    max_bid: Annotated[StrictBool | None, Field(deprecated=True, description='DEPRECATED in 3.2 and removed in the next major. Legacy hint used only to normalize package bid_price to bidding.max_bid (true) or bidding.bid_amount (false/absent). New buyers express intent directly in bidding.')] = None
     price_guidance: Annotated[PriceGuidance | None, Field(description='Optional pricing guidance for auction-based bidding')] = None
     parameters: Annotated[Parameters, Field(description='CPV-specific parameters defining the view threshold')]
     min_spend_per_package: Annotated[NonNegativeFloat | None, Field(description='Minimum spend requirement per package using this pricing option, in the specified currency')] = None

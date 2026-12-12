@@ -51,7 +51,7 @@ class ListProposalsRequest(AdCPVersionEnvelope, AdcpRequest):
     proposal_ids: Annotated[list[StrMinLen1MaxLen255] | None, Field(description='Return only these proposals. Unknown or inaccessible IDs are omitted, not errors.', json_schema_extra={'uniqueItems': True}, max_length=100, min_length=1)] = None
     dispositions: Annotated[list[ProposalDisposition] | None, Field(description='Return only proposals in these dispositions. Defaults to every disposition. Terminal snapshots are retained for at least 30 days after their disposition changed.', json_schema_extra={'uniqueItems': True}, max_length=32, min_length=1)] = None
     cursor: StrMinLen1MaxLen4096 | None = None
-    max_results: IntMin1Max100 | None = 25
+    max_results: IntMin1Max100 | None = None
     ext: ExtensionObject | None = None
 
 
