@@ -17,7 +17,7 @@ invocation                                 population                 measured
 a lane artifact over the whole tree        646 files, tests included  2,120 errors
 =========================================  =========================  ==================
 
-This module ranges over the FIRST one only -- ``make typecheck``'s first leg, the shipped
+This module ranges over the FIRST one only -- ``make typecheck``'s first step, the shipped
 package -- and states that in its output so a figure taken from it cannot be quoted as one
 of the other two.
 
@@ -283,7 +283,7 @@ def partition(log: str) -> dict[str, Any]:
             held["origin"] = "MIXED -- see by_cause_and_origin"
     return {
         "invocation": "mypy src/adcp/ --no-incremental",
-        "population": "make typecheck's FIRST leg, the shipped package -- NOT the 95 of "
+        "population": "make typecheck's FIRST step, the shipped package -- NOT the 95 of "
         "`mypy --strict tests/type_checks/` and NOT a whole-tree run that includes tests",
         "interpreter": sys.executable,
         "errors": len(rows),

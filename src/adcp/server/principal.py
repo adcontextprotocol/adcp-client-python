@@ -695,7 +695,7 @@ class PrincipalService:
         # **A WIRE PAYLOAD THIS CANNOT PARSE IS AN `INVALID_REQUEST`, NOT AN EXCEPTION.**  The
         # parameter admits a `Mapping`, so a caller reaches here with whatever arrived on the
         # wire, and a buyer sending a malformed configuration is owed the same structured
-        # answer the empty-configuration clause below gives -- a refusal it can read, not a
+        # answer the empty-configuration clause that follows gives -- a refusal it can read, not a
         # `ValidationError` escaping the handler. Pydantic's message names the node it
         # refused, which is what makes the refusal actionable.
         # Validated unconditionally, including an already-typed request: this call also

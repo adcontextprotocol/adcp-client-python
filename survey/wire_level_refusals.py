@@ -15,7 +15,7 @@ dict through the transport -- where a handler can answer with a structured proto
 
 **AND THE TEST IS NOT ALWAYS THE PARTY AT FAULT, which the first reading of this missed and
 which is why it reports WHERE the refusal was raised.**  Measured over the 158-red run: of the
-five rows the conjunction below selects, ALL FIVE handed a plain dict to
+five rows the conjunction that follows selects, ALL FIVE handed a plain dict to
 ``PrincipalService.sync_principal`` -- the wire form -- and the construction happened inside
 ``src/adcp/server/principal.py``, which accepts a ``Mapping`` and called ``model_validate``
 uncaught three lines before its own ``INVALID_REQUEST`` clause. Those tests were right and the
