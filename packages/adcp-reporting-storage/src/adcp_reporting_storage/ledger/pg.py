@@ -92,6 +92,8 @@ _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
 )
 _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
 _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
+_POSTGRES_BIND_PARAMETER_LIMIT = 65_535
+_STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -3562,22 +3564,38 @@ class PgReportingLedgerStore:
                 ),
             )
             if walk.records:
-                await connection.cursor().executemany(
-                    "INSERT INTO reporting_status_walk_records"
-                    " (walk_id, ordinal, record_kind, payload, node_count)"
-                    " VALUES (%s, %s, %s, %s::jsonb, %s)"
-                    " ON CONFLICT (walk_id, ordinal) DO NOTHING",
-                    [
+                if len(walk.records) <= _STATUS_WALK_VALUES_RECORD_LIMIT:
+                    record_parameters: list[object] = [walk.walk_id]
+                    for record in walk.records:
+                        record_parameters.extend(
+                            (record.ordinal, record.kind, _json(record.payload), record.node_count)
+                        )
+                    values = ",".join("(%s,%s,%s,%s)" for _ in walk.records)
+                    await connection.execute(
+                        "INSERT INTO reporting_status_walk_records"
+                        " (walk_id, ordinal, record_kind, payload, node_count)"
+                        " SELECT %s, ordinal, record_kind, payload::jsonb, node_count"
+                        f" FROM (VALUES {values})"  # noqa: S608  # nosec B608
+                        " AS records(ordinal, record_kind, payload, node_count)"
+                        " ON CONFLICT (walk_id, ordinal) DO NOTHING",
+                        record_parameters,
+                    )
+                else:
+                    await connection.execute(
+                        "INSERT INTO reporting_status_walk_records"
+                        " (walk_id, ordinal, record_kind, payload, node_count)"
+                        " SELECT %s, ordinal, record_kind, payload, node_count"
+                        " FROM unnest(%s::integer[], %s::text[], %s::jsonb[], %s::integer[])"
+                        " AS records(ordinal, record_kind, payload, node_count)"
+                        " ON CONFLICT (walk_id, ordinal) DO NOTHING",
                         (
                             walk.walk_id,
-                            record.ordinal,
-                            record.kind,
-                            _json(record.payload),
-                            record.node_count,
-                        )
-                        for record in walk.records
-                    ],
-                )
+                            [record.ordinal for record in walk.records],
+                            [record.kind for record in walk.records],
+                            [_json(record.payload) for record in walk.records],
+                            [record.node_count for record in walk.records],
+                        ),
+                    )
 
     async def read_status_walk_page(
         self,
