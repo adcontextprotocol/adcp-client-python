@@ -4,7 +4,6 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from pydantic import ValidationError
 
 from adcp.server import InMemoryPrincipalRecordStore, PrincipalIdentity, PrincipalService
 
@@ -371,16 +370,20 @@ async def test_rejects_invalid_notification_event_scope_and_missing_acknowledgme
     # protocol/sync-principal-request.json states, at
     # configuration.notification_configs.items.allOf[0].properties.event_types.items.allOf[1],
     # not: {"enum": ["scheduled", "final", "delayed", "adjusted", "window_update",
-    # "impairment"]} -- the media-buy-anchored types are refused by the REQUEST type, so
-    # the value never reaches the service's own scope check. Assert the refusal and the
-    # field it names rather than the service's prose for a request it cannot be handed.
-    with pytest.raises(ValidationError) as refused:
-        await service.sync_principal(
-            IDENTITY, _notification("principal-server-key-0015", "scheduled")
-        )
-    assert [error["loc"] for error in refused.value.errors()] == [
-        ("configuration", "notification_configs", 0, "event_types", 0)
-    ]
+    # "impairment"]} -- the media-buy-anchored types are refused by the REQUEST type, so the
+    # value never reaches the service's own scope check. `_request` hands a dict over, which
+    # is the wire form, so the service translates that refusal into an `INVALID_REQUEST` a
+    # buyer can read and names the pointer the document refused at. Grade the answer rather
+    # than a `ValidationError` escaping the handler.
+    refused = await service.sync_principal(
+        IDENTITY, _notification("principal-server-key-0015", "scheduled")
+    )
+    assert refused.result.kind == "failed"
+    assert refused.result.errors[0].code == "INVALID_REQUEST"
+    assert (
+        "configuration.notification_configs.0.event_types.0"
+        in refused.result.errors[0].message
+    )
 
     # The account-anchored types ARE admitted here; what the same document's if/then
     # requires of them is the explicit all_authorized_accounts acknowledgment, and that
