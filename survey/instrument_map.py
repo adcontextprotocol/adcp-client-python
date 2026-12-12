@@ -117,6 +117,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "WHAT DID THE SUITE SPEND, AND WHAT IS RED?",
         (
+            "wire_level_refusals",
             "sdk_triage",
             "sdk_345_residue",
             "sdk_suite_causes",
