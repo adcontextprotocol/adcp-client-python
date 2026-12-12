@@ -602,6 +602,9 @@ def for_build(published: Path, sets: Sequence[str] = BUILD) -> Path:
     at = store.CACHE_ROOT / "patched-bundle" / key
     at.parent.mkdir(parents=True, exist_ok=True)
     if not at.is_dir():
+        # Asked only on a MISS, where a 25-minute patch is about to run, so the cost of one
+        # `iterdir` is not worth measuring beside it.
+        reclaim(at.parent)
         staged = at.with_name(f"{key}.{os.getpid()}.tmp")
         source = published
         for index, patch_set in enumerate(held):
@@ -630,6 +633,54 @@ def for_build(published: Path, sets: Sequence[str] = BUILD) -> Path:
             + "\n"
         )
     return at
+
+
+#: A staged entry of the patched-bundle store, as ``<key>.<pid>.tmp`` with an optional
+#: ``.<step>`` for an intermediate set and an optional record suffix.
+_STAGED = re.compile(r"^[0-9a-f]{64}\.(\d+)\.tmp(\.\d+)?(\..*)?$")
+
+
+def reclaim(where: Path) -> int:
+    """Remove staged entries of ``where`` whose writing process is gone, and say how many.
+
+    **AN INTERRUPTED PATCH LEAVES EVERY STEP IT HAD BUILT.**  :func:`BUILD` stages
+    ``<key>.<pid>.tmp`` plus one directory per intermediate set, and removes the
+    intermediates only after the final ``os.replace``. A killed suite, a timeout or a crash
+    skips all of that, and nothing else reclaims it. Measured 2026-12-12 over
+    ``.adcp-cache/patched-bundle``: **1,718 of 1,941 entries were abandoned, 106.0 GiB**,
+    against 223 real ones -- and the root filesystem filling is what makes an unrelated test
+    fail with `No space left on device`, three times in one day.
+
+    THE PID IN THE NAME IS THE TEST, which is why this needs no scheduled job and no age
+    rule. An age rule is wrong here: a legitimate emission holds a staged entry for 25
+    minutes. A process that is gone cannot be holding one, and PID reuse only ever makes
+    this KEEP an entry, never remove a live one.
+
+    Swept over the whole directory and not this key's siblings alone, because the key moves
+    whenever the compiler does (``store.compiler_digest``) and the abandoned entries are
+    therefore under keys no run asks for again.
+
+    Every failure is swallowed: reclaiming is housekeeping, and a store that cannot be tidied
+    must still serve the build.
+    """
+    freed = 0
+    try:
+        entries = sorted(where.iterdir())
+    except OSError:
+        return 0
+    for entry in entries:
+        found = _STAGED.match(entry.name)
+        if not found or Path(f"/proc/{int(found.group(1))}").exists():
+            continue
+        try:
+            if entry.is_dir():
+                shutil.rmtree(entry, ignore_errors=True)
+            else:
+                entry.unlink(missing_ok=True)
+            freed += 1
+        except OSError:
+            continue
+    return freed
 
 
 class Extraction(NamedTuple):
