@@ -976,17 +976,34 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             if value.consumer_status_enabled
             else ()
         )
+        generation = generations.get(obligation.generation_key)
         projection = project_obligation_health(
             obligation,
             revisions,
             ledger_as_of=snapshot.as_of,
             scope_closed=snapshot.as_of >= obligation.period.end,
         )
+        if (
+            scope.reporting_obligation_id == obligation.reporting_obligation_id
+            and generation is not None
+            and not period_precedes_cutover(obligation.period.start, generation.deactivated_at)
+            and obligation.reporting_obligation_id not in official_obligation_ids
+        ):
+            projection = replace(
+                projection,
+                health="complete",
+                production_status="published" if revisions else "not_due",
+                issues=(),
+                satisfied=True,
+            )
+            projected.append(
+                StatusObligationProjection(obligation, projection, revisions, statuses)
+            )
+            continue
         local = list(projection.issues)
         # A full generation requires full coverage. An allow_partial one
         # publishes a partial period over its covered packages and is judged by
         # that delivery; its coverage still says partial on every record.
-        generation = generations.get(obligation.generation_key)
         if obligation.coverage_status != "full" and not (
             generation is not None
             and _covered_subset_publishable(generation.coverage_requirement, obligation.coverage)

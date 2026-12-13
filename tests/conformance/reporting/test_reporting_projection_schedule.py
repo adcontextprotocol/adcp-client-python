@@ -15,9 +15,11 @@ from adcp.reporting.ledger import (
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger.consumer_status import validate_consumer_status_timing
+from adcp.reporting.ledger.notification_models import ReportingStatusScope
 from adcp.reporting.ledger.producer import _source_local_date
 from adcp.reporting.ledger.schedule import committed_periods, next_reporting_expectation
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
+from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
 from adcp.types import GetReportingStatusResponse
 from adcp.validation.schema_loader import get_validator
 
@@ -204,6 +206,32 @@ async def test_active_successor_owns_missing_periods_after_the_cutover(schedules
     assert {(issue["code"], issue["delivery_config_version"]) for issue in raw["issues"]} == {
         ("PRODUCTION_FAILED", 2)
     }
+
+
+async def test_exact_cutover_obligation_lookup_is_resolvable_but_not_owed(schedules):
+    h = schedules
+    predecessor = replace(configuration(), deactivated_at=None)
+    await h.store.put_configuration(predecessor)
+    producer = ReportingProducer(
+        source=UncalledSource(), offerings=ProducerOfferings(), store=h.store
+    )
+    obligations = await producer.close_elapsed_periods(predecessor, now=hour(3))
+    superseded = obligations[-1]
+    await h.store.put_configuration(replace(predecessor, deactivated_at=superseded.period.start))
+    h.clock.now = hour(10)
+    snapshot = await h.store.read_status_snapshot(caller=OwnershipCaller("acct_a", "buyer"))
+
+    result = project_status_scope(
+        StatusProjectionInput(
+            snapshot,
+            ReportingStatusScope.for_obligation(superseded, "buyer"),
+        )
+    )
+
+    assert [item.obligation for item in result.obligations] == [superseded]
+    assert result.health == "complete"
+    assert result.obligations[0].projection.production_status == "not_due"
+    assert result.issues == ()
 
 
 async def test_generation_cutover_retains_committed_official_evidence(schedules):
