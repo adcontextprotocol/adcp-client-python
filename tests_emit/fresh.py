@@ -176,9 +176,18 @@ BUNDLE = patch.for_build(PUBLISHED)
 #:   were measured over 3.3 and are now statements about the FIRST bundle; they are owed a
 #:   re-measurement against 3.2 and that is not this module's edit to make.
 #: * ``tests/test_a_record_states_one_id.py`` -- ``SECOND = fresh.SECOND``, and it wants a
-#:   bundle that STATES ``$id``.  3.3 states one at 1,140 of 1,141 documents and
-#:   ``schemas/cache/3.2``'s were removed by its vendor transform at 1,625 of 1,625, so that
-#:   file's subject moves to :data:`PUBLISHED` with the pin.  Recorded, not patched here.
+#:   bundle that STATES ``$id``.  **THE FIGURE THIS BULLET USED TO CARRY IS FALSE AND IS
+#:   CORRECTED HERE:** it read "3.3 states one at 1,140 of 1,141 documents", and 3.3 states
+#:   one at **0 of 1,153**.  Measured 2026-12-13 over ``bundle.portable(PUBLISHED)``; the
+#:   source of the wrong figure is ``schemas/cache/3.3.provenance.json``, whose
+#:   ``vendor_transform`` block still describes the 3.3.0-beta.0 vendoring and claims 1,140
+#:   of 1,141.  Neither bundle states ``$id`` -- 3.2's were removed by its own vendor
+#:   transform -- so that file's subject does not move to :data:`PUBLISHED` with the pin and
+#:   the premise it was going to move on never held.
+#:
+#:   This is the failure the paragraph in ``emit_suite_causes.stale_evidence`` exists for,
+#:   one file over: a figure stated beside a measured one, where only the measured one is
+#:   re-taken.  A docstring is not graded, so nothing caught it for the length of a pin.
 #: * ``tests/test_the_compile_store.py`` -- reads it only as one of the three bundles
 #:   ``fresh`` declares, to prove each is held under one key however its path is spelled.
 #:   Any real bundle inside the checkout answers it.
