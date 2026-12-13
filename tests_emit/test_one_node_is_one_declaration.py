@@ -139,9 +139,14 @@ REPO = Path(__file__).resolve().parents[1]
 #: the published one here would group the tree's declarations against a document set five
 #: documents short of the one they were compiled from -- and every title the override table
 #: supplies would be invisible to the one check that is about titles.
-# Taken from `fresh`, which is the one place a bundle is named, and `SECOND_PATCHED`
-# rather than `for_build(SECOND)`: a whole-file replacement cannot cross bundles.
-BUNDLE = fresh.SECOND_PATCHED
+#:
+#: **``fresh.BUNDLE`` AND NOT THE SECOND BUNDLE, for that same sentence read once more.**
+#: Every clause here reads the materialised TREE, which is ``fresh.BUNDLE``'s emission, so a
+#: run of the other bundle compared against it grades two compilations of two document sets.
+#: Measured 2026-12-13 on the second bundle:
+#: ``test_a_declaration_is_a_class_object_and_never_a_name`` reported second names the other
+#: bundle's run recorded and this tree does not carry.
+BUNDLE = fresh.BUNDLE
 
 
 # --------------------------------------------------------------------------- #
@@ -597,6 +602,9 @@ def test_a_declaration_is_a_class_object_and_never_a_name() -> None:
     named_twice: set[tuple[str, str]] = set()
     renamed_adoptions: set[tuple[str, str]] = set()
     recased: set[tuple[str, str]] = set()
+    #: The pointers of ``Emitted.adopted`` that ``Emitted.declared`` holds no symbol for --
+    #: §4's pure adoptions, which carry no second name and are claimed rather than skipped.
+    adoptions_with_no_name_of_ours: set[tuple[str, str]] = set()
     for name in modules_of(pkg):
         imported = importlib.import_module(name)
         objects = {id(cls) for cls in declarations_in(imported)}
@@ -627,7 +635,19 @@ def test_a_declaration_is_a_class_object_and_never_a_name() -> None:
             if isinstance(bound, type) and id(bound) in objects:
                 recased.add((name, word))
         for pointer, adopted in out.adopted[document].items():
-            derived = out.declared[document][pointer]
+            # **``.get`` AND NOT A SUBSCRIPT, because the two halves are not one table.**
+            # ``codegen.structure.symbol_tables`` is the one re-joiner and its own sentence
+            # says what a subscript here assumes and the record denies: *"a pure adoption is
+            # in ``adopted`` ALONE and its value already IS its symbol"*.  Such a pointer has
+            # no derived name of ours to be a SECOND name beside the adopted one, so it is
+            # not in this population.  Measured 2026-12-13 over BOTH pinned bundles: the
+            # subscript raised ``KeyError`` at
+            # ``adagents.json#/oneOf/1/allOf/0/anyOf/0/properties/authorized_agents/items/oneOf/0``
+            # and took the whole clause down before any equality was read.
+            derived = out.declared[document].get(pointer)
+            if derived is None:
+                adoptions_with_no_name_of_ours.add((name, pointer))
+                continue
             if derived == adopted:
                 continue  # ``assign`` dropped a degenerate ``X = X``; no second name
             bound = getattr(imported, derived, None)
@@ -635,6 +655,7 @@ def test_a_declaration_is_a_class_object_and_never_a_name() -> None:
                 renamed_adoptions.add((name, derived))
 
     claimed("names bound beyond the class they name", named_twice)
+    claimed("pointers that adopt a name and derive none of their own", adoptions_with_no_name_of_ours)
     claimed("second names the run recorded as an adoption's", renamed_adoptions)
     claimed("second names the run recorded as one of UPSTREAM's own words", recased)
     accounted = renamed_adoptions | recased
