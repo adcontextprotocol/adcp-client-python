@@ -732,6 +732,18 @@ class PgReportingProductionStore(PgReportingProjectionStore):
         if type(limit) is not int or not 1 <= limit <= 64:
             raise ValueError("production acquisition limit must be in 1..64")
         async with self._source_connection(configuration) as (connection, identity):
+            if configuration.deactivated_at is not None:
+                await connection.execute(
+                    "UPDATE reporting_production_source_work work SET state='settled'"
+                    " FROM reporting_obligations obligation"
+                    " WHERE work.account_id=%s AND work.consumer_id=%s"
+                    " AND work.delivery_config_id=%s AND work.delivery_config_version=%s"
+                    " AND work.state='pending'"
+                    " AND obligation.account_id=work.account_id"
+                    " AND obligation.reporting_obligation_id=work.reporting_obligation_id"
+                    " AND obligation.period_start >= %s",
+                    (*identity, configuration.deactivated_at),
+                )
             rows = await (
                 await connection.execute(
                     "SELECT reporting_obligation_id FROM reporting_production_source_work"

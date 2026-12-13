@@ -432,6 +432,42 @@ async def test_rejected_source_window_does_not_starve_later_admitted_generation(
             )
 
 
+@pytest.mark.parametrize("backend", ["memory", "postgres"])
+async def test_generation_cutover_retires_pending_producer_work(backend, tmp_path):
+    async with production_harness(
+        backend,
+        tmp_path / "destination.sqlite",
+        count=1,
+        source_publication=True,
+    ) as h:
+        await h.production.activate(account_id=h.item.config.account_id)
+        configuration = next(
+            item
+            for item in await h.store.list_configurations(
+                caller=OwnershipCaller(h.item.config.account_id, "https://buyer.example.test/agent")
+            )
+            if item.generation_key == h.item.config.generation_key
+        )
+        producer = h.production.offerings[0].producer
+        token = h.production._producer_turn.set(producer)
+        try:
+            await h.store.commit_producer_period(
+                configuration, h.item.obligation, previous_end=None
+            )
+            inactive = replace(configuration, deactivated_at=h.item.obligation.period.start)
+            await h.store.put_configuration(inactive)
+            assert (
+                await h.store.next_producer_obligations(inactive, now=h.source_clock(), limit=64)
+                == ()
+            )
+            assert (
+                await h.store.next_producer_obligations(inactive, now=h.source_clock(), limit=64)
+                == ()
+            )
+        finally:
+            h.production._producer_turn.reset(token)
+
+
 def turn_document(turn, source):
     assert not turn.slices_failed
     return {

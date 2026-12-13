@@ -8,6 +8,7 @@ consumer's own statement degrades only its own view.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
@@ -307,6 +308,32 @@ async def test_a_zero_row_revision_satisfies_an_obligation() -> None:
     assert projection.satisfied is True
     assert projection.health == "complete"
     assert projection.issues == ()
+
+
+async def test_generation_cutover_refuses_late_revisions_but_preserves_replays() -> None:
+    store = InMemoryReportingLedgerStore()
+    configuration = _configuration(deactivated_at=None)
+    await store.put_configuration(configuration)
+    retained = await store.commit_obligation(_obligation(configuration, ordinal=1))
+    superseded = await store.commit_obligation(_obligation(configuration, ordinal=2))
+    committed = await store.commit_obligation(_obligation(configuration, ordinal=3))
+    official, official_rows = _revision(
+        committed, reporting_revision_id="rpr_committed_before_cutover"
+    )
+    assert await store.commit_revision(official, official_rows) == official
+
+    cutover = superseded.period.start
+    await store.put_configuration(replace(configuration, deactivated_at=cutover))
+
+    retained_revision, retained_rows = _revision(
+        retained, reporting_revision_id="rpr_retained_before_cutover"
+    )
+    assert await store.commit_revision(retained_revision, retained_rows) == retained_revision
+    refused, refused_rows = _revision(superseded, reporting_revision_id="rpr_refused_after_cutover")
+    with pytest.raises(LedgerConflictError) as caught:
+        await store.commit_revision(refused, refused_rows)
+    assert caught.value.code == "INVALID_PERIOD"
+    assert await store.commit_revision(official, official_rows) == official
 
 
 async def test_a_snapshot_revision_does_not_satisfy_an_official_obligation() -> None:

@@ -153,6 +153,8 @@ async def foreign_targets(h, s):
         required_finality=s.obligation.required_finality,
     )
     period = derive_period(config.schedule, account_timezone=config.account_timezone, ordinal=1)
+    config = replace(config, deactivated_at=period.end)
+    await h.store.put_configuration(config)
     obligation = replace(
         s.obligation,
         reporting_obligation_id="rpo_foreign",
