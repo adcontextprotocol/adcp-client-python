@@ -413,6 +413,25 @@ async def test_generation_cutover_refuses_late_revisions_but_preserves_replays(
     assert caught.value.code == "INVALID_PERIOD"
     assert await store.commit_revision(official, official_rows) == official
 
+    async with store._pool.connection() as connection:  # noqa: SLF001
+        await connection.execute(
+            "UPDATE reporting_configurations SET quarantined=true"
+            " WHERE account_id=%s AND consumer_id=%s AND delivery_config_id=%s"
+            " AND delivery_config_version=%s",
+            (
+                configuration.account_id,
+                configuration.consumer_id,
+                configuration.delivery_config_id,
+                configuration.delivery_config_version,
+            ),
+        )
+    quarantined, quarantined_rows = _revision(
+        superseded, revision_id="rpr_quarantined_after_cutover"
+    )
+    with pytest.raises(LedgerConflictError) as caught:
+        await store.commit_revision(quarantined, quarantined_rows)
+    assert caught.value.code == "REPORTING_GENERATION_QUARANTINED"
+
 
 async def test_supersession_cannot_fork_the_chain(store: PgReportingLedgerStore) -> None:
     configuration = _configuration(required_finality="snapshot")

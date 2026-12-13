@@ -335,6 +335,16 @@ async def test_generation_cutover_refuses_late_revisions_but_preserves_replays()
     assert caught.value.code == "INVALID_PERIOD"
     assert await store.commit_revision(official, official_rows) == official
 
+    store._configurations[configuration.generation_key] = replace(  # noqa: SLF001
+        configuration, deactivated_at=cutover, quarantined=True
+    )
+    quarantined, quarantined_rows = _revision(
+        superseded, reporting_revision_id="rpr_quarantined_after_cutover"
+    )
+    with pytest.raises(LedgerConflictError) as caught:
+        await store.commit_revision(quarantined, quarantined_rows)
+    assert caught.value.code == "REPORTING_GENERATION_QUARANTINED"
+
 
 async def test_a_snapshot_revision_does_not_satisfy_an_official_obligation() -> None:
     configuration = _configuration(required_finality="official")

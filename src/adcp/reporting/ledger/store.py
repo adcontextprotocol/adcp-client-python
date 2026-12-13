@@ -1190,14 +1190,14 @@ class InMemoryReportingLedgerStore:
                     "a revision must attach to an obligation committed at the period close",
                 )
             configuration = self._configurations[obligation.generation_key]
+            if configuration.quarantined:
+                raise LedgerConflictError(
+                    "REPORTING_GENERATION_QUARANTINED", "legacy evidence is read-only"
+                )
             if not period_precedes_cutover(obligation.period.start, configuration.deactivated_at):
                 raise LedgerConflictError(
                     "INVALID_PERIOD",
                     "the obligation period is outside the configuration generation",
-                )
-            if configuration.quarantined:
-                raise LedgerConflictError(
-                    "REPORTING_GENERATION_QUARANTINED", "legacy evidence is read-only"
                 )
             validate_revision_currency(obligation, revision, rows)
             siblings = [
