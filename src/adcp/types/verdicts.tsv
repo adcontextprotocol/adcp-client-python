@@ -1878,7 +1878,7 @@ enums/advertiser-industry.json	#	Annotated	verdict=pass	accepts=pass	refuses=pas
 enums/age-determination-basis.json	#	AgeDeterminationBasis	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/age-verification-method.json	#	AgeVerificationMethod	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/agent-onboarding-mode.json	#	AgentOnboardingMode	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
-enums/agent-onboarding-requirement-kind.json	#	AgentOnboardingRequirementKind	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
+enums/agent-onboarding-requirement-kind.json	#	Annotated	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/assessment-status.json	#	AssessmentStatus	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/asset-content-type.json	#	AssetContentType	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/attestation-claim.json	#	AttestationClaim	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
@@ -2005,7 +2005,7 @@ enums/markdown-flavor.json	#	MarkdownFlavor	verdict=pass	accepts=pass	refuses=pa
 enums/match-id-type.json	#	MatchIDType	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/match-key-use.json	#	MatchKeyUse	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/match-type.json	#	MatchType	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
-enums/media-buy-action-mode.json	#	MediaBuyActionMode	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
+enums/media-buy-action-mode.json	#	Annotated	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/media-buy-frequency-cap-control-mode.json	#	MediaBuyFrequencyCapControlMode	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/media-buy-health.json	#	MediaBuyHealth	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-
 enums/media-buy-lineage-reason.json	#	MediaBuyLineageReason	verdict=pass	accepts=pass	refuses=pass	dump=pass	widening=absent:no_declarations	undeclared=pass	admits=pass	examples=1	evidence=constructed	-

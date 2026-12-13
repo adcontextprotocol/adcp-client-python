@@ -258,13 +258,14 @@ def test_metric_id_stays_off_performance_standards():
 
 
 def test_reporting_dimension_has_postal_area():
-    # ``ReportingDimension`` is the document's OPEN vocabulary -- `oneOf(enum, pattern not
-    # enum)` since `patches/extensible-enums-oneof` -- so the word is the union a field
-    # annotates with and the known values are the enum branch beside it. The dimension this
-    # asserts is still standard; what moved is which object holds the members.
-    from adcp.types.domains.enums.reporting_dimension import ReportingDimensionStandard
+    # ``ReportingDimension`` is the document's known vocabulary and carries the members, and
+    # ``ReportingDimensionOpen`` is the union a field annotates with -- `oneOf(enum, pattern
+    # not enum)` since `patches/extensible-enums-oneof`. The owner's rule of 2026-12-13 puts
+    # the plain word on the enum so a comparison reads `ReportingDimension.POSTAL_AREA`;
+    # before it, the members sat on `ReportingDimensionStandard`.
+    from adcp.types import ReportingDimension
 
-    assert ReportingDimensionStandard.postal_area.value == "postal_area"
+    assert ReportingDimension.POSTAL_AREA.value == "postal_area"
 
 
 def test_proposal_terms_changed_is_correctable():
