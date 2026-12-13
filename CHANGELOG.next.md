@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.4.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.0...v10.4.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **reporting:** stop superseded obligations at cutover on next ([#2082](https://github.com/adcontextprotocol/adcp-client-python/issues/2082)) ([09d7626](https://github.com/adcontextprotocol/adcp-client-python/commit/09d7626f47785d487a782039a577e8c109983a98))
+
 ## [10.4.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.3...v10.4.0) (2026-12-12)
 
 
