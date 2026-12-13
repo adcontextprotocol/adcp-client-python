@@ -138,9 +138,16 @@ class _Seller(ADCPHandler[Any]):
         return submitted_response("task_2", expected_confirmation_at=ESTIMATE)
 
 
+# `media-buy/buy-products-request.json`'s root `anyOf` admits a request two ways, and its
+# own `brand` node says which: *"Brand source required when account is ID-only. Omit when
+# account already contains brand and operator."*  So an ID-only `account` with no `brand`
+# satisfies NEITHER branch -- `anyOf/0` wants a root `brand`, `anyOf/1` wants `account` to
+# carry `brand` and `operator` -- and both the bundled validator and `BuyProductsRequest`
+# refuse it. This fixture omitted the brand, so one test never reached the handoff it names.
 _BUY = {
     "idempotency_key": "expected-confirmation-1640",
     "account": {"account_id": "acct_1"},
+    "brand": {"domain": "brand.example"},
     "feed_version": "feed_1",
     "purchases": [{"product_id": "prod_1", "pricing_option_id": "po_1", "budget": 1000}],
     "start_time": "2030-01-20T00:00:00Z",

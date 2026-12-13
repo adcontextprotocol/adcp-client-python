@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import ipaddress
 from enum import Enum
-from typing import Any, Generic, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+if TYPE_CHECKING:
+    # Under `TYPE_CHECKING` only: this module is imported on every `import adcp`, the
+    # annotation is a string by `from __future__ import annotations`, and the one reader of
+    # the type is a checker. The same reason `adcp.status_checks` is imported inside the
+    # property rather than at module scope.
+    from datetime import datetime
 
 from adcp._response_limit import DEFAULT_MAX_RESPONSE_BYTES as DEFAULT_MAX_RESPONSE_BYTES
 from adcp._response_limit import validate_max_response_bytes
@@ -279,6 +286,33 @@ class TaskResult(BaseModel, Generic[T]):
     # `AttributeError: 'TaskResult[Any]' object has no attribute 'dispatched'`, which is 20
     # reds of the SDK suite and the third-largest cause we own.
     dispatched: Literal[False] | None = None
+
+    @property
+    def expected_confirmation_at(self) -> datetime | None:
+        """The seller's estimate of when a submitted task confirms (AdCP 3.3).
+
+        Read from the response (``create_media_buy``, ``buy_products``,
+        ``accept_proposal`` and finalize-only ``refine_proposals`` submitted
+        envelopes). ``None`` when the seller sent none. An estimate, not a
+        deadline: schedule the next status check with
+        :func:`adcp.next_status_check_delay`, never treat a passed time as
+        failure.
+
+        **LOST IN THE v10 MERGE AND RESTORED HERE, exactly as ``dispatched`` was.**
+        Upstream added it in 45a3f8994 (#1809) on its own ``TaskResult`` at
+        ``src/adcp/types/core.py`` -- a path this tree GENERATES -- so the merge kept the
+        hand-written class here and upstream's property went with the file. Nothing raised
+        at import, because a property is not a field: every reader failed at RUNTIME with
+        ``AttributeError: 'TaskResult' object has no attribute
+        'expected_confirmation_at'``, which is 5 reds of the SDK suite.
+
+        ``adcp.status_checks.expected_confirmation_at`` already handles this class by name,
+        reading ``data`` whether it holds a typed response or a wire mapping and falling
+        back to ``metadata``, so the restoration is the accessor and nothing else.
+        """
+        from adcp.status_checks import expected_confirmation_at
+
+        return expected_confirmation_at(self)
 
 
 class ActivityType(str, Enum):
