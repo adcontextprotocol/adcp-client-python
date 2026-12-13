@@ -316,9 +316,14 @@ def test_model_dump_as_received_leaves_off_what_the_document_omitted() -> None:
     assert rfc8785.dumps(dumped["commercial_terms"]) == rfc8785.dumps(terms)
     overlay = dumped["commercial_terms"]["purchases"][0]["targeting_overlay"]
     assert overlay["age_restriction"] == {"min": 21}
-    # ...the attribute still reads the default...
+    # ...and the attribute reads ABSENT, which is what keeps the preceding dump equal to the
+    # payload: the document states `default: false` on a node admitting both booleans, and
+    # the emitter renders a default only where a valid 3.3 payload needs one (the owner,
+    # 2026-12-12). An attribute reading `False` here is a value nobody sent, and a
+    # `terms_digest` computed over the default dump then covers a key the signer never saw --
+    # which is the whole subject of this check.
     purchase = parsed.commercial_terms.purchases[0]
-    assert purchase.targeting_overlay.age_restriction.verification_required is False
+    assert purchase.targeting_overlay.age_restriction.verification_required is None
     # ...and the deprecated as-received dump says the same.
     with pytest.warns(DeprecationWarning):
         received = parsed.model_dump_as_received()

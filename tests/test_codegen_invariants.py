@@ -138,10 +138,16 @@ def test_responses_only_emit_replayed_when_supplied(
     An absent ``replayed`` means ``false`` and is never emitted; a response may
     carry ``replayed: false`` explicitly. Beta.2's local copies pinned it to
     ``true``; beta.3 removed them.
+
+    The ATTRIBUTE reads ``None`` and not ``False``, which is what makes the following dump
+    assertion hold: ``core/protocol-envelope.json`` states ``default: false`` on a node
+    admitting both booleans, and the emitter renders a default only where a valid 3.3
+    payload needs one (the owner, 2026-12-12). This clause asked for ``False`` and so
+    could never reach the omission it exists to grade.
     """
     adapter = TypeAdapter(response_type)
     model = adapter.validate_python(payload)
-    assert model.replayed is False
+    assert model.replayed is None
     assert "replayed" not in model.model_dump(mode="json", exclude_none=True)
 
     replayed = adapter.validate_python({**payload, "replayed": True})
