@@ -308,6 +308,22 @@ def two_classes_at_one_node(
     ``lower/envelope.py``'s synthesised base carries no reference on purpose and
     ``ir.ClassDecl``'s own docstring says what that means -- *"a class with no reference is
     not in the pairing at all"*.
+
+    **WHAT IT REPORTS TODAY IS §5's DISTRIBUTION, AND THE DEFECT IS THE STAMP'S MISSING THIRD
+    COMPONENT RATHER THAN A SECOND DECLARATION** (measured 2026-12-13: 24 nodes, every one a
+    ``$ref`` conjunct or a ``$ref`` branch).  §5's ``$ref`` row distributes a union target
+    over a composing node -- ``(A | B | C) and D`` is ``(A and D) | (B and D) | (C and D)`` --
+    so ``core/package-signal-targeting.json#/allOf/0`` declares three products and
+    ``adagents.json#/oneOf/1/properties/formats/items/allOf/0`` declares sixteen.  The subject
+    of one product is a CONJUNCTION no single pointer names, which the owner ruled on
+    2026-11-11 (``adcp-client-python-8awh``): the arm alone admits instances the product
+    refuses, the referencing node alone is the whole union the product is one arm of, and
+    either sole pointer makes the class narrower or wider than the node it names.  So the
+    identity is a TRIPLE -- document, the pointer the document HOLDS, and the arm -- and
+    ``codegen.ir.ClassDecl.branch_of`` carries the arm.  It stops at the IR: *"until
+    ``adcp.types._base.SchemaRef`` carries a third field the stamp has two components ... the
+    handover is on the bead."*  Until it lands, the products share one stamp and this function
+    cannot tell them apart from a second declaration.
     """
     out: dict[tuple[str, str], dict[int, type[BaseModel]]] = collections.defaultdict(dict)
     for cls in declarations:
@@ -655,7 +671,7 @@ def test_a_declaration_is_a_class_object_and_never_a_name() -> None:
                 renamed_adoptions.add((name, derived))
 
     claimed("names bound beyond the class they name", named_twice)
-    claimed("pointers that adopt a name and derive none of their own", adoptions_with_no_name_of_ours)
+    claimed("pointers that adopt a name and derive none", adoptions_with_no_name_of_ours)
     claimed("second names the run recorded as an adoption's", renamed_adoptions)
     claimed("second names the run recorded as one of UPSTREAM's own words", recased)
     accounted = renamed_adoptions | recased
@@ -787,8 +803,14 @@ def test_one_schema_node_is_declared_by_at_most_one_class() -> None:
 
     twice = two_classes_at_one_node(declarations)
     assert twice == {}, {
-        f"{document} {pointer}": sorted(f"{cls.__module__}.{cls.__name__}" for cls in members)
-        for (document, pointer), members in twice.items()
+        "the stamp needs its third component": "every node here is §5's distribution -- the "
+        "arm is in `codegen.ir.ClassDecl.branch_of` and `adcp.types._base.SchemaRef` carries "
+        "two fields, so the products of one node share one stamp; see "
+        "`two_classes_at_one_node`",
+        **{
+            f"{document} {pointer}": sorted(f"{cls.__module__}.{cls.__name__}" for cls in members)
+            for (document, pointer), members in twice.items()
+        },
     }
     # The same fact from the other side: every declaration names a node and no two name one,
     # so the two sets are one bijection and nothing is left over in either direction.
@@ -836,7 +858,11 @@ def test_a_second_name_at_a_node_is_not_a_second_declaration() -> None:
 
     declarations = [cls for members in the_tree().values() for cls in members]
     assert len(bound) > len(declarations), (len(bound), len(declarations))
-    assert two_classes_at_one_node(bound) == {}, two_classes_at_one_node(bound)
+    assert two_classes_at_one_node(bound) == {}, {
+        "the stamp needs its third component": "§5's distribution again -- see "
+        "`two_classes_at_one_node` and `codegen.ir.ClassDecl.branch_of`",
+        "nodes": sorted(f"{d} {p}" for d, p in two_classes_at_one_node(bound)),
+    }
     # And the names beyond the declarations are exactly the second and later names at those
     # nodes, so the surplus is accounted for by this population and not by something else.
     assert len(bound) - len(declarations) == sum(len(several[at]) - 1 for at in at_several_names)
