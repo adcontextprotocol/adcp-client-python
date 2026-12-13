@@ -65,10 +65,11 @@ import functools
 from dataclasses import dataclass
 from pathlib import Path
 
+import fresh
 import pytest
 from nodeset import claimed
 
-from codegen import bundle, catalogue, emit, patch
+from codegen import bundle, catalogue, emit
 
 REPO = Path(__file__).resolve().parent.parent
 PUBLISHED = REPO / "schemas" / "cache" / "3.2"
@@ -96,7 +97,7 @@ def _bundles() -> dict[str, Path]:
     of this version -- the published one and the one ``patch.for_build`` hands the
     compile path -- and a test that discovered them would be a different claim.
     """
-    return {"published 3.2": PUBLISHED, "patched (patch.for_build)": patch.for_build(PUBLISHED)}
+    return {"published": fresh.SECOND, "patched": fresh.SECOND_PATCHED}
 
 
 @functools.lru_cache(maxsize=4)

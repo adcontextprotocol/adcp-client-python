@@ -56,11 +56,12 @@ import importlib
 import json
 import pathlib
 
+import fresh
 import pytest
 from compiled import compiled
 from nodeset import claimed
 
-from codegen import bundle, emit, patch, render, structure
+from codegen import bundle, emit, render, structure
 
 #: Where this module's figures land.  ``CLAUDE.md``: "a figure with no artifact is not a
 #: measurement", and the whole reason ``/tmp`` is forbidden for one.
@@ -70,13 +71,15 @@ OUT = pathlib.Path("test-results/restructured-key")
 #: structural ladder may be run against: both sides then describe one document.  It is also
 #: ``tests_emit/fresh.py``'s ``BUNDLE`` and ``./check``'s, and the transport committed in the
 #: index was derived from a run of exactly this.
-PINNED = patch.for_build(pathlib.Path("schemas/cache/3.2"))
+# Taken from `fresh`, which is the one place a bundle is named, and `SECOND_PATCHED`
+# rather than `for_build(SECOND)`: a whole-file replacement cannot cross bundles.
+PINNED = fresh.SECOND_PATCHED
 
 #: **THE BUNDLE THIS BRANCH EMITS**, ``tests_emit/fresh.py``'s ``SECOND``.  Every figure this
 #: module states names which of the two it came from, because the repository's own pin is
 #: still the first and a reader comparing two numbers from two bundles is how this defect
 #: was produced.
-CURRENT = patch.for_build(pathlib.Path("schemas/cache/3.3"))
+CURRENT = fresh.BUNDLE
 
 #: **THE CASE THAT COST THE SUITE, as the one row this file states by hand.**  Upstream's
 #: ``ProductResponseField`` is the 38-member enumeration of

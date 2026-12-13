@@ -106,7 +106,10 @@ THE_BRANCH_NEEDS_A_WORD_OF_ITS_OWN = (
 #: population assertion read the wrong one.  ``SECOND`` names a ROLE -- "the other bundle the
 #: goal is verified against" -- and never a version, which is exactly why a module must label
 #: by VERSION and derive each from the role it wants.
-BUNDLE = fresh.patch.for_build(fresh.SECOND)  # the patched 3.2
+# `SECOND_PATCHED` and not `for_build(SECOND)`: the latter asks for the whole `BUILD`,
+# and a whole-file replacement cannot cross bundles -- `codegen/patch.py:975` refuses it
+# by digest, at MODULE scope, so this file used to collect nothing.
+BUNDLE = fresh.SECOND_PATCHED  # the patched 3.2
 THREE_THREE = fresh.BUNDLE  # the patched 3.3, which fresh.PUBLISHED now names
 
 #: The document whose refusal this row closes, and the one that chained behind it.

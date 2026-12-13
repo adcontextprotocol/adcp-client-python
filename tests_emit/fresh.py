@@ -186,6 +186,49 @@ BUNDLE = patch.for_build(PUBLISHED)
 #:   keeps ``schemas/cache/3.2`` an owned bundle for the eleven modules that still spell it.
 SECOND = REPO / "schemas" / "cache" / "3.2"
 
+#: The sets of :data:`codegen.patch.BUILD` that can be applied to a bundle OTHER than the one
+#: they were authored against, and the second bundle with those applied.
+#:
+#: **A WHOLE-FILE REPLACEMENT CANNOT CROSS BUNDLES, and the refusal that says so is correct.**
+#: ``patch.replacements`` carries a file computed from ONE published text and an
+#: ``authored_against`` digest over it, so applying it to a second bundle discards whatever
+#: that bundle states differently, in both directions and in silence --
+#: ``codegen/patch.py:975`` refuses it by digest and says exactly this. An ADDITION or an
+#: EXTRACTION carries no such base: ``patch.rebased`` re-bases it onto whichever bundle it is
+#: applied to, so those sets answer for either.
+#:
+#: Derived from the manifests and never listed, so a set that gains a replacement leaves this
+#: tuple by being read rather than by anyone remembering to.
+#:
+#: **MEASURED 2026-12-13, WHICH IS WHY THIS EXISTS.** Six modules of the emission suite each
+#: called ``patch.for_build`` on the 3.2 bundle with the whole ``BUILD``, hit that refusal at
+#: MODULE scope, and collected nothing:
+#:
+#:     test_a_branch_that_is_a_class_is_named_for_itself
+#:     test_a_constrained_key_is_named_for_the_key
+#:     test_catalogue_homes
+#:     test_one_node_is_one_declaration
+#:     test_the_published_structure_is_bound
+#:     test_the_restructured_key_is_node_keyed
+#:
+#: A module that collects nothing adds nothing to ``collected``, ``failed`` or ``error``, so
+#: the suite reported 120 of 120 subjects while grading 114 -- the measurement gap
+#: ``EMIT_REPORT`` reports. Four of the six also spelled a bundle path of their own, which
+#: the paragraph preceding this one already forbids for its own reason.
+CROSSABLE = tuple(
+    name
+    for name in patch.BUILD
+    if not json.loads((REPO / name / "manifest.json").read_text()).get("replacements")
+)
+
+#: The second bundle, patched with everything that can reach it (:data:`CROSSABLE`).
+#:
+#: Take this rather than calling ``patch.for_build(fresh.SECOND)``: the latter asks for the
+#: whole ``BUILD`` and raises before a test runs. :data:`SECOND` itself stays the UNPATCHED
+#: published text, which is what the paragraph preceding it declares it to be and what
+#: ``patch.additions``' refusal needs.
+SECOND_PATCHED = patch.for_build(SECOND, CROSSABLE)
+
 #: The package set every reader of this tree needs to turn a document into a FILE.
 #:
 #: ``emit.module_file(document, packages)`` is the only reading that answers "which file

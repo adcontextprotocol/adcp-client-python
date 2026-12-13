@@ -43,17 +43,20 @@ import collections
 import importlib
 import pathlib
 
+import fresh
 import pytest
 from compiled import compiled
 from nodeset import claimed
 
 from adcp.types._base import SchemaRef
-from codegen import bundle, emit, patch, render, structure
+from codegen import bundle, emit, render, structure
 from survey import published_structures
 
 #: The bundle a RUN reads: the published one with the build's patch sets applied, which is
 #: ``./check``'s derivation and ``tests_emit/fresh.py``'s.
-BUNDLE = patch.for_build(pathlib.Path("schemas/cache/3.2"))
+# Taken from `fresh`, which is the one place a bundle is named, and `SECOND_PATCHED`
+# rather than `for_build(SECOND)`: a whole-file replacement cannot cross bundles.
+BUNDLE = fresh.SECOND_PATCHED
 
 #: **THE CASE THE WHOLE EPIC TURNS ON, as the one pair this file states by hand.**
 #: ``adcp-client-python-klsk`` measured 6,143 of upstream's 6,423 suite errors -- 96% --

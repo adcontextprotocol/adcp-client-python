@@ -84,7 +84,7 @@ import fresh
 import pytest
 from compiled import compiled
 
-from codegen import bundle, catalogue, constraints, keywords, patch
+from codegen import bundle, catalogue, constraints, keywords
 from codegen.lower import names
 
 #: Where this file leaves its population.  ``test-results/`` and never ``/tmp``, so the
@@ -108,7 +108,9 @@ ARTIFACT = Path(__file__).resolve().parents[1] / "test-results" / "constrained-k
 #: population assertion read the wrong one.  ``SECOND`` names a ROLE -- "the other bundle the
 #: goal is verified against" -- and never a version, which is exactly why a module must label
 #: by VERSION and derive each from the role it wants.
-BUNDLES = {"3.2": patch.for_build(fresh.SECOND), "3.3": fresh.BUNDLE}
+# `SECOND_PATCHED` and not `for_build(SECOND)`: a whole-file replacement cannot cross
+# bundles and `codegen/patch.py:975` refuses it at MODULE scope.
+BUNDLES = {"3.2": fresh.SECOND_PATCHED, "3.3": fresh.BUNDLE}
 
 #: The document whose emission carried the harmful reading, and the only one that does.
 SUBJECT = "trust/v1/trust.json"

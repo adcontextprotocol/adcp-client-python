@@ -122,6 +122,7 @@ from pathlib import Path
 from typing import Any
 
 import duplicates
+import fresh
 import pytest
 from compiled import compiled
 from judgment import name_at as judgment_name_at
@@ -129,7 +130,7 @@ from nodeset import claimed, partitions, ratchet
 from pydantic import BaseModel, ValidationError, field_validator
 
 from adcp.types._base import AdCPBaseModel, SchemaRef, schema_at
-from codegen import bundle, catalogue, emit, keywords, patch
+from codegen import bundle, catalogue, emit, keywords
 
 REPO = Path(__file__).resolve().parents[1]
 #: **The bundle a RUN reads**: the published one with the build's patch sets applied
@@ -138,7 +139,9 @@ REPO = Path(__file__).resolve().parents[1]
 #: the published one here would group the tree's declarations against a document set five
 #: documents short of the one they were compiled from -- and every title the override table
 #: supplies would be invisible to the one check that is about titles.
-BUNDLE = patch.for_build(REPO / "schemas" / "cache" / "3.2")
+# Taken from `fresh`, which is the one place a bundle is named, and `SECOND_PATCHED`
+# rather than `for_build(SECOND)`: a whole-file replacement cannot cross bundles.
+BUNDLE = fresh.SECOND_PATCHED
 
 
 # --------------------------------------------------------------------------- #
