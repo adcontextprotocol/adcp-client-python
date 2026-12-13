@@ -127,7 +127,7 @@ TRUST = "trust/v1/trust.json"
 #: None of the three branches states a ``title``, a ``const``, a ``required`` set or a
 #: ``description`` of its own -- the ``description`` sits on the PARENT ``definitions`` entry,
 #: which is why candidate 5 answers nothing here and candidate 7 does.
-#: **THE THREE NAMES AS THE BUILD EMITS THEM, which is WITH the title patch applied.**
+#: **THE THREE NAMES AS THE BUILD EMITS THEM, and the build applies no title patch here.**
 #:
 #: This lane's repair is what makes ``trust/v1/trust.json`` emit AT ALL: the predicate that
 #: decides whether a union's own derived word is free now reads both producers, so an untitled
@@ -135,22 +135,24 @@ TRUST = "trust/v1/trust.json"
 #: itself.  Without any patch the three words are ``RoleString``, ``ScopeString`` and
 #: ``GrantSourceString`` -- candidate 7, each branch's own ``"type": "string"``.
 #:
-#: ``patches/trust-untitled-enum-branches`` is KEPT, by the owner's decision of 2026-12-08,
-#: and it is the only reason these are the DOCUMENT'S OWN WORDS instead: *"Tokens in the adcp
-#: namespace MUST be one of the AdCP agent types"*, *"...MUST be one of the AdCP scopes"*,
-#: *"...MUST be a grant source AdCP defines"*.  The patch no longer rescues the document --
-#: the predicate does -- so its justification is NAME QUALITY and nothing else, which its own
-#: manifest has to say or ``codegen/patch.py``'s expiry rule is being lied to.
+#: **AND THE PATCH IS GONE, SO THESE ARE THE THREE ``*String`` WORDS -- the sentence below
+#: is this map's own prediction, collected.**  ``patches/trust-untitled-enum-branches`` titled
+#: the three branches ``AdCPAgentType``, ``AdCPScope`` and ``AdCPGrantSource``; ``e8f1c0980``
+#: (2026-12-10) DELETED the set, and ``codegen/patch.py``'s ``BUILD`` carries the reason in
+#: place of the entry: *"its ask cannot be satisfied by a title"* -- each node is a SCALAR
+#: branch of an ``anyOf``, D2 gives the root a module-level ``Annotated`` alias, and no branch
+#: class is declared for a title to name.  The set applied cleanly and changed nothing in the
+#: emitted tree.
 #:
 #: **SO THE PREDICATE AND THE PATCH ARE GRADED APART, deliberately.**  The probe clauses above
 #: compile a bundle with NO patch and assert the document emits anyway, which is the repair;
-#: this clause asserts the words the shipped build produces, which is the repair plus the
-#: patch.  If the patch is ever dropped, this map becomes the three ``*String`` words and the
-#: probes do not move.
+#: this clause asserts the words the shipped build produces, which is the repair alone now
+#: that the patch is deleted.  Re-pinned 2026-12-13 -- SUBJECT-GONE-COUNT-STALE, the three
+#: titles with the set that stated them -- after the module collected again at ``8e3c76b2d``.
 THE_THREE = {
-    "/definitions/role/anyOf/1": "AdCPAgentType",
-    "/definitions/scope/anyOf/2": "AdCPScope",
-    "/definitions/grant_source/anyOf/1": "AdCPGrantSource",
+    "/definitions/role/anyOf/1": "RoleString",
+    "/definitions/scope/anyOf/2": "ScopeString",
+    "/definitions/grant_source/anyOf/1": "GrantSourceString",
 }
 
 
@@ -466,10 +468,18 @@ def test_the_population_the_predicate_widens_is_pinned_over_both_bundles() -> No
     # ``_arms`` from ``nested`` at all, so the predicate is not even asked at it.  What the
     # bound buys is that it is derivable from the BUNDLE, so it cannot drift with the
     # emitter -- and against it the EMISSION moved one name on 3.3 and none on 3.2.
+    # **THE 3.3 PAIR IS RE-PINNED FROM 33/80 TO 32/77, AND THE SUBJECT IS GONE WITH ITS
+    # DOCUMENT** (re-measured 2026-12-13, SUBJECT-GONE-COUNT-STALE).  ``7aaeb36a2`` re-vendored
+    # ``schemas/cache/3.3`` from the delivery AdCP 3.3.0 actually ships and took 11 phantom
+    # documents out; one of them, ``pricing-options/price-adjustments.json``, stated a
+    # three-branch ``oneOf`` at ``#/items``, which a ``$ref`` named.  So the lost union is
+    # exactly that document's and the predicate reaches everything it reached before -- the
+    # 3.2 pair is unmoved at 28/68, and patching makes no difference to either: the same
+    # derivation over ``fresh.PUBLISHED`` reads 32/77 too.
     assert out["3.2"]["named_unions"] == 28, out["3.2"]["positions"]
     assert out["3.2"]["branch_positions"] == 68, out["3.2"]["positions"]
-    assert out["3.3"]["named_unions"] == 33, out["3.3"]["positions"]
-    assert out["3.3"]["branch_positions"] == 80, out["3.3"]["positions"]
+    assert out["3.3"]["named_unions"] == 32, out["3.3"]["positions"]
+    assert out["3.3"]["branch_positions"] == 77, out["3.3"]["positions"]
     # The three positions this row closes are in the 3.3 set and in no 3.2 set, which is the
     # "not a regression" claim as a measurement rather than as a sentence.
     assert all(
