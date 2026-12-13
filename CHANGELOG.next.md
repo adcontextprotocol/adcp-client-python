@@ -1,5 +1,25 @@
 # Changelog
 
+## [10.4.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.3...v10.4.0) (2026-12-12)
+
+
+### Features
+
+* **reporting:** publish latest closed subday periods ([#2073](https://github.com/adcontextprotocol/adcp-client-python/issues/2073)) ([39e4a88](https://github.com/adcontextprotocol/adcp-client-python/commit/39e4a882c83249157e9bd5c2a2c53bb1b66593f7))
+
+
+### Bug Fixes
+
+* **reporting-storage:** scope ledger page candidates in SQL ([#2070](https://github.com/adcontextprotocol/adcp-client-python/issues/2070)) ([a57e519](https://github.com/adcontextprotocol/adcp-client-python/commit/a57e519babe81d223e3649eb3d731285db962435))
+* **reporting:** publish zero-buy Official revisions ([#2072](https://github.com/adcontextprotocol/adcp-client-python/issues/2072)) ([e28ab96](https://github.com/adcontextprotocol/adcp-client-python/commit/e28ab9679021637038fb12ce9286d2fd79ab3b0f))
+* **validation:** refresh AdCP 3.2 schemas to 3.2.12 ([#2068](https://github.com/adcontextprotocol/adcp-client-python/issues/2068)) ([ff3723a](https://github.com/adcontextprotocol/adcp-client-python/commit/ff3723a7848799e70e191b18bfe4ab186934f61b))
+
+
+### Performance Improvements
+
+* **reporting-storage:** persist status walks in one statement ([#2075](https://github.com/adcontextprotocol/adcp-client-python/issues/2075)) ([649e0c5](https://github.com/adcontextprotocol/adcp-client-python/commit/649e0c5b0679c51562795f55d897fcaa6bec4772))
+* **reporting:** reuse status obligation projections ([#2074](https://github.com/adcontextprotocol/adcp-client-python/issues/2074)) ([47dd77c](https://github.com/adcontextprotocol/adcp-client-python/commit/47dd77cd9ec46bbd9daf1c24a26462118f30175e))
+
 ## [10.3.3](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.3.2...v10.3.3) (2026-12-10)
 
 
