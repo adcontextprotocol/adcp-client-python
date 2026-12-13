@@ -90,6 +90,7 @@ from adcp.reporting.ledger.provisional import (
     ProvisionalObservation,
     ProvisionalPolicy,
 )
+from adcp.reporting.ledger.schedule import period_precedes_cutover
 
 if TYPE_CHECKING:
     from adcp.reporting.inline_source import ReportingSealStore
@@ -1526,9 +1527,15 @@ class InMemoryReportingLedgerStore:
                     "OBLIGATION_NOT_FOUND",
                     "a revision must attach to an obligation committed at the period close",
                 )
-            if self._configurations[obligation.generation_key].quarantined:
+            configuration = self._configurations[obligation.generation_key]
+            if configuration.quarantined:
                 raise LedgerConflictError(
                     "REPORTING_GENERATION_QUARANTINED", "legacy evidence is read-only"
+                )
+            if not period_precedes_cutover(obligation.period.start, configuration.deactivated_at):
+                raise LedgerConflictError(
+                    "INVALID_PERIOD",
+                    "the obligation period is outside the configuration generation",
                 )
             validate_revision_currency(obligation, revision, rows)
             validate_revision_data_through(obligation, revision)

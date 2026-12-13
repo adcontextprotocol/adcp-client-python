@@ -138,6 +138,107 @@ async def test_nearest_generation_and_account_filters_use_captured_not_current_c
         )
 
 
+async def test_successor_generation_retires_frozen_obligations_at_the_cutover(schedules):
+    h = schedules
+    predecessor = replace(configuration(), deactivated_at=None)
+    await h.store.put_configuration(predecessor)
+    producer = ReportingProducer(
+        source=UncalledSource(), offerings=ProducerOfferings(), store=h.store
+    )
+    predecessor_obligations = await producer.close_elapsed_periods(predecessor, now=hour(3))
+    cutover = predecessor_obligations[-1].period.start
+    await h.store.put_configuration(replace(predecessor, deactivated_at=cutover))
+    successor = replace(
+        predecessor,
+        delivery_config_version=2,
+        activated_at=cutover,
+        deactivated_at=hour(3),
+    )
+    await h.store.put_configuration(successor)
+    successor_obligations = await producer.close_elapsed_periods(successor, now=hour(3))
+
+    for obligation in (*predecessor_obligations[:-1], *successor_obligations):
+        revision, rows = revision_for(obligation, suffix=obligation.reporting_obligation_id)
+        await h.store.commit_revision(revision, rows)
+
+    h.clock.now = hour(10)
+    raw = await ReportingStatusHandler(h.store).handle(
+        {"adcp_version": "3.2-rc.6"},
+        caller=ReportingStatusCaller("acct_a", "buyer"),
+    )
+    assert raw["health"] == "complete"
+    assert raw["obligation_counts"]["total"] == len(predecessor_obligations)
+    assert not any(issue["code"] == "REPORT_OVERDUE" for issue in raw["issues"])
+
+
+async def test_active_successor_owns_missing_periods_after_the_cutover(schedules):
+    h = schedules
+    predecessor = replace(configuration(), deactivated_at=None)
+    await h.store.put_configuration(predecessor)
+    producer = ReportingProducer(
+        source=UncalledSource(), offerings=ProducerOfferings(), store=h.store
+    )
+    predecessor_obligations = await producer.close_elapsed_periods(predecessor, now=hour(3))
+    cutover = predecessor_obligations[-1].period.start
+    await h.store.put_configuration(replace(predecessor, deactivated_at=cutover))
+    successor = replace(
+        predecessor,
+        delivery_config_version=2,
+        activated_at=cutover,
+        deactivated_at=None,
+    )
+    await h.store.put_configuration(successor)
+    successor_obligations = await producer.close_elapsed_periods(successor, now=hour(3))
+
+    for obligation in (*predecessor_obligations[:-1], *successor_obligations):
+        revision, rows = revision_for(obligation, suffix=obligation.reporting_obligation_id)
+        await h.store.commit_revision(revision, rows)
+
+    h.clock.now = hour(10)
+    raw = await ReportingStatusHandler(h.store).handle(
+        {"adcp_version": "3.2-rc.6"},
+        caller=ReportingStatusCaller("acct_a", "buyer"),
+    )
+    assert raw["obligation_counts"]["total"] == len(predecessor_obligations)
+    assert not any(issue["code"] == "REPORT_OVERDUE" for issue in raw["issues"])
+    assert {(issue["code"], issue["delivery_config_version"]) for issue in raw["issues"]} == {
+        ("PRODUCTION_FAILED", 2)
+    }
+
+
+async def test_generation_cutover_retains_committed_official_evidence(schedules):
+    h = schedules
+    configuration_record = replace(configuration(), deactivated_at=None)
+    await h.store.put_configuration(configuration_record)
+    producer = ReportingProducer(
+        source=UncalledSource(), offerings=ProducerOfferings(), store=h.store
+    )
+    obligations = await producer.close_elapsed_periods(configuration_record, now=hour(4))
+    cutover = obligations[-2].period.start
+
+    for obligation in obligations[:-1]:
+        revision, rows = revision_for(obligation, suffix=obligation.reporting_obligation_id)
+        if obligation.period.start == cutover:
+            revision = replace(
+                revision,
+                finality="official",
+                finality_basis="source_final",
+                finality_policy_id="policy-v1",
+                finalized_at=obligation.period.end,
+            )
+        await h.store.commit_revision(revision, rows)
+    await h.store.put_configuration(replace(configuration_record, deactivated_at=cutover))
+
+    h.clock.now = hour(10)
+    raw = await ReportingStatusHandler(h.store).handle(
+        {"adcp_version": "3.2-rc.6"},
+        caller=ReportingStatusCaller("acct_a", "buyer"),
+    )
+    assert raw["health"] == "complete"
+    assert raw["obligation_counts"]["total"] == len(obligations) - 1
+    assert not any(issue["code"] == "REPORT_OVERDUE" for issue in raw["issues"])
+
+
 @pytest.mark.parametrize(
     "date,hours", [("2026-03-08T05:00:00+00:00", 23), ("2026-11-01T04:00:00+00:00", 25)]
 )

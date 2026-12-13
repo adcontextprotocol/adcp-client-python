@@ -56,7 +56,7 @@ from adcp.reporting.ledger.notification_models import (
     validate_scope_refinement,
 )
 from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
-from adcp.reporting.ledger.schedule import committed_periods
+from adcp.reporting.ledger.schedule import committed_periods, period_precedes_cutover
 from adcp.reporting.revision_selection import select_reporting_revision
 
 if TYPE_CHECKING:
@@ -883,6 +883,11 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         )
     )
     generations = {c.generation_key: c for c in configurations}
+    official_obligation_ids = {
+        revision.reporting_obligation_id
+        for revision in snapshot.revisions
+        if revision.finality == "official"
+    }
     obligations = tuple(
         o
         for o in (
@@ -904,6 +909,11 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         )
         and (not value.media_buy_ids or set(o.media_buy_ids).intersection(value.media_buy_ids))
         and period_selected(o.period.start, o.period.end, value.period_start, value.period_end)
+        and (
+            (generation := generations.get(o.generation_key)) is None
+            or period_precedes_cutover(o.period.start, generation.deactivated_at)
+            or o.reporting_obligation_id in official_obligation_ids
+        )
     )
     intents = tuple(
         i

@@ -26,6 +26,7 @@ from adcp.reporting.ledger.notification_models import (
     ReportingNotificationError,
 )
 from adcp.reporting.ledger.producer_progress import acquisition_state, check_next_period
+from adcp.reporting.ledger.schedule import period_precedes_cutover
 from adcp.reporting.ledger.store import LedgerConflictError
 from adcp.reporting.materializer.capture import ReportingMaterializerBoundary
 from adcp.reporting.materializer.contracts import ReportingVerificationKey, failure
@@ -487,6 +488,17 @@ class InMemoryReportingProductionStore(InMemoryReportingProjectionStore):
             raise ValueError("production acquisition limit must be in 1..64")
         async with self._lock:
             self._check_source_generation(configuration)
+            for identifier, work in tuple(self._production_source_work.items()):
+                if (
+                    work.state == "pending"
+                    and work.obligation.generation_key == configuration.generation_key
+                    and not period_precedes_cutover(
+                        work.obligation.period.start, configuration.deactivated_at
+                    )
+                ):
+                    self._production_source_work[identifier] = _SourceWork(
+                        work.obligation, work.turn, "settled"
+                    )
             candidates = sorted(
                 (work.turn, work.obligation.reporting_obligation_id)
                 for work in self._production_source_work.values()
