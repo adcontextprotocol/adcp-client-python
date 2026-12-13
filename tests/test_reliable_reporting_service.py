@@ -580,6 +580,22 @@ async def test_decisioning_capabilities_are_identical_for_two_accounts() -> None
     assert second_response["media_buy"]["reporting_delivery"]["offerings"] == [public]
 
 
+
+#: A ``method`` the DOCUMENT admits, which `test_first_boot_offerings_require_their_installed_tier`
+#: already spells the same way: `core/reporting-delivery-offering.json` requires `pattern`,
+#: `transport`, `orchestration` and `destination_modes` on the object, then `provider` once
+#: `pattern` is stated and `format` once that pattern is `file_transfer`. A fixture carrying
+#: the first four only is refused at CONSTRUCTION, so the capability mismatch it exists to
+#: grade is never reached.
+_MANAGED_METHOD = {
+    "pattern": "file_transfer",
+    "transport": "https",
+    "orchestration": "producer_managed",
+    "destination_modes": ["existing"],
+    "provider": {"domain": "gam.example.test"},
+    "format": "jsonl",
+}
+
 @pytest.mark.parametrize(
     "mismatch",
     [
@@ -644,21 +660,17 @@ async def test_account_capability_mismatch_is_rejected_before_binding(mismatch: 
             },
         )
     elif mismatch == "managed_method":
+        context = replace(context, capability_offering={**public, "method": _MANAGED_METHOD})
+    elif mismatch == "reconciliation_mode":
+        # `consumer_receipt` REQUIRES `method` in the same document, so the mode cannot be
+        # set on its own: `_capability_offering` states none.
         context = replace(
             context,
             capability_offering={
                 **public,
-                "method": {
-                    "pattern": "file_transfer",
-                    "transport": "https",
-                    "orchestration": "producer_managed",
-                    "destination_modes": ["existing"],
-                },
+                "reconciliation_mode": "consumer_receipt",
+                "method": _MANAGED_METHOD,
             },
-        )
-    elif mismatch == "reconciliation_mode":
-        context = replace(
-            context, capability_offering={**public, "reconciliation_mode": "consumer_receipt"}
         )
     elif mismatch == "unsupported_finality":
         context = replace(

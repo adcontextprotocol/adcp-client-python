@@ -356,25 +356,37 @@ async def test_capability_version_tracks_each_offerings_version_policy() -> None
     )
 
 
+#: A ``method`` the DOCUMENT admits, so an override reaches the catalog instead of being
+#: refused at construction. ``core/reporting-delivery-offering.json`` requires
+#: ``pattern``, ``transport``, ``orchestration`` and ``destination_modes`` on the object,
+#: and then two conditionals: ``provider`` once ``pattern`` is stated, and ``format`` once
+#: that pattern is ``file_transfer``. The fixture carried the first four only, so both
+#: cases raised a `ValidationError` naming a missing key rather than the capability
+#: mismatch each one exists to grade.
+_VALID_METHOD = {
+    "pattern": "file_transfer",
+    "transport": "https",
+    "orchestration": "producer_managed",
+    "destination_modes": ["existing"],
+    "provider": {"domain": "store.example"},
+    "format": "parquet",
+}
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "field, value",
+    "overrides",
     [
-        ("reconciliation_mode", "consumer_receipt"),
-        (
-            "method",
-            {
-                "pattern": "file_transfer",
-                "transport": "https",
-                "orchestration": "producer_managed",
-                "destination_modes": ["existing"],
-            },
-        ),
+        # `consumer_receipt` REQUIRES `method` in the same document, so the mode cannot be
+        # overridden on its own: the base offering states none.
+        {"reconciliation_mode": "consumer_receipt", "method": _VALID_METHOD},
+        {"method": _VALID_METHOD},
     ],
+    ids=["reconciliation_mode", "method"],
 )
-async def test_catalog_rejects_unavailable_delivery_components(field, value) -> None:
+async def test_catalog_rejects_unavailable_delivery_components(overrides) -> None:
     _, _, capabilities, offering = _account_binding("a")
-    invalid = {**offering, field: value}
+    invalid = {**offering, **overrides}
     service = _CatalogService.memory(
         account_context=lambda _: None, agent_offerings=lambda _: [invalid]
     )
