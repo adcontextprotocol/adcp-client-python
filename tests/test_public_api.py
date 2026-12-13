@@ -56,7 +56,7 @@ def test_a_media_buys_package_is_named_by_the_document_that_declares_it():
     )
 
 
-#: ``core/assets/asset-union.json``'s own branch order, ``#/oneOf/0`` .. ``#/oneOf/24``:
+#: ``core/assets/asset-union.json``'s own branch order, ``#/oneOf/0`` .. ``#/oneOf/25``:
 #: the POINTER, the ``asset_type`` that branch pins, every branch class stamped at it, and
 #: the ``core/assets/*.json`` root the branch composes.
 #:
@@ -96,12 +96,18 @@ ASSET_UNION_BRANCHES = (
     ("#/oneOf/16", "daast", ("AssetVariantDaastInline",), "DAASTAsset"),
     ("#/oneOf/17", "markdown", ("AssetVariantMarkdown",), "MarkdownAsset"),
     ("#/oneOf/18", "brief", ("Brief",), "BriefAsset"),
-    ("#/oneOf/19", "catalog", ("AssetVariantCatalog",), "CatalogAsset"),
-    ("#/oneOf/20", "published_post", ("PublishedPost",), "PublishedPostAsset"),
-    ("#/oneOf/21", "card", ("Card",), "CardAsset"),
-    ("#/oneOf/22", "pixel_tracker", ("PixelTracker",), "PixelTrackerAsset"),
-    ("#/oneOf/23", "vast_tracker", ("AssetVariantVastTracker",), "VASTTrackerAsset"),
-    ("#/oneOf/24", "daast_tracker", ("AssetVariantDaastTracker",), "DAASTTrackerAsset"),
+    # `video_brief` was inserted here and every branch after it moved by one. The emission
+    # follows the document -- `AssetVariantCatalog` is stamped `#/oneOf/20`, which is what
+    # this table used to call `#/oneOf/19` -- so the table was stale and the failure it
+    # raised, "the SUBJECT moved, which is a different finding from a rename", was about
+    # itself. Derived from the document's own branch order rather than shifted by hand.
+    ("#/oneOf/19", "video_brief", ("AssetVariantVideoBrief",), "VideoBriefAsset"),
+    ("#/oneOf/20", "catalog", ("AssetVariantCatalog",), "CatalogAsset"),
+    ("#/oneOf/21", "published_post", ("PublishedPost",), "PublishedPostAsset"),
+    ("#/oneOf/22", "card", ("Card",), "CardAsset"),
+    ("#/oneOf/23", "pixel_tracker", ("PixelTracker",), "PixelTrackerAsset"),
+    ("#/oneOf/24", "vast_tracker", ("AssetVariantVastTracker",), "VASTTrackerAsset"),
+    ("#/oneOf/25", "daast_tracker", ("AssetVariantDaastTracker",), "DAASTTrackerAsset"),
 )
 
 
@@ -115,7 +121,11 @@ def test_complete_asset_union_is_exported():
     """
     from adcp.types import core
 
-    assert len(ASSET_UNION_BRANCHES) == 25
+    # The count is the DOCUMENT's branch count and moves with it: 26 since `video_brief`
+    # was inserted at `#/oneOf/19`. Not derived from `schema_loader`, which serves a
+    # different serialisation of the same document -- its branches are `$ref`s and it
+    # reports 22 -- while this table is keyed to the pointers the emitted classes carry.
+    assert len(ASSET_UNION_BRANCHES) == 26
 
     for pointer, asset_type, branch_names, root_name in ASSET_UNION_BRANCHES:
         assert hasattr(core, root_name), f"{root_name} not exported from adcp.types.core"
