@@ -896,6 +896,54 @@ def _transition_table(diff: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+#: An identifier a rule's reason offers as EVIDENCE: a CamelCase class word, or a dotted
+#: bundle path. A bare number is excluded -- a count in a reason is prose about a past
+#: measurement and is checked by reading the run, not by matching text.
+_EVIDENCE = re.compile(r"\b(?:[A-Z][a-z0-9]+){2,}\b|\b[a-z0-9-]+/[a-z0-9-]+\.json\b")
+
+
+def stale_evidence(owned: dict[str, list[tuple[str, str]]]) -> list[str]:
+    """Rules whose reason NAMES evidence that no failure it matched this run carries.
+
+    **A VERDICT IS RE-MEASURED EVERY RUN AND THE SENTENCE BESIDE IT IS NOT.**  A rule holds
+    a predicate, which the run grades, and a reason, which is a literal nobody grades. The
+    grouping therefore stays right while its stated cause goes stale, and the stale sentence
+    is what gets quoted -- a reason read as a measurement is how a wrong figure reaches a
+    reader who did everything else correctly.
+
+    Measured 2026-12-13, twice in one table:
+
+    * ``absent-bundle-3.3`` read "schemas/cache/3.3 does not exist".  That directory holds
+      1,770 documents and IS ``fresh.PUBLISHED``.
+    * ``name-absent-from-the-surface`` names seven words as resolving at nothing, and
+      ``Format`` and ``LegacyBuildCreativeResponse`` resolve.
+
+    Both groupings were correct throughout; both sentences were quoted downstream as fact.
+    13 of the 37 rules state a literal word list or count, so the exposure is the table's
+    and not these two rules'.
+
+    The check is deliberately narrow: an identifier a reason offers as evidence has to appear
+    in the text of at least one failure that rule matched IN THIS RUN. That is a fact about
+    the run and needs no second oracle. A rule matching nothing is not reported -- its reason
+    describes a population this run does not have, which the count already says.
+    """
+    stale = []
+    for cause, _verdict, why, _ in RULES:
+        hits = owned.get(cause) or []
+        if not hits:
+            continue
+        seen = "\n".join(f"{nid}\n{txt}" for nid, txt in hits)
+        absent = sorted({w for w in _EVIDENCE.findall(why) if w not in seen})
+        if absent:
+            stale.append(
+                f"{cause}: the reason names {', '.join(absent[:6])}"
+                + (f" and {len(absent) - 6} more" if len(absent) > 6 else "")
+                + f", which no failure of its own {len(hits)} carries -- the grouping may be"
+                " right and the stated cause has gone stale"
+            )
+    return stale
+
+
 def in_flight(run: pathlib.Path) -> str | None:
     """Why ``run`` cannot be read yet, or ``None``.
 
@@ -954,6 +1002,12 @@ def main(argv: list[str] | None = None) -> int:
     for complaint in complaints:
         lines.append(f"   !! {complaint}")
 
+    worn = stale_evidence(owned)
+    if worn:
+        lines.append(
+            "\n== STALE EVIDENCE: a rule's reason names something its own failures do not"
+        )
+        lines.extend(f"   !! {line}" for line in worn)
     lines.append("\n== owned, by cause (first rule wins, so this partitions)")
     for cause, verdict, why, _ in RULES:
         hits = owned.get(cause, [])
