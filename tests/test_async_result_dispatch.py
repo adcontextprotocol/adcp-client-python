@@ -256,7 +256,7 @@ _MINIMAL_SUCCESS_ARM = {
 }
 
 
-def test_the_success_arm_carries_the_envelope_status_not_a_pinned_literal() -> None:
+def test_the_success_branch_carries_the_envelope_status_not_a_pinned_literal() -> None:
     """The root cause of (2), pinned where it was introduced.
 
     3.2 removed ``status`` from this arm (adcp#4906); the SDK keeps declaring
