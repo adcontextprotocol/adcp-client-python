@@ -308,265 +308,556 @@ VERIFIED: Mapping[str, Sighting] = {
         reference='adcontextprotocol/adcp#2308',
         state='CLOSED',
         title='Make idempotency_key required on all mutating request schemas',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#2478': Sighting(
         reference='adcontextprotocol/adcp#2478',
         state='CLOSED',
         title='spec(webhook-signing): pin on-wire JSON form for HMAC signature (closes #2464)',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3057': Sighting(
         reference='adcontextprotocol/adcp#3057',
         state='CLOSED',
-        title='Spec: standardize a `get_schema` capability tool for transport-symmetric schema discovery',
-        seen='2026-11-30',
+        title='Spec: standardize a `get_schema` capability tool for transport-symmetric '
+        'schema discovery',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3064': Sighting(
         reference='adcontextprotocol/adcp#3064',
         state='CLOSED',
         title='docs: add RFC 9421 request signing guide',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3121': Sighting(
         reference='adcontextprotocol/adcp#3121',
         state='CLOSED',
         title='Triage agent: PR ownership signaling + iteration loop on review comments',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3307': Sighting(
         reference='adcontextprotocol/adcp#3307',
         state='CLOSED',
-        title='feat(canonical-formats): AdCP 3.1 — 12 canonicals + publisher catalog + projection-ref + size flexibility',
-        seen='2026-11-30',
+        title='feat(canonical-formats): AdCP 3.1 — 12 canonicals + publisher catalog + '
+        'projection-ref + size flexibility',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3329': Sighting(
         reference='adcontextprotocol/adcp#3329',
         state='OPEN',
-        title='Governance taxonomy cleanup — consolidate, reclassify, and fill the creative-review gap',
-        seen='2026-11-30',
+        title='Governance taxonomy cleanup — consolidate, reclassify, and fill the '
+        'creative-review gap',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3666': Sighting(
         reference='adcontextprotocol/adcp#3666',
         state='OPEN',
-        title='Tracking: format_shape registry → canonical promotion queue (multi-placement takeover, roadblock, branded content, etc.)',
-        seen='2026-11-30',
+        title='Tracking: format_shape registry → canonical promotion queue (multi-placement '
+        'takeover, roadblock, branded content, etc.)',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3690': Sighting(
         reference='adcontextprotocol/adcp#3690',
         state='CLOSED',
         title='spec: brand_url on get_adcp_capabilities for keys-from-agent-URL discovery',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3851': Sighting(
         reference='adcontextprotocol/adcp#3851',
         state='CLOSED',
-        title='feat(training-agent): implement BILLING_NOT_SUPPORTED + BILLING_NOT_PERMITTED_FOR_AGENT gates',
-        seen='2026-11-30',
+        title='feat(training-agent): implement BILLING_NOT_SUPPORTED + '
+        'BILLING_NOT_PERMITTED_FOR_AGENT gates',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#3906': Sighting(
         reference='adcontextprotocol/adcp#3906',
         state='CLOSED',
-        title='spec(errors): register AGENT_SUSPENDED / AGENT_BLOCKED + consolidate 3.0.5 details.status placeholder (closes #3871)',
-        seen='2026-11-30',
+        title='spec(errors): register AGENT_SUSPENDED / AGENT_BLOCKED + consolidate 3.0.5 '
+        'details.status placeholder (closes #3871)',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#4043': Sighting(
         reference='adcontextprotocol/adcp#4043',
         state='CLOSED',
-        title='spec(errors): add PROPOSAL_EXPIRED and PROPOSAL_NOT_FOUND to canonical error catalog',
-        seen='2026-11-30',
+        title='spec(errors): add PROPOSAL_EXPIRED and PROPOSAL_NOT_FOUND to canonical error '
+        'catalog',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#4347': Sighting(
         reference='adcontextprotocol/adcp#4347',
         state='OPEN',
-        title='spec: rename context-specific schema variants (Creative, Package, MediaBuy, Deployment, Geo*Exclude*) to disambiguate',
-        seen='2026-11-30',
+        title='spec: rename context-specific schema variants (Creative, Package, MediaBuy, '
+        'Deployment, Geo*Exclude*) to disambiguate',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#5555': Sighting(
         reference='adcontextprotocol/adcp#5555',
         state='OPEN',
-        title='Deprecation follow-up: remove adcp_use "webhook-signing" + sweep non-normative docs (from #5552)',
-        seen='2026-11-30',
+        title='Deprecation follow-up: remove adcp_use "webhook-signing" + sweep non-normative '
+        'docs (from #5552)',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#6674': Sighting(
         reference='adcontextprotocol/adcp#6674',
         state='CLOSED',
         title='Add language-neutral universal-macro translation compliance vectors',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7439': Sighting(
         reference='adcontextprotocol/adcp#7439',
         state='CLOSED',
         title='test(sdk): add schema-driven request and response conformance probes',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7440': Sighting(
         reference='adcontextprotocol/adcp#7440',
         state='OPEN',
-        title='RFC: unify Reliable Reporting with billing authority — reserve authoritative_party now, buyer-deposited billing revisions in 3.3',
-        seen='2026-11-30',
+        title='RFC: unify Reliable Reporting with billing authority — reserve '
+        'authoritative_party now, buyer-deposited billing revisions in 3.3',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7465': Sighting(
         reference='adcontextprotocol/adcp#7465',
         state='CLOSED',
         title='feat(reporting): harden consumer-status loop for rc.3',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7485': Sighting(
         reference='adcontextprotocol/adcp#7485',
         state='CLOSED',
         title='Version Packages (rc)',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7565': Sighting(
         reference='adcontextprotocol/adcp#7565',
         state='CLOSED',
-        title='Unspecified: may a signed request body carry batched JSON-RPC messages? required_for / protocol_methods_* membership is undecidable for a batch',
-        seen='2026-11-30',
+        title='Unspecified: may a signed request body carry batched JSON-RPC messages? '
+        'required_for / protocol_methods_* membership is undecidable for a batch',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7814': Sighting(
         reference='adcontextprotocol/adcp#7814',
         state='OPEN',
-        title="Sellers can't identify an unknown signing agent; clarify buyer-agent identity and the operator for buyer-declared accounts",
-        seen='2026-11-30',
+        title="Sellers can't identify an unknown signing agent; clarify buyer-agent identity "
+        'and the operator for buyer-declared accounts',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7882': Sighting(
         reference='adcontextprotocol/adcp#7882',
         state='CLOSED',
         title='docs(security): one agent-resolution algorithm for every signing surface',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7885': Sighting(
         reference='adcontextprotocol/adcp#7885',
         state='CLOSED',
-        title='reporting_webhook cannot carry the operation_id that media_buy_delivery webhooks require (3.2.1)',
-        seen='2026-11-30',
+        title='reporting_webhook cannot carry the operation_id that media_buy_delivery '
+        'webhooks require (3.2.1)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#7894': Sighting(
+        reference='adcontextprotocol/adcp#7894',
+        state='CLOSED',
+        title='docs(security): add the Web Bot Auth request-signing profile',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7895': Sighting(
         reference='adcontextprotocol/adcp#7895',
         state='CLOSED',
         title='feat(schema): add operation_id to reporting-webhook for delivery correlation',
-        seen='2026-11-30',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#7913': Sighting(
+        reference='adcontextprotocol/adcp#7913',
+        state='OPEN',
+        title='Both oneOf arms of get-content-standards-response carry no title, so '
+        'generators name them by position',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7929': Sighting(
         reference='adcontextprotocol/adcp#7929',
-        state='OPEN',
-        title='format_kind is a closed enum while its siblings use governed vocabularies, so openness has to be solved per consumer',
-        seen='2026-11-30',
+        state='CLOSED',
+        title='format_kind is a closed enum while its siblings use governed vocabularies, so '
+        'openness has to be solved per consumer',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7959': Sighting(
         reference='adcontextprotocol/adcp#7959',
         state='CLOSED',
-        title='Backport #7580, #7583 and #7617 to 3.1.x: 3.1.25 still ships the defective signing vectors and webhook_emission storyboard',
-        seen='2026-11-30',
+        title='Backport #7580, #7583 and #7617 to 3.1.x: 3.1.25 still ships the defective '
+        'signing vectors and webhook_emission storyboard',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#7963': Sighting(
+        reference='adcontextprotocol/adcp#7963',
+        state='CLOSED',
+        title='feat(compliance): add sales-fixed-rate specialism for fixed-price, '
+        'non-guaranteed sellers',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#7996': Sighting(
         reference='adcontextprotocol/adcp#7996',
         state='CLOSED',
         title='docs: specify shared reporting persistence layout and pluggable row storage',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8085': Sighting(
         reference='adcontextprotocol/adcp#8085',
         state='CLOSED',
-        title='fix(reporting): use the standard revision-reference error in docs and training seller',
-        seen='2026-11-30',
+        title='fix(reporting): use the standard revision-reference error in docs and training '
+        'seller',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8100': Sighting(
         reference='adcontextprotocol/adcp#8100',
         state='CLOSED',
         title='feat(reporting): define superseded snapshot content retention',
-        seen='2026-11-30',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8118': Sighting(
+        reference='adcontextprotocol/adcp#8118',
+        state='CLOSED',
+        title='RFC: agent identity and buyer self-onboarding (3.3 umbrella)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8162': Sighting(
+        reference='adcontextprotocol/adcp#8162',
+        state='CLOSED',
+        title='docs(security): Web Bot Auth identities and RFC 9421 deprecation (agent '
+        'identity P3)',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8190': Sighting(
         reference='adcontextprotocol/adcp#8190',
         state='CLOSED',
         title='Spec: clients SHOULD bound agent response size (memory DoS)',
-        seen='2026-11-30',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8200': Sighting(
         reference='adcontextprotocol/adcp#8200',
         state='CLOSED',
-        title='docs(security): default agent response cap to 4 MiB and keep discovery responses small',
-        seen='2026-11-30',
+        title='docs(security): default agent response cap to 4 MiB and keep discovery '
+        'responses small',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8298': Sighting(
+        reference='adcontextprotocol/adcp#8298',
+        state='CLOSED',
+        title="test(wba): grade Web Bot Auth conformance with Cloudflare's web-bot-auth as "
+        'the judge',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8299': Sighting(
+        reference='adcontextprotocol/adcp#8299',
+        state='CLOSED',
+        title='spec(identity): erratum to ratified R4 that moves JWS artifacts to WBA keys, '
+        'and DR-0026',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8373': Sighting(
         reference='adcontextprotocol/adcp#8373',
         state='OPEN',
-        title='SDKs should let application code speak only the latest AdCP version, translating to and from whatever version the other side supports',
-        seen='2026-11-30',
+        title='SDKs should let application code speak only the latest AdCP version, '
+        'translating to and from whatever version the other side supports',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8375': Sighting(
+        reference='adcontextprotocol/adcp#8375',
+        state='CLOSED',
+        title='RFC: declare supported match keys (uid_type × vendor × scope × use) in '
+        'capabilities and Product.identity',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8398': Sighting(
         reference='adcontextprotocol/adcp#8398',
         state='CLOSED',
         title='URL validation is over-specified: eight patterns where ^https:// is enough',
-        seen='2026-11-30',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8409': Sighting(
+        reference='adcontextprotocol/adcp#8409',
+        state='CLOSED',
+        title='Name the Public Suffix List snapshot verifiers pin, and publish it with each '
+        'release',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8472': Sighting(
         reference='adcontextprotocol/adcp#8472',
         state='OPEN',
-        title='x-adcp-validation has 380 invented key names and 54% prose: no SDK can enforce it',
-        seen='2026-11-30',
+        title='x-adcp-validation has 380 invented key names and 54% prose: no SDK can enforce '
+        'it',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8473': Sighting(
+        reference='adcontextprotocol/adcp#8473',
+        state='CLOSED',
+        title='spec(identity): one delegation-chain rule for demand-side grants, with vectors '
+        '(erratum to ratified R6)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8501': Sighting(
+        reference='adcontextprotocol/adcp#8501',
+        state='CLOSED',
+        title='Minor releases sometimes break older buyers, and our versioning rules disagree '
+        "about whether that's allowed",
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8512': Sighting(
+        reference='adcontextprotocol/adcp#8512',
+        state='CLOSED',
+        title='feat(schema): bound new and experimental lists and strings, inventory the rest',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8516': Sighting(
         reference='adcontextprotocol/adcp#8516',
         state='OPEN',
-        title='Failed-response envelope {context, errors, ext} has 12 spellings across 26 documents; 5 omit errors.minItems',
-        seen='2026-11-30',
+        title='Failed-response envelope {context, errors, ext} has 12 spellings across 26 '
+        'documents; 5 omit errors.minItems',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8525': Sighting(
         reference='adcontextprotocol/adcp#8525',
         state='OPEN',
-        title='The bundle repeats shapes it never names: 110 patterns over 830 sites, 10 titled — extract and $ref instead of repairing in place',
-        seen='2026-11-30',
+        title='The bundle repeats shapes it never names: 110 patterns over 830 sites, 10 '
+        'titled — extract and $ref instead of repairing in place',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8537': Sighting(
+        reference='adcontextprotocol/adcp#8537',
+        state='CLOSED',
+        title='feat(schemas): withdraw definition pins, purchase rights, and installment '
+        'selection from 3.3 (planned for 4.0)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8547': Sighting(
+        reference='adcontextprotocol/adcp#8547',
+        state='CLOSED',
+        title='fix(schemas): compose the protocol envelope on every task response (#8518)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8585': Sighting(
+        reference='adcontextprotocol/adcp#8585',
+        state='CLOSED',
+        title='feat(reporting): settle reporting-subscription ambiguities found by the SDK '
+        'implementations',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8607': Sighting(
+        reference='adcontextprotocol/adcp#8607',
+        state='CLOSED',
+        title='feat(reporting): revocation means no access; wind down with a reduced grant',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8613': Sighting(
+        reference='adcontextprotocol/adcp#8613',
+        state='CLOSED',
+        title='feat(reporting): deactivated subscriptions read inactive in coverage',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8625': Sighting(
+        reference='adcontextprotocol/adcp#8625',
+        state='CLOSED',
+        title='creative-manifests.mdx § Validation: state that format_option_ref is required '
+        'whenever a product repeats a format_kind, even when the assets fit one '
+        'declaration',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8664': Sighting(
+        reference='adcontextprotocol/adcp#8664',
+        state='OPEN',
+        title='4.0: remove the RFC 9421 brand.json signing profile, brand.json trust fields '
+        'and identity.brand_json_url',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8718': Sighting(
+        reference='adcontextprotocol/adcp#8718',
+        state='CLOSED',
+        title='feat(reporting): beta.4 coverage fixes — per-package added_at, schema-enforced '
+        'durations, full tzdata, reduced-grant authority',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8735': Sighting(
         reference='adcontextprotocol/adcp#8735',
         state='OPEN',
-        title='The bundle restates 95 object shapes it never titles, over 255 positions in 131 documents — give each one a `title`',
-        seen='2026-11-30',
+        title='The bundle restates 95 object shapes it never titles, over 255 positions in '
+        '131 documents — give each one a `title`',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8753': Sighting(
         reference='adcontextprotocol/adcp#8753',
-        state='OPEN',
+        state='CLOSED',
         title='schemas(brand): title data_subject_contestation (#8735)',
-        seen='2026-11-30',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8767': Sighting(
+        reference='adcontextprotocol/adcp#8767',
+        state='CLOSED',
+        title='fix(schema): keep 3.3 additions off the deprecated create_media_buy and '
+        'update_media_buy (#8501)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8791': Sighting(
+        reference='adcontextprotocol/adcp#8791',
+        state='OPEN',
+        title="Enum values collide with SDK target languages' reserved words and enum "
+        'protocol — 16 positions, two of them unexpressable in Go and Java',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8797': Sighting(
+        reference='adcontextprotocol/adcp#8797',
+        state='OPEN',
+        title='feat(reporting): beta.5 coverage — package_ids exceptions compose; billing '
+        'stub at timezone cutovers',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8854': Sighting(
+        reference='adcontextprotocol/adcp#8854',
+        state='CLOSED',
+        title='schemas: withdraw metric_id and restore evaluator as deprecated (#8501 entries '
+        '6, 26)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8862': Sighting(
+        reference='adcontextprotocol/adcp#8862',
+        state='CLOSED',
+        title='`authorized_agents[].url`: an origin-only entry should authorize the agent at '
+        'that origin, whatever its path',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8900': Sighting(
         reference='adcontextprotocol/adcp#8900',
         state='OPEN',
-        title='4.0: one URL convention: named URL schemas, one suffix, one bound, checked by the build',
-        seen='2026-11-30',
+        title='4.0: one URL convention: named URL schemas, one suffix, one bound, checked by '
+        'the build',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8901': Sighting(
+        reference='adcontextprotocol/adcp#8901',
+        state='OPEN',
+        title='4.0: enum-value lint (case-fold collisions, reserved words) and one spelling '
+        'for the five tokens spelled two ways',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8913': Sighting(
+        reference='adcontextprotocol/adcp#8913',
+        state='CLOSED',
+        title='Say "registrable domain" for the operator in the account schema and '
+        '`authorized_operators`',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8922': Sighting(
         reference='adcontextprotocol/adcp#8922',
         state='OPEN',
-        title='3.2: it seems core/creative-representation.json makes the named-format branch of the referenced manifest unsatisfiable — intended narrowing, or too broad a `not`?',
-        seen='2026-11-30',
+        title='3.2: it seems core/creative-representation.json makes the named-format branch '
+        'of the referenced manifest unsatisfiable — intended narrowing, or too broad a '
+        '`not`?',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8933': Sighting(
+        reference='adcontextprotocol/adcp#8933',
+        state='CLOSED',
+        title='sync_creatives: let a seller declare which assignment_operations it accepts, '
+        'and only advise a replace it accepts',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8943': Sighting(
+        reference='adcontextprotocol/adcp#8943',
+        state='CLOSED',
+        title='Origin-only authorized_agents matching in the server validator and registry '
+        '(follow-up to #8939 / #8862)',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8962': Sighting(
         reference='adcontextprotocol/adcp#8962',
         state='OPEN',
-        title='3.2: list_creative_formats answers only in v1, and the response document never mentions the v1_format_ref projection it depends on',
-        seen='2026-11-30',
+        title='3.2: list_creative_formats answers only in v1, and the response document never '
+        'mentions the v1_format_ref projection it depends on',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#8964': Sighting(
         reference='adcontextprotocol/adcp#8964',
         state='CLOSED',
-        title='3.2: core/async-response-data.json admits every object — 15 of its 42 anyOf branches admit {}',
-        seen='2026-11-30',
+        title='3.2: core/async-response-data.json admits every object — 15 of its 42 anyOf '
+        'branches admit {}',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#8983': Sighting(
+        reference='adcontextprotocol/adcp#8983',
+        state='CLOSED',
+        title='spec(reporting): report definitions at contract_version 1.2 require a '
+        'package_id dimension (#8971)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9049': Sighting(
+        reference='adcontextprotocol/adcp#9049',
+        state='CLOSED',
+        title='feat(schema): reporting subscriptions name geography systems and carry geo '
+        'codes',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9168': Sighting(
+        reference='adcontextprotocol/adcp#9168',
+        state='CLOSED',
+        title="`accept_proposal`: no error code for a `proposal_terms_digest` that doesn't "
+        'match the committed proposal',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#9200': Sighting(
         reference='adcontextprotocol/adcp#9200',
         state='OPEN',
-        title='brand tone: two incompatible contracts in one bundle (localized vs plain, closed vs open)',
-        seen='2026-11-30',
+        title='brand tone: two incompatible contracts in one bundle (localized vs plain, '
+        'closed vs open)',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9223': Sighting(
+        reference='adcontextprotocol/adcp#9223',
+        state='OPEN',
+        title='Moving between release candidates forces both sides to switch at the same '
+        'moment: let SDK sellers serve two prereleases at once, and mark which RCs only '
+        'add to the last',
+        seen='2026-12-13',
     ),
     'adcontextprotocol/adcp#9267': Sighting(
         reference='adcontextprotocol/adcp#9267',
         state='OPEN',
-        title='get-reporting-status-response: the root declares 21 success-path fields that its failure branches exclude',
-        seen='2026-11-30',
+        title='get-reporting-status-response: the root declares 21 success-path fields that '
+        'its failure branches exclude',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9302': Sighting(
+        reference='adcontextprotocol/adcp#9302',
+        state='OPEN',
+        title="async-response-data.json's 42-branch anyOf cannot discriminate a failed "
+        'webhook result -- the if/then/else is unenforceable and structural first-match '
+        'picks a branch whose document refuses the payload',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9353': Sighting(
+        reference='adcontextprotocol/adcp#9353',
+        state='CLOSED',
+        title='A paused `get_products` response cannot validate against its own response '
+        'schema: `reason` and `suggestions` are forbidden on every status but '
+        '`rejected`',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9354': Sighting(
+        reference='adcontextprotocol/adcp#9354',
+        state='CLOSED',
+        title='feat(reporting): skip ledger_changed for empty first snapshot revisions',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9370': Sighting(
+        reference='adcontextprotocol/adcp#9370',
+        state='CLOSED',
+        title='Specify when a response echoes the served adcp_version',
+        seen='2026-12-13',
+    ),
+    'adcontextprotocol/adcp#9500': Sighting(
+        reference='adcontextprotocol/adcp#9500',
+        state='OPEN',
+        title='Standardise identifiers and domain names on shared types, and drop the regex '
+        'lookaheads',
+        seen='2026-12-13',
     ),
 }
 

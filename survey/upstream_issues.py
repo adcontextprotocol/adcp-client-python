@@ -144,6 +144,34 @@ def _public(number: str) -> tuple[str, dict]:
     return ("CLOSED" if merged else str(answer["state"]).upper(), answer)
 
 
+def _wrapped_title(title: str, *, width: int = 78) -> str:
+    """The ``title=`` line, split across adjacent literals where one line runs long.
+
+    The committed registry is read by eye as often as by a test, so a title is kept whole
+    rather than truncated: a reader has to be able to tell whether an issue is about what
+    the citation claims without following the link, which is the paragraph on
+    :class:`codegen.attribution.Sighting`'s own ``title``.
+    """
+    # The first line carries eight spaces, `title=` and a quote, so its budget is 15 less
+    # than a continuation line's. Checked against the registry's longest title, not assumed.
+    if len(title) <= width:
+        return f"        title={title!r},"
+    words, lines, held = title.split(" "), [], ""
+    for word in words:
+        if held and len(held) + 1 + len(word) > width:
+            lines.append(held)
+            held = word
+        else:
+            held = f"{held} {word}".strip()
+    lines.append(held)
+    first, rest = lines[0], lines[1:]
+    out = [f"        title={first + ' ' !r}"]
+    for i, line in enumerate(rest):
+        tail = line if i == len(rest) - 1 else line + " "
+        out.append(f"        {tail!r}")
+    return "\n".join(out) + ","
+
+
 def main() -> int:
     """Print the registry literal, and a line per reference on stderr as it goes."""
     today = dt.datetime.now(tz=dt.UTC).date().isoformat()
@@ -160,7 +188,12 @@ def main() -> int:
         print(f"    {reference!r}: Sighting(")
         print(f"        reference={reference!r},")
         print(f"        state={state!r},")
-        print(f"        title={title!r},")
+        # **WRAPPED, because this output is COMMITTED.**  An issue title is the tracker's
+        # own sentence and several run past 100 characters, so writing one per line added 29
+        # `E501` findings to `codegen/attribution.py` the first time this block was spliced
+        # in. Adjacent string literals concatenate, so the wrap changes no value and the
+        # registry stays a plain literal a reader can diff.
+        print(_wrapped_title(title))
         print(f"        seen={today!r},")
         print("    ),")
     print("}")
