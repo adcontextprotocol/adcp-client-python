@@ -270,9 +270,15 @@ RULES: tuple[tuple[str, str, str, Any], ...] = (
     (
         "absent-bundle-3.3",
         "REPRODUCES",
-        "schemas/cache/3.3 does not exist, so every node set the second-bundle clauses range "
-        "over is EMPTY and tests_emit/nodeset.py:95 refuses the vacuous assertion by name.  "
-        "The clause is working as designed; the bundle was never cached.",
+        "a second-bundle clause ranges over an EMPTY node set and tests_emit/nodeset.py:95 "
+        "refuses the vacuous assertion by name.  **THE REASON THIS RULE USED TO STATE IS "
+        "FALSE AND IS CORRECTED HERE:** it read 'schemas/cache/3.3 does not exist', and "
+        "that directory holds 1,770 documents and IS `fresh.PUBLISHED`.  What the clauses "
+        "range over is `fresh.SECOND`, the 3.2 bundle, and the sets are empty because the "
+        "3.3 pin landed without re-measuring the censuses taken under the earlier "
+        "assignment -- which tests_emit/fresh.py:170-186 names as deferred.  The GROUPING "
+        "was right throughout and only the stated cause was wrong, which is CLAUDE.md's "
+        "instrument-right-reading-wrong failure embedded in a rule table.",
         lambda nid, txt: (
             "cache/3.3" in txt
             or "bundle 3.3" in txt
@@ -890,6 +896,33 @@ def _transition_table(diff: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def in_flight(run: pathlib.Path) -> str | None:
+    """Why ``run`` cannot be read yet, or ``None``.
+
+    **THE DIRECTORY IS NOT KEYED BY RUN.**  ``make emit-suite`` clears every ``.status``,
+    ``.json``, ``.xml`` and ``.log``, then rewrites them as each subject finishes, so a
+    reader who opens it mid-run sees the subjects that happen to have completed and nothing
+    distinguishes that from a smaller suite.
+
+    Measured 2026-12-13: a reading taken mid-run saw 115 of 120 subjects and reported 141
+    failures as the total, against 192 once the run finished -- a figure wrong by a quarter,
+    produced by an instrument working correctly over an incomplete input.
+
+    ``_running`` is written at the start of the run and removed before the report, so its
+    presence is the answer. Refusing beats warning: the whole value of this instrument is
+    that its total can be quoted.
+    """
+    marker = run / "_running"
+    if not marker.is_file():
+        return None
+    return (
+        f"{run} is being written by a run that started {marker.read_text().strip()}: this "
+        "directory is not keyed by run, so a reading taken here reports the subjects that "
+        "happen to have finished. Wait for the run to end, or pass --run a copied directory "
+        "-- scripts/suite.sh emission keeps one per run as <stamp>-emission.subjects."
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", default=str(RUN), help="a run's per-subject report directory")
@@ -901,6 +934,10 @@ def main(argv: list[str] | None = None) -> int:
         help="a previous run's causes.json; report the diff as TRANSITIONS, not totals",
     )
     ns = parser.parse_args(argv)
+    refusal = in_flight(pathlib.Path(ns.run))
+    if refusal is not None:
+        print(refusal)
+        return 2
 
     run = pathlib.Path(ns.run)
     outcomes, failures, complaints = read(run)

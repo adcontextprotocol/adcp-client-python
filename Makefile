@@ -222,7 +222,7 @@ import json, pathlib, sys
 
 out = pathlib.Path(sys.argv[1])
 subjects = sys.argv[2:]
-killed, counts, red, seen, slow = [], {}, [], set(), []
+killed, counts, red, seen, slow, silent = [], {}, [], set(), [], []
 for status in sorted(out.glob("*.status")):
     rc, secs, subject = status.read_text().split(None, 2)
     subject = subject.strip()
@@ -241,6 +241,20 @@ for status in sorted(out.glob("*.status")):
     for test in data["tests"]:
         if test["outcome"] not in ("passed", "skipped", "xfailed"):
             red.append(test["nodeid"])
+    # **A SUBJECT THAT DID NOT COLLECT IS INVISIBLE IN EVERY OTHER COUNT.**  A module-level
+    # import or parametrize failure leaves `summary` at `{"total": 0, "collected": 0}` and
+    # `tests` empty, so it adds nothing to `collected`, nothing to `failed` and nothing to
+    # `error` -- the run reports N of N subjects while grading N minus this one.  The
+    # evidence is in `collectors`, which nothing read, and in the exit code, which this
+    # report took and discarded even though the paragraph introducing it claims otherwise.
+    # Measured 2026-12-13: SIX modules of 120 were silent this way.
+    why = [c for c in (data.get("collectors") or []) if c.get("outcome") == "failed"]
+    if int(rc) != 0 and not data["tests"] and (why or not data["summary"].get("collected")):
+        first = str(why[0].get("longrepr") if why else "").strip().splitlines()
+        silent.append(
+            f"{subject}: exit {rc}, collected 0 -- it grades NOTHING and is counted"
+            f" nowhere else. {first[0] if first else 'no collector report'}"
+        )
 for subject in subjects:
     if subject not in seen:
         killed.append(f"{subject}: no shard ran it, so this run ranges over an unknown subset")
@@ -257,7 +271,14 @@ for name in sorted(byfile, key=lambda f: -byfile[f]):
     print("  " + str(byfile[name]).rjust(4) + "  " + name)
 for line in killed:
     print("  KILLED " + line)
-sys.exit(1 if (red or killed) else 0)
+for line in silent:
+    print("  DID NOT COLLECT " + line)
+if silent:
+    print(
+        str(len(silent)) + " subject(s) collected nothing, so this run grades "
+        + str(len(seen) - len(silent)) + " of " + str(len(subjects)) + " subjects"
+    )
+sys.exit(1 if (red or killed or silent) else 0)
 endef
 export EMIT_REPORT
 
@@ -267,6 +288,14 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 	@# killed leaves no report, and a STALE report under that name would be read as this
 	@# run's and called green -- the one failure the reconciliation may not have.
 	@rm -f $(EMIT_OUT)/*.status $(EMIT_OUT)/*.json $(EMIT_OUT)/*.xml $(EMIT_OUT)/*.log
+	@# **THE DIRECTORY SAYS WHEN IT IS INCOMPLETE, because it is not keyed by run.**  Every
+	@# artifact named there is overwritten as each subject finishes, so a reader who opens this
+	@# directory mid-run sees some subjects from this run and the rest missing -- and reads
+	@# the difference as a smaller suite rather than an unfinished one.  Measured 2026-12-13:
+	@# a reading taken mid-run saw 115 of 120 subjects and reported 141 failures as the
+	@# total, against 192.  `_running` exists for the length of the run and
+	@# `survey/emit_suite_causes.py` refuses a directory carrying it.
+	@date -u +%Y-%m-%dT%H:%M:%SZ > $(EMIT_OUT)/_running
 	@# **A SUBJECT MAY CARRY `@k/n` AND IS THEN ONE SHARD OF ITSELF.**  `xargs` shards per
 	@# SUBJECT and cannot divide one, so a subject bigger than the rest of the run holds the
 	@# wall once the harness has idle capacity.  The suffix is stripped before pytest sees
@@ -301,6 +330,7 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 	@# rc=0, and a suite with 493 failures reads as green. Measured on another lane's slice
 	@# script on 2026-11-19. Nothing here pipes, and EMIT_REPORT grades the JSON report as
 	@# well as the exit code, so a wrong rc cannot carry a run on its own.
+	@rm -f $(EMIT_OUT)/_running
 	@$(PYTHON) -c "$$EMIT_REPORT" $(EMIT_OUT) $(EMIT_SUBJECTS)
 
 # **THE SUITE RUNS ACROSS CORES, AND `loadfile` IS THE MEASURED CHOICE.**  `tests/` was
