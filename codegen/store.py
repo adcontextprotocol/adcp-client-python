@@ -116,6 +116,40 @@ def compiler_digest() -> str:
     return h.hexdigest()
 
 
+def emission_key(bundle: Path, tree: Path) -> str:
+    """The key ONE emission run's artifacts are held under: its bundle and its tree.
+
+    **THE OWNER, 2026-12-13:** *"emission should be one suite that takes a hash of the
+    bundle and the tree."*
+
+    An emission run grades a TREE against a BUNDLE, so those two are its whole input and a
+    run over the same pair is the same run. Keying the artifacts on them makes two things
+    impossible that were both reached today:
+
+    * **a stale read.** The artifacts used to live at one shared path, cleared and rewritten
+      as each subject finished, so a reader who opened it mid-run saw the subjects that
+      happened to have completed and nothing distinguished that from a smaller suite. One
+      reading took 115 of 120 subjects and reported 141 failures against 192.
+    * **a run attributed to the wrong input.** Re-emitting and re-running left the previous
+      run's figures under the same name, so a figure quoted after a regeneration could
+      describe the tree before it.
+
+    The bundle contributes its DIRECTORY NAME, which for a patched bundle already is a
+    content digest (``codegen.patch.BUILD``'s materialisation keys on it), and for a
+    published one is its version. The tree contributes every file's path and bytes, sorted,
+    so a sidecar counts as much as a module -- both are emitted and both are graded.
+
+    Sixteen hex characters, which is a directory name a reader can type and compare. The
+    collision risk over the handful of trees one checkout holds is not worth more.
+    """
+    h = hashlib.sha256()
+    h.update(Path(bundle).resolve().name.encode())
+    for path in sorted(p for p in Path(tree).rglob("*") if p.is_file()):
+        h.update(path.relative_to(tree).as_posix().encode())
+        h.update(path.read_bytes())
+    return h.hexdigest()[:16]
+
+
 def _bundle_name(bundle: Path) -> str:
     """The bundle in the key: its path RELATIVE TO THIS CHECKOUT, in posix form.
 
