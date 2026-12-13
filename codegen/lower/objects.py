@@ -807,7 +807,9 @@ def declare_object(
         # branch: a node the walk reached by descending its own document is addressed and
         # stamped at one pointer, and passing ``held_at=pointer`` there would be a second
         # spelling of one fact.
-        ref=compiler.schema_ref(mod.document, pointer if held_at is None else held_at),
+        ref=compiler.schema_ref(
+            mod.document, pointer if held_at is None else held_at, branch_of
+        ),
         fields=tuple(props),
         description=described,
         # D8, and §5's ``additionalProperties`` row: **a class DECLARES the ``extra``

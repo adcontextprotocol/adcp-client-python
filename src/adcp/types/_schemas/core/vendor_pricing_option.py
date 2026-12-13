@@ -39,7 +39,7 @@ class VendorPricingOptionCpm(VendorPricingOption, CpmPricing):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1', branch=0)
 
 
 class PercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
@@ -49,7 +49,7 @@ class PercentOfMedia(VendorPricingOption, PercentOfMediaPricing):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1', branch=1)
 
 
 class FlatFee(VendorPricingOption, FlatFeePricing):
@@ -59,7 +59,7 @@ class FlatFee(VendorPricingOption, FlatFeePricing):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1', branch=2)
 
 
 class PerUnit(VendorPricingOption, PerUnitPricing):
@@ -69,7 +69,7 @@ class PerUnit(VendorPricingOption, PerUnitPricing):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1', branch=3)
 
 
 class VendorPricingOptionCustom(VendorPricingOption, CustomPricing):
@@ -79,7 +79,7 @@ class VendorPricingOptionCustom(VendorPricingOption, CustomPricing):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/vendor-pricing-option.json', pointer='#/allOf/1', branch=4)
 
 
 VendorPricingOption._branch_models = (VendorPricingOptionCpm, PercentOfMedia, FlatFee, PerUnit, VendorPricingOptionCustom,)

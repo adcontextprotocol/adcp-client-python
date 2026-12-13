@@ -108,28 +108,28 @@ class ItemVastUrl(Item, VASTAssetUrl):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7', branch=0)
 
 
 class ItemVastInline(Item, VASTAssetInline):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/7', branch=1)
 
 
 class ItemDaastUrl(Item, DAASTAssetUrl):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/8')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/8', branch=0)
 
 
 class ItemDaastInline(Item, DAASTAssetInline):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/8')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/offering-asset-group.json', pointer='#/properties/items/items/oneOf/8', branch=1)
 
 
 class ItemCss(Item, CSSAsset):

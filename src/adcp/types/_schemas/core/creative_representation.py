@@ -54,7 +54,7 @@ class FormatKind(CreativeRepresentation, CanonicalFormatManifest):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-representation.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/creative-representation.json', pointer='#/allOf/0', branch=1)
 
 
 CreativeRepresentation._branch_models = (FormatKind,)

@@ -107,7 +107,7 @@ class Unchanged(AdCPAsyncResponseData, GetProductsUnchanged):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=0)
 
 
 class GetProductsResponseRejected(AdCPAsyncResponseData, GetProductsRejectedResponse):
@@ -117,7 +117,7 @@ class GetProductsResponseRejected(AdCPAsyncResponseData, GetProductsRejectedResp
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=1)
 
 
 class GetProductsResponseFailed(AdCPAsyncResponseData, GetProductsFailed):
@@ -127,7 +127,7 @@ class GetProductsResponseFailed(AdCPAsyncResponseData, GetProductsFailed):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=2)
 
 
 class GetProductsResponseCompleted(AdCPAsyncResponseData, GetProductsSuccess):
@@ -137,7 +137,7 @@ class GetProductsResponseCompleted(AdCPAsyncResponseData, GetProductsSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=3)
 
 
 class SubmittedResponse(AdCPAsyncResponseData, GetProductsSubmittedResponse):
@@ -147,7 +147,7 @@ class SubmittedResponse(AdCPAsyncResponseData, GetProductsSubmittedResponse):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=4)
 
 
 class InFlight(AdCPAsyncResponseData, GetProductsInFlight):
@@ -157,7 +157,7 @@ class InFlight(AdCPAsyncResponseData, GetProductsInFlight):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=5)
 
 
 class AdCPAsyncResponseDataRejected(AdCPAsyncResponseData, GetProductsRejected):
@@ -207,7 +207,7 @@ class RequestProposalsResponseProposedCompleted(AdCPAsyncResponseData, ProposedC
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5', branch=0)
 
 
 class RequestProposalsResponseProductsAvailableCompleted(AdCPAsyncResponseData, ProductsAvailableCompleted):
@@ -217,7 +217,7 @@ class RequestProposalsResponseProductsAvailableCompleted(AdCPAsyncResponseData, 
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5', branch=1)
 
 
 class RequestProposalsResponseRejectedCompleted(AdCPAsyncResponseData, RejectedCompleted):
@@ -227,7 +227,7 @@ class RequestProposalsResponseRejectedCompleted(AdCPAsyncResponseData, RejectedC
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5', branch=2)
 
 
 class RequestProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, RequestProposalsResponseSubmitted):
@@ -237,7 +237,7 @@ class RequestProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, Reques
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/5', branch=3)
 
 
 class RequestProposalsAsyncSubmitted(AdCPAsyncResponseData, RequestProposalsSubmitted):
@@ -257,7 +257,7 @@ class ProductsResults(AdCPAsyncResponseData, RefineProposalsResponseCompleted):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/7')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/7', branch=0)
 
 
 class RefineProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, RefineProposalsResponseSubmitted):
@@ -267,7 +267,7 @@ class RefineProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, RefineP
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/7')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/7', branch=1)
 
 
 class RefineProposalsAsyncSubmitted(AdCPAsyncResponseData, RefineProposalsSubmitted):
@@ -287,7 +287,7 @@ class Results(AdCPAsyncResponseData, DeclineProposalsResponseCompleted):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/9')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/9', branch=0)
 
 
 class DeclineProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, DeclineProposalsResponseSubmitted):
@@ -297,7 +297,7 @@ class DeclineProposalsResponseCompactTaskSubmitted(AdCPAsyncResponseData, Declin
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/9')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/9', branch=1)
 
 
 class MediaBuyCommitmentResponseCompleted(AdCPAsyncResponseData, CommittedMediaBuy):
@@ -307,7 +307,7 @@ class MediaBuyCommitmentResponseCompleted(AdCPAsyncResponseData, CommittedMediaB
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10', branch=0)
 
 
 class MediaBuyCommitmentResponseFailed(AdCPAsyncResponseData, CommitmentError):
@@ -317,7 +317,7 @@ class MediaBuyCommitmentResponseFailed(AdCPAsyncResponseData, CommitmentError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10', branch=1)
 
 
 class MediaBuyCommitmentResponseSubmitted(AdCPAsyncResponseData, CommitmentSubmitted):
@@ -327,7 +327,7 @@ class MediaBuyCommitmentResponseSubmitted(AdCPAsyncResponseData, CommitmentSubmi
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/10', branch=2)
 
 
 class ControlMediaBuyResponseCompleted(AdCPAsyncResponseData, ControlApplied):
@@ -337,7 +337,7 @@ class ControlMediaBuyResponseCompleted(AdCPAsyncResponseData, ControlApplied):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11', branch=0)
 
 
 class ControlMediaBuyResponseFailed(AdCPAsyncResponseData, ControlError):
@@ -347,7 +347,7 @@ class ControlMediaBuyResponseFailed(AdCPAsyncResponseData, ControlError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11', branch=1)
 
 
 class ControlMediaBuyResponseSubmitted(AdCPAsyncResponseData, ControlSubmitted):
@@ -357,7 +357,7 @@ class ControlMediaBuyResponseSubmitted(AdCPAsyncResponseData, ControlSubmitted):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/11', branch=2)
 
 
 class AdCPAsyncResponseDataSubmitted(AdCPAsyncResponseData, CompactTaskSubmitted):
@@ -427,7 +427,7 @@ class CreateMediaBuyResponseSuccess(AdCPAsyncResponseData, CreateMediaBuySuccess
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18', branch=0)
 
 
 class CreateMediaBuyResponseError(AdCPAsyncResponseData, CreateMediaBuyError):
@@ -437,7 +437,7 @@ class CreateMediaBuyResponseError(AdCPAsyncResponseData, CreateMediaBuyError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18', branch=1)
 
 
 class CreateMediaBuyResponseSubmitted(AdCPAsyncResponseData, CreateMediaBuyResponseAsync):
@@ -447,7 +447,7 @@ class CreateMediaBuyResponseSubmitted(AdCPAsyncResponseData, CreateMediaBuyRespo
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/18', branch=2)
 
 
 class CreateMediaBuyAsyncWorking(AdCPAsyncResponseData, CreateMediaBuyWorking):
@@ -487,7 +487,7 @@ class UpdateMediaBuyResponseSuccess(AdCPAsyncResponseData, UpdateMediaBuySuccess
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22', branch=0)
 
 
 class UpdateMediaBuyResponseError(AdCPAsyncResponseData, UpdateMediaBuyError):
@@ -497,7 +497,7 @@ class UpdateMediaBuyResponseError(AdCPAsyncResponseData, UpdateMediaBuyError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22', branch=1)
 
 
 class UpdateMediaBuyResponseSubmitted(AdCPAsyncResponseData, UpdateMediaBuyResponseAsync):
@@ -507,7 +507,7 @@ class UpdateMediaBuyResponseSubmitted(AdCPAsyncResponseData, UpdateMediaBuyRespo
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/22', branch=2)
 
 
 class UpdateMediaBuyAsyncWorking(AdCPAsyncResponseData, UpdateMediaBuyWorking):
@@ -557,7 +557,7 @@ class BuildCreativeResponseSuccess(AdCPAsyncResponseData, BuildCreativeSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27', branch=0)
 
 
 class MultiSuccess(AdCPAsyncResponseData, BuildCreativeMultiSuccess):
@@ -567,7 +567,7 @@ class MultiSuccess(AdCPAsyncResponseData, BuildCreativeMultiSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27', branch=1)
 
 
 class VariantSuccess(AdCPAsyncResponseData, BuildCreativeVariantSuccess):
@@ -577,7 +577,7 @@ class VariantSuccess(AdCPAsyncResponseData, BuildCreativeVariantSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27', branch=2)
 
 
 class Estimate(AdCPAsyncResponseData, BuildCreativeEstimate):
@@ -587,7 +587,7 @@ class Estimate(AdCPAsyncResponseData, BuildCreativeEstimate):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27', branch=3)
 
 
 class BuildCreativeResponseError(AdCPAsyncResponseData, BuildCreativeError):
@@ -597,7 +597,7 @@ class BuildCreativeResponseError(AdCPAsyncResponseData, BuildCreativeError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27', branch=4)
 
 
 class BuildCreativeResponseSubmitted(AdCPAsyncResponseData, BuildCreativeResponseAsync):
@@ -607,7 +607,7 @@ class BuildCreativeResponseSubmitted(AdCPAsyncResponseData, BuildCreativeRespons
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/27', branch=5)
 
 
 class Single(AdCPAsyncResponseData, PreviewCreativeSingleResponse):
@@ -617,7 +617,7 @@ class Single(AdCPAsyncResponseData, PreviewCreativeSingleResponse):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28', branch=0)
 
 
 class Batch(AdCPAsyncResponseData, PreviewCreativeBatchResponse):
@@ -627,7 +627,7 @@ class Batch(AdCPAsyncResponseData, PreviewCreativeBatchResponse):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28', branch=1)
 
 
 class Variant(AdCPAsyncResponseData, PreviewCreativeVariantResponse):
@@ -637,7 +637,7 @@ class Variant(AdCPAsyncResponseData, PreviewCreativeVariantResponse):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28', branch=2)
 
 
 class PreviewCreativeResponseSubmitted(AdCPAsyncResponseData, PreviewCreativeSubmitted):
@@ -647,7 +647,7 @@ class PreviewCreativeResponseSubmitted(AdCPAsyncResponseData, PreviewCreativeSub
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/28', branch=3)
 
 
 class BuildCreativeAsyncWorking(AdCPAsyncResponseData, BuildCreativeWorking):
@@ -687,7 +687,7 @@ class GetCreativeFeaturesResponseCompleted(AdCPAsyncResponseData, Completed):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32', branch=0)
 
 
 class GetCreativeFeaturesResponseError(AdCPAsyncResponseData, GetCreativeFeaturesError):
@@ -697,7 +697,7 @@ class GetCreativeFeaturesResponseError(AdCPAsyncResponseData, GetCreativeFeature
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32', branch=1)
 
 
 class GetCreativeFeaturesResponseSubmitted(AdCPAsyncResponseData, GetCreativeFeaturesResponseAsync):
@@ -707,7 +707,7 @@ class GetCreativeFeaturesResponseSubmitted(AdCPAsyncResponseData, GetCreativeFea
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/32', branch=2)
 
 
 class GetCreativeFeaturesAsyncSubmitted(AdCPAsyncResponseData, GetCreativeFeaturesSubmitted):
@@ -727,7 +727,7 @@ class SyncCreativesResponseSuccess(AdCPAsyncResponseData, SyncCreativesSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34', branch=0)
 
 
 class SyncCreativesResponseError(AdCPAsyncResponseData, SyncCreativesError):
@@ -737,7 +737,7 @@ class SyncCreativesResponseError(AdCPAsyncResponseData, SyncCreativesError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34', branch=1)
 
 
 class SyncCreativesResponseSubmitted(AdCPAsyncResponseData, SyncCreativesResponseAsync):
@@ -747,7 +747,7 @@ class SyncCreativesResponseSubmitted(AdCPAsyncResponseData, SyncCreativesRespons
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/34', branch=2)
 
 
 class SyncCreativesAsyncWorking(AdCPAsyncResponseData, SyncCreativesWorking):
@@ -787,7 +787,7 @@ class SyncCatalogsResponseCompleted(AdCPAsyncResponseData, SyncCatalogsSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38', branch=0)
 
 
 class SyncCatalogsResponseError(AdCPAsyncResponseData, SyncCatalogsError):
@@ -797,7 +797,7 @@ class SyncCatalogsResponseError(AdCPAsyncResponseData, SyncCatalogsError):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38', branch=1)
 
 
 class SyncCatalogsResponseSubmitted(AdCPAsyncResponseData, SyncCatalogsResponseAsync):
@@ -807,7 +807,7 @@ class SyncCatalogsResponseSubmitted(AdCPAsyncResponseData, SyncCatalogsResponseA
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/38', branch=2)
 
 
 class SyncCatalogsAsyncWorking(AdCPAsyncResponseData, SyncCatalogsWorking):

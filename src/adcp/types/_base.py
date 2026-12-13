@@ -212,6 +212,23 @@ REGEX_ENGINE: Literal["python-re"] = "python-re"
 class SchemaRef(NamedTuple):
     """The schema a generated class was generated from.
 
+    **THE IDENTITY IS A TRIPLE** (``adcp-client-python-8awh``, the owner's ruling of
+    2026-11-11, approved for the stamp 2026-12-13).  Section 5's distribution gives a
+    composing node one class per branch of a ``$ref`` target's own combinator --
+    ``(A or B) and C`` becomes ``(A and C) or (B and C)`` -- and such a class means a
+    CONJUNCTION: the referencing node's own statements and ONE branch of the target. No
+    single JSON pointer names that, and both candidates were measured on
+    ``core/postal-area.json``: the branch alone,
+    ``core/postal-country-system.json#/anyOf/9``, admits ``{}`` where the class requires
+    ``country``, ``system`` and ``values``; the referencing node alone,
+    ``#/anyOf/0/allOf/0``, is the whole ten-branch union the class is one branch of. Either
+    sole pointer makes the class narrower than the node it names, which reading 1 forbids.
+
+    So :attr:`branch` is a FIELD and never a segment of :attr:`pointer`. Spliced into the
+    pointer text instead it produced **70 classes over 12 documents stamped at a path their
+    own document does not contain** -- 16 in ``adagents.json``, 16 in
+    ``core/package-format-snapshot.json``, 10 in ``core/postal-area.json``, and so on.
+
     ``document`` is bundle-relative (``"core/pagination-request.json"``) and is
     also the resource path inside :data:`PACKAGE`.  ``pointer`` is a JSON
     pointer into it: ``"#"`` for a root class, ``"#/properties/x"`` for the
@@ -226,6 +243,32 @@ class SchemaRef(NamedTuple):
 
     document: str
     pointer: str = "#"
+    #: Which branch of this node's ``$ref`` target the class is, or ``None`` on every class
+    #: that is not one branch of a distributed target -- which is almost all of them, so the
+    #: field DEFAULTS and a two-argument ``SchemaRef`` keeps meaning what it meant.
+    #:
+    #: **The TARGET's own index and never a loop's position.** A branch whose intersection
+    #: with the referencing node is provably empty is dropped, so renumbering the survivors
+    #: pairs every one with the wrong branch.
+    branch: int | None = None
+
+    def __repr__(self) -> str:
+        """The constructor expression for this reference, omitting an absent branch.
+
+        The emitter writes the ``__adcp_schema__`` line as this ``repr`` and keeps no
+        template of its own, which the paragraph introducing this class states. The default
+        ``NamedTuple`` form puts ``branch=None`` on every class that is not one branch of a
+        distributed target -- about 2,630 of 2,640 -- so the field's arrival rewrites every
+        stamp line in the tree to say nothing.
+
+        Omitting it keeps those lines byte-identical and leaves the triple visible exactly
+        where it decides something. Still a valid Python expression naming this type, which
+        is the property the emitter depends on.
+        """
+        held = f"document={self.document!r}, pointer={self.pointer!r}"
+        return f"SchemaRef({held})" if self.branch is None else (
+            f"SchemaRef({held}, branch={self.branch!r})"
+        )
 
 
 #: The owner of a :class:`MemberAlias`, resolved at the ACCESS and never declared on the

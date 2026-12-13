@@ -230,9 +230,19 @@ class_name = names.class_name
 field_name = names.field_name
 
 
-def schema_ref(document: str, pointer: str) -> SchemaRef:
-    """The schema reference a class at ``pointer`` of ``document`` carries."""
-    return SchemaRef(document, f"#{pointer}")
+def schema_ref(document: str, pointer: str, branch: int | None = None) -> SchemaRef:
+    """The schema reference a class at ``pointer`` of ``document`` carries.
+
+    ``branch`` is the THIRD component of the identity (``adcp-client-python-8awh``, the
+    owner's ruling of 2026-11-11): which branch of this node's ``$ref`` target the class is,
+    where section 5's distribution gave the node one class per branch. ``None`` on every
+    class that is not one of those, which is almost all of them.
+
+    Passed rather than spliced into ``pointer``: splicing produced 70 classes over 12
+    documents stamped at a path their own document does not hold, and
+    ``adcp.types._base.SchemaRef`` carries the reading.
+    """
+    return SchemaRef(document, f"#{pointer}", branch)
 
 
 # **``escape_key`` and ``node_at`` are ``codegen/bundle.py``'s now.**  A JSON Pointer

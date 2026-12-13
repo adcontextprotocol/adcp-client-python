@@ -37,7 +37,7 @@ class Unchanged(ComplianceTaskCompletionData, GetProductsUnchanged):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=0)
 
 
 class Rejected(ComplianceTaskCompletionData, GetProductsRejectedResponse):
@@ -47,21 +47,21 @@ class Rejected(ComplianceTaskCompletionData, GetProductsRejectedResponse):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=1)
 
 
 class Failed(ComplianceTaskCompletionData, GetProductsFailed):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=2)
 
 
 class Completed(ComplianceTaskCompletionData, GetProductsSuccess):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=3)
 
 
 class SubmittedResponse(ComplianceTaskCompletionData, GetProductsSubmittedResponse):
@@ -71,7 +71,7 @@ class SubmittedResponse(ComplianceTaskCompletionData, GetProductsSubmittedRespon
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=4)
 
 
 class InFlight(ComplianceTaskCompletionData, GetProductsInFlight):
@@ -81,7 +81,7 @@ class InFlight(ComplianceTaskCompletionData, GetProductsInFlight):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=5)
 
 
 class GetSignalsCompletion(ComplianceTaskCompletionData, GetSignalsResponse):

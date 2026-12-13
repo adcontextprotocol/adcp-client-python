@@ -161,70 +161,70 @@ class FormatsItem(BranchDispatchMixin, AdCPBaseModel):
 
 
 class Image(FormatsItem, ImageFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=0)
 
 
 class Html5(FormatsItem, HTML5FormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=1)
 
 
 class DisplayTag(FormatsItem, DisplayTagFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=2)
 
 
 class ImageCarousel(FormatsItem, ImageCarouselFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=3)
 
 
 class VideoHosted(FormatsItem, HostedVideoFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=4)
 
 
 class VideoVast(FormatsItem, VASTVideoFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=5)
 
 
 class AudioHosted(FormatsItem, HostedAudioFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=6)
 
 
 class AudioVast(FormatsItem, VASTAudioFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=7)
 
 
 class AudioDaast(FormatsItem, DAASTAudioFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=8)
 
 
 class SponsoredPlacement(FormatsItem, SponsoredPlacementFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=9)
 
 
 class NativeInFeed(FormatsItem, NativeInFeedFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=10)
 
 
 class ResponsiveCreative(FormatsItem, ResponsiveCreativeFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=11)
 
 
 class AgentPlacement(FormatsItem, AgentPlacementFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=12)
 
 
 class SellerRenderedStatefulDisplay(FormatsItem, SellerRenderedStatefulDisplayFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=13)
 
 
 class CoordinatedPlacements(FormatsItem, CoordinatedPlacementsFormatDeclaration):
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=14)
 
 
 class Custom(FormatsItem, CustomFormatDeclaration):
     """
     Adopter-defined shape that doesn't fit the 15 canonicals. Requires `format_shape` (vocabulary-registered global pattern) and `format_schema` (URI+digest reference to a fetchable schema describing the actual params/slots). `params` shape is governed by the fetched schema rather than baked into AdCP — kept as `type: object` here with `additionalProperties: true` because the canonical schema validates dynamically post-fetch.
     """
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='adagents.json', pointer='#/oneOf/1/properties/formats/items/allOf/0', branch=15)
 
 
 FormatsItem._branch_models = (Image, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioVast, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay, CoordinatedPlacements, Custom,)

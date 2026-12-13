@@ -232,7 +232,7 @@ class ItemBinary(SignalTargetingItem, SignalTargetingBinary):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0', branch=0)
 
 
 class ItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
@@ -242,7 +242,7 @@ class ItemCategorical(SignalTargetingItem, SignalTargetingCategorical):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0', branch=1)
 
 
 class ItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
@@ -252,7 +252,7 @@ class ItemNumeric(SignalTargetingItem, SignalTargetingNumeric):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/product-filters.json', pointer='#/properties/signal_targeting/items/allOf/0', branch=2)
 
 
 SignalTargetingItem._branch_models = (ItemBinary, ItemCategorical, ItemNumeric,)

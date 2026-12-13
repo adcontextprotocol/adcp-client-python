@@ -248,14 +248,21 @@ def key_of(cls: type[BaseModel]) -> tuple[Any, ...]:
     )
 
 
-def ref_of(cls: type[BaseModel]) -> tuple[str, str] | None:
-    """The ``(document, pointer)`` the class names, read off ``__adcp_schema__``.
+def ref_of(cls: type[BaseModel]) -> tuple[str, str, int | None] | None:
+    """The TRIPLE the class names, read off ``__adcp_schema__``.
 
     **Never by name and never by ``__all__[0]``**: ``__all__`` is sorted, so index 0 is
     the document's root for 1,023 of the tree's 1,054 modules and something else for 31.
+
+    **THE THIRD COMPONENT IS READ HERE BECAUSE THE STAMP CARRIES IT** (the owner's ruling of
+    2026-11-11, landed on ``SchemaRef`` 2026-12-13). Section 5's distribution gives a
+    composing node one class per branch of its target's combinator, and until the stamp held
+    the branch those products shared one key -- 24 nodes read as a second declaration of the
+    same node when each is one branch of one. A pair key cannot tell them apart; the triple
+    can, and nothing else about this reading moves.
     """
     ref = getattr(cls, "__adcp_schema__", None)
-    return (ref.document, ref.pointer) if isinstance(ref, SchemaRef) else None
+    return (ref.document, ref.pointer, ref.branch) if isinstance(ref, SchemaRef) else None
 
 
 def grouped(declarations: list[type[BaseModel]]) -> dict[tuple[Any, ...], list[type[BaseModel]]]:
@@ -287,8 +294,8 @@ def restated_within_one_document(
 
 def two_classes_at_one_node(
     declarations: list[type[BaseModel]],
-) -> dict[tuple[str, str], list[type[BaseModel]]]:
-    """``(document, pointer)`` -> the two or more CLASS OBJECTS that name it.
+) -> dict[tuple[str, str, int | None], list[type[BaseModel]]]:
+    """``(document, pointer, branch)`` -> the two or more CLASS OBJECTS that name it.
 
     Keyed on the schema NODE and on nothing else -- not on the five-part key, not on a
     name, not on a module -- which is what makes it the one reading of reading 4 that holds
@@ -325,7 +332,9 @@ def two_classes_at_one_node(
     handover is on the bead."*  Until it lands, the products share one stamp and this function
     cannot tell them apart from a second declaration.
     """
-    out: dict[tuple[str, str], dict[int, type[BaseModel]]] = collections.defaultdict(dict)
+    out: dict[tuple[str, str, int | None], dict[int, type[BaseModel]]] = (
+        collections.defaultdict(dict)
+    )
     for cls in declarations:
         if (at := ref_of(cls)) is not None:
             out[at][id(cls)] = cls
@@ -900,8 +909,11 @@ def test_two_classes_at_one_schema_node_redden_the_gate() -> None:
     )
     pair = [one, other]
     found = two_classes_at_one_node(pair)
-    assert list(found) == [(document, pointer)], found
-    assert found[(document, pointer)] == pair
+    # The key is the TRIPLE since the stamp carries a branch, and this pair's two classes
+    # are not distributed products, so the third component is `None` for both -- which is
+    # what makes them a genuine second declaration of one node and keeps this gate red.
+    assert list(found) == [(document, pointer, None)], found
+    assert found[(document, pointer, None)] == pair
 
     # THE GAP: the five-part key separates them on part 1, so the gate beside this one is
     # green on the same pair and the clause above is not a second spelling of it.

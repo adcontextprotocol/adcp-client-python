@@ -69,7 +69,7 @@ class Binary(Item, SignalTargetingBinary):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0', branch=0)
 
 
 class Categorical(Item, SignalTargetingCategorical):
@@ -79,7 +79,7 @@ class Categorical(Item, SignalTargetingCategorical):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0', branch=1)
 
 
 class Numeric(Item, SignalTargetingNumeric):
@@ -89,7 +89,7 @@ class Numeric(Item, SignalTargetingNumeric):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='media-buy/build-creative-request.json', pointer='#/properties/signal_conditions/items/allOf/0', branch=2)
 
 
 Item._branch_models = (Binary, Categorical, Numeric,)

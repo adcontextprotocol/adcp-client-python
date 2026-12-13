@@ -67,7 +67,7 @@ class PostalAreaUS(CountrySystemValues, US):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=0)
     country: Annotated[Literal['US'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[USPostalCodeSystem, Field(description='Country-local postal code system.')]
 
@@ -76,7 +76,7 @@ class PostalAreaGB(CountrySystemValues, GB):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=1)
     country: Annotated[Literal['GB'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[GBPostalCodeSystem, Field(description='Country-local postal code system.')]
 
@@ -85,7 +85,7 @@ class PostalAreaCA(CountrySystemValues, CA):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=2)
     country: Annotated[Literal['CA'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[CaPostalCodeSystem, Field(description='Country-local postal code system.')]
 
@@ -94,7 +94,7 @@ class PostalAreaPlz(CountrySystemValues, Plz):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=3)
     country: Annotated[Country, Field(description='ISO 3166-1 alpha-2 country code.')]
     system: Annotated[Literal['plz'], Field(description='Country-local postal code system.'), PinnedDefault]
 
@@ -103,7 +103,7 @@ class PostalAreaFRCodePostal(CountrySystemValues, FRCodePostal):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=4)
     country: Annotated[Literal['FR'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal['code_postal'], Field(description='Country-local postal code system.'), PinnedDefault]
 
@@ -112,7 +112,7 @@ class PostalAreaAUPostcode(CountrySystemValues, AUPostcode):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=5)
     country: Annotated[Literal['AU'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal['postcode'], Field(description='Country-local postal code system.'), PinnedDefault]
 
@@ -121,7 +121,7 @@ class PostalAreaBRCep(CountrySystemValues, BRCep):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=6)
     country: Annotated[Literal['BR'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal['cep'], Field(description='Country-local postal code system.'), PinnedDefault]
 
@@ -130,7 +130,7 @@ class PostalAreaINPin(CountrySystemValues, INPin):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=7)
     country: Annotated[Literal['IN'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal['pin'], Field(description='Country-local postal code system.'), PinnedDefault]
 
@@ -139,7 +139,7 @@ class PostalAreaZAPostalCode(CountrySystemValues, ZAPostalCode):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=8)
     country: Annotated[Literal['ZA'], Field(description='ISO 3166-1 alpha-2 country code.'), PinnedDefault]
     system: Annotated[Literal['postal_code'], Field(description='Country-local postal code system.'), PinnedDefault]
 
@@ -158,7 +158,7 @@ class PostalAreaCountrySystem(CountrySystemValues, CountrySystem):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/postal-area.json', pointer='#/anyOf/0/allOf/0', branch=9)
     country: Annotated[Annotated[CountryCode, AfterValidator(NotValue(('US', 'GB', 'CA', 'DE', 'CH', 'AT', 'FR', 'AU', 'BR', 'IN', 'ZA')))], Field(description='ISO 3166-1 alpha-2 country code.')]
     system: Annotated[System, Field(description='Country-local postal code system.')]
 

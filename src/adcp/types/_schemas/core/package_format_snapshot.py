@@ -76,105 +76,105 @@ class PackageFormatSnapshotImage(PackageFormatSnapshot, ImageFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=0)
 
 
 class Html5(PackageFormatSnapshot, HTML5FormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=1)
 
 
 class DisplayTag(PackageFormatSnapshot, DisplayTagFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=2)
 
 
 class ImageCarousel(PackageFormatSnapshot, ImageCarouselFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=3)
 
 
 class VideoHosted(PackageFormatSnapshot, HostedVideoFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=4)
 
 
 class VideoVast(PackageFormatSnapshot, VASTVideoFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=5)
 
 
 class AudioHosted(PackageFormatSnapshot, HostedAudioFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=6)
 
 
 class AudioVast(PackageFormatSnapshot, VASTAudioFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=7)
 
 
 class AudioDaast(PackageFormatSnapshot, DAASTAudioFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=8)
 
 
 class SponsoredPlacement(PackageFormatSnapshot, SponsoredPlacementFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=9)
 
 
 class NativeInFeed(PackageFormatSnapshot, NativeInFeedFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=10)
 
 
 class ResponsiveCreative(PackageFormatSnapshot, ResponsiveCreativeFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=11)
 
 
 class AgentPlacement(PackageFormatSnapshot, AgentPlacementFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=12)
 
 
 class SellerRenderedStatefulDisplay(PackageFormatSnapshot, SellerRenderedStatefulDisplayFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=13)
 
 
 class CoordinatedPlacements(PackageFormatSnapshot, CoordinatedPlacementsFormatDeclaration):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=14)
 
 
 class PackageFormatSnapshotCustom(PackageFormatSnapshot, CustomFormatDeclaration):
@@ -184,7 +184,7 @@ class PackageFormatSnapshotCustom(PackageFormatSnapshot, CustomFormatDeclaration
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/package-format-snapshot.json', pointer='#/allOf/0', branch=15)
 
 
 PackageFormatSnapshot._branch_models = (PackageFormatSnapshotImage, Html5, DisplayTag, ImageCarousel, VideoHosted, VideoVast, AudioHosted, AudioVast, AudioDaast, SponsoredPlacement, NativeInFeed, ResponsiveCreative, AgentPlacement, SellerRenderedStatefulDisplay, CoordinatedPlacements, PackageFormatSnapshotCustom,)

@@ -61,7 +61,7 @@ class FormatId(CreativesItem, V1CreativeNamedFormatReference):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/creatives/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/creatives/items/allOf/0', branch=0)
 
 
 class FormatKind(CreativesItem, V2CreativeCanonicalFormatKind):
@@ -71,7 +71,7 @@ class FormatKind(CreativesItem, V2CreativeCanonicalFormatKind):
     model_config = ConfigDict(
         extra='allow',
     )
-    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/creatives/items/allOf/0')
+    __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='creative/sync-creatives-request.json', pointer='#/properties/creatives/items/allOf/0', branch=1)
 
 
 CreativesItem._branch_models = (FormatId, FormatKind,)
