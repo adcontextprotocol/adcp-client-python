@@ -216,14 +216,24 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
             homed[position.document, position.pointer] = (entry.at.document, entry.at.pointer)
     for patch_set in sets:
         evidence: list[str] = []
-        for held in patch.load(patch_set, PUBLISHED):
+        # **THE BASE IS THE BUNDLE AS IT STANDS WHEN THIS SET APPLIES, and reading every set
+        # against the raw publication is what reddened this clause on the 3.3 pin.**  A set of
+        # ``BUILD`` is authored against the publication PLUS the sets before it -- each
+        # manifest's own ``measured`` block says so, because ``patches/8525`` is what creates
+        # the ``core/domain-name.json`` the later sets reference.  Read against the raw
+        # publication, ``patches/standard-string-types``' replacement of
+        # ``trust/v1/trust.json`` carries a digest for a text that bundle does not
+        # publish, and ``patch._authored_against`` refuses it -- the obligation working,
+        # over the wrong base.
+        base = patch.for_build(PUBLISHED, patch.BUILD[: patch.BUILD.index(str(patch_set))])
+        for held in patch.load(patch_set, base):
             # ``module_file`` answers the module's path WITHOUT a suffix (it is also the
             # import path), and ``Emitted.files`` is keyed by the file -- so the suffix is
             # added here rather than the two readings being allowed to differ silently.
             module = f"{emit.module_file(held.document, packages)}.py"
             if module in patched.files and module not in published.files:
                 evidence.append(f"{module} (extracted {held.document})")
-        for grows in patch.additions(patch_set, PUBLISHED):
+        for grows in patch.additions(patch_set, base):
             at = homed.get((grows.document, grows.pointer), (grows.document, grows.pointer))
             if grows.keyword == "title" and here.get(at) != there.get(at):
                 evidence.append(
@@ -235,7 +245,7 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
                 # NOT ``published``, which is the compiled PUBLISHED tree two scopes up and
                 # was shadowed here on the first draft of this arm -- the loop above then
                 # read ``.files`` off a schema node.
-                was = bundle.node_at(bundle.read(PUBLISHED, grows.document), grows.pointer)
+                was = bundle.node_at(bundle.read(base, grows.document), grows.pointer)
                 # **AN APPENDING ENTRY IS NOT GRADED BY EQUALITY, and this clause was**
                 # (measured: 1 of ``patches/ejmg``'s non-title additions,
                 # ``media-buy/sync-catalogs-response.json#/oneOf/1``, with and without
@@ -259,7 +269,7 @@ def test_every_patch_set_of_the_build_accounts_for_part_of_the_difference() -> N
                         grows.document,
                         grows.pointer,
                     )
-        for swap in patch.replacements(patch_set, PUBLISHED):
+        for swap in patch.replacements(patch_set, base):
             # The text differing is the FLOOR and not the evidence: ``patch.replacements``
             # already refuses an entry whose published document is identical to the patch
             # set's copy, so this would be unreachable rather than informative.  What is

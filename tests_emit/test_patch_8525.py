@@ -31,9 +31,9 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from nodeset import claimed, per_bundle, ratchet
 
 from codegen import bundle, patch
-from nodeset import claimed, ratchet
 
 #: The published bundle the patch is stated against -- ``fresh.PUBLISHED``, and NOT a pin of
 #: its own.  A patch set is authored against ONE published text and this module grades every
@@ -44,6 +44,19 @@ from nodeset import claimed, ratchet
 PUBLISHED = Path("schemas/cache/3.3")
 #: The patch set: a manifest and the documents it adds.
 PATCH_SET = Path("patches/8525")
+
+#: #8525's own census, per bundle, as ``(distinct values ceiling, sites ceiling, titled
+#: floor)``.  The first two FALL as upstream extracts a shape and the third RISES as upstream
+#: names one in place, which is the repair the issue asks for.
+#:
+#: Keyed by bundle because a ceiling is a reading of one bundle's text: 110 and 830 are the
+#: figures #8525 argues from, read off the 3.2 publication it was filed against, and bundle
+#: 3.3 states 126 distinct values over 932 sites. Read against 3.3 the ceilings reported the
+#: pin as the unnamed repetition it exists to catch.
+PATTERN_CENSUS: dict[str, tuple[int, int, int]] = {
+    "3.2": (110, 830, 10),
+    "3.3": (126, 932, 10),
+}
 
 #: The keys a patched site gains because a record inlines its target WHOLE.  Every one of
 #: them is an annotation by ``bundle.is_an_annotation`` at the position it lands at, which
@@ -85,19 +98,28 @@ def test_the_measurement_8525_argues_from_is_reproducible() -> None:
     CEILINGS, not equalities, and the direction is the same for all three: every figure
     FALLS as upstream names a shape, and a RISE is the bundle growing another unnamed
     repetition -- which is the defect #8525 reports and is worth reddening for.
+
+    **AND A CEILING IS STILL A READING OF ONE BUNDLE**, so the three are keyed by it.  110
+    and 830 were read off the 3.2 publication #8525 was filed against; bundle 3.3 states 126
+    distinct values, and the clause reported the bundle bump as the unnamed repetition the
+    ceiling exists to catch.  Keyed, a pin move asks for a measurement rather than inheriting
+    one.
     """
     census = patch.census(PUBLISHED)
     found = claimed("the pattern sites", [s for one in census.values() for s in one])
+    values_ceiling, sites_ceiling, titled_floor = per_bundle(
+        "#8525's census over this bundle", PUBLISHED, PATTERN_CENSUS
+    )
     ratchet(
         "distinct pattern values",
         len(census),
-        at_most=110,
+        at_most=values_ceiling,
         because="falls as upstream extracts a shape; a rise is a new unnamed repetition",
     )
     ratchet(
         "pattern sites",
         len(found),
-        at_most=830,
+        at_most=sites_ceiling,
         because="falls as upstream extracts a shape; a rise is a new unnamed repetition",
     )
     titled = [
@@ -109,7 +131,7 @@ def test_the_measurement_8525_argues_from_is_reproducible() -> None:
     ratchet(
         "pattern sites carrying a title",
         len(titled),
-        at_least=10,
+        at_least=titled_floor,
         because="RISES as upstream names a shape in place, which is the repair #8525 asks "
         "for; it is the one figure here that should grow",
     )
@@ -181,10 +203,26 @@ def test_every_site_the_patch_rewrites_is_a_reference_and_nothing_else_moves(
 #: the same rule the checks above take over ``bundle.portable``.  The clause below is a
 #: property of ``patch.apply`` and not of one manifest, so a second patch set arriving
 #: without this check ranging over it is the gap the derivation closes.
-PATCH_SETS = sorted(p.name for p in Path("patches").iterdir() if p.is_dir())
+#: **The sets this repository APPLIES, in the order it applies them**, which is
+#: ``codegen.patch.BUILD`` and not a walk of ``patches/``.
+#:
+#: **MEASURED 2026-12-13, and the walk was wrong in two ways at once.**  ``patches/`` holds
+#: 14 directories and ``BUILD`` names 13: ``patches/9200`` is in neither the build nor any
+#: compile path, so applied to the publication it rewrites NOTHING and ``claimed`` refused
+#: the empty set -- correctly, over a set the build does not carry.  And a set of ``BUILD``
+#: is authored against the bundle AS IT STANDS WHEN IT APPLIES, which each manifest's own
+#: ``measured`` block says in those words: *"the publication plus the 12 earlier BUILD sets,
+#: because patches/8525 is what creates the core/domain-name.json this set references and
+#: must therefore come first"*.  Applied to the RAW publication instead,
+#: ``patches/reliability-evidence-example`` and ``patches/standard-string-types`` refused on
+#: ``AUTHORED_AGAINST`` -- the digest obligation working, over a base none of their entries
+#: was written for.
+#:
+#: Two reds from a population and a base, neither of them a defect of a patch set.
+PATCH_SETS = patch.BUILD
 
 
-@pytest.mark.parametrize("patch_set", PATCH_SETS)
+@pytest.mark.parametrize("patch_set", PATCH_SETS, ids=[Path(s).name for s in PATCH_SETS])
 def test_a_document_the_patch_leaves_alone_keeps_the_published_bytes(
     patch_set: str, tmp_path: Path
 ) -> None:
@@ -208,16 +246,22 @@ def test_a_document_the_patch_leaves_alone_keeps_the_published_bytes(
     reads parsed documents, and neither is a list of names.  The non-vacuity clause is the
     content set -- a patch set that rewrites nothing would make the equality hold for the
     wrong reason.
+
+    **THE BASE IS THE BUNDLE AS IT STANDS WHEN THIS SET APPLIES**, which is what the set was
+    authored against: ``patches/8525`` creates the ``core/domain-name.json`` the later sets
+    reference, so a set read against the raw publication is read against a text none of its
+    replacements carries a digest for.
     """
     out = tmp_path / "bundle"
-    patch.apply(PUBLISHED, Path("patches") / patch_set, out)
-    portable = claimed("the portable documents", bundle.portable(PUBLISHED))
+    base = patch.for_build(PUBLISHED, PATCH_SETS[: PATCH_SETS.index(patch_set)])
+    patch.apply(base, Path(patch_set), out)
+    portable = claimed("the portable documents", bundle.portable(base))
     by_content = claimed(
         f"documents {patch_set} rewrites",
-        [d for d in portable if bundle.read(PUBLISHED, d) != bundle.read(out, d)],
+        [d for d in portable if bundle.read(base, d) != bundle.read(out, d)],
         inside=portable,
     )
-    by_bytes = {d for d in portable if (PUBLISHED / d).read_bytes() != (out / d).read_bytes()}
+    by_bytes = {d for d in portable if (base / d).read_bytes() != (out / d).read_bytes()}
     assert by_bytes == by_content, (
         f"{len(by_bytes - by_content)} documents the patch leaves alone came back with "
         f"different bytes: {sorted(by_bytes - by_content)[:10]}"
