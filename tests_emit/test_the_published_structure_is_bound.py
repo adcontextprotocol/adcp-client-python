@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import collections
 import importlib
+import json
 import pathlib
 
 import fresh
@@ -63,6 +64,10 @@ from survey import published_structures
 #: through ``Refine3``, ``evaluator_spec.EvaluatorSpec1``/``2``, ``brand.House`` -- are words
 #: of the other bundle's emission and the tree carries none of them.
 BUNDLE = fresh.BUNDLE
+
+#: Where this module's figures land.  ``CLAUDE.md``: "a figure with no artifact is not a
+#: measurement", and ``/tmp`` is forbidden for one.
+OUT = pathlib.Path("test-results/published-structure")
 
 #: **THE CASE THE WHOLE EPIC TURNS ON, as the one pair this file states by hand.**
 #: ``adcp-client-python-klsk`` measured 6,143 of upstream's 6,423 suite errors -- 96% --
@@ -181,6 +186,9 @@ def test_the_run_s_record_is_what_a_reader_of_its_own_text_computes(run: emit.Em
     index = structure.published()
     roots = bundle.package_roots(BUNDLE)
     at = {emit.module_path(document): document for document in run.emitted}
+    # ``codegen.structure.symbol_tables`` and not a merge spelled here: the merge ORDER is
+    # wrong one way round and the wrong way cost seven words of bundle 3.2 a refusal.
+    symbols = structure.symbol_tables(run.declared, run.adopted)
     # §3a's shared value lists, which live in their own modules and which an enumeration's
     # members are indexes into (``structure.value_lists``).  Read over the run's WHOLE file
     # set, because the module that declares the list is not the module that uses it.
@@ -201,16 +209,52 @@ def test_the_run_s_record_is_what_a_reader_of_its_own_text_computes(run: emit.Em
         # the title rule's words are left IN, because the pass runs that rule first and
         # hands its words to this one.
         occupied = (structure.names_bound(text) | render.CARRIERS) - frozenset(words)
-        again, _ = structure.bind(ours, index.get(module, {}), root, occupied)
+        # **SIX ARGUMENTS AND NOT FOUR, because the subject is the two READERS and four is
+        # the other KEY.**  ``structure.bind``'s own docstring: "``nodes=None`` IS 'the index
+        # carries no node key'", so a four-argument call re-derives by the structural DIGEST
+        # -- which is the key ``072948c20`` replaced.  Measured 2026-12-13 with four, on the
+        # bundle this branch emits: **35 of 1,158** modules differed, and every difference is
+        # the node key working -- ``media_buy/product_fields.ProductResponseField -> Item``
+        # among them, the word whose absence was 1,111 + 10 of a 1,228-failure run.  The
+        # transport and the digest are graded against each other by
+        # ``tests_emit/test_the_restructured_key_is_node_keyed.py``, on the one bundle where
+        # the digest is valid; here both sides take the node key and only the reader moves.
+        again, _ = structure.bind(
+            ours,
+            index.get(module, {}),
+            root,
+            occupied,
+            structure.published_nodes().get(at[module], {}) if structure.has_nodes() else None,
+            symbols.get(at[module], {}),
+        )
         if again != words:
             disagree[module] = {
                 "the run recorded": {k: v for k, v in words.items() if again.get(k) != v},
                 "the text reads": {k: v for k, v in again.items() if words.get(k) != v},
             }
     claimed("modules whose bindings the two readers were compared on", run.restructured)
+    # **THE WHOLE DISAGREEMENT, ON DISK, because the message carries four of it.**
+    # ``CLAUDE.md``: a figure with no artifact is not a measurement -- and this clause's
+    # figure reached a report as "four modules" twice, once per bundle, while the
+    # assertion was printing ``sorted(...)[:4]`` of a set nobody had counted.
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "two-readers.json").write_text(
+        json.dumps(
+            {
+                "bundle": str(BUNDLE),
+                "modules compared": len(run.restructured),
+                "modules that disagree": len(disagree),
+                "disagree": dict(sorted(disagree.items())),
+            },
+            indent=1,
+        )
+        + "\n"
+    )
     assert not disagree, (
         "the IR reader and the AST reader of one structural key disagree -- "
-        f"{structure.STRUCTURAL_IDENTITY}\n{dict(sorted(disagree.items())[:4])}"
+        f"{structure.STRUCTURAL_IDENTITY}\n"
+        f"{len(disagree)} modules, written to {OUT / 'two-readers.json'}\n"
+        f"{dict(sorted(disagree.items())[:4])}"
     )
 
 
