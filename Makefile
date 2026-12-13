@@ -312,6 +312,9 @@ emit-suite: ## THE emission suite: one bounded pytest process per file, with eve
 	@date -u +%Y-%m-%dT%H:%M:%SZ > $(EMIT_OUT)/_running
 	@# `suite` points at the newest key, so `emit_suite_causes`' default path and the
 	@# report's own `_red.txt` reference keep resolving without every reader learning the key.
+	@# `ln -sfn` into an existing DIRECTORY creates the link INSIDE it, so a directory left by
+	@# a pre-key run has to go first. Removed only when it is not already the link.
+	@[ -L test-results/emit/suite ] || rm -rf test-results/emit/suite
 	@ln -sfn "$(EMIT_KEY)" test-results/emit/suite
 	@echo "emission run keyed $(EMIT_KEY) -- bundle and tree; artifacts in $(EMIT_OUT)"
 	@# **A SUBJECT MAY CARRY `@k/n` AND IS THEN ONE SHARD OF ITSELF.**  `xargs` shards per
