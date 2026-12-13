@@ -45,6 +45,19 @@ bundle that had realised it.
 check that rebuilt it here would be a second statement of that assembly and would pass a
 day when the two diverged.  What a refusal's own ``detail`` says is the compiler's answer
 and nothing else's, so that is what is read.
+
+**AND WHICH BUNDLE IS SECOND IS NOT A CONSTANT, which is what this file was re-measured
+for on 2026-12-13.**  3.3 was the second bundle while 3.2 was emitted; the pin moved and
+3.2 is the second bundle now that 3.3 is emitted (``tests_emit/fresh.py``'s ``SECOND``,
+whose docstring names this file as owing the re-measurement).  Every figure here was a
+reading of 3.3 spelled as a literal, so the pin re-pointed each one at a bundle nobody had
+counted: the refusal inventory became a ceiling over 3.2's refusals, ``DISSENTING`` named
+3.3's stale reference while asserting 3.2 dissents nowhere, and the loop's third hop is a
+document 3.2 does not contain.  Four reds, none of them an emitter defect.
+
+So every figure here is held under the BUNDLE it was measured over
+(``tests_emit/nodeset.py``'s ``per_bundle``), both readings are kept, and the next pin
+makes a key ABSENT rather than making a figure wrong.
 """
 
 from __future__ import annotations
@@ -55,7 +68,7 @@ from pathlib import Path
 import fresh
 import pytest
 from compiled import compiled
-from nodeset import claimed, ratchet
+from nodeset import claimed, per_bundle, ratchet
 
 from codegen import bundle, patch
 
@@ -65,41 +78,63 @@ SECOND = fresh.SECOND
 #: The FIRST bundle, published and unpatched, for the two claims below that are about both.
 PUBLISHED = fresh.PUBLISHED
 
-#: **The patch set the second bundle can be graded against today: five extractions and no
-#: addition.**  ``patches/8735``'s thirteenth addition is already STATED by this bundle, so
-#: ``patch.additions`` refuses that set here by design, which is the removability guarantee
-#: working and is ``adcp-client-python-82m.60``'s row to settle rather than this file's to
-#: suppress.
+#: **The patch set the second bundle is graded against: five extractions and no addition.**
 #:
-#: **AND THE STATING IS OURS AND NOT UPSTREAM'S.**  This bundle was built at ``9c32fa997``,
-#: a commit on the FORK's branch ``schemas/title-data-subject-contestation-8735`` -- OUR ask
-#: #8735 -- and **upstream has not landed it**: the node carries no ``title`` at 3.2.4, at
-#: 3.2.8, or at ``schemas/cache/3.3.0-beta.4``, which is upstream's newest 3.3.  Measured:
-#: 18 of 18 entries APPLY on each of those three bundles with **0 already-landed**, so five
-#: 3.3 releases (beta.0 through beta.4) and four 3.2.x releases fixed none of the 18.  The
-#: refusal below therefore reads OUR OWN patch back out of a bundle we built, which is the
-#: mechanism working and is NOT evidence that the defect went away.
+#: **UPSTREAM HAS NOT LANDED #8735 AND NEITHER PINNED BUNDLE STATES IT**, which is a
+#: re-measurement of 2026-12-13 and reverses what this comment said.  The bundle whose bytes
+#: carried the title was built at ``9c32fa997``, a commit on the FORK's branch
+#: ``schemas/title-data-subject-contestation-8735``; it sat at ``schemas/cache/3.3`` and is
+#: not in this checkout.  ``schemas/cache/3.3`` is upstream's 3.3.0 release
+#: (``adcp-client-python`` ``10.2.1``, 1,770 documents), and
+#: ``brand.json#/definitions/data_subject_contestation`` carries no ``title`` key in it or in
+#: ``schemas/cache/3.2``.  So all thirteen entries of ``patches/8735`` APPLY to both pins and
+#: the removability guarantee is graded on a bundle this file CONSTRUCTS -- see
+#: :func:`test_the_addition_a_bundle_already_states_refuses_by_name` for why a guarantee
+#: graded by whichever pin happens to state a keyword stops being graded when a pin moves.
 EXTRACTIONS = Path("patches/8525")
 #: ``patches/8735``: thirteen additions and **zero extractions**, which is the second half of
 #: :func:`codegen.patch.load`'s revision -- a manifest that adds no reference asks the bundle
 #: for no base URI.
 ADDITIONS = Path("patches/8735")
 
-#: **The ONE reference of bundle 3.3 that disowns the base URI the bundle publishes under**,
-#: and the upstream ask it is: ``static/schemas/source/extensions/adcp.json:12`` carries a
-#: literal ``.../schemas/3.2.1/`` URI, the bundle publishes under ``3.3.0-beta.0``, and
-#: ``core/opportunity-context.json`` EXISTS in 3.3 -- so the reference resolves by document
-#: path and what it resolves to is 3.3's copy and not 3.2.1's.  One line upstream: the URI
-#: spelled ``3.3.0-beta.0``, or relative.
+#: **The base URI each bundle publishes under, read off its own references.**
+#:
+#: Held per bundle because the prefix IS the bundle's version: a literal here is a
+#: statement about one pin, and the pin moved twice -- 3.3 published under
+#: ``3.3.0-beta.0`` when this file was written and publishes under ``3.3.0`` at the
+#: release.  Keyed, the stale spelling is a missing key and not a wrong answer.
+PREFIX = {
+    "3.2": "https://adcontextprotocol.org/schemas/3.2.7/",
+    "3.3": "https://adcontextprotocol.org/schemas/3.3.0/",
+}
+
+#: **Every reference that disowns the base URI its own bundle publishes under, per bundle.**
+#:
+#: **3.3 DISSENTS ONCE and it is an upstream ask**: ``static/schemas/source/extensions/
+#: adcp.json:12`` carries a literal ``.../schemas/3.2.1/`` URI, the bundle publishes under
+#: ``3.3.0``, and ``core/opportunity-context.json`` EXISTS in 3.3 -- so the reference
+#: resolves by document path and what it resolves to is 3.3's copy and not 3.2.1's.  One
+#: line upstream: the URI spelled ``3.3.0``, or relative.
+#:
+#: **3.2 DISSENTS NOWHERE**, which is the half that makes the reading a reading of the
+#: FUNCTION rather than of one bundle: one derivation answers for a bundle that is
+#: unanimous and for a bundle that is not.
+#:
+#: **THE PIN MOVED AND THIS PAIR READ BACKWARDS.**  Until 2026-12-13 the dissent was
+#: asserted of :data:`SECOND` and unanimity of :data:`PUBLISHED`, because 3.3 was the second
+#: bundle; after the pin that asked 3.3 to be unanimous and 3.2 to carry the stale
+#: reference, and the clause reported the dissent as news in the wrong direction.  Keyed by
+#: bundle, the assignment can move again without touching either reading.
 #:
 #: Asserted as an EQUALITY in both directions, unlike :data:`REFUSES`, because both
 #: directions are news: a second such reference is a bundle whose base is drifting, and the
-#: day upstream fixes this one the check reddens and names the line to delete.  The bundle is
-#: pinned and ``tests/test_a_bundle_states_which_upstream_it_is.py`` gates the pin, so this
-#: is a fact about a frozen input and not a count that moves with emission.
-DISSENTING = (
-    ("extensions/adcp.json", "/properties/opportunity"),
-)
+#: day upstream fixes this one the check reddens and names the line to delete.  The bundles
+#: are pinned and ``tests/test_a_bundle_states_which_upstream_it_is.py`` gates the pin, so
+#: this is a fact about a frozen input and not a count that moves with emission.
+DISSENTING: dict[str, tuple[tuple[str, str], ...]] = {
+    "3.2": (),
+    "3.3": (("extensions/adcp.json", "/properties/opportunity"),),
+}
 
 #: Every document of bundle 3.3 the compiler refuses, and the row that owns each.
 #:
@@ -130,36 +165,61 @@ DISSENTING = (
 #:
 #: ``adcp-client-python-23cs`` is the row that measured the 192 and named the loop; the
 #: residue below is filed under ``adcp-client-python-ps1h``.
-REFUSES = {
-    # PRIMARY, one per keyword, and all four are DEFERRED.
-    "compliance/comply-test-controller-request.json",  # required, deferred: no row lowers it
-    "core/escalation-sla.json",  # pattern, deferred: a restatement that neither matches nor narrows
-    "media-buy/package-forecast-input.json",  # $ref, deferred: the target declares no symbol at /allOf/1
-    "trust/v1/trust.json",  # allOf, deferred: a $ref at a conjunct to a non-field-set target
-    # CHAINED, each through one of the two above it quotes.
-    "media-buy/get-products-request.json",
-    "trust/v1/trust-acknowledgements.json",
+#:
+#: **THE 3.2 READING IS NEW, and it is why the inventory is keyed.**  3.3 is the pin and 3.2
+#: is the second bundle, so the ceiling of six 3.3 documents was being applied to 3.2's own
+#: refusals from 2026-12-13.  It reported three documents JOINING an inventory they had
+#: never been in and read as a regression; re-measured, 3.2 refuses its own set and the
+#: inventory for each bundle may shrink independently.
+REFUSES: dict[str, set[str]] = {
+    "3.2": {
+        # PRIMARY: the title at a renders branch, with the two list responses chained
+        # behind it through ``/properties/formats/items``.
+        # title: a oneOf branch at /properties/renders/items with no word to fall to
+        "core/format.json",
+        "creative/list-creative-formats-response.json",  # $ref, chained through core/format.json
+        "media-buy/list-creative-formats-response.json",  # $ref, chained through core/format.json
+    },
+    "3.3": {
+        # PRIMARY, one per keyword, and all four are DEFERRED.
+        "compliance/comply-test-controller-request.json",  # required, deferred: no row lowers it
+        # pattern, deferred: a restatement that neither matches nor narrows
+        "core/escalation-sla.json",
+        # $ref, deferred: the target declares no symbol at /allOf/1
+        "media-buy/package-forecast-input.json",
+        "trust/v1/trust.json",  # allOf, deferred: a $ref at a conjunct to a non-field-set target
+        # CHAINED, each through one of the two above it quotes.
+        "media-buy/get-products-request.json",
+        "trust/v1/trust-acknowledgements.json",
+    },
 }
 
-#: The three documents the title-first home order refused, in the order the cycle named
-#: them.  They are asserted to EMIT, which is the strongest thing a reader can ask of the
-#: fix: the loop is gone from the relation, not merely reported differently.
-ON_THE_LOOP = (
-    "core/brand-ref.json",
-    "brand.json",
-    "core/identity-relying-party.json",
-)
+#: The documents the title-first home order refused, in the order the cycle named them.
+#: They are asserted to EMIT, which is the strongest thing a reader can ask of the fix: the
+#: loop is gone from the relation, not merely reported differently.
+#:
+#: **THE THIRD HOP IS A DOCUMENT ONLY 3.3 HAS.**  ``core/identity-relying-party.json``
+#: carries ``x-added-in: 3.3.0``, so over 3.2 the loop has two hops and ``claimed(...,
+#: inside=...)`` refused the third as not drawn from the population -- correctly, and that
+#: was the red.  The loop was seen on both bundles (3.3 published, and 3.2 as
+#: ``patches/8525`` rewrites it, ``adcp-client-python-6qi7``), so both readings are kept and
+#: each names the hops its own bundle states.
+ON_THE_LOOP: dict[str, tuple[str, ...]] = {
+    "3.2": ("core/brand-ref.json", "brand.json"),
+    "3.3": ("core/brand-ref.json", "brand.json", "core/identity-relying-party.json"),
+}
 
 
 def _population() -> list[str]:
-    """The set every check below ranges over: bundle 3.3's portable documents.
+    """The set every check below ranges over: the second bundle's portable documents.
 
     Named through :func:`tests.nodeset.claimed` because three of the four checks are
     NEGATIVE -- no cycle, no new refusal, no cycle in the bundle's own graph -- and a
-    negative over an empty set is the one shape section 8 forbids outright.
+    negative over an empty set is the one shape section 8 forbids outright.  The name
+    carries the bundle, so a census row says which bundle it counted.
     """
     population = sorted(bundle.portable(SECOND))
-    claimed("bundle 3.3 portable documents", population)
+    claimed(f"bundle {SECOND.name} portable documents", population)
     return population
 
 
@@ -182,11 +242,15 @@ def test_no_document_of_the_second_bundle_refuses_on_a_reference_cycle() -> None
     document and pointer; bundle 3.3 states none, so every member of this set is ours.
     """
     out = _compiled()
-    cyclic = {document: refusal["detail"] for document, refusal in out.refusals.items() if "cycle" in refusal["detail"]}
+    cyclic = {
+        document: refusal["detail"]
+        for document, refusal in out.refusals.items()
+        if "cycle" in refusal["detail"]
+    }
     assert cyclic == {}, (
-        f"{len(cyclic)} of {len(out.refusals)} refusals over bundle 3.3 report a reference "
-        f"cycle. Bundle 3.3's own $ref graph is acyclic, so a cycle in the relation "
-        f"emit.order ranges over is one the catalogue added: {cyclic}"
+        f"{len(cyclic)} of {len(out.refusals)} refusals over bundle {SECOND.name} report a "
+        f"reference cycle. The bundle's own $ref graph is acyclic, so a cycle in the "
+        f"relation emit.order ranges over is one the catalogue added: {cyclic}"
     )
 
 
@@ -199,8 +263,16 @@ def test_the_three_documents_on_the_loop_emit() -> None:
     addition (``x-added-in: 3.3.0``), which is the hop that closed the loop without a patch.
     """
     out = _compiled()
-    on_the_loop = claimed("the documents the loop named", ON_THE_LOOP, inside=_population())
-    missing = {d: out.refusals.get(d, {}).get("detail") for d in sorted(on_the_loop) if d not in out.emitted}
+    on_the_loop = claimed(
+        f"the documents the loop named in bundle {SECOND.name}",
+        per_bundle("the hops of the loop", SECOND, ON_THE_LOOP),
+        inside=_population(),
+    )
+    missing = {
+        d: out.refusals.get(d, {}).get("detail")
+        for d in sorted(on_the_loop)
+        if d not in out.emitted
+    }
     assert missing == {}, missing
 
 
@@ -212,15 +284,22 @@ def test_the_second_bundle_s_refusal_set_may_only_shrink() -> None:
     be shrunk rather than left to describe a state that has passed.
     """
     out = _compiled()
-    joined = sorted(set(out.refusals) - REFUSES)
-    assert joined == [], f"{len(joined)} document(s) of bundle 3.3 refuse and are not in REFUSES: " + ", ".join(
-        f"{d} ({out.refusals[d]['keyword']} at {out.refusals[d]['pointer']})" for d in joined
+    inventory = per_bundle("the second bundle's refusal inventory", SECOND, REFUSES)
+    joined = sorted(set(out.refusals) - inventory)
+    assert joined == [], (
+        f"{len(joined)} document(s) of bundle {SECOND.name} refuse and are not in "
+        f"REFUSES[{SECOND.name!r}]: "
+        + ", ".join(
+            f"{d} ({out.refusals[d]['keyword']} at {out.refusals[d]['pointer']})" for d in joined
+        )
     )
     ratchet(
-        "bundle 3.3 refusals",
+        f"bundle {SECOND.name} refusals",
         len(out.refusals),
-        at_most=len(REFUSES),
-        because="REFUSES is an inventory that may only shrink; a document joining it is red above",
+        at_most=len(inventory),
+        because=(
+            "REFUSES is an inventory that may only shrink; a document joining it is red earlier"
+        ),
     )
     assert len(out.emitted) + len(out.refusals) == len(_population()), (
         len(out.emitted),
@@ -243,17 +322,24 @@ def test_the_base_uri_each_bundle_publishes_under_is_read_off_its_own_references
     read here because the claim is about the reading and not about one bundle -- 3.2 states
     one base and dissents nowhere, 3.3 states one base and dissents once, and the two
     readings come out of one function.
+
+    **WHICH OF THE TWO DISSENTS IS A FACT ABOUT THE DOCUMENT AND NOT ABOUT THE PIN**, so
+    both readings are keyed and neither clause names a bundle.  Spelled against ``SECOND``
+    and ``PUBLISHED`` directly, the pin swap asked 3.3 to be unanimous and 3.2 to carry the
+    stale ``3.2.1/`` reference, and the clause reported a dissent it had itself mis-keyed.
     """
-    assert patch.bases(PUBLISHED).dissenting == ()
-    second = patch.bases(SECOND)
-    assert second.prefix == "https://adcontextprotocol.org/schemas/3.3.0-beta.0/"
-    assert tuple((d.document, d.pointer) for d in second.dissenting) == DISSENTING, (
-        "bundle 3.3's dissenting base URIs are not the one upstream defect this file "
-        f"names: {second.report()}"
-    )
-    # And the prefix is NOT the dissenting one, which is the half a majority vote gets
-    # right by accident and a ``max()`` over an even split gets wrong silently.
-    assert all(d.prefix != second.prefix for d in second.dissenting)
+    for read in (PUBLISHED, SECOND):
+        bases = patch.bases(read)
+        assert bases.prefix == per_bundle("the base URI the bundle publishes under", read, PREFIX)
+        assert tuple((d.document, d.pointer) for d in bases.dissenting) == per_bundle(
+            "the references that disown their own bundle's base", read, DISSENTING
+        ), (
+            f"bundle {read.name}'s dissenting base URIs are not the ones this file names: "
+            f"{bases.report()}"
+        )
+        # And the prefix is NOT a dissenting one, which is the half a majority vote gets
+        # right by accident and a ``max()`` over an even split gets wrong silently.
+        assert all(d.prefix != bases.prefix for d in bases.dissenting)
 
 
 def test_a_bundle_with_no_single_base_uri_is_still_refused(tmp_path: Path) -> None:
@@ -267,7 +353,10 @@ def test_a_bundle_with_no_single_base_uri_is_still_refused(tmp_path: Path) -> No
     """
     split = tmp_path / "split"
     split.mkdir()
-    for name, other, base in (("a.json", "b.json", "https://x/1.0/"), ("b.json", "a.json", "https://y/2.0/")):
+    for name, other, base in (
+        ("a.json", "b.json", "https://x/1.0/"),
+        ("b.json", "a.json", "https://y/2.0/"),
+    ):
         (split / name).write_text(
             json.dumps({"type": "object", "properties": {"p": {"$ref": f"{base}{other}"}}})
         )
@@ -305,7 +394,9 @@ def test_a_patch_set_applies_to_the_second_bundle(tmp_path: Path) -> None:
         "core/https-url.json",
         "core/idempotency-key.json",
     ]
-    assert [held.uri for held in extractions] == [f"{prefix}{held.document}" for held in extractions]
+    assert [held.uri for held in extractions] == [
+        f"{prefix}{held.document}" for held in extractions
+    ]
     out = tmp_path / "patched"
     patch.apply(SECOND, EXTRACTIONS, out)
     assert patch.added(SECOND, out) == sorted(held.document for held in extractions)
@@ -337,31 +428,54 @@ def test_a_manifest_with_no_extraction_asks_the_bundle_for_no_base_uri(tmp_path:
     )
 
 
-def test_the_addition_the_second_bundle_already_states_refuses_by_name() -> None:
-    """THE REMOVABILITY GUARANTEE, on the bundle that expired an entry.
+def test_the_addition_a_bundle_already_states_refuses_by_name(tmp_path: Path) -> None:
+    """THE REMOVABILITY GUARANTEE, graded on a bundle that states the keyword.
 
-    ``patches/8735``'s ``brand.json#/definitions/data_subject_contestation`` is already
-    titled in THIS BUNDLE'S BYTES, so against 3.3 the entry reads as expired -- and
-    ``patch.additions`` raises rather than overwriting, which is the one failure clause an
-    additive override cannot do without.  It is asserted here rather than suppressed: the
-    instruction in the refusal is to delete the entry for this bundle, and the
-    declared-per-bundle shape that lets it be deleted for one pin and kept for the other is
-    ``adcp-client-python-82m.60``'s row.
+    ``patch.additions`` raises rather than overwriting the day the node carries the keyword
+    the entry adds, and the instruction in the refusal is to DELETE the entry -- never to
+    prefer our value to the protocol's, which is the one way an override here could outlive
+    its cause while looking like success.  That is the failure clause an additive override
+    cannot do without, so it is what this grades.
 
-    **WHOSE LANDING IT IS, because the refusal's wording invites the wrong answer.**  The
-    title did NOT land upstream.  This pin was built at ``9c32fa997``, a commit on the
-    FORK's branch ``schemas/title-data-subject-contestation-8735`` carrying OUR ask #8735 --
-    it is on no upstream branch and under no tag -- and **upstream has not landed it**:
-    ``brand.json#/definitions/data_subject_contestation`` states no ``title`` at 3.2.4, at
-    3.2.8, or at ``schemas/cache/3.3.0-beta.4``, which is upstream's newest 3.3.  Measured
-    across those three: 18 of 18 entries APPLY and **0 are already-landed**, so five 3.3
-    releases (beta.0 through beta.4) and four 3.2.x releases fixed none of the 18.  What
-    this test reads is our own patch reflected out of a bundle we built, which exercises the
-    clause and is not a protocol fix.
+    **NEITHER PINNED BUNDLE FIRES IT ANY MORE, and the clause was graded on the one that
+    used to.**  The bundle that stated the title was built at ``9c32fa997``, a commit on the
+    FORK's branch ``schemas/title-data-subject-contestation-8735`` carrying our ask #8735; it
+    sat at ``schemas/cache/3.3`` while 3.2 was the pin.  ``schemas/cache/3.3`` is upstream's
+    3.3.0 RELEASE now (``schemas/cache/3.3.provenance.json``: ``adcp-client-python``
+    ``10.2.1``, 1,770 documents), and **upstream has still not landed the title**:
+    ``brand.json#/definitions/data_subject_contestation`` carries no ``title`` key in either
+    pinned bundle, measured over both.  So all thirteen entries APPLY to both pins, nothing
+    raised, and the clause reported the guarantee gone when what had gone was the bundle.
+
+    **THE REPAIR IS NOT A THIRD PIN.**  A guarantee graded by whichever bundle happens to
+    state a keyword is a guarantee that stops being graded when a pin moves -- which is what
+    happened, twice.  The bundle that states it is CONSTRUCTED here instead, exactly as the
+    two clauses preceding this one construct a split bundle and a baseless one, so the
+    refusal is graded on every pin and on none in particular.
+
+    Both halves are asserted, because each is useless without the other: the entries APPLY
+    to a bundle that does not state the title, and the first one RAISES against a bundle
+    that does.  Without the first, an entry refused for any other reason would read as the
+    guarantee firing.
     """
-    assert patch.additions(ADDITIONS, PUBLISHED), "the set is empty, so the raise below is vacuous"
+    for pinned in (PUBLISHED, SECOND):
+        applies = patch.additions(ADDITIONS, pinned)
+        assert len(applies) == len(
+            json.loads((ADDITIONS / "manifest.json").read_text())["additions"]
+        ), (
+            f"bundle {pinned.name} refuses or skips an entry, so the raise following would "
+            "not be the removability guarantee: " + str([a.document for a in applies])
+        )
+
+    states = tmp_path / "states-the-title"
+    states.mkdir()
+    entry = json.loads((ADDITIONS / "manifest.json").read_text())["additions"][0]
+    root = json.loads((PUBLISHED / entry["document"]).read_text())
+    root["definitions"]["data_subject_contestation"]["title"] = "Data Subject Contestation"
+    (states / entry["document"]).write_text(json.dumps(root))
+    assert claimed("the bundle stating the title", bundle.portable(states)) == {entry["document"]}
     with pytest.raises(ValueError, match="already states 'title'"):
-        patch.additions(ADDITIONS, SECOND)
+        patch.additions(ADDITIONS, states)
 
 
 def test_the_second_bundle_s_own_reference_graph_is_acyclic() -> None:
