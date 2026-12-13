@@ -54,9 +54,15 @@ from survey import published_structures
 
 #: The bundle a RUN reads: the published one with the build's patch sets applied, which is
 #: ``./check``'s derivation and ``tests_emit/fresh.py``'s.
-# Taken from `fresh`, which is the one place a bundle is named, and `SECOND_PATCHED`
-# rather than `for_build(SECOND)`: a whole-file replacement cannot cross bundles.
-BUNDLE = fresh.SECOND_PATCHED
+#:
+#: **IT IS ``fresh.BUNDLE`` AND NOT THE SECOND BUNDLE, because this file reads the TREE.**
+#: ``test_an_upstream_word_is_a_name_and_never_a_second_type`` imports the materialised
+#: modules and asks each for the word the RUN recorded, and the materialised tree is
+#: ``fresh.BUNDLE``'s emission.  Compiling the second bundle here asks 3.3's modules for the
+#: words a 3.2 run bound: measured 2026-12-13, 27 of them -- ``get_products_request.Refine1``
+#: through ``Refine3``, ``evaluator_spec.EvaluatorSpec1``/``2``, ``brand.House`` -- are words
+#: of the other bundle's emission and the tree carries none of them.
+BUNDLE = fresh.BUNDLE
 
 #: **THE CASE THE WHOLE EPIC TURNS ON, as the one pair this file states by hand.**
 #: ``adcp-client-python-klsk`` measured 6,143 of upstream's 6,423 suite errors -- 96% --
