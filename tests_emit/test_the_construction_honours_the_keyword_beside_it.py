@@ -55,9 +55,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 @pytest.fixture(scope="module")
 def records() -> Any:
     """The documents of record, read the way the grade reads them."""
-    from codegen import bundle, patch
+    import fresh
 
-    bundle_dir = patch.for_build(ROOT / "schemas" / "cache" / "3.2")
+    from codegen import bundle
+
+    # `fresh.SECOND_PATCHED`, not `patch.for_build(SECOND)`: the latter asks for the whole
+    # `BUILD`, and a whole-file replacement cannot cross bundles -- it carries a file
+    # computed from ONE published text plus a digest over it, so `codegen/patch.py:975`
+    # refuses it, at FIXTURE setup, and this module's three tests errored rather than ran.
+    # Taken from `fresh`, which is the one place a bundle is named.
+    bundle_dir = fresh.SECOND_PATCHED
     known = set(bundle.portable(bundle_dir))
     return lambda document: bundle.record(bundle_dir, document, known)
 
