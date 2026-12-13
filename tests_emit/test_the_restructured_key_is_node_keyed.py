@@ -68,17 +68,22 @@ from codegen import bundle, emit, render, structure
 OUT = pathlib.Path("test-results/restructured-key")
 
 #: **THE BUNDLE UPSTREAM'S EMITTED TREE WAS GENERATED FROM**, which is the only one the
-#: structural ladder may be run against: both sides then describe one document.  It is also
-#: ``tests_emit/fresh.py``'s ``BUNDLE`` and ``./check``'s, and the transport committed in the
-#: index was derived from a run of exactly this.
-# Taken from `fresh`, which is the one place a bundle is named, and `SECOND_PATCHED`
-# rather than `for_build(SECOND)`: a whole-file replacement cannot cross bundles.
+#: structural ladder may be run against: both sides then describe one document.  It is
+#: ``tests_emit/fresh.py``'s ``SECOND``, patched with the sets that can reach a bundle other
+#: than the one they were authored against (``fresh.CROSSABLE``).
+#:
+#: **AND IT IS THE ONLY 3.2 DERIVATION OBTAINABLE, which is why the committed transport is
+#: older than anything a run can compare it against.**  ``patch.for_build(SECOND)`` asks for
+#: the whole ``BUILD`` and raises: four replacements were re-authored onto bundle 3.3 at
+#: ``7c9bc4e1d``, and a whole file computed from one published text cannot be copied over
+#: another (``codegen/patch.py:975``).  The committed block was derived on 2026-12-08 from
+#: 3.2 with all thirteen sets, so the pair that remains is a 253-document block against a
+#: 252-document derivation.
 PINNED = fresh.SECOND_PATCHED
 
-#: **THE BUNDLE THIS BRANCH EMITS**, ``tests_emit/fresh.py``'s ``SECOND``.  Every figure this
-#: module states names which of the two it came from, because the repository's own pin is
-#: still the first and a reader comparing two numbers from two bundles is how this defect
-#: was produced.
+#: **THE BUNDLE THIS BRANCH EMITS**, ``tests_emit/fresh.py``'s ``BUNDLE``.  Every figure this
+#: module states names which of the two it came from, because a reader comparing two numbers
+#: from two bundles is how this defect was produced.
 CURRENT = fresh.BUNDLE
 
 #: **THE CASE THAT COST THE SUITE, as the one row this file states by hand.**  Upstream's
@@ -206,11 +211,39 @@ def test_the_committed_transport_is_what_a_fresh_derivation_says(on_32: emit.Emi
     only_fresh = sorted(set(fresh) - set(committed))
     only_committed = sorted(set(committed) - set(fresh))
     differ = sorted(d for d in set(fresh) & set(committed) if fresh[d] != committed[d])
+    # **THE WHOLE DELTA, ON DISK.**  ``CLAUDE.md``: a figure with no artifact is not a
+    # measurement, and the assertion below prints eight documents of each set and four of the
+    # differences.  Written before the assertion so a red run leaves the record behind.
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "transport-delta.json").write_text(
+        json.dumps(
+            {
+                "bundle the fresh derivation reads": str(PINNED),
+                "bundle the committed block names": structure.provenance().get("nodes_bundle"),
+                "documents in a fresh derivation": len(fresh),
+                "documents in the committed block": len(committed),
+                "in a fresh derivation only": only_fresh,
+                "in the committed block only": only_committed,
+                "placed differently": {
+                    document: {"fresh": fresh[document], "committed": committed[document]}
+                    for document in differ
+                },
+            },
+            indent=1,
+            sort_keys=True,
+        )
+        + "\n"
+    )
     assert not (only_fresh or only_committed or differ), {
         "in a fresh derivation only": only_fresh[:8],
         "in the committed block only": only_committed[:8],
         "placed differently": {d: (fresh[d], committed[d]) for d in differ[:4]},
+        "artifact": str(OUT / "transport-delta.json"),
         "regenerate": "python -m codegen.structure --bundle schemas/cache/3.2 --write",
+        "and that command RAISES today": "`_main` calls `patch.for_build(ns.bundle)` with the "
+        "whole BUILD, and four replacements are authored against bundle 3.3. It owes the "
+        "selection the refusal itself names -- `for_build(<bundle>, [s for s in BUILD if "
+        "...])`, which `tests_emit.fresh.CROSSABLE` already derives from the manifests.",
     }
 
 
