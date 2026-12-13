@@ -76,17 +76,42 @@ from pathlib import Path
 import fresh
 import jsonschema
 import pytest
-from nodeset import claimed, ratchet
+from nodeset import claimed, per_bundle, ratchet
 
 from adcp.types import _base
-from codegen import bundle, emit
+from codegen import bundle, emit, patch
 
 from tests_emit import required_bundle
 from codegen.refusal import Refusal
 
-#: The second bundle, taken from the ONE declaration (``tests/fresh.py``) -- the only
-#: committed bundle that states a ``$id`` at all, because 3.2's were stripped.
-SECOND = fresh.SECOND
+#: The pinned bundle, taken from the ONE declaration (``tests_emit/fresh.py``).  It is the
+#: population the at-scale clause draws its documents and its reference graph from.
+#:
+#: **IT IS NOT A BUNDLE THAT STATES A ``$id``, and nothing committed here is**, which is this
+#: module's share of the 3.3 pin and is a re-measurement rather than a re-pin.  The clause
+#: read ``fresh.SECOND`` while 3.2 was the pin; after the swap that named
+#: ``schemas/cache/3.2``, whose identifiers the vendor transform removed at 1,625 of 1,625
+#: documents (``schemas/cache/3.2.provenance.json``; ``adcp-client-python-82m.48``), and the
+#: floor reported the collapse.  ``fresh.SECOND``'s docstring instructs the subject to move
+#: to ``PUBLISHED`` on the premise that 3.3 states one at 1,140 of 1,141 documents -- which
+#: was true of the 3.3.0-beta.0 vendoring and is **false of the bundle at that path now**:
+#: ``a52e16427`` adopted upstream's signed 3.3.0 release and it states a root ``$id`` at
+#: **0 of 1,156** portable documents, measured.  So moving the subject alone would have
+#: traded a red for a clause that held vacuously, and the identifier is put back by
+#: :func:`stating_identifiers` instead.  ``schemas/cache/3.3.provenance.json``'s
+#: ``vendor_transform`` block still describes the beta vendoring and its 1,140-of-1,141
+#: figure; that record is outside this file.
+PUBLISHED = fresh.PUBLISHED
+
+#: **The floor on the copying population, per bundle**: how many portable documents state a
+#: cross-document reference, which is where a record inlines a copy and therefore where the
+#: two clauses after it have anything to grade.
+#:
+#: A floor and not a census -- the population is the bundle's own reference graph and moves
+#: when the bundle does -- but a floor is still a reading OF A BUNDLE, and 700 was a reading
+#: of the 3.3 that held 1,138 portable documents. Keyed, so the next pin asks for a
+#: measurement instead of silently inheriting one (``tests_emit/nodeset.py``'s ``per_bundle``).
+COPYING_FLOOR = {"3.3": 700}
 
 DRAFT = "http://json-schema.org/draft-07/schema#"
 
@@ -133,6 +158,62 @@ OUTER = {
     "title": "Outer Like",
     "type": "object",
     "properties": {"held": {"$ref": f"{BASE}core/inner.json"}, "also": SHARED},
+    "additionalProperties": False,
+}
+
+
+@pytest.fixture(scope="session")
+def stating_identifiers(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """:data:`PUBLISHED`'s portable documents, each stamped with the root ``$id`` it names.
+
+    **NO COMMITTED BUNDLE OF THIS CHECKOUT STATES A ``$id``, which is why the population is
+    derived and not pinned.**  ``schemas/cache/3.2``'s identifiers were removed by its vendor
+    transform at 1,625 of 1,625 documents, and ``schemas/cache/3.3`` -- upstream's signed
+    3.3.0 release since ``a52e16427`` -- states a root ``$id`` at **0 of 1,156** portable
+    documents, measured.  A clause that reads a committed bundle for this fact therefore
+    holds vacuously however the pins are assigned, and that is the state it was in.
+
+    So the identifier is PUT BACK, which is the measurement the module docstring already
+    names as decisive: one added root ``$id`` on one committed document moved
+    ``core/frequency-cap-constraints.json#`` from ``pass`` to ``PointerToNowhere``.  Each
+    document is stamped with ``<the bundle's own base URI><its own path>``, which is the
+    ``$id`` that bundle's build stamps and upstream's 3.2.4 artifact carries -- so the
+    population is the real one, the shape is the real one, and nothing is invented.
+
+    A document that already states one keeps it, so the fixture is a floor on what the
+    bundle states and never a rewrite of it.
+
+    Session-scoped: one write of the portable set, which is what makes the at-scale clause
+    affordable.  ``bundled/`` and ``mcp/`` are projections nothing reads
+    (``codegen.bundle.PROJECTIONS``), so they are not copied.
+    """
+    root = tmp_path_factory.mktemp("stating-identifiers")
+    prefix = patch.bases(PUBLISHED).prefix
+    for document in sorted(bundle.portable(PUBLISHED)):
+        held = json.loads((PUBLISHED / document).read_text())
+        path = root / document
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"$id": f"{prefix}{document}", **held}))
+    return root
+
+
+#: A document that both STATES an identifier and is KEYED by one, which is the pair
+#: ``adcp-client-python-xvk3``'s defect could not tell apart.
+#:
+#: ``extensions/extension-meta.json``'s own shape: it is the schema an extension FILE is
+#: validated against, and an extension file declares its own ``$id``, so the document states
+#: a root identifier AND declares a property spelled ``$id`` carrying the pattern that
+#: property must match.  A predicate reading the KEY's spelling deletes both; a predicate
+#: reading the POSITION deletes the first and keeps the second.
+KEYED_BY_AN_ID = {
+    "$id": f"{BASE}extensions/keyed.json",
+    "title": "Keyed By An Id",
+    "type": "object",
+    "properties": {
+        "$id": {"type": "string", "pattern": r"^/schemas/extensions/[a-z][a-z0-9_]*\.json$"},
+        "title": {"type": "string"},
+    },
+    "required": ["$id", "title"],
     "additionalProperties": False,
 }
 
@@ -290,50 +371,58 @@ def test_a_hoisted_storage_reference_resolves_from_inside_an_inlined_copy_statin
             )
 
 
-def test_no_record_of_the_second_bundle_states_an_id_below_its_root() -> None:
+def test_no_record_of_a_bundle_stating_identifiers_states_an_id_below_its_root(
+    stating_identifiers: Path,
+) -> None:
     """THE RULE over a real population: one record, one ``$id``, and it is the document's.
 
-    Bundle 3.3 is the only committed bundle that states a ``$id`` at all, and it states
-    one at every portable document root -- so its records are where an inlined copy's
-    identifier can be read.  Over the 733 portable documents that state a cross-document
-    reference (the ones where any copying happens), **730 carried a ``$id`` below their
-    root before the repair**, every one of them another document's.
+    Over the portable documents that state a cross-document reference -- the ones where any
+    copying happens -- **730 of 733 carried a ``$id`` below their root before the repair**,
+    every one of them another document's.
 
     Read off ``bundle.nodes``, which is ``recorded``'s OWN descent (``bundle.subschemas``,
     the table's descent column), so the walk that finds a stated ``$id`` and the walk that
-    drops one cannot come to disagree about what a schema position is.  That is also what
-    keeps this clause clear of ``extensions/extension-meta.json``'s ``properties`` entry,
-    which the check below is about.
+    drops one cannot come to disagree about what a schema position is.
 
     The root's own ``$id`` is asserted KEPT and asserted to be the one the DOCUMENT states
     -- not merely present -- because a record that lost it would state nothing about where
     the document it is lives, and a record that invented one would be worse.
+
+    **THE POPULATION IS :func:`stating_identifiers` AND NOT A PINNED BUNDLE, which is this
+    clause's 2026-12-13 re-measurement.**  It ranged over ``fresh.SECOND`` while 3.2 was the
+    second bundle, so the pin pointed it at 3.2 -- whose identifiers the vendor transform
+    removed at 1,625 of 1,625 documents -- and the floor it carries reported the collapse.
+    Moving the subject to ``fresh.PUBLISHED`` made the floor pass and the clause VACUOUS:
+    re-measured, ``schemas/cache/3.3`` states a root ``$id`` at **0 of 1,156** portable
+    documents, so no record could carry one below its root and both assertions held for
+    free.  The fixture is what makes the clause a claim again, on every pin.
     """
-    population = sorted(bundle.portable(SECOND))
+    population = sorted(bundle.portable(stating_identifiers))
     known = set(population)
     referring = claimed(
-        "portable documents of bundle 3.3 stating a cross-document reference",
+        "documents stating a cross-document reference",
         [
             document
             for document in population
             if any(
                 bundle.split_ref(uri)[0]
-                for _, uri, _ in bundle.references(bundle.read(SECOND, document))
+                for _, uri, _ in bundle.references(bundle.read(stating_identifiers, document))
             )
         ],
         inside=population,
     )
     ratchet(
-        "bundle 3.3 documents whose record inlines a copy",
+        "documents whose record inlines a copy",
         len(referring),
-        at_least=700,
+        at_least=per_bundle("the floor on the copying population", PUBLISHED, COPYING_FLOOR),
         because="the population is the bundle's own reference graph; it moves when the "
-        "bundle does, and a collapse to a handful would make the clause below vacuous",
+        "bundle does, and a collapse to a handful would make the clause following vacuous",
     )
     below_the_root: dict[str, list[tuple[str, object]]] = {}
     wrong_root: dict[str, tuple[object, object]] = {}
+    carry_one: list[str] = []
     for document in sorted(referring):
-        record = bundle.record(SECOND, document, known)
+        record = bundle.record(stating_identifiers, document, known)
         if isinstance(record, Refusal):
             continue  # a refused document emits nothing and carries no record
         found = [
@@ -343,11 +432,18 @@ def test_no_record_of_the_second_bundle_states_an_id_below_its_root() -> None:
         ]
         if found:
             below_the_root[document] = found[:3]
-        stated = bundle.read(SECOND, document).get("$id")
+        stated = bundle.read(stating_identifiers, document).get("$id")
         if record.get("$id") != stated:
             wrong_root[document] = (stated, record.get("$id"))
+        if record.get("$id"):
+            carry_one.append(document)
+    # **THE NON-VACUITY, and it is the clause that was missing.**  Both assertions following
+    # hold for free over a bundle whose documents state no identifier -- which is every
+    # committed bundle of this checkout -- so the records that DO carry one are named.  A
+    # fixture that stopped stamping would redden here rather than turning the clause green.
+    claimed("records carrying their own root $id", carry_one, inside=referring)
     assert below_the_root == {}, (
-        f"{len(below_the_root)} of {len(referring)} records of bundle 3.3 state a $id "
+        f"{len(below_the_root)} of {len(referring)} records state a $id "
         f"below their root. draft-07 reads one as a new base URI for everything under it, "
         f"so a hoisted #/definitions/SharedN written under it resolves against the copy "
         f"instead of against the record root holding the section: {below_the_root}"
@@ -358,7 +454,7 @@ def test_no_record_of_the_second_bundle_states_an_id_below_its_root() -> None:
     )
 
 
-def test_a_properties_entry_named_id_survives_the_record() -> None:
+def test_a_properties_entry_named_id_survives_the_record(tmp_path: Path) -> None:
     """``adcp-client-python-xvk3``'s defect, graded so this repair cannot recreate it.
 
     A ``$id`` is dropped where a node STATES one and never where a node is KEYED by one.
@@ -368,19 +464,30 @@ def test_a_properties_entry_named_id_survives_the_record() -> None:
     ``required``-ing a property it declares no schema for, and the emitted field carries
     ``Any`` where the document states a pattern.
 
-    Bundle 3.3 still states the entry, so the fact is gradable on a committed bundle: the
-    document's ``properties`` hold ``$id`` with its ``pattern``, and the record holds the
-    same subschema at the same pointer.
+    **THE DOCUMENT THAT CARRIED THE ENTRY IS IN NO PINNED BUNDLE, which is the 2026-12-13
+    re-measurement.**  ``extensions/extension-meta.json`` holds a ``properties`` entry named
+    ``$id`` in ``schemas/cache/3.0`` and ``schemas/cache/3.2.0-beta.4`` and in none of the
+    other 22 cached bundles -- not in ``schemas/cache/3.2``, where the strip removed it, and
+    not in ``schemas/cache/3.3``, upstream's signed 3.3.0 release.  The clause read
+    ``raw["properties"]["$id"]`` and raised ``KeyError: '$id'``, which is the document and
+    not the record.
+
+    So the shape is CONSTRUCTED, which is what the two positions it distinguishes need
+    anyway: a node STATING an identifier and a node KEYED by one, in one document, so a
+    predicate that reads the spelling fails here and a predicate that reads the position
+    does not.  :data:`KEYED_BY_AN_ID` is the document, written with
+    :func:`write_bundle` as every other constructed probe in this file is.
     """
-    document = "extensions/extension-meta.json"
-    known = set(claimed("bundle 3.3 portable documents", bundle.portable(SECOND)))
-    assert document in known, sorted(k for k in known if "extension" in k)
-    raw = bundle.read(SECOND, document)
+    root = write_bundle(tmp_path, {"extensions/keyed.json": KEYED_BY_AN_ID})
+    document = "extensions/keyed.json"
+    known = set(claimed("the constructed bundle's portable documents", bundle.portable(root)))
+    assert document in known, sorted(known)
+    raw = bundle.read(root, document)
     entry = raw["properties"]["$id"]
     assert "pattern" in entry, entry
     assert "$id" in raw.get("required", []), raw.get("required")
 
-    record = bundle.record(SECOND, document, known)
+    record = bundle.record(root, document, known)
     assert not isinstance(record, Refusal), record
     held = bundle.expanded(record, record)
     assert isinstance(held, dict), held
@@ -389,3 +496,6 @@ def test_a_properties_entry_named_id_survives_the_record() -> None:
         "constraint on an instance and not an identifier: "
         f"{held['properties'].get('$id')!r} against the document's {entry!r}"
     )
+    # And the one it is KEYED by is dropped, which is the other half of the distinction:
+    # a record states the identifier of the document it IS, at its root, and nothing else.
+    assert record.get("$id") == raw["$id"], (record.get("$id"), raw["$id"])
