@@ -172,21 +172,39 @@ def test_the_other_bundle_is_refused_by_name_and_not_applied_in_silence(patch_se
     from the published text" is the one instruction here that is easy to get backwards: a
     file edited TOWARDS the published one keeps whatever the author did not notice, which is
     how 1,957 witnesses moved.
+
+    **WHICH REFUSAL IS OWED DEPENDS ON WHETHER THE OTHER BUNDLE HOLDS THE DOCUMENT, and
+    asserting one refusal for both cases is what reddened this clause on the 3.3 pin.**  Two
+    sets replace documents 3.3 INTRODUCES -- ``patches/extensible-enums-oneof``'s five
+    ``enums/`` documents, and ``patches/standard-string-types``'
+    ``core/reporting-subscription.json``, ``core/identifier.json`` and
+    ``trust/v1/trust.json``, each carrying ``x-added-in: 3.3.0``.  Over the other bundle those
+    are not stale replacements; they are documents that bundle has never had, and
+    ``patch.replacements`` says so in a refusal of its own: *"the published bundle holds no
+    such document, so this is an ADDED document and not a replacement"*.  Both refusals are
+    correct and neither substitutes for the other, so the clause asks for the one the case
+    makes available and NAMES which case it is.  What is gated either way is that the entry
+    cannot be copied over a text it was not computed from, silently.
     """
     other = fresh.SECOND
     documents = [str(e["document"]) for e in _replacement_entries(patch_set)]
-    assert all(d in set(bundle.portable(other)) for d in documents), (
-        f"{other} does not hold {documents}, so this clause would pass on the wrong refusal"
-    )
+    held = set(bundle.portable(other))
     with pytest.raises(ValueError) as refused:
         patch.replacements(pathlib.Path(patch_set), other)
     said = str(refused.value)
     assert any(d in said for d in documents), f"the refusal names no document: {said}"
-    assert "RE-AUTHOR" in said, f"the refusal gives no instruction: {said}"
-    assert said.count("sha256:") >= 2, (
-        f"the refusal states fewer than two digests, so a reader cannot tell which text the "
-        f"file was computed from: {said}"
-    )
+    if all(d in held for d in documents):
+        assert "RE-AUTHOR" in said, f"the refusal gives no instruction: {said}"
+        assert said.count("sha256:") >= 2, (
+            f"the refusal states fewer than two digests, so a reader cannot tell which text "
+            f"the file was computed from: {said}"
+        )
+    else:
+        absent = sorted(d for d in documents if d not in held)
+        assert "holds no such document" in said, (
+            f"{other} holds none of {absent}, so the refusal owed is the added-document one "
+            f"and not the digest one: {said}"
+        )
 
 
 @pytest.mark.parametrize("patch_set", [s for s in SETS_WITH_REPLACEMENTS if s not in UNDECLARED])
