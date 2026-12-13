@@ -23,6 +23,11 @@ from adcp.reporting.ledger.models import (
 )
 
 
+def period_precedes_cutover(period_start: datetime, cutover: datetime | None) -> bool:
+    """Whether a period remains owned by a generation after its cutover."""
+    return cutover is None or period_start < cutover
+
+
 def committed_periods(
     configuration: ReportingConfiguration,
     *,
@@ -55,7 +60,7 @@ def committed_periods(
         ordinal = max(ordinal, candidate)
     while True:
         start, end = _period_instants(schedule, timezone, ordinal)
-        if configuration.deactivated_at is not None and start >= configuration.deactivated_at:
+        if not period_precedes_cutover(start, configuration.deactivated_at):
             return
         if end > start and (
             _is_elapsed_subday_schedule(schedule)

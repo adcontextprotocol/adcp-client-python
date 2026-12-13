@@ -1,10 +1,15 @@
 """Incremental status reads retain their boundary and continuation selection."""
 
+from datetime import datetime, timezone
 from typing import Any, cast
 
 import pytest
 
-from adcp.reporting.ledger import LedgerConflictError, ReportingStatusHandler
+from adcp.reporting.ledger import (
+    InMemoryReportingLedgerStore,
+    LedgerConflictError,
+    ReportingStatusHandler,
+)
 from adcp.reporting.ledger.status_snapshot import ReportingStatusParticipant
 from adcp.reporting.ledger.store import ReportingLedgerStore
 from tests.test_reporting_ledger import CALLER, _configuration, _obligation, _revision, _seeded
@@ -22,9 +27,18 @@ class LegacyStore:
         return getattr(self.store, name)
 
 
+async def _incremental_seeded():
+    boundary = datetime(2026, 9, 30, tzinfo=timezone.utc)
+    store = InMemoryReportingLedgerStore(clock=lambda: boundary)
+    configuration = _configuration(deactivated_at=datetime(2026, 9, 1, 5, tzinfo=timezone.utc))
+    await store.put_configuration(configuration)
+    first = await store.commit_obligation(_obligation(configuration))
+    return store, configuration, first
+
+
 async def test_legacy_incremental_repair_never_omits_a_later_obligation():
-    store, first = await _seeded()
-    second = await store.commit_obligation(_obligation(_configuration(), ordinal=2))
+    store, configuration, first = await _incremental_seeded()
+    second = await store.commit_obligation(_obligation(configuration, ordinal=2))
     for ordinal, obligation in enumerate((first, second), 1):
         revision, rows = _revision(obligation, reporting_revision_id=f"old_revision_{ordinal}")
         await store.commit_revision(revision, rows)
@@ -32,7 +46,7 @@ async def test_legacy_incremental_repair_never_omits_a_later_obligation():
     assert not isinstance(legacy, ReportingStatusParticipant)
     handler = ReportingStatusHandler(cast(ReportingLedgerStore, legacy), page_size=1)
     before = await handler.handle({"view": "periods"}, caller=CALLER)
-    later = await store.commit_obligation(_obligation(_configuration(), ordinal=3))
+    later = await store.commit_obligation(_obligation(configuration, ordinal=3))
     request = {"view": "periods", "changes_after": before["changes_checkpoint"]}
     seen = set()
     while True:
@@ -46,12 +60,12 @@ async def test_legacy_incremental_repair_never_omits_a_later_obligation():
 
 
 async def test_incremental_cursor_keeps_its_lower_bound_when_request_omits_it():
-    store, _ = await _seeded()
+    store, configuration, _ = await _incremental_seeded()
     handler = ReportingStatusHandler(store, page_size=1)
     before = await handler.handle({"view": "periods"}, caller=CALLER)
     expected = []
     for ordinal in range(2, 5):
-        record = await store.commit_obligation(_obligation(_configuration(), ordinal=ordinal))
+        record = await store.commit_obligation(_obligation(configuration, ordinal=ordinal))
         expected.append(record.reporting_obligation_id)
     request = {"view": "periods", "changes_after": before["changes_checkpoint"]}
     seen = []
@@ -66,11 +80,11 @@ async def test_incremental_cursor_keeps_its_lower_bound_when_request_omits_it():
 
 
 async def test_incremental_cursor_rejects_a_different_explicit_lower_bound():
-    store, _ = await _seeded()
+    store, configuration, _ = await _incremental_seeded()
     handler = ReportingStatusHandler(store, page_size=1)
     before = await handler.handle({"view": "periods"}, caller=CALLER)
     for ordinal in (2, 3):
-        await store.commit_obligation(_obligation(_configuration(), ordinal=ordinal))
+        await store.commit_obligation(_obligation(configuration, ordinal=ordinal))
     first = await handler.handle(
         {"view": "periods", "changes_after": before["changes_checkpoint"]}, caller=CALLER
     )
@@ -86,11 +100,11 @@ async def test_incremental_cursor_rejects_a_different_explicit_lower_bound():
 
 
 async def test_intervening_write_still_refuses_to_blend_snapshot_boundaries():
-    store, _ = await _seeded()
-    await store.commit_obligation(_obligation(_configuration(), ordinal=2))
+    store, configuration, _ = await _incremental_seeded()
+    await store.commit_obligation(_obligation(configuration, ordinal=2))
     handler = ReportingStatusHandler(store, page_size=1)
     first = await handler.handle({"view": "periods"}, caller=CALLER)
-    await store.commit_obligation(_obligation(_configuration(), ordinal=3))
+    await store.commit_obligation(_obligation(configuration, ordinal=3))
     with pytest.raises(LedgerConflictError) as error:
         await handler.handle(
             {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},

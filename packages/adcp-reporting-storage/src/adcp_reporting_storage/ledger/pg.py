@@ -147,6 +147,7 @@ from adcp.reporting.ledger.notification_models import (
     validate_scope_refinement,
 )
 from adcp.reporting.ledger.provisional import ProvisionalAcquisition, ProvisionalObservation
+from adcp.reporting.ledger.schedule import period_precedes_cutover
 from adcp.reporting.ledger.store import (
     LeasedConfiguration,
     LedgerConflictError,
@@ -1492,10 +1493,11 @@ class PgReportingLedgerStore:
     @staticmethod
     async def _require_writable_generation(
         connection: Any, key: ReportingConfigurationGenerationKey
-    ) -> None:
+    ) -> datetime | None:
         row = await (
             await connection.execute(
-                "SELECT quarantined FROM reporting_configurations WHERE account_id=%s"
+                "SELECT quarantined, deactivated_at FROM reporting_configurations"
+                " WHERE account_id=%s"
                 " AND consumer_id=%s AND delivery_config_id=%s AND delivery_config_version=%s"
                 " AND offering_id=%s",
                 (
@@ -1516,6 +1518,7 @@ class PgReportingLedgerStore:
                 "REPORTING_GENERATION_QUARANTINED",
                 "establish a new owned generation after operator reconciliation",
             )
+        return _utc(row[1]) if row[1] else None
 
     # -- obligations ------------------------------------------------------
 
@@ -1946,17 +1949,23 @@ class PgReportingLedgerStore:
                     "OBLIGATION_NOT_FOUND",
                     "a revision must attach to an obligation committed at the period close",
                 )
-            await self._require_period_lease(connection, _obligation_from_row(obligation))
-            await self._require_writable_generation(
-                connection, _obligation_from_row(obligation).generation_key
+            stored_obligation = _obligation_from_row(obligation)
+            await self._require_period_lease(connection, stored_obligation)
+            cutover = await self._require_writable_generation(
+                connection, stored_obligation.generation_key
             )
-            if await self._period_is_tombstoned(connection, _obligation_from_row(obligation)):
+            if not period_precedes_cutover(stored_obligation.period.start, cutover):
+                raise LedgerConflictError(
+                    "INVALID_PERIOD",
+                    "the obligation period is outside the configuration generation",
+                )
+            if await self._period_is_tombstoned(connection, stored_obligation):
                 raise LedgerConflictError(
                     "PERIOD_RETIRED",
                     "this period is being retired; no revision may be added to it",
                 )
-            validate_revision_currency(_obligation_from_row(obligation), revision, rows)
-            validate_revision_data_through(_obligation_from_row(obligation), revision)
+            validate_revision_currency(stored_obligation, revision, rows)
+            validate_revision_data_through(stored_obligation, revision)
             revision_history = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_revisions"
