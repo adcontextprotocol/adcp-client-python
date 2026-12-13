@@ -26,7 +26,7 @@ from ..core.error import Error
 from ..core.ext import ExtensionObject
 from ..core.pagination_response import PaginationResponse
 from ..core.protocol_envelope import ProtocolEnvelope
-from ..enums.advertiser_industry import AdvertiserIndustry
+from ..enums.advertiser_industry import AdvertiserIndustryOpen
 from ..enums.right_use import RightUse
 
 
@@ -125,7 +125,7 @@ class SearchBrandResult(AdCPBaseModel):
     claimed_house_domain: Annotated[StrMaxLen253 | None, Field(description='Canonical domain of the house this brand self-declares as its parent. Not trust-extending on its own. Present for leaf_only and unverifiable trust states where the brand has made a claim that could not be or has not been reciprocated.')] = None
     names: Annotated[list[DictMinProperties1[str, StrMaxLen500]], Field(description="Localized brand names with BCP 47 locale code keys (e.g., 'en_US', 'fr_CA').", max_length=32)]
     description: Annotated[StrMaxLen2000 | None, Field(description='Brand description')] = None
-    industries: Annotated[list[AdvertiserIndustry] | None, Field(description='Brand industries, following the advertiser-industry taxonomy', max_length=81, min_length=1)] = None
+    industries: Annotated[list[AdvertiserIndustryOpen] | None, Field(description='Brand industries, following the advertiser-industry taxonomy', max_length=81, min_length=1)] = None
     keller_type: Annotated[KellerType | None, Field(description='Brand architecture type: master (primary brand of house), sub_brand (carries parent name), endorsed (independent identity backed by parent), independent (operates separately)')] = None
     logos: Annotated[list[Item] | None, Field(description='Standard-resolution logos for display during discovery. High-res variants are gated behind get_brand_identity with account authorization.', max_length=100)] = None
     rights: Annotated[Rights | None, Field(description='Rights availability summary. Signals whether this brand has licensable rights and in which markets. For detailed pricing and rights records, use get_rights.')] = None

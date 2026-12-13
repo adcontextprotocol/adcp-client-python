@@ -29,11 +29,3 @@ _VALUES_CREATED_UPDATED_UNCHANGED_FAILED_DELETED: tuple[str, ...] = (
     'failed',
     'deleted',
 )
-
-
-_VALUES_SELF_SERVE_CONDITIONAL_SELF_SERVE_SELLER_MANAGED_REQUIRES_APPROVAL: tuple[str, ...] = (
-    'self_serve',
-    'conditional_self_serve',
-    'seller_managed',
-    'requires_approval',
-)

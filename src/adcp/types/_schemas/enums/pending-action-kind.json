@@ -13,7 +13,7 @@
         "grant",
         "connect_credentials"
       ],
-      "title": "Pending Action Kind (Standard)"
+      "title": "Pending Action Kind"
     },
     {
       "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
@@ -32,7 +32,7 @@
       "title": "Pending Action Kind (Extension)"
     }
   ],
-  "title": "Pending Action Kind",
+  "title": "Pending Action Kind (Open)",
   "type": "string",
   "x-added-in": "3.3.0",
   "x-status": "experimental"

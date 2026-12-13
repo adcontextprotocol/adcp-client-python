@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
 
-from ..enums.media_buy_action_mode import MediaBuyActionMode
+from ..enums.media_buy_action_mode import MediaBuyActionModeOpen
 from ..enums.media_buy_status import MediaBuyStatus
 from ..media_buy.change_term_constraints import MediaBuyChangeTermConstraints
 from .media_buy_available_action_id import MediaBuyAvailableActionID
@@ -32,7 +32,7 @@ class ProductAllowedAction(AdCPBaseModel):
         Approximation(document='core/product-allowed-action.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'action': {'const': 'report_media_buy_issue'}}, 'required': ['action']}, reason='no-rule-carries-the-conditional'),
     )
     action: Annotated[MediaBuyAvailableActionID, Field(description='The action identifier. Accepts every legacy valid_actions value plus structured-only actions such as update_media_buy_frequency_cap.')]
-    modes: Annotated[list[MediaBuyActionMode], Field(description='Modes available for this action on this product. A product may declare multiple modes (for example `self_serve` within tolerances, escalating to `requires_approval` outside) — the buy-side `available_actions[<action>].mode` resolves to the singular mode in effect at mutation time. SDKs that see multiple modes MUST NOT assume which one will fire; they must read the resolved `mode` on the buy.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    modes: Annotated[list[MediaBuyActionModeOpen], Field(description='Modes available for this action on this product. A product may declare multiple modes (for example `self_serve` within tolerances, escalating to `requires_approval` outside) — the buy-side `available_actions[<action>].mode` resolves to the singular mode in effect at mutation time. SDKs that see multiple modes MUST NOT assume which one will fire; they must read the resolved `mode` on the buy.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     allowed_statuses: Annotated[list[MediaBuyStatus] | None, Field(description='Media buy statuses in which this action is permitted. When absent, the action is permitted in all non-terminal statuses (`pending_creatives`, `pending_start`, `active`, `paused`).', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     sla: Annotated[SLAWindow | None, Field(description='Optional SLA commitment for this action on this product. Absence means no commitment.')] = None
     constraints: Annotated[MediaBuyChangeTermConstraints | None, Field(description='Optional advisory machine-readable bounds buyers can use during product selection. The proposal must restate any binding bounds in commercial_terms.change_terms[].constraints.')] = None

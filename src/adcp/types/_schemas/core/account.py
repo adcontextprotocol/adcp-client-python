@@ -23,7 +23,7 @@ from ..enums.account_status import AccountStatus
 from ..enums.billing_party import BillingParty
 from ..enums.cloud_storage_protocol import CloudStorageProtocol
 from ..enums.payment_terms import PaymentTerms
-from ..enums.pending_action_kind import PendingActionKind
+from ..enums.pending_action_kind import PendingActionKindOpen
 from ..enums.pending_action_party import PendingActionParty
 from .account_identity_change import AccountIdentityChange
 from .brand_ref import BrandReference
@@ -65,7 +65,7 @@ class AccountActivationSteps(AdCPBaseModel):
     message: Annotated[str, Field(description="Human-readable description of what's needed.")]
     expires_at: Annotated[WireDatetime | None, Field(description='When this setup link expires.')] = None
     waiting_on: Annotated[PendingActionParty | None, Field(description='Whose turn it is.')] = None
-    kind: Annotated[PendingActionKind | None, Field(description='What is needed.')] = None
+    kind: Annotated[PendingActionKindOpen | None, Field(description='What is needed.')] = None
 
 
 class ObjUrl(AdCPBaseModel):

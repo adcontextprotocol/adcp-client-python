@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Reporting Dimension",
+  "title": "Reporting Dimension (Open)",
   "x-status": "experimental",
   "x-added-in": "3.3.0",
   "description": "Standard breakdown vocabulary that reporting subscriptions select by, stable across sellers (experimental, media_buy.reporting_subscriptions). Sellers map each report definition's native dimensions onto these values. Receivers MUST accept unknown values; a selector naming a value the seller does not map matches no offering.",
@@ -15,7 +15,7 @@
   },
   "oneOf": [
     {
-      "title": "Reporting Dimension (Standard)",
+      "title": "Reporting Dimension",
       "enum": [
         "package",
         "creative",

@@ -21,7 +21,7 @@ from adcp.types.constraints import (
     UnpublishedDefault,
 )
 
-from ..enums.reporting_dimension import ReportingDimension
+from ..enums.reporting_dimension import ReportingDimensionOpen
 from ..enums.reporting_finality import ReportingFinality
 from .https_url import HTTPSURL
 from .reporting_canonicalization_contract import ReportingPrimaryKey
@@ -165,7 +165,7 @@ class ReportingDeliveryOffering(AdCPBaseModel):
     offering_id: AccountRequestRequestId
     feed_purpose: ReportingFeedPurpose
     report_definition_id: Annotated[ComplyTestControllerRequestParamsOpportunityId, Field(description='Immutable semantic definition for metric, grain, attribution, action-report-time, timezone/calendar, source/API mapping, and restatement/finality policy. Configurations and revisions MUST echo this exact value.')]
-    standard_dimensions: Annotated[list[ReportingDimension] | None, Field(description="Experimental (media_buy.reporting_subscriptions). The offering's breakdown mapped onto the standard reporting dimension vocabulary, so a buyer can resolve a subscription selector's match from the wire. Empty for an offering that reports totals only. Sellers advertising media_buy.reporting_subscriptions MUST include it on every offering. A contract_version 1.2 report definition names each geography dimension it maps with its standard name and fills it with codes, never display names (reporting-report-definition.json dimensions).", json_schema_extra={'uniqueItems': True}, max_length=16)] = None
+    standard_dimensions: Annotated[list[ReportingDimensionOpen] | None, Field(description="Experimental (media_buy.reporting_subscriptions). The offering's breakdown mapped onto the standard reporting dimension vocabulary, so a buyer can resolve a subscription selector's match from the wire. Empty for an offering that reports totals only. Sellers advertising media_buy.reporting_subscriptions MUST include it on every offering. A contract_version 1.2 report definition names each geography dimension it maps with its standard name and fills it with codes, never display names (reporting-report-definition.json dimensions).", json_schema_extra={'uniqueItems': True}, max_length=16)] = None
     unmapped_dimensions: Annotated[list[StrMinLen1MaxLen128] | None, Field(description='Experimental (media_buy.reporting_subscriptions). Native report-definition dimensions with no standard mapping. Present when any exist. They count as distinct under match exact and never count toward finest.', json_schema_extra={'uniqueItems': True}, max_length=16)] = None
     dimension_systems: Annotated[ReportingDimensionSystems | None, Field(description='Experimental (media_buy.reporting_subscriptions). The metro system, and the postal countries and systems, this offering reports in. Required when standard_dimensions includes metro or postal_area, so a buyer knows which codes the rows carry and a subscription selector can name them.')] = None
     available_from: Annotated[WireDatetime | None, Field(description='Experimental (media_buy.reporting_subscriptions). When this offering became, or becomes, available. Before it the offering is not a candidate for subscription resolution or configuration. Absent: available since before any retained obligation.')] = None

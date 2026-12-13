@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types.constraints import StrMaxLen32, StrMaxLen128
 
-from ..enums.agent_onboarding_requirement_kind import AgentOnboardingRequirementKind
+from ..enums.agent_onboarding_requirement_kind import AgentOnboardingRequirementKindOpen
 from .ext import ExtensionObject
 
 
@@ -25,7 +25,7 @@ class AgentOnboardingRequirement(AdCPBaseModel):
         ConditionalRequired((Match('kind', True, ('aao_verified',)),), require=('role',), forbid=()),
         ConditionalRequired((Match('kind', True, ('storyboard', 'experimental_feature')),), require=('id',), forbid=()),
     )
-    kind: AgentOnboardingRequirementKind
+    kind: AgentOnboardingRequirementKindOpen
     role: Annotated[StrMaxLen128 | None, Field(description='aao_verified: the badge role required, such as media-buy.')] = None
     verification_modes: Annotated[list[StrMaxLen128] | None, Field(description='aao_verified: accepted verification modes, as the badge token names them.', max_length=32, min_length=1)] = None
     verified_specialisms: Annotated[list[StrMaxLen128] | None, Field(description="aao_verified: specialisms the badge's verified_specialisms claim must include.", max_length=32, min_length=1)] = None

@@ -28,12 +28,15 @@ from .._schemas.enums.activation_method import CreativeActivationMethod as Creat
 from .._schemas.enums.adcp_protocol import AdCPProtocol as AdCPProtocol
 from .._schemas.enums.adjustment_kind import PriceAdjustmentKind as PriceAdjustmentKind
 from .._schemas.enums.advertiser_industry import AdvertiserIndustry as AdvertiserIndustry
-from .._schemas.enums.advertiser_industry import AdvertiserIndustryStandard as AdvertiserIndustryStandard
+from .._schemas.enums.advertiser_industry import AdvertiserIndustryOpen as AdvertiserIndustryOpen
 from .._schemas.enums.age_determination_basis import AgeDeterminationBasis as AgeDeterminationBasis
 from .._schemas.enums.age_verification_method import AgeVerificationMethod as AgeVerificationMethod
 from .._schemas.enums.agent_onboarding_mode import AgentOnboardingMode as AgentOnboardingMode
 from .._schemas.enums.agent_onboarding_requirement_kind import (
     AgentOnboardingRequirementKind as AgentOnboardingRequirementKind,
+)
+from .._schemas.enums.agent_onboarding_requirement_kind import (
+    AgentOnboardingRequirementKindOpen as AgentOnboardingRequirementKindOpen,
 )
 from .._schemas.enums.assessment_status import AssessmentStatus as AssessmentStatus
 from .._schemas.enums.asset_content_type import AssetContentType as AssetContentType
@@ -157,7 +160,7 @@ from .._schemas.enums.markdown_flavor import MarkdownFlavor as MarkdownFlavor
 from .._schemas.enums.match_id_type import MatchIDType as MatchIDType
 from .._schemas.enums.match_key_use import MatchKeyUse as MatchKeyUse
 from .._schemas.enums.match_type import MatchType as MatchType
-from .._schemas.enums.media_buy_action_mode import MediaBuyActionMode as MediaBuyActionMode
+from .._schemas.enums.media_buy_action_mode import MediaBuyActionModeOpen as MediaBuyActionModeOpen
 from .._schemas.enums.media_buy_frequency_cap_control_mode import (
     MediaBuyFrequencyCapControlMode as MediaBuyFrequencyCapControlMode,
 )
@@ -176,7 +179,7 @@ from .._schemas.enums.outcome_type import OutcomeType as OutcomeType
 from .._schemas.enums.pacing import Pacing as Pacing
 from .._schemas.enums.payment_terms import PaymentTerms as PaymentTerms
 from .._schemas.enums.pending_action_kind import PendingActionKind as PendingActionKind
-from .._schemas.enums.pending_action_kind import PendingActionKindStandard as PendingActionKindStandard
+from .._schemas.enums.pending_action_kind import PendingActionKindOpen as PendingActionKindOpen
 from .._schemas.enums.pending_action_party import PendingActionParty as PendingActionParty
 from .._schemas.enums.performance_baseline import PerformanceBaseline as PerformanceBaseline
 from .._schemas.enums.performance_standard_metric import PerformanceStandardMetric as PerformanceStandardMetric
@@ -204,7 +207,7 @@ from .._schemas.enums.reporting_destination_setup_state import (
     ReportingDestinationSetupState as ReportingDestinationSetupState,
 )
 from .._schemas.enums.reporting_dimension import ReportingDimension as ReportingDimension
-from .._schemas.enums.reporting_dimension import ReportingDimensionStandard as ReportingDimensionStandard
+from .._schemas.enums.reporting_dimension import ReportingDimensionOpen as ReportingDimensionOpen
 from .._schemas.enums.reporting_finality import ReportingFinality as ReportingFinality
 from .._schemas.enums.reporting_frequency import ReportingFrequency as ReportingFrequency
 from .._schemas.enums.reporting_health import ReportingHealth as ReportingHealth
@@ -267,11 +270,12 @@ __all__ = [
     'AdCPProtocol',
     'AdCPSpecialism',
     'AdvertiserIndustry',
-    'AdvertiserIndustryStandard',
+    'AdvertiserIndustryOpen',
     'AgeDeterminationBasis',
     'AgeVerificationMethod',
     'AgentOnboardingMode',
     'AgentOnboardingRequirementKind',
+    'AgentOnboardingRequirementKindOpen',
     'AssessmentStatus',
     'AssetContentType',
     'AttestationClaim',
@@ -392,7 +396,7 @@ __all__ = [
     'MatchIDType',
     'MatchKeyUse',
     'MatchType',
-    'MediaBuyActionMode',
+    'MediaBuyActionModeOpen',
     'MediaBuyFrequencyCapControlMode',
     'MediaBuyHealth',
     'MediaBuyLineageReason',
@@ -409,7 +413,7 @@ __all__ = [
     'Pacing',
     'PaymentTerms',
     'PendingActionKind',
-    'PendingActionKindStandard',
+    'PendingActionKindOpen',
     'PendingActionParty',
     'PerformanceBaseline',
     'PerformanceStandardMetric',
@@ -437,7 +441,7 @@ __all__ = [
     'ReportingCustody',
     'ReportingDestinationSetupState',
     'ReportingDimension',
-    'ReportingDimensionStandard',
+    'ReportingDimensionOpen',
     'ReportingFinality',
     'ReportingFrequency',
     'ReportingHealth',

@@ -2288,7 +2288,6 @@ from adcp.types._schemas.enums.makegood_remedy import MakegoodRemedy as Makegood
 from adcp.types._schemas.enums.markdown_flavor import MarkdownFlavor as MarkdownFlavor
 from adcp.types._schemas.enums.match_id_type import MatchIdType as MatchIdType
 from adcp.types._schemas.enums.match_type import MatchType as MatchType
-from adcp.types._schemas.enums.media_buy_action_mode import MediaBuyActionMode as MediaBuyActionMode
 from adcp.types._schemas.enums.media_buy_frequency_cap_control_mode import MediaBuyFrequencyCapControlMode as MediaBuyFrequencyCapControlMode  # noqa: E501 -- upstream published this spelling
 from adcp.types._schemas.enums.media_buy_health import MediaBuyHealth as MediaBuyHealth
 from adcp.types._schemas.enums.media_buy_status import MediaBuyStatus as MediaBuyStatus
@@ -4858,7 +4857,6 @@ __all__ = [
     "MeasurementReadiness",
     "MeasurementTerms",
     "MeasurementWindow",
-    "MediaBuyActionMode",
     "MediaBuyAvailableAction",
     "MediaBuyAvailableActionId",
     "MediaBuyChangeTerm",

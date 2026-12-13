@@ -10,7 +10,7 @@ from adcp.types._runtime import ConditionalRequired, Match, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import StrMaxLen1000
 
-from ..enums.pending_action_kind import PendingActionKind
+from ..enums.pending_action_kind import PendingActionKindOpen
 from ..enums.pending_action_party import PendingActionParty
 from .https_url import HTTPSURL
 
@@ -27,7 +27,7 @@ class PendingAction(AdCPBaseModel):
         ConditionalRequired((Match('waiting_on', True, ('buyer',)),), require=('url',), forbid=()),
     )
     waiting_on: Annotated[PendingActionParty, Field(description='Whose turn it is. seller: the seller is reviewing; poll or wait for the webhook. buyer: a buyer-side human must complete the action.')]
-    kind: PendingActionKind
+    kind: PendingActionKindOpen
     url: Annotated[HTTPSURL | None, Field(description='Where a human completes the action. Required when waiting_on is buyer. MAY be present when waiting_on is seller, for example to show review status.')] = None
     message: Annotated[StrMaxLen1000, Field(description='Human-readable description of what is needed. Treat as untrusted text.')]
     expires_at: Annotated[WireDatetime | None, Field(description='When this action lapses. A request still waiting on the buyer at this time moves to rejected.')] = None

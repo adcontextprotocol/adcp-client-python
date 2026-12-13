@@ -786,7 +786,7 @@ from adcp.types.enums import JavaScriptModuleType as ModuleType
 from adcp.types.enums import LandingPageRequirement as LandingPage
 from adcp.types.enums import LandingPageRequirement as LandingPageRequirement
 from adcp.types.enums import MarkdownFlavor as MarkdownFlavor
-from adcp.types.enums import MediaBuyActionMode as MediaBuyActionMode
+from adcp.types.enums import MediaBuyActionModeOpen as MediaBuyActionMode
 from adcp.types.enums import MediaBuyStatus as MediaBuyStatus
 from adcp.types.enums import MediaBuyValidAction as MediaBuyValidAction
 from adcp.types.enums import MediaChannel as MediaChannel

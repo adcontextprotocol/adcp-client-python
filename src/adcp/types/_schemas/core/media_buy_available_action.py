@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 
-from ..enums.media_buy_action_mode import MediaBuyActionMode
+from ..enums.media_buy_action_mode import MediaBuyActionModeOpen
 from .applicable_package_id import ApplicablePackageID
 from .creative_review_sla import CreativeReviewSLA
 from .media_buy_available_action_id import MediaBuyAvailableActionID
@@ -52,7 +52,7 @@ class MediaBuyAvailableAction(AdCPBaseModel):
         Approximation(document='core/media-buy-available-action.json', pointer='#/allOf/3', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'required': ['review_sla']}, reason='no-rule-carries-the-conditional'),
     )
     action: Annotated[MediaBuyAvailableActionID, Field(description='The action identifier.')]
-    mode: Annotated[MediaBuyActionMode, Field(description='The single mode that applies right now on this buy for this action. Singular because the buy has a concrete state, exactly one mode applies. Buyer SDKs branch on this to decide whether to expect a synchronous response, conditional handling, or an asynchronous approval callback.')]
+    mode: Annotated[MediaBuyActionModeOpen, Field(description='The single mode that applies right now on this buy for this action. Singular because the buy has a concrete state, exactly one mode applies. Buyer SDKs branch on this to decide whether to expect a synchronous response, conditional handling, or an asynchronous approval callback.')]
     task: Annotated[Task | None, Field(description='Task for this resolved action: operational control, commercial refinement, creative lifecycle mutation, or seller-side issue reporting.')] = None
     sla: Annotated[SLAWindow | None, Field(description='Optional SLA commitment for this action on this buy. Absence means no commitment, not zero commitment.')] = None
     review_sla: Annotated[CreativeReviewSLA | None, Field(description='Product review commitment resolved for applicable packages. Separate from the SLA for applying the creative mutation; not a negotiated change term.')] = None

@@ -11,7 +11,7 @@ from adcp.types._runtime import NotValue
 from adcp.types.constraints import LowerAlphanumToken
 
 
-class ReportingDimensionStandard(StrEnum):
+class ReportingDimension(StrEnum):
     """
     A value this release of the vocabulary states.
     """
@@ -31,10 +31,10 @@ class ReportingDimensionStandard(StrEnum):
 
 __adcp_schema__ = SchemaRef(document='enums/reporting-dimension.json', pointer='#')
 
-ReportingDimension = Annotated[ReportingDimensionStandard | Annotated[LowerAlphanumToken, AfterValidator(NotValue(('package', 'creative', 'country', 'region', 'metro', 'postal_area')))], Field(description="Standard breakdown vocabulary that reporting subscriptions select by, stable across sellers (experimental, media_buy.reporting_subscriptions). Sellers map each report definition's native dimensions onto these values. Receivers MUST accept unknown values; a selector naming a value the seller does not map matches no offering.")]
+ReportingDimensionOpen = Annotated[ReportingDimension | Annotated[LowerAlphanumToken, AfterValidator(NotValue(('package', 'creative', 'country', 'region', 'metro', 'postal_area')))], Field(description="Standard breakdown vocabulary that reporting subscriptions select by, stable across sellers (experimental, media_buy.reporting_subscriptions). Sellers map each report definition's native dimensions onto these values. Receivers MUST accept unknown values; a selector naming a value the seller does not map matches no offering.")]
 
 
-strict_validate = strict_alias(__adcp_schema__, "ReportingDimension", ReportingDimension)
+strict_validate = strict_alias(__adcp_schema__, "ReportingDimensionOpen", ReportingDimensionOpen)
 
 
-__all__ = ["ReportingDimension"]
+__all__ = ["ReportingDimensionOpen"]

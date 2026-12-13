@@ -15480,7 +15480,7 @@
                               "travel_hospitality.cruise",
                               "travel_hospitality.tourism"
                             ],
-                            "title": "Advertiser Industry (Standard)"
+                            "title": "Advertiser Industry"
                           },
                           {
                             "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
@@ -15573,7 +15573,7 @@
                             "title": "Advertiser Industry (Extension)"
                           }
                         ],
-                        "title": "Advertiser Industry",
+                        "title": "Advertiser Industry (Open)",
                         "type": "string"
                       },
                       "agency_estimate_number": {
@@ -20688,7 +20688,7 @@
                           "grant",
                           "connect_credentials"
                         ],
-                        "title": "Pending Action Kind (Standard)"
+                        "title": "Pending Action Kind"
                       },
                       {
                         "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
@@ -20707,7 +20707,7 @@
                         "title": "Pending Action Kind (Extension)"
                       }
                     ],
-                    "title": "Pending Action Kind",
+                    "title": "Pending Action Kind (Open)",
                     "type": "string",
                     "x-added-in": "3.3.0",
                     "x-status": "experimental"
@@ -20934,21 +20934,39 @@
                     "mode": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "description": "The single mode that applies right now on this buy for this action. Singular because the buy has a concrete state, exactly one mode applies. Buyer SDKs branch on this to decide whether to expect a synchronous response, conditional handling, or an asynchronous approval callback.",
-                      "enum": [
-                        "self_serve",
-                        "conditional_self_serve",
-                        "seller_managed",
-                        "requires_approval"
-                      ],
                       "enumDescriptions": {
                         "conditional_self_serve": "Seller completes the action automatically within declared tolerances and uses seller-managed processing outside them. Constraint metadata defining the tolerances is out of scope for v1; buyers cannot statically predict which path will apply unless negotiated terms define it.",
                         "requires_approval": "Legacy 3.x mode indicating an approval-dependent async path. New declarations SHOULD use seller_managed so the protocol describes externally meaningful processing without exposing internal workflow.",
                         "self_serve": "Seller honors the request synchronously without approval or conditional checks. Buyer SDKs dispatch the task declared on the available action; legacy entries without task metadata use update_media_buy.",
                         "seller_managed": "Asynchronous seller-managed processing. Buyer SDKs use the standard submitted, working, and input-required lifecycle and do not infer whether a person, model, queue, or other internal control is involved."
                       },
-                      "title": "Media Buy Action Mode",
-                      "type": "string",
-                      "x-extensible": true
+                      "oneOf": [
+                        {
+                          "description": "A value this release of the vocabulary states.",
+                          "enum": [
+                            "self_serve",
+                            "conditional_self_serve",
+                            "seller_managed",
+                            "requires_approval"
+                          ],
+                          "title": "Media Buy Action Mode"
+                        },
+                        {
+                          "description": "A value a later release or a vendor states, in the same lexical form.",
+                          "not": {
+                            "enum": [
+                              "self_serve",
+                              "conditional_self_serve",
+                              "seller_managed",
+                              "requires_approval"
+                            ]
+                          },
+                          "pattern": "^[a-z][a-z0-9_]*$",
+                          "title": "Media Buy Action Mode (Extension)"
+                        }
+                      ],
+                      "title": "Media Buy Action Mode (Open)",
+                      "type": "string"
                     },
                     "review_sla": {
                       "$schema": "http://json-schema.org/draft-07/schema#",

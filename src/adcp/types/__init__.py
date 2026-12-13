@@ -391,7 +391,7 @@ __all__ = [
     "AdjustmentMagnitudeItem",
     "AdvertiserEligibility",
     "AdvertiserIndustry",
-    "AdvertiserIndustryStandard",
+    "AdvertiserIndustryOpen",
     "AdvertiserVerification",
     "AgeContinuousBounds",
     "AgeDeterminationBasis",
@@ -428,6 +428,7 @@ __all__ = [
     "AgentOnboardingPosture",
     "AgentOnboardingRequirement",
     "AgentOnboardingRequirementKind",
+    "AgentOnboardingRequirementKindOpen",
     "AgentOnboardingTier",
     "AgentPermissionDeniedDetails",
     "AgentPermissionDeniedDetailsReason",
@@ -2970,6 +2971,7 @@ __all__ = [
     "Media",
     "MediaBuy",
     "MediaBuyActionMode",
+    "MediaBuyActionModeOpen",
     "MediaBuyAvailableAction",
     "MediaBuyAvailableActionID",
     "MediaBuyAvailableActionId",
@@ -3200,7 +3202,7 @@ __all__ = [
     "PendingAccountSetup",
     "PendingAction",
     "PendingActionKind",
-    "PendingActionKindStandard",
+    "PendingActionKindOpen",
     "PendingActionParty",
     "PerAdSpend",
     "PerDimension",
@@ -3890,7 +3892,7 @@ __all__ = [
     "ReportingDestinationOffering",
     "ReportingDestinationSetupState",
     "ReportingDimension",
-    "ReportingDimensionStandard",
+    "ReportingDimensionOpen",
     "ReportingDimensionSystems",
     "ReportingFileCompression",
     "ReportingFileEntry",
@@ -9467,13 +9469,14 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.adjustment_kind": ("PriceAdjustmentKind",),
     "adcp.types._schemas.enums.advertiser_industry": (
         "AdvertiserIndustry",
-        "AdvertiserIndustryStandard",
+        "AdvertiserIndustryOpen",
     ),
     "adcp.types._schemas.enums.age_determination_basis": ("AgeDeterminationBasis",),
     "adcp.types._schemas.enums.age_verification_method": ("AgeVerificationMethod",),
     "adcp.types._schemas.enums.agent_onboarding_mode": ("AgentOnboardingMode",),
     "adcp.types._schemas.enums.agent_onboarding_requirement_kind": (
         "AgentOnboardingRequirementKind",
+        "AgentOnboardingRequirementKindOpen",
     ),
     "adcp.types._schemas.enums.assessment_status": ("AssessmentStatus",),
     "adcp.types._schemas.enums.asset_content_type": (
@@ -9673,7 +9676,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.enums.match_key_use": ("MatchKeyUse",),
     "adcp.types._schemas.enums.match_type": ("MatchType",),
-    "adcp.types._schemas.enums.media_buy_action_mode": ("MediaBuyActionMode",),
+    "adcp.types._schemas.enums.media_buy_action_mode": (
+        "MediaBuyActionMode",
+        "MediaBuyActionModeOpen",
+    ),
     "adcp.types._schemas.enums.media_buy_frequency_cap_control_mode": (
         "MediaBuyFrequencyCapControlMode",
     ),
@@ -9695,7 +9701,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.payment_terms": ("PaymentTerms",),
     "adcp.types._schemas.enums.pending_action_kind": (
         "PendingActionKind",
-        "PendingActionKindStandard",
+        "PendingActionKindOpen",
     ),
     "adcp.types._schemas.enums.pending_action_party": ("PendingActionParty",),
     "adcp.types._schemas.enums.performance_baseline": ("PerformanceBaseline",),
@@ -9732,7 +9738,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.enums.reporting_dimension": (
         "ReportingDimension",
-        "ReportingDimensionStandard",
+        "ReportingDimensionOpen",
     ),
     "adcp.types._schemas.enums.reporting_finality": ("ReportingFinality",),
     "adcp.types._schemas.enums.reporting_frequency": (
@@ -13673,6 +13679,7 @@ _SPELLED: dict[str, str] = {
     "MeasurementPeriod": "DatetimeRange",
     "MeasurementTermsBillingMeasurement": "BillingMeasurement",
     "MeasurementTermsMakegoodPolicy": "MakegoodPolicy",
+    "MediaBuyActionMode": "MediaBuyActionModeOpen",
     "MediaBuyAvailableActionTask": "Task",
     "MediaBuyCancellation": "ObjCanceledAtCanceledByReason",
     "MediaBuyChangeTermAllowedStatusesItem": "Item",
@@ -20097,11 +20104,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.adcp_protocol import AdCPProtocol as VerifiedRole
     from adcp.types._schemas.enums.adjustment_kind import PriceAdjustmentKind as PriceAdjustmentKind
     from adcp.types._schemas.enums.advertiser_industry import AdvertiserIndustry as AdvertiserIndustry
-    from adcp.types._schemas.enums.advertiser_industry import AdvertiserIndustryStandard as AdvertiserIndustryStandard
+    from adcp.types._schemas.enums.advertiser_industry import AdvertiserIndustryOpen as AdvertiserIndustryOpen
     from adcp.types._schemas.enums.age_determination_basis import AgeDeterminationBasis as AgeDeterminationBasis
     from adcp.types._schemas.enums.age_verification_method import AgeVerificationMethod as AgeVerificationMethod
     from adcp.types._schemas.enums.agent_onboarding_mode import AgentOnboardingMode as AgentOnboardingMode
     from adcp.types._schemas.enums.agent_onboarding_requirement_kind import AgentOnboardingRequirementKind as AgentOnboardingRequirementKind
+    from adcp.types._schemas.enums.agent_onboarding_requirement_kind import AgentOnboardingRequirementKindOpen as AgentOnboardingRequirementKindOpen
     from adcp.types._schemas.enums.assessment_status import AssessmentStatus as AssessmentStatus
     from adcp.types._schemas.enums.asset_content_type import AssetContentType as AssetContentType
     from adcp.types._schemas.enums.asset_content_type import AssetContentType as AssetType
@@ -20254,7 +20262,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.match_id_type import MatchIDType as MatchIdType
     from adcp.types._schemas.enums.match_key_use import MatchKeyUse as MatchKeyUse
     from adcp.types._schemas.enums.match_type import MatchType as MatchType
-    from adcp.types._schemas.enums.media_buy_action_mode import MediaBuyActionMode as MediaBuyActionMode
+    from adcp.types._schemas.enums.media_buy_action_mode import MediaBuyActionModeOpen as MediaBuyActionMode
+    from adcp.types._schemas.enums.media_buy_action_mode import MediaBuyActionModeOpen as MediaBuyActionModeOpen
     from adcp.types._schemas.enums.media_buy_frequency_cap_control_mode import MediaBuyFrequencyCapControlMode as MediaBuyFrequencyCapControlMode
     from adcp.types._schemas.enums.media_buy_health import MediaBuyHealth as MediaBuyHealth
     from adcp.types._schemas.enums.media_buy_lineage_reason import MediaBuyLineageReason as MediaBuyLineageReason
@@ -20273,7 +20282,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.pacing import Pacing as Pacing
     from adcp.types._schemas.enums.payment_terms import PaymentTerms as PaymentTerms
     from adcp.types._schemas.enums.pending_action_kind import PendingActionKind as PendingActionKind
-    from adcp.types._schemas.enums.pending_action_kind import PendingActionKindStandard as PendingActionKindStandard
+    from adcp.types._schemas.enums.pending_action_kind import PendingActionKindOpen as PendingActionKindOpen
     from adcp.types._schemas.enums.pending_action_party import PendingActionParty as PendingActionParty
     from adcp.types._schemas.enums.performance_baseline import PerformanceBaseline as PerformanceBaseline
     from adcp.types._schemas.enums.performance_standard_metric import PerformanceStandardMetric as PerformanceStandardMetric
@@ -20302,7 +20311,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.reporting_custody import ReportingCustody as ReportingCustody
     from adcp.types._schemas.enums.reporting_destination_setup_state import ReportingDestinationSetupState as ReportingDestinationSetupState
     from adcp.types._schemas.enums.reporting_dimension import ReportingDimension as ReportingDimension
-    from adcp.types._schemas.enums.reporting_dimension import ReportingDimensionStandard as ReportingDimensionStandard
+    from adcp.types._schemas.enums.reporting_dimension import ReportingDimensionOpen as ReportingDimensionOpen
     from adcp.types._schemas.enums.reporting_finality import ReportingFinality as ReportingFinality
     from adcp.types._schemas.enums.reporting_frequency import ReportingFrequency as AvailableReportingFrequency
     from adcp.types._schemas.enums.reporting_frequency import ReportingFrequency as ReportingFrequency

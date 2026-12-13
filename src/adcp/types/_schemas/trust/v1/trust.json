@@ -123,16 +123,6 @@
           "kind": {
             "$schema": "http://json-schema.org/draft-07/schema#",
             "description": "What a counterparty must satisfy before an onboarding mode applies. Each kind states the direction it applies to (docs/protocol/get_adcp_capabilities.mdx#accountagent_onboarding). Readers MUST treat an unknown kind as unsatisfiable by machine and fall back to the posture's message and url.",
-            "enum": [
-              "grant",
-              "billing_entity",
-              "contract",
-              "credit_application",
-              "aao_verified",
-              "storyboard",
-              "sandbox",
-              "experimental_feature"
-            ],
             "enumDescriptions": {
               "aao_verified": "Buyer gating a seller. The seller holds an AgenticAdvertising.org Verified badge; role is required, and verification_modes, verified_specialisms, and adcp_version narrow it. The field names are the badge token's own claim names (docs/building/verification/aao-verified.mdx).",
               "billing_entity": "Seller gating a buyer. The buyer supplies a billing entity (core/business-entity.json) on sync_accounts.",
@@ -143,10 +133,42 @@
               "sandbox": "Buyer gating a seller. The seller declares account.sandbox: true.",
               "storyboard": "Buyer gating a seller. The seller passes the named storyboard (id)."
             },
-            "title": "Agent Onboarding Requirement Kind",
+            "oneOf": [
+              {
+                "description": "A value this release of the vocabulary states.",
+                "enum": [
+                  "grant",
+                  "billing_entity",
+                  "contract",
+                  "credit_application",
+                  "aao_verified",
+                  "storyboard",
+                  "sandbox",
+                  "experimental_feature"
+                ],
+                "title": "Agent Onboarding Requirement Kind"
+              },
+              {
+                "description": "A value a later release or a vendor states, in the same lexical form.",
+                "not": {
+                  "enum": [
+                    "grant",
+                    "billing_entity",
+                    "contract",
+                    "credit_application",
+                    "aao_verified",
+                    "storyboard",
+                    "sandbox",
+                    "experimental_feature"
+                  ]
+                },
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "title": "Agent Onboarding Requirement Kind (Extension)"
+              }
+            ],
+            "title": "Agent Onboarding Requirement Kind (Open)",
             "type": "string",
             "x-added-in": "3.3.0",
-            "x-extensible": true,
             "x-status": "experimental"
           },
           "role": {

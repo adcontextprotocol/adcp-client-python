@@ -3438,10 +3438,11 @@ from .enums import ActionSource as ActionSource
 from .enums import AdCPProtocol as AdCPProtocol
 from .enums import AdCPSpecialism as AdCPSpecialism
 from .enums import AdvertiserIndustry as AdvertiserIndustry
-from .enums import AdvertiserIndustryStandard as AdvertiserIndustryStandard
+from .enums import AdvertiserIndustryOpen as AdvertiserIndustryOpen
 from .enums import AgeDeterminationBasis as AgeDeterminationBasis
 from .enums import AgentOnboardingMode as AgentOnboardingMode
 from .enums import AgentOnboardingRequirementKind as AgentOnboardingRequirementKind
+from .enums import AgentOnboardingRequirementKindOpen as AgentOnboardingRequirementKindOpen
 from .enums import AgeVerificationMethod as AgeVerificationMethod
 from .enums import AssessmentStatus as AssessmentStatus
 from .enums import AssetContentType as AssetContentType
@@ -3562,7 +3563,7 @@ from .enums import MarkdownFlavor as MarkdownFlavor
 from .enums import MatchIDType as MatchIDType
 from .enums import MatchKeyUse as MatchKeyUse
 from .enums import MatchType as MatchType
-from .enums import MediaBuyActionMode as MediaBuyActionMode
+from .enums import MediaBuyActionModeOpen as MediaBuyActionModeOpen
 from .enums import MediaBuyFrequencyCapControlMode as MediaBuyFrequencyCapControlMode
 from .enums import MediaBuyHealth as MediaBuyHealth
 from .enums import MediaBuyLineageReason as MediaBuyLineageReason
@@ -3579,7 +3580,7 @@ from .enums import OutcomeType as OutcomeType
 from .enums import Pacing as Pacing
 from .enums import PaymentTerms as PaymentTerms
 from .enums import PendingActionKind as PendingActionKind
-from .enums import PendingActionKindStandard as PendingActionKindStandard
+from .enums import PendingActionKindOpen as PendingActionKindOpen
 from .enums import PendingActionParty as PendingActionParty
 from .enums import PerformanceBaseline as PerformanceBaseline
 from .enums import PerformanceStandardMetric as PerformanceStandardMetric
@@ -3607,7 +3608,7 @@ from .enums import ReachUnit as ReachUnit
 from .enums import ReportingCustody as ReportingCustody
 from .enums import ReportingDestinationSetupState as ReportingDestinationSetupState
 from .enums import ReportingDimension as ReportingDimension
-from .enums import ReportingDimensionStandard as ReportingDimensionStandard
+from .enums import ReportingDimensionOpen as ReportingDimensionOpen
 from .enums import ReportingFinality as ReportingFinality
 from .enums import ReportingFrequency as ReportingFrequency
 from .enums import ReportingHealth as ReportingHealth
@@ -5375,7 +5376,7 @@ __all__ = [
     'AdjustmentMagnitudeItem',
     'AdvertiserEligibility',
     'AdvertiserIndustry',
-    'AdvertiserIndustryStandard',
+    'AdvertiserIndustryOpen',
     'AdvertiserVerification',
     'AgeContinuousBounds',
     'AgeDeterminationBasis',
@@ -5395,6 +5396,7 @@ __all__ = [
     'AgentOnboardingPosture',
     'AgentOnboardingRequirement',
     'AgentOnboardingRequirementKind',
+    'AgentOnboardingRequirementKindOpen',
     'AgentOnboardingTier',
     'AgentPermissionDeniedDetails',
     'AgentPermissionDeniedDetailsReason',
@@ -7572,7 +7574,7 @@ __all__ = [
     'MeasurementWindow',
     'Media',
     'MediaBuy',
-    'MediaBuyActionMode',
+    'MediaBuyActionModeOpen',
     'MediaBuyAvailableAction',
     'MediaBuyAvailableActionID',
     'MediaBuyAvailableActionId',
@@ -7765,7 +7767,7 @@ __all__ = [
     'PendingAccountSetup',
     'PendingAction',
     'PendingActionKind',
-    'PendingActionKindStandard',
+    'PendingActionKindOpen',
     'PendingActionParty',
     'PerAdSpend',
     'PerDimension',
@@ -8379,7 +8381,7 @@ __all__ = [
     'ReportingDestinationOffering',
     'ReportingDestinationSetupState',
     'ReportingDimension',
-    'ReportingDimensionStandard',
+    'ReportingDimensionOpen',
     'ReportingDimensionSystems',
     'ReportingFileCompression',
     'ReportingFileEntry',

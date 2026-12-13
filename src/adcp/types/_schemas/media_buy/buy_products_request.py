@@ -25,7 +25,7 @@ from ..core.push_notification_config import PushNotificationConfig
 from ..core.reporting_webhook import ReportingWebhook
 from ..core.start_timing import StartTiming
 from ..core.version_envelope import AdcpMajorVersion, AdcpVersion, AdCPVersionEnvelope
-from ..enums.advertiser_industry import AdvertiserIndustry
+from ..enums.advertiser_industry import AdvertiserIndustryOpen
 from ..enums.media_buy_lineage_reason import MediaBuyLineageReason
 from ..enums.pacing import Pacing
 from ..governance.check_governance_request import ExecutionCommitment
@@ -77,7 +77,7 @@ class BuyProductsRequest(BranchDispatchMixin, AdCPVersionEnvelope, AdcpRequest):
     name: Annotated[MediaBuyName | None, Field(description='Human-readable name for this media buy, shared by buyer and seller for trafficking UI display and operational communication. When supplied, the seller MUST persist it and echo it unchanged on the commitment success response and subsequent get_media_buys reads. The name is operational metadata outside accepted_proposal and is not covered by terms_digest. This display label is not an identifier or financial reference.')] = None
     account: Annotated[CanonicalAccountReference, Field(description='Execution account. A natural-key account is the single brand source and MUST NOT be combined with top-level brand.')]
     brand: Annotated[BrandKey | None, Field(description='Brand source required when account is ID-only. Omit when account already contains brand and operator.')] = None
-    advertiser_industry: Annotated[AdvertiserIndustry | None, Field(description='Industry classification for this campaign. Sellers may infer it from the resolved brand manifest when omitted.')] = None
+    advertiser_industry: Annotated[AdvertiserIndustryOpen | None, Field(description='Industry classification for this campaign. Sellers may infer it from the resolved brand manifest when omitted.')] = None
     feed_version: Annotated[StrMinLen1, Field(description='list_products feed_version containing the published offers being accepted. Sellers reject stale or mismatched versions rather than silently applying changed terms.')]
     pricing_version: Annotated[StrMinLen1 | None, Field(description='list_products pricing_version containing the accepted rate. Buyers MUST include this whenever list_products returned one; omission means the seller does not version pricing separately.')] = None
     purchases: Annotated[list[ProductPurchaseInput], Field(min_length=1)]

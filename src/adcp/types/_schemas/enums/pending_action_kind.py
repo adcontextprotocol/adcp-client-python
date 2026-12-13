@@ -11,7 +11,7 @@ from adcp.types._runtime import NotValue
 from adcp.types.constraints import LowerAlphanumToken
 
 
-class PendingActionKindStandard(StrEnum):
+class PendingActionKind(StrEnum):
     """
     A value this release of the vocabulary states.
     """
@@ -33,10 +33,10 @@ class PendingActionKindStandard(StrEnum):
 
 __adcp_schema__ = SchemaRef(document='enums/pending-action-kind.json', pointer='#')
 
-PendingActionKind = Annotated[PendingActionKindStandard | Annotated[LowerAlphanumToken, AfterValidator(NotValue(('review', 'sign_up', 'accept_terms', 'credit_application', 'add_payment', 'grant', 'connect_credentials')))], Field(description='What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.')]
+PendingActionKindOpen = Annotated[PendingActionKind | Annotated[LowerAlphanumToken, AfterValidator(NotValue(('review', 'sign_up', 'accept_terms', 'credit_application', 'add_payment', 'grant', 'connect_credentials')))], Field(description='What a pending account request, account, or relationship needs next (experimental): review by the seller, a grant, or a human completing a step at url. Receivers MUST accept unknown values and fall back to message and url.')]
 
 
-strict_validate = strict_alias(__adcp_schema__, "PendingActionKind", PendingActionKind)
+strict_validate = strict_alias(__adcp_schema__, "PendingActionKindOpen", PendingActionKindOpen)
 
 
-__all__ = ["PendingActionKind"]
+__all__ = ["PendingActionKindOpen"]

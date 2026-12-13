@@ -20,7 +20,7 @@
         "metro",
         "postal_area"
       ],
-      "title": "Reporting Dimension (Standard)"
+      "title": "Reporting Dimension"
     },
     {
       "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
@@ -38,7 +38,7 @@
       "title": "Reporting Dimension (Extension)"
     }
   ],
-  "title": "Reporting Dimension",
+  "title": "Reporting Dimension (Open)",
   "type": "string",
   "x-added-in": "3.3.0",
   "x-status": "experimental"

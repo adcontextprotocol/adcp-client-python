@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDe
 from adcp.types._runtime import ConditionalRequired, Match, PropertyCount, Rule, UniqueItems
 from adcp.types.constraints import AdCPWireUrl, EmailAddress, IntMin1, UnpublishedDefault
 
-from ..enums.reporting_dimension import ReportingDimension
+from ..enums.reporting_dimension import ReportingDimensionOpen
 from .reporting_delivery_offering import ReportingDeliveryOffering
 from .reporting_reliability_statistics import ReportingReliabilityStatistics
 
@@ -36,7 +36,7 @@ class Subscriptions(AdCPBaseModel):
     supported: Annotated[Literal[True], PinnedDefault]
     max_accounts: Annotated[IntMin1 | None, Field(description="Most accounts one subscription serves. Admission is sticky and ordered by the account's authorization.authorized_at, then account_id in byte order, the same for every subscription of a principal, and accounts without covered buys count (reporting-subscription.json admission). Waiting accounts carry a capacity exception. Absent means no declared limit.")] = None
     backfill_on_regrant: Annotated[StrictBool | None, Field(description="Whether periods missed during a loss of authorization are delivered after re-grant. When true, no gap is recorded and every period in the revoked interval stays owed, due at the re-grant time plus the offering's delivery_sla. When false, the interval is recorded in subscription_coverage gaps with reason unauthorized and its periods are not owed.")] = None
-    dimensions: Annotated[list[ReportingDimension] | None, Field(description='Standard dimensions this seller maps its report definitions onto for selector matching.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    dimensions: Annotated[list[ReportingDimensionOpen] | None, Field(description='Standard dimensions this seller maps its report definitions onto for selector matching.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 class OperationsContact(AdCPBaseModel):

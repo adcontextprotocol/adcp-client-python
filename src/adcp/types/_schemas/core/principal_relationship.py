@@ -9,7 +9,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import HostedWireUrl, StrMaxLen2000
 
-from ..enums.pending_action_kind import PendingActionKind
+from ..enums.pending_action_kind import PendingActionKindOpen
 from ..enums.pending_action_party import PendingActionParty
 from ..enums.principal_relationship_status import PrincipalRelationshipStatus
 from .ext import ExtensionObject
@@ -32,7 +32,7 @@ class Setup(AdCPBaseModel):
     message: Annotated[StrMaxLen2000, Field(description='Human-readable description of what is needed.')]
     expires_at: Annotated[WireDatetime | None, Field(description='When this step expires.')] = None
     waiting_on: Annotated[PendingActionParty | None, Field(description='Experimental (account.requests). Whose turn it is: seller (application under review) or buyer (a human must complete url). Same meaning as pending-action.json.')] = None
-    kind: Annotated[PendingActionKind | None, Field(description='What is needed. Same meaning as pending-action.json.')] = None
+    kind: Annotated[PendingActionKindOpen | None, Field(description='What is needed. Same meaning as pending-action.json.')] = None
 
 
 class PrincipalRelationship(AdCPBaseModel):

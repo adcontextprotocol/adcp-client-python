@@ -112,7 +112,7 @@ from ..enums.event_type import EventType
 from ..enums.indicator_type import IndicatorType
 from ..enums.match_type import MatchType
 from ..enums.notification_type import NotificationType
-from ..enums.pending_action_kind import PendingActionKind
+from ..enums.pending_action_kind import PendingActionKindOpen
 from ..enums.pricing_model import PricingModel
 from ..enums.property_type import PropertyType
 from ..enums.reach_unit import ReachUnit
@@ -590,7 +590,7 @@ class AccountRequestsSupported(Requests):
     read_task: Annotated[Literal['list_accounts'], PinnedDefault]
     changeable_attributes: Annotated[list[ChangeableAttributesItem] | None, Field(description="Account attributes this seller accepts in request_account change requests (account_id plus fields). Absent or empty means the seller supports opening accounts only. Advisory: sellers still validate each change. currency and timezone are changeable only when listed; a seller that changes an account's timezone through request_account MUST list timezone, and refuses a change to an unlisted currency or timezone with UNSUPPORTED_FEATURE.", json_schema_extra={'uniqueItems': True})] = None
     event_type: Annotated[Literal['account_request.changed'] | None, Field(description='Present when the seller fires account_request.changed. Buyers subscribe through the caller-scoped notification_configs, so a seller declaring it also declares adcp.capability_changes.notifications.supported: true. When absent, buyers poll list_accounts (include_requests).'), UnpublishedDefault] = None
-    pending_action_kinds: Annotated[list[PendingActionKind] | None, Field(description='Pending-action kinds this seller may issue, so buyers can prepare the humans who will act. Advisory: sellers MAY issue other kinds, and buyers MUST handle unknown kinds through pending_action.message and url.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    pending_action_kinds: Annotated[list[PendingActionKindOpen] | None, Field(description='Pending-action kinds this seller may issue, so buyers can prepare the humans who will act. Advisory: sellers MAY issue other kinds, and buyers MUST handle unknown kinds through pending_action.message and url.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
 
 
 class AccountRequestsUnsupported(Requests):

@@ -17,7 +17,7 @@ from ..core.canonical_pricing_option import CanonicalPricingOption
 from ..core.canonical_reporting_commitment import CanonicalReportingCommitment
 from ..core.media_buy_frequency_cap import MediaBuyFrequencyCap
 from ..core.start_timing import StartTiming
-from ..enums.advertiser_industry import AdvertiserIndustry
+from ..enums.advertiser_industry import AdvertiserIndustryOpen
 from ..enums.pacing import Pacing
 from .change_term import MediaBuyChangeTerm
 from .change_term_constraints import Money
@@ -67,7 +67,7 @@ class CommercialTerms(AdCPBaseModel):
     source_feed_version: Annotated[StrMinLen1 | None, Field(description='Wholesale product feed version against which direct published offers were accepted. Omitted when the seller authored terms outside a wholesale snapshot.')] = None
     source_pricing_version: Annotated[StrMinLen1 | None, Field(description='Pricing-layer version against which published rates were accepted.')] = None
     brand: BrandKey
-    advertiser_industry: AdvertiserIndustry | None = None
+    advertiser_industry: AdvertiserIndustryOpen | None = None
     purchases: Annotated[list[PurchasesItem], Field(description='Exact canonical product, pricing, format, catalog, budget, targeting, bidding, optimization, resolved flight, measurement, and performance terms in the commercial envelope.', min_length=1)]
     start_time: StartTiming
     end_time: WireDatetime

@@ -2,58 +2,43 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Annotated
+
+from pydantic import AfterValidator, Field
 
 from adcp.types._base import MemberAlias, SchemaRef, strict_alias
+from adcp.types._runtime import NotValue
+from adcp.types.constraints import LowerAlphanumToken
 
-__adcp_schema__ = SchemaRef(document='enums/agent-onboarding-requirement-kind.json', pointer='#')
 
 class AgentOnboardingRequirementKind(StrEnum):
     """
-    What a counterparty must satisfy before an onboarding mode applies. Each kind states the direction it applies to (docs/protocol/get_adcp_capabilities.mdx#accountagent_onboarding). Readers MUST treat an unknown kind as unsatisfiable by machine and fall back to the posture's message and url.
+    A value this release of the vocabulary states.
     """
     GRANT = 'grant'
-    """Seller gating a buyer. A demand-side delegation chain authorizes the buyer agent to act for the account's brand, evaluated as docs/building/by-layer/L2/accounts-and-agents.mdx §Grants in trust records describes (DR-0025)."""
-
-
     grant = MemberAlias('GRANT')
     BILLING_ENTITY = 'billing_entity'
-    """Seller gating a buyer. The buyer supplies a billing entity (core/business-entity.json) on sync_accounts."""
-
-
     billing_entity = MemberAlias('BILLING_ENTITY')
     CONTRACT = 'contract'
-    """Seller gating a buyer. A signed agreement exists; details at url."""
-
-
     contract = MemberAlias('CONTRACT')
     CREDIT_APPLICATION = 'credit_application'
-    """Seller gating a buyer. A credit application is completed at url, or later through sync_accounts setup.url."""
-
-
     credit_application = MemberAlias('CREDIT_APPLICATION')
     AAO_VERIFIED = 'aao_verified'
-    """Buyer gating a seller. The seller holds an AgenticAdvertising.org Verified badge; role is required, and verification_modes, verified_specialisms, and adcp_version narrow it. The field names are the badge token's own claim names (docs/building/verification/aao-verified.mdx)."""
-
-
     aao_verified = MemberAlias('AAO_VERIFIED')
     STORYBOARD = 'storyboard'
-    """Buyer gating a seller. The seller passes the named storyboard (id)."""
-
-
     storyboard = MemberAlias('STORYBOARD')
     SANDBOX = 'sandbox'
-    """Buyer gating a seller. The seller declares account.sandbox: true."""
-
-
     sandbox = MemberAlias('SANDBOX')
     EXPERIMENTAL_FEATURE = 'experimental_feature'
-    """Buyer gating a seller. The seller lists the named feature id (id) in experimental_features."""
-
-
     experimental_feature = MemberAlias('EXPERIMENTAL_FEATURE')
 
 
-strict_validate = strict_alias(__adcp_schema__, "AgentOnboardingRequirementKind", AgentOnboardingRequirementKind)
+__adcp_schema__ = SchemaRef(document='enums/agent-onboarding-requirement-kind.json', pointer='#')
+
+AgentOnboardingRequirementKindOpen = Annotated[AgentOnboardingRequirementKind | Annotated[LowerAlphanumToken, AfterValidator(NotValue(('grant', 'billing_entity', 'contract', 'credit_application', 'aao_verified', 'storyboard', 'sandbox', 'experimental_feature')))], Field(description="What a counterparty must satisfy before an onboarding mode applies. Each kind states the direction it applies to (docs/protocol/get_adcp_capabilities.mdx#accountagent_onboarding). Readers MUST treat an unknown kind as unsatisfiable by machine and fall back to the posture's message and url.")]
 
 
-__all__ = ["AgentOnboardingRequirementKind"]
+strict_validate = strict_alias(__adcp_schema__, "AgentOnboardingRequirementKindOpen", AgentOnboardingRequirementKindOpen)
+
+
+__all__ = ["AgentOnboardingRequirementKindOpen"]

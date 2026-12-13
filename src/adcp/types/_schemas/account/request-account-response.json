@@ -593,7 +593,7 @@
         "grant",
         "connect_credentials"
       ],
-      "title": "Pending Action Kind (Standard)"
+      "title": "Pending Action Kind"
     },
     "Shared26": {
       "description": "A value this release does not state, conforming to the vocabulary's own shape. Receivers accept it and fall back to the human-readable fields, per this document's description.",
@@ -4119,7 +4119,7 @@
                       "$ref": "#/definitions/Shared26"
                     }
                   ],
-                  "title": "Pending Action Kind",
+                  "title": "Pending Action Kind (Open)",
                   "type": "string",
                   "x-added-in": "3.3.0",
                   "x-status": "experimental"
@@ -4515,7 +4515,7 @@
                   "$ref": "#/definitions/Shared26"
                 }
               ],
-              "title": "Pending Action Kind",
+              "title": "Pending Action Kind (Open)",
               "type": "string",
               "x-added-in": "3.3.0",
               "x-status": "experimental"
