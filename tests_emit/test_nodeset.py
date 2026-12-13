@@ -14,10 +14,11 @@ conversions.
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
 import nodeset
-from nodeset import claimed, partitions, ratchet
+import pytest
+from nodeset import claimed, partitions, per_bundle, ratchet
 
 
 def test_claimed_refuses_an_empty_set() -> None:
@@ -67,7 +68,7 @@ def test_partitions_refuses_an_empty_whole_and_a_partition_with_no_parts() -> No
 
 
 def test_partitions_admits_an_empty_part_because_that_is_a_shape_the_design_asks_for() -> None:
-    """"A check that partitions enumerates the cases its DECISION names and asserts an
+    """ "A check that partitions enumerates the cases its DECISION names and asserts an
     empty part is empty."  So an empty PART is admitted; an empty WHOLE is not."""
     assert partitions(["a"], live=["a"], dormant=[]) == {"a"}
 
@@ -89,6 +90,34 @@ def test_ratchet_refuses_a_number_with_no_direction() -> None:
     it moves, which is the whole defect the ratchet shape replaces."""
     with pytest.raises(AssertionError, match="a ratchet states a direction"):
         ratchet("n", 10, because="nothing is said about which way it moves")
+
+
+def test_per_bundle_refuses_a_bundle_no_reading_was_taken_over() -> None:
+    """The refusal is the shape's whole subject, so it is the thing graded here.
+
+    A figure measured over one bundle and read against another is wrong in silence, and it
+    reads as a regression in whatever the clause grades.  Asking for an unmeasured bundle
+    must name the bundle and the readings that exist, so the question a pin opened is the
+    failure rather than the clause it opened it in.
+    """
+    readings = {"3.2": "the 3.2 reading", "3.3": "the 3.3 reading"}
+    assert per_bundle("portable documents", "/srv/schemas/cache/3.3", readings) == "the 3.3 reading"
+    assert (
+        per_bundle("portable documents", Path("/srv/schemas/cache/3.2"), readings)
+        == "the 3.2 reading"
+    )
+    with pytest.raises(AssertionError, match="no reading was taken over bundle '3.4'"):
+        per_bundle("portable documents", "/srv/schemas/cache/3.4", readings)
+    with pytest.raises(AssertionError, match="no reading for any bundle"):
+        per_bundle("portable documents", "/srv/schemas/cache/3.3", {})
+
+
+def test_per_bundle_keys_on_the_bundle_and_not_on_the_path_that_spells_it() -> None:
+    """One bundle has several spellings -- absolute, relative, with a trailing separator --
+    and a key that moved with the spelling would be a second place to go stale."""
+    readings = {"3.3": "the pinned one"}
+    for spelling in ("schemas/cache/3.3", "/srv/ws/x/schemas/cache/3.3", "./schemas/cache/3.3/"):
+        assert per_bundle("a reading", spelling, readings) == "the pinned one"
 
 
 def test_the_census_writes_every_claimed_size_against_the_check_that_claimed_it(

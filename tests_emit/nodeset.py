@@ -25,9 +25,27 @@ Three shapes satisfy that, and everything here is one of them:
     compute two different correct values for it and no merge resolves that by picking a
     side.  A floor says what may not happen.
 
+``per_bundle``
+    a figure that is a reading of ONE bundle, held under that bundle's own name, so a
+    pin move makes the key ABSENT rather than making the figure wrong.
+
 What is NOT here, deliberately: no registry, no decorator and no rule table.  A check
 names its own set at the point it ranges over it, because a set named somewhere else is
 a second place to go stale.
+
+**WHY :func:`per_bundle` EXISTS, measured 2026-12-13.**  The 3.3 pin landed and
+``tests_emit/fresh.py`` swapped ``PUBLISHED`` and ``SECOND``: 3.3 became the bundle a run
+emits, 3.2 became the bundle the goal is verified against.  Fifty reds of one emission run
+were clauses whose population, ratchet floor, digest, or refusal inventory was a LITERAL
+measured over the earlier assignment, silently re-read against the new one.  A refusal
+inventory of six documents became a ceiling over a bundle nobody had counted; a floor of
+700 ``$id``-stating documents was applied to a bundle whose vendor transform removed all
+1,625 of them.  **Each read as an emitter regression and none was one.**
+
+A literal re-pinned today goes stale at the next pin, so the repair is not a new literal:
+a reading OF A BUNDLE is held under that bundle's name, and asking for a bundle no reading
+was taken over is the refusal.  That turns a silent wrong answer into a named question --
+which bundle is owed a measurement -- and it is the only shape here that survives a pin.
 
 **AND BECAUSE THE SETS ARE NAMED HERE, THEIR SIZES CAN BE READ HERE.**  ``NODESET_CENSUS``
 (:data:`_CENSUS`) writes the size of every set a run claims, which is the only reason a
@@ -43,11 +61,12 @@ from __future__ import annotations
 import itertools
 import os
 import sys
-from collections.abc import Hashable, Iterable
+from collections.abc import Hashable, Iterable, Mapping
 from pathlib import Path
 from typing import TypeVar
 
 T = TypeVar("T", bound=Hashable)
+V = TypeVar("V")
 
 #: **THE SIZE OF EVERY SET A CHECK CLAIMS, where a lane asks for it and nowhere else.**
 #: :func:`claimed` and :func:`partitions` already know every number a verdict wants to
@@ -122,6 +141,36 @@ def partitions(whole: Iterable[T], **parts: Iterable[T]) -> set[T]:
         both = named[left] & named[right]
         assert not both, f"claimed by both {left} and {right}: {sorted(both)!r}"
     return everything
+
+
+def per_bundle(name: str, bundle: Path | str, readings: Mapping[str, V]) -> V:
+    """The reading taken over THIS bundle, refusing a bundle nobody measured.
+
+    ``bundle`` is the directory a check ranges over -- ``fresh.PUBLISHED``,
+    ``fresh.SECOND``, or either one patched -- and the key is its directory NAME, which is
+    the bundle version (``3.3``, ``3.2``).  A patched derivation is written into a
+    temporary tree, so a caller holding one passes the published path it came from; the key
+    is the bundle's identity and not the derivation's.
+
+    **THE REFUSAL IS THE WHOLE POINT.**  A literal measured over one bundle and read
+    against another is wrong in silence, and it reads as a regression in whatever the
+    clause grades -- an emitter defect, a lost document, a narrowing.  Asking for a bundle
+    no reading was taken over names the bundle and the readings that exist, so the
+    question the pin opened is the failure, and the clause it opened it in is not.
+
+    It asserts nothing about the reading itself: ``ratchet`` and ``claimed`` are the shapes
+    for that, and this only decides WHICH reading they get.
+    """
+    key = Path(bundle).name
+    _record(f"{name} [{key}]", len(readings))
+    assert readings, f"{name}: no reading for any bundle"
+    assert key in readings, (
+        f"{name}: no reading was taken over bundle {key!r}; this figure exists for "
+        f"{sorted(readings)} and a pin moved under it. Measure it over {key!r} and add "
+        "the key -- do not re-point another bundle's figure, which is the failure this "
+        "shape exists to report."
+    )
+    return readings[key]
 
 
 def ratchet(
