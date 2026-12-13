@@ -145,7 +145,11 @@ def test_profiles_adcp_onboarding_validates_on_record_and_agent(record_level):
     assert errors(document, "trust/v1/trust.json") == []
     validate_trust_record(document, operator_domain="platform.com")
 
-    parsed = TrustRecord.model_validate(document).root
+    # No `.root` hop: `TrustRecord` is the BRANCH class at `trust/v1/trust.json#/oneOf/1`
+    # and carries the document's properties itself. Section 4 emits one class per subject,
+    # so a branch of a union is a plain model and a `RootModel` wrapper exists only where a
+    # document states a non-object root -- which this one does not.
+    parsed = TrustRecord.model_validate(document)
     profiles = parsed.profiles if record_level else parsed.agents[0].profiles
     assert profiles is not None and profiles.adcp is not None
     assert profiles.adcp.onboarding is not None
