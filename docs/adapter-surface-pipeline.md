@@ -6,6 +6,32 @@ writer turns those tables into the modules a consumer imports. This page is the 
 maintainers. For the name-by-name catalogue a consumer reads, see
 [Porting an application off upstream `adcp`](migration-from-upstream.md).
 
+## `make regenerate` RUNS ALL OF THIS, and the order is why it exists
+
+```bash
+eval "$(scripts/worktree_env.sh --export)"
+make regenerate
+```
+
+Four steps: the tree, `codegen.mirror.compositions`, the four joins with the three
+downstream producers, then `make suites-run`. Read the phases that follow when you need to
+run one alone or to understand what a step grades; reach for the command otherwise, because
+assembling the sequence by hand is how the order goes wrong.
+
+**THE STEP THIS DOCUMENT USED TO OMIT, and what omitting it cost.**
+`codegen.mirror.compositions` runs BEFORE the join, not after. `--write` screens every row
+by asking whether the target's module BINDS the word, so every generated module it reads has
+to be current when it runs -- and `src/adcp/types/<domain>.py` is generated while no phase
+listed here wrote it. Measured 2026-12-13 with the compositions after the join instead: the
+screen refused 85 rows against a stale `adagents.py` and **31 `AuthorizedAgents<N>` words
+left `adcp.types.__all__`** while their target classes existed throughout. Nothing reported
+it, because the words were absent rather than raising and a `BOUND` total cannot see a row
+the writer declined.
+
+The command refuses three things rather than guessing: a second emission writer, a missing
+inherited dump, and a surface that cannot answer for itself
+(`scripts/regenerate_check.py` -- every module imports, no live `__all__` word raises).
+
 ## The pipeline in one sentence
 
 List each upstream's classes, list ours, join each into a table, union the tables, and write
