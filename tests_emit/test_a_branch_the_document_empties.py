@@ -32,6 +32,31 @@ pass.
 Whether the narrowing is intended is the BUNDLE's question and is asked there:
 upstream ``adcontextprotocol/adcp#8922``.  The grade is unmoved by the answer, because a
 class that refuses everything refuses faithfully.
+
+**RE-MEASURED 2026-12-13, AND THE TREE NO LONGER EMITS THE BRANCH.**  The 3.3 pin landed
+and nine clauses of this file went red.  Verdict **SUBJECT-GONE-COUNT-STALE**, re-pinned and
+not closed, because the two halves moved in opposite directions:
+
+* **the DOCUMENT still empties the branch.**  ``core/creative-representation.json``'s
+  ``allOf/1`` requires ``format_kind`` and forbids ``format_id``,
+  ``format_option_ref`` and ``representation_selection`` in bundle 3.2 and in bundle 3.3
+  alike, and every clause here that reads the document through ``jsonschema`` passes;
+* **the TREE emits no class at that branch.**  ``core/creative_representation.py`` declares
+  ``Source`` at ``#/properties/source``, ``CreativeRepresentation`` at ``#``, and
+  ``FormatKind`` at ``#/allOf/0`` deriving from ``CanonicalFormatManifest`` -- the canonical
+  branch and nothing else.  Measured over the whole fresh tree, **0 of 3,388 emitted classes
+  carry a key that is both required and forbidden by a single-key group**, over 0
+  unimportable modules.
+
+So the pinned pointer ``#/allOf/0/oneOf/0`` names nothing, and neither does
+``#/allOf/0/oneOf/1``: the conjoined ``$ref`` imports the referenced manifest's branch
+rather than re-deriving a branch class per ``oneOf`` member, so one class stands at the
+conjunct pointer in place of two at the branch pointers.  **The live branch is a RE-PIN and
+the empty one is a DEFECT**: the compiler transcribes and does not decide satisfiability
+(§5), so the branch the conjunction empties is owed a class that refuses everything.  That
+repair is in ``codegen/`` and is the same family as "a union emits its branches and no
+dispatching base"; this file's job is to report it in one red that names it, rather than in
+nine that read as a stale pointer.
 """
 
 from __future__ import annotations
@@ -62,6 +87,17 @@ SOURCE = fresh.BUNDLE
 SITES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("core/creative-representation.json", "#/allOf/0/oneOf/0", ("format_id",)),
 )
+
+#: The pointer the TREE declares the LIVE branch's class at, which is not the pointer the
+#: document's own ``oneOf`` member sits at.
+#:
+#: **RE-PINNED from ``#/allOf/0/oneOf/1`` on 2026-12-13.**  The conjoined ``$ref`` at
+#: ``allOf/0`` imports ``core/creative-manifest.json``'s branch rather than re-deriving one
+#: class per ``oneOf`` member, so ONE class stands at the conjunct pointer where two stood at
+#: the branch pointers: ``FormatKind`` at ``#/allOf/0``, deriving from
+#: ``CanonicalFormatManifest``.  That is the canonical branch, which is the live one, so the
+#: control below reaches it here.
+LIVE_BRANCH = "#/allOf/0"
 
 #: A payload the REFERENCED manifest admits at its own ``oneOf/0`` -- it carries
 #: ``format_id`` and not ``format_kind`` -- and which the conjoining document therefore
@@ -194,8 +230,24 @@ def _emptied() -> list[tuple[str, str, tuple[str, ...]]]:
 
 
 def test_the_bundle_population_is_the_one_this_row_claims() -> None:
-    """:data:`SITES` is the WHOLE of it, derived rather than assumed."""
-    assert _emptied() == sorted(SITES)
+    """:data:`SITES` is the WHOLE of it, derived rather than assumed.
+
+    Reported as the two differences by NAME rather than as a list compare, because the two
+    say opposite things: a site the tree emits and this file does not name is a position
+    nobody has read, and a site this file names and the tree does not emit is a branch the
+    document empties and the compiler declined to transcribe.
+    """
+    live = set(_emptied())
+    claimed_sites = set(SITES)
+    assert live >= claimed_sites, (
+        f"{len(claimed_sites - live)} branch(es) the document empties carry no emitted class "
+        "at all, so the compiler decided satisfiability where §5 says it transcribes: "
+        f"{sorted(claimed_sites - live)}"
+    )
+    assert live <= claimed_sites, (
+        f"{len(live - claimed_sites)} emitted class(es) carry a key that is both required "
+        f"and forbidden and this file does not name them: {sorted(live - claimed_sites)}"
+    )
 
 
 @pytest.mark.parametrize(("document", "pointer", "keys"), SITES)
@@ -229,12 +281,26 @@ def test_the_document_refuses_the_named_branch_with_the_key_absent_too() -> None
     assert not judge.is_valid(without)
 
 
-@pytest.mark.parametrize("value", VALUES)
-def test_the_class_agrees_and_admits_nothing(value: Any) -> None:
-    """The class's reading second, and it must be the same one."""
+def test_the_class_agrees_and_admits_nothing() -> None:
+    """The class's reading second, and it must be the same one.
+
+    Every value is swept INSIDE one clause rather than parametrised over them, because the
+    subject is the CLASS: a missing class answers each value identically, and six reds
+    saying "no class at this pointer" read as six defects where there is one.  The values
+    are still each asserted and the one that admits is named.
+    """
     cls = _class_at("core/creative-representation.json", "#/allOf/0/oneOf/0")
-    with pytest.raises(pydantic.ValidationError):
-        cls.model_validate({**NAMED, "format_id": value})
+    admitted = []
+    for value in VALUES:
+        try:
+            cls.model_validate({**NAMED, "format_id": value})
+        except pydantic.ValidationError:
+            continue
+        admitted.append(value)
+    assert admitted == [], (
+        f"{cls.__name__} admits {len(admitted)} of {len(VALUES)} values at a branch the "
+        f"document empties: {admitted}"
+    )
 
 
 def test_the_union_refuses_the_named_payload_as_the_document_does() -> None:
@@ -261,5 +327,5 @@ def test_the_sibling_branch_is_live_for_both() -> None:
     judge = _judge("core/creative-representation.json")
     assert judge.is_valid(CANONICAL), [error.message for error in judge.iter_errors(CANONICAL)]
     root = _class_at("core/creative-representation.json", "#")
-    live = _class_at("core/creative-representation.json", "#/allOf/0/oneOf/1")
+    live = _class_at("core/creative-representation.json", LIVE_BRANCH)
     assert isinstance(root.model_validate(CANONICAL), live)
