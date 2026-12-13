@@ -314,6 +314,35 @@ class TaskResult(BaseModel, Generic[T]):
 
         return expected_confirmation_at(self)
 
+    @property
+    def mutation_outcome(self) -> Literal["not_applied", "unknown", "applied"] | None:
+        """AdCP 3.3: whether the failed state-changing request changed seller state.
+
+        Read off ``adcp_error``, else the first payload ``errors[]`` entry.
+        ``"not_applied"``: nothing was written, re-plan freely.
+        ``"unknown"``: resend with the same ``idempotency_key`` only.
+        ``"applied"``: the change committed. ``None``: the seller made no
+        claim. An unrecognized value reads as ``"unknown"``.
+
+        **THE THIRD v10-MERGE LOSS ON THIS CLASS**, after ``dispatched`` and
+        ``expected_confirmation_at``. Upstream added it in 40a82f5b6 (#1642, #1811) on its
+        own ``TaskResult`` at ``src/adcp/types/core.py:291`` -- a path this tree GENERATES --
+        so the merge kept the hand-written class here and the property went with the file.
+        ``src/adcp/server/a2a_server.py:1366`` reads the same subject through
+        ``adcp.exceptions.normalize_mutation_outcome`` and never raised, which is why only a
+        reader of the PROPERTY failed.
+        """
+        from adcp.exceptions import normalize_mutation_outcome
+
+        if self.adcp_error is not None:
+            return normalize_mutation_outcome(self.adcp_error)
+        errors = getattr(self.data, "errors", None)
+        if errors is None and isinstance(self.data, dict):
+            errors = self.data.get("errors")
+        if isinstance(errors, list) and errors:
+            return normalize_mutation_outcome(errors[0])
+        return None
+
 
 class ActivityType(str, Enum):
     """Types of activity events."""
