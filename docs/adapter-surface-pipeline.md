@@ -151,6 +151,9 @@ PYTHONPATH=.:src python survey/adapter_surface.py \
     --ours "$T/our.json" --upstream "$T/up-1021.sig.json" \
     --table survey/adapter-surface-10.2.1.tsv
 
+# Phase 3b: the DOMAIN COMPOSITIONS, which phase 4 reads.  BEFORE the join, never after.
+PYTHONPATH=.:src python -m codegen.mirror.compositions
+
 # Phase 4: the PRIMARY join, which unions the second table in and writes the modules.
 PYTHONPATH=.:src python survey/adapter_surface.py \
     --ours "$T/our.json" --upstream "$T/up-961.sig.json" \
@@ -159,6 +162,20 @@ PYTHONPATH=.:src python survey/adapter_surface.py \
     --union-table survey/adapter-surface-10.2.1.tsv \
     --write src/adcp/types
 ```
+
+**AND PHASE 4 IS NOT THE FIRST ONE EITHER: `codegen.mirror.compositions` RUNS BEFORE IT.**
+`--write` screens every row by asking whether the target's module BINDS the word -- that is
+the screen whose refusal reads `TARGET NOT BOUND BY ITS MODULE` -- so every generated module
+it consults has to be current when it runs. `src/adcp/types/<domain>.py` is generated, the
+join's targets name it (`adcp.types.adagents.AdCPAgentsAuthorizationCommunityFormatRegistryAuthorizedAgentsItem`),
+and nothing in phases 2 to 6 writes it.
+
+**Measured 2026-12-13, running the compositions AFTER phase 4 instead:** the screen refused
+85 rows against a stale `adagents.py` and **31 `AuthorizedAgents<N>` words left
+`adcp.types.__all__`** while their target classes existed throughout. No count showed it and
+no gate caught it: the words were ABSENT rather than raising, and `BOUND` cannot see a
+row the writer declined. Diffing `__all__` against the previous commit is what found it, and
+re-running the phases in this order restored all 31.
 
 **AND PHASE 4 IS NOT THE LAST PHASE.** Two generated artefacts sit downstream of `--write`
 and neither is written by it, so a run that stops at phase 4 ships a surface whose top layer
