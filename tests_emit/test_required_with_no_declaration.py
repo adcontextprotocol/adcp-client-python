@@ -32,14 +32,13 @@ from typing import Any
 import fresh
 import jsonschema
 import pytest
+from nodeset import per_bundle
 from pydantic import ValidationError
 
 from adcp.types._base import SchemaRef, schema_at
 from codegen import bundle, emit, store
-
-from tests_emit import required_bundle
 from codegen.lower import objects
-from nodeset import claimed
+from tests_emit import required_bundle
 
 DRAFT = "http://json-schema.org/draft-07/schema#"
 #: **The bundle a run reads, taken from the ONE declaration of it**
@@ -85,12 +84,45 @@ SOURCE = fresh.BUNDLE
 #: it is the wrong question: ``core/attestation-reference.json``'s ``subject`` node holds
 #: ``['$ref']`` and NOTHING else, so a check for declared ``properties`` there answers
 #: "declares nothing" while the reference declares everything.
-SITES = {
-    ("core/format.json", "#/$defs/baseGroupAsset", ("asset_type",)),
-    ("core/format.json", "#/$defs/baseIndividualAsset", ("asset_type",)),
-    ("creative/validate-input-result.json", "#/properties/warnings/items", ("field",)),
-    ("extensions/extension-meta.json", "#", ("$id",)),
+#:
+#: **RE-PINNED FROM FOUR TO NONE ON 2026-12-13, PER BUNDLE, AND THE SHRINK IS REPAIRS.**
+#: The four were read over bundle 3.2 and the 3.3 pin landed under them.  Measured over
+#: bundle 3.3 through the same spy the derivation below uses: **12,525 ``objects.fields``
+#: calls and 0 nodes** whose ``required`` names a key neither its ``properties`` nor its
+#: inherited/carried sets declare.  Why each closed, named, because a count that moved and
+#: coverage that was lost look identical here:
+#:
+#: * ``creative/validate-input-result.json#/properties/warnings/items`` -- **UPSTREAM
+#:   DECLARED IT.**  The node reads ``required: ['rule', 'field']`` beside ``properties:
+#:   ['expected', 'field', 'predicted', 'rule']``, and the ``field`` entry carries
+#:   ``x-added-in: 3.3.0``.  The defect is fixed in the document;
+#: * ``core/format.json#/$defs/baseGroupAsset`` and ``#/$defs/baseIndividualAsset`` -- **THE
+#:   NAME IS HELD.**  Both nodes still state ``asset_type`` in ``required`` and declare it in
+#:   neither ``properties`` (``['asset_group_id', 'asset_id', 'asset_role', 'overlays',
+#:   'required']`` and that plus ``item_type``), so the DOCUMENT shape is unchanged; what
+#:   changed is that the name reaches the handler's ``inherited``/``carried`` sets, which is
+#:   the same reason the 2026-11-25 re-pin gave for the two sites it dropped;
+#: * ``extensions/extension-meta.json#`` -- **THE NAME IS HELD, over an unchanged document.**
+#:   The root still reads ``required: ['$schema', '$id', 'title', 'description',
+#:   'valid_from', 'type', 'properties']`` with no ``$id`` entry in its ``properties``, and
+#:   the spy reaches the node and finds the name declared.  This is the one closure the
+#:   document does not explain, and it is recorded rather than asserted away.
+SITES: dict[str, set[tuple[str, str, tuple[str, ...]]]] = {
+    "3.2": {
+        ("core/format.json", "#/$defs/baseGroupAsset", ("asset_type",)),
+        ("core/format.json", "#/$defs/baseIndividualAsset", ("asset_type",)),
+        ("creative/validate-input-result.json", "#/properties/warnings/items", ("field",)),
+        ("extensions/extension-meta.json", "#", ("$id",)),
+    },
+    "3.3": set(),
 }
+
+#: The sites bundle 3.3 CLOSED, each with the reading that says the closure is real.  A
+#: closed site leaves :data:`SITES` and must not leave the file with it: a shrink nobody can
+#: re-derive is indistinguishable from coverage quietly dropped.
+CLOSED_BY_THE_DOCUMENT = (
+    ("creative/validate-input-result.json", "#/properties/warnings/items", "field"),
+)
 
 
 def _write(tmp_path: Path, documents: dict[str, dict]) -> Path:
@@ -237,7 +269,15 @@ def test_a_required_name_colliding_with_a_declared_one_is_a_verdict(tmp_path) ->
     }
     out = emit.emit(_write(tmp_path, {"core/probe.json": document}), ["core/probe.json"])
     refusal = out.refusals["core/probe.json"]
-    assert refusal["keyword"] == "required", refusal
+    # **THE KEYWORD IS ``properties`` AND WAS PINNED AS ``required``**, re-measured
+    # 2026-12-13.  The collision is reached in the DECLARED-property loop, at
+    # ``/properties/id`` -- the pointer the document states the colliding declaration at --
+    # and the synthesised field meets it there, which is exactly the "gets the same answer"
+    # this clause argues for.  What the clause is about is that the answer is a VERDICT and
+    # that it names both spellings; the keyword it is attributed to is the compiler's
+    # reading of where the collision was found, and it is pinned beside the pointer so a
+    # move in either reddens with both.
+    assert (refusal["keyword"], refusal["pointer"]) == ("properties", "/properties/id"), refusal
     assert str(refusal["resolved"]).endswith("verdict"), refusal
     assert "both spell the field" in refusal["detail"], refusal["detail"]
 
@@ -260,9 +300,12 @@ def test_the_bundle_population_is_the_one_this_row_claims() -> None:
     answer to the question the row is about.
     """
     seen: set[tuple[str, str, tuple[str, ...]]] = set()
+    calls = 0
     real = objects.fields
 
     def spy(props, required, pointer, mod, **kw):
+        nonlocal calls
+        calls += 1
         held = (*kw.get("inherited", ()), *kw.get("carried", ()))
         undeclared = tuple(r for r in required if r not in props and r not in held)
         if undeclared:
@@ -288,14 +331,29 @@ def test_the_bundle_population_is_the_one_this_row_claims() -> None:
     with mock.patch.object(objects, "fields", spy), store.perturbed():
         emit.emit(SOURCE, sorted(bundle.portable(SOURCE)))
 
-    claimed("nodes whose required names a key no declaration declares", seen)
-    assert seen == SITES, sorted(seen ^ SITES)
+    # **THE NON-VACUITY IS THE DERIVATION HAVING RUN, and it moved there because the
+    # population is legitimately EMPTY on this bundle.**  ``claimed`` over ``seen`` was the
+    # guard while the bundle stated four such nodes; over bundle 3.3 it states none, so a
+    # claim about the members cannot be the guard and a claim about the WALK has to be.
+    # 12,525 calls is what one pass over the pinned bundle's portable set costs; a spy that
+    # stopped being called -- a renamed hook, a lowering that no longer routes through it --
+    # reports 0 here instead of reporting an empty population as agreement.
+    assert calls > 1000, (
+        f"objects.fields was called {calls} times, so this derivation did not range over "
+        "the bundle and its empty answer says nothing about the population"
+    )
+    # Keyed on ``fresh.PUBLISHED`` and not on ``SOURCE``: the patched derivation is
+    # materialised under a DIGEST (``patch.for_build``), so its directory name is not a
+    # bundle version and ``per_bundle`` refuses it by name.  The reading is about the
+    # bundle the patch sets are applied to, which is the published one.
+    want = per_bundle("the nodes this row claims", fresh.PUBLISHED, SITES)
+    assert seen == want, sorted(seen ^ want)
 
 
 @pytest.mark.parametrize(
     ("document", "pointer", "names"),
-    sorted(SITES),
-    ids=[f"{d}{p}" for d, p, _ in sorted(SITES)],
+    sorted(SITES[fresh.PUBLISHED.name]),
+    ids=[f"{d}{p}" for d, p, _ in sorted(SITES[fresh.PUBLISHED.name])],
 )
 def test_every_site_is_a_node_whose_own_properties_declare_none_of_the_names(
     document: str, pointer: str, names: tuple[str, ...]
@@ -311,3 +369,26 @@ def test_every_site_is_a_node_whose_own_properties_declare_none_of_the_names(
     node = schema_at(SchemaRef(document, pointer))
     assert set(names) <= set(node["required"]), (names, node.get("required"))
     assert not set(names) & set(node.get("properties") or {}), names
+
+
+@pytest.mark.parametrize(
+    ("document", "pointer", "name"),
+    CLOSED_BY_THE_DOCUMENT,
+    ids=[f"{d}{p}" for d, p, _ in CLOSED_BY_THE_DOCUMENT],
+)
+def test_a_site_the_document_closed_declares_the_name_it_used_to_require_undeclared(
+    document: str, pointer: str, name: str
+) -> None:
+    """A site that LEFT :data:`SITES` because upstream fixed it, read back off the document.
+
+    ``CLAUDE.md``'s SUBJECT-GONE-COUNT-STALE verdict: a shrink is either repairs or lost
+    coverage and the two are identical in a count.  So each closure carries a live reading
+    that says which it is, and the day a document reverts, this reddens with the document and
+    the pointer rather than leaving :data:`SITES` describing a state that has passed.
+    """
+    node = schema_at(SchemaRef(document, pointer))
+    assert name in set(node["required"]), (name, node.get("required"))
+    assert name in set(node.get("properties") or {}), (
+        f"{document}{pointer} no longer declares {name!r}, so this site has returned to the "
+        f"row's population and belongs in SITES: {sorted(node.get('properties') or {})}"
+    )
