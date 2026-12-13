@@ -222,3 +222,79 @@ async def test_post_final_adjustment_preserves_official_revision_and_exact_rows(
             )
             == before
         )
+
+
+async def test_corrected_to_zero_official_adjustment_stays_pending_on_replay() -> None:
+    from adcp_reporting_storage import PgReportingReconciliationStore
+
+    from adcp.reporting.ledger import ReportingAdjustmentRecord, ReportingControlTotalRecord
+    from adcp.reporting.ledger.reconciliation_projection import project_reconciliation
+
+    from ._generation_support import END, NOW
+    from ._reconciliation_support import scenario
+
+    async with isolated_reporting_pool() as pool:
+        clock = DeterministicReportingClock(NOW)
+        store = PgReportingReconciliationStore(pool=pool, clock=clock)
+        await store.create_schema()
+        official = await scenario(store)
+        await store.commit_materialization(official.outcome)
+        accepted, recorded = await store.record_revision_receipt(official.receipt)
+        assert recorded and accepted.status == "accepted"
+        before = await capture_reporting_lifecycle(
+            store,
+            account_id=official.obligation.account_id,
+            reporting_obligation_id=official.obligation.reporting_obligation_id,
+            page_size=1,
+        )
+        assert before.revisions[0].finality == "official"
+        assert b'"impressions":5' in before.rows[0]
+        assert b'"spend":"12.50"' in before.rows[0]
+
+        adjustment = ReportingAdjustmentRecord(
+            reporting_adjustment_id="adjustment-to-zero",
+            account_id=official.obligation.account_id,
+            adjusts_reporting_revision_id=official.revision.reporting_revision_id,
+            reason_code="source_correction",
+            accounting_period_start=END,
+            accounting_period_end=END + timedelta(days=30),
+            control_total_deltas=(("impressions", "-5"), ("spend", "-12.50")),
+            correction_observed_at=END + timedelta(seconds=5),
+            created_at=END + timedelta(seconds=6),
+            managed_control_total_deltas=(
+                ReportingControlTotalRecord("impressions", "-5", "integer"),
+                ReportingControlTotalRecord("spend", "-12.50", "decimal", "EUR"),
+            ),
+        )
+        committed = await store.commit_adjustment(adjustment)
+        assert committed.control_total_deltas == adjustment.control_total_deltas
+        assert await store.commit_adjustment(adjustment) == committed
+        assert await store.list_adjustments(
+            account_id=official.obligation.account_id,
+            reporting_revision_ids=(official.revision.reporting_revision_id,),
+        ) == (committed,)
+        after = await capture_reporting_lifecycle(
+            store,
+            account_id=official.obligation.account_id,
+            reporting_obligation_id=official.obligation.reporting_obligation_id,
+            page_size=1,
+        )
+        assert after.revisions == before.revisions
+        assert after.rows == before.rows
+
+        private = await store.read_reconciliation_snapshot(caller=official.binding.principal)
+        projection = project_reconciliation(
+            official.obligation,
+            after.revisions,
+            (committed,),
+            private.records,
+            consumer_id=official.binding.consumer_id,
+            as_of=NOW,
+        )
+        assert not projection.satisfied
+        assert projection.wire["reconciliation_status"] == "pending"
+        assert projection.wire["adjustment_receipt_count"] == 0
+        assert projection.wire["pending_adjustment_count"] == 1
+        assert not any(
+            issue.code in {"REPORT_OVERDUE", "DUPLICATE_REVISION"} for issue in projection.issues
+        )
