@@ -42,6 +42,18 @@ async def test_frozen_feed_caps_and_prioritizes_status_issues() -> None:
     async with feed_harness("memory") as h:
         case = await receipt_case(h)
         ledger_as_of = h.clock() + timedelta(days=10)
+        last_period = derive_period(case.obligation.schedule, account_timezone="UTC", ordinal=102)
+        await h.store.put_configuration(
+            replace(
+                configuration(
+                    case.obligation.account_id,
+                    consumer_id=case.obligation.generation_key.consumer_id,
+                ),
+                feed_purpose=case.binding.feed_purpose,
+                required_finality=case.obligation.required_finality,
+                deactivated_at=last_period.end,
+            )
+        )
         for ordinal in range(1, 102):
             period = derive_period(
                 case.obligation.schedule, account_timezone="UTC", ordinal=ordinal
@@ -56,15 +68,14 @@ async def test_frozen_feed_caps_and_prioritizes_status_issues() -> None:
                     created_at=period.end,
                 )
             )
-        period = derive_period(case.obligation.schedule, account_timezone="UTC", ordinal=102)
         await h.store.commit_obligation(
             replace(
                 case.obligation,
                 reporting_obligation_id="action-required-obligation",
-                period=period,
-                scope_resolved_at=period.end,
+                period=last_period,
+                scope_resolved_at=last_period.end,
                 automated_recovery_deadline_at=ledger_as_of,
-                created_at=period.end,
+                created_at=last_period.end,
             )
         )
         h.clock.now = ledger_as_of

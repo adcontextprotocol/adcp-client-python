@@ -910,7 +910,8 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         and (not value.media_buy_ids or set(o.media_buy_ids).intersection(value.media_buy_ids))
         and period_selected(o.period.start, o.period.end, value.period_start, value.period_end)
         and (
-            (generation := generations.get(o.generation_key)) is None
+            scope.reporting_obligation_id is not None
+            or (generation := generations.get(o.generation_key)) is None
             or period_precedes_cutover(o.period.start, generation.deactivated_at)
             or o.reporting_obligation_id in official_obligation_ids
         )
