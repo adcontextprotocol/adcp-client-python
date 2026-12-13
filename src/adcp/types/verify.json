@@ -38,9 +38,9 @@
  },
  "provenance": {
   "bundle": "/srv/ws/.adcp-cache/patched-bundle/5154597dc7fc31564ce98fec58efdc6461fcdc710c1a0f9c2e89f5cc61f56e6b",
-  "head": "41dd03be1+dirty",
+  "head": "f7038eb7d",
   "tree": "src/adcp/types/_schemas"
  },
- "seconds": 580.0,
- "seconds_per_pair": 0.1987
+ "seconds": 681.1,
+ "seconds_per_pair": 0.2333
 }
