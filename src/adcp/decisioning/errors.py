@@ -28,8 +28,17 @@ from adcp.decisioning.types import AdcpError, MutationOutcome
 if TYPE_CHECKING:
     from adcp.types.error_details import (
         CreativeMergeRejectedDetails,
-        Rejection,
         UnsupportedTargetingDimensionDetails,
+    )
+
+    # ``Rejection`` was ``datamodel-code-generator``'s name for the item of
+    # ``error-details/creative-merge-rejected.json#/properties/rejections/items``. The
+    # compiler names that node from its own identity and publishes it as
+    # ``CreativeMergeRejectedDetailsRejectionsItem``, so the old word is MAPPED rather
+    # than reintroduced -- one subject, two spellings, and this module keeps the short
+    # one for the signature below.
+    from adcp.types.error_details import (
+        CreativeMergeRejectedDetailsRejectionsItem as Rejection,
     )
 
 __all__ = [
