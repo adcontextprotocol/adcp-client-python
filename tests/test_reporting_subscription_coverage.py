@@ -156,6 +156,13 @@ def state(
         payload["prior_versions"] = [
             {"subscription_version": v, "accepted_at": a, "superseded_at": s} for v, a, s in prior
         ]
+        # ``core/reporting-subscription-state.json`` states
+        # ``dependencies: {"prior_versions": ["prior_versions_count"], ...}``, so a payload
+        # carrying the list and not the count is refused by the document itself. The
+        # compiler lowers a `dependencies` keyword to a rule the constructor enforces
+        # (D6, `adcp.types._runtime`), which is why a fixture that omitted the count built
+        # under the generated models and does not build here.
+        payload["prior_versions_count"] = len(payload["prior_versions"])
     if deactivated_at:
         payload["deactivated_at"] = deactivated_at
     return payload

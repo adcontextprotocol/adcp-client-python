@@ -23,7 +23,13 @@ from adcp.types.domains.core.reporting_subscription import ReportingSubscription
 from adcp.types.domains.enums.reporting_dimension import ReportingDimension
 
 US_ZIP = ("US", "zip")
-GB_POSTAL = ("GB", "postal_code")
+#: ``outward`` and not ``postal_code``. The postal-area selector is a per-country
+#: ``anyOf`` -- US takes ``zip`` or ``zip_plus_four``, GB ``outward`` or ``full``, CA
+#: ``fsa`` or ``full``, and DE/CH/AT ``plz`` -- and **no branch admits ``postal_code``**,
+#: so the pair this fixture used was refused by every one of them. The generated models
+#: could not evaluate the composition and accepted it; the compiler emits the branches, so
+#: the fixture now names a system its own country states.
+GB_POSTAL = ("GB", "outward")
 
 
 def offering(
@@ -130,7 +136,7 @@ WIRE_OFFERING = {
         "metro": "nielsen_dma",
         "postal_area": [
             {"country": "US", "system": "zip"},
-            {"country": "GB", "system": "postal_code"},
+            {"country": "GB", "system": "outward"},
         ],
     },
 }
