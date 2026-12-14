@@ -1396,6 +1396,7 @@ from .compliance import ListScenariosSuccess as ListScenariosSuccess
 from .compliance import ProvenanceAuditObservationsSuccess as ProvenanceAuditObservationsSuccess
 from .compliance import RawAttestation as RawAttestation
 from .compliance import Rejected as Rejected
+from .compliance import ResponseSubmitted as ResponseSubmitted
 from .compliance import SeedSuccess as SeedSuccess
 from .compliance import SimulationSuccess as SimulationSuccess
 from .compliance import StateTransitionSuccess as StateTransitionSuccess
@@ -1625,6 +1626,7 @@ from .core import AssetVariantWebhook as AssetVariantWebhook
 from .core import AssetVariantZip as AssetVariantZip
 from .core import AssetVideo as AssetVideo
 from .core import AssignmentTracker as AssignmentTracker
+from .core import Async as Async
 from .core import AttestationAgentIssuer as AttestationAgentIssuer
 from .core import AttestationAgentSubject as AttestationAgentSubject
 from .core import AttestationBrandIssuer as AttestationBrandIssuer
@@ -4297,8 +4299,8 @@ from .media_buy import GetProductsResponseFilterDiagnosticsSemantics as GetProdu
 from .media_buy import GetProductsResponseIncompleteItem as GetProductsResponseIncompleteItem
 from .media_buy import GetProductsResponseIncompleteItemScope as GetProductsResponseIncompleteItemScope
 from .media_buy import GetProductsResponseRefinementAppliedItem as GetProductsResponseRefinementAppliedItem
+from .media_buy import GetProductsResponseSubmitted as GetProductsResponseSubmitted
 from .media_buy import GetProductsSubmitted as GetProductsSubmitted
-from .media_buy import GetProductsSubmittedResponse as GetProductsSubmittedResponse
 from .media_buy import GetProductsSuccess as GetProductsSuccess
 from .media_buy import GetProductsUnchanged as GetProductsUnchanged
 from .media_buy import GetProductsWorking as GetProductsWorking
@@ -5551,6 +5553,7 @@ __all__ = [
     'AssignmentErrorsValue',
     'AssignmentOperations2',
     'AssignmentTracker',
+    'Async',
     'AttestationAgentIssuer',
     'AttestationAgentSubject',
     'AttestationBrandIssuer',
@@ -7155,8 +7158,8 @@ __all__ = [
     'GetProductsResponseIncompleteItemScope',
     'GetProductsResponseRefinementAppliedItem',
     'GetProductsResponseRejected',
+    'GetProductsResponseSubmitted',
     'GetProductsSubmitted',
-    'GetProductsSubmittedResponse',
     'GetProductsSuccess',
     'GetProductsUnchanged',
     'GetProductsWorking',
@@ -8518,6 +8521,7 @@ __all__ = [
     'ResponsePayloadJWSEnvelopeResponsePayload',
     'ResponsePayloadJWSEnvelopeResponsePayloadTask',
     'ResponsePayloadJwsEnvelope',
+    'ResponseSubmitted',
     'ResponsiveCreativeFormatDeclaration',
     'RestrictedAttribute',
     'Result2',
@@ -9462,7 +9466,6 @@ __adcp_ambiguous__: dict[str, tuple[str, ...]] = {
     'ResponsiveCreative': ('adagents', 'core', 'formats'),
     'SellerRenderedStatefulDisplay': ('adagents', 'core', 'formats'),
     'SponsoredPlacement': ('adagents', 'core', 'formats'),
-    'SubmittedResponse': ('compliance', 'core'),
     'Unchanged': ('compliance', 'core'),
     'Url': ('content_standards', 'creative'),
     'Value': ('a2ui', 'brand', 'core'),

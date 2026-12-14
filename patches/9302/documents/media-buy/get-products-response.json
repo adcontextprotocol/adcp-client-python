@@ -487,7 +487,7 @@
       }
     },
     {
-      "title": "GetProductsSubmittedResponse",
+      "title": "GetProductsResponseSubmitted",
       "description": "Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.",
       "allOf": [
         {

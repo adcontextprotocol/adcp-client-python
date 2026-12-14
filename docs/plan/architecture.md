@@ -7,7 +7,7 @@ each pair of them, the one place a node's kind is decided, the data that crosses
 boundary, the paradigm, and what is derived from what. Where the two overlap, the semantics
 document governs the meaning of a keyword and this one governs where that meaning is written
 down and who reads it; §13 names the places where its wording forces a structure this
-document decides differently, and the owner of the semantics decides those.
+document decides differently, and those are settled in the semantics document.
 
 No site counts appear here.
 
@@ -54,6 +54,11 @@ Beside the pipeline, three modules every layer reads and none of them writes:
 And one package that reads the output and the record but never the walk:
 `codegen/verify/`, which is `harness.py` and `dump_exemptions.py`.
 
+Downstream of the run, one step decides what every public compatibility identifier
+delivers: the resolution (§10a). It reads the emitted tree and the committed claim
+tables, writes `survey/identifier-resolution.tsv`, and every writer of a compatibility
+surface renders its rows.
+
 ---
 
 ## 2. Paradigm: functional, and where the effects are
@@ -83,10 +88,10 @@ Four rules follow, and each is held strictly:
   extras store rebuilt as a mapping, a multi-type node cut into one member per type — are
   readings the parser makes once, at the position that implies them (§4).
 - **Total functions from node to decision.** `decide(node, ctx)` returns `Lowering`, and
-  nothing else. The semantics document's §2 collapsed the seam: a keyword a handler cannot
+  nothing else. The semantics document's §2 collapses the seam: a keyword a handler cannot
   render widens the annotation and declares an approximation, so no node is ever without a
   lowering and the union has one inhabitant.
- **The type-system guarantee that collapse gives up is replaced by a test, never merely
+ **The type-system guarantee the collapse gives up moves into a test; it is never merely
   dropped.** A sum type makes a caller that reads a `Lowering` field without handling the other
   branch a type error, which is the mechanical form of §9's "a crash is not an outcome". With
   one inhabitant there is no branch to force, so the obligation moves into each handler: a
@@ -96,22 +101,21 @@ Four rules follow, and each is held strictly:
   catch a widening nobody declared.
 - **Composition by explicit combinators.** `Lowering` composes with `+`: a parent's declarations
   are its own followed by its children's, its imports the union, its approximations and its
-  reports the concatenation. **The algebra is ADDITIVE, not absorbing.** A refusal was an
-  absorbing element — anything composed with one was that one, which is how a child's refusal
-  killed a document — and an approximation is additive: composition is total, the parent always
+  reports the concatenation. **The algebra is ADDITIVE, not absorbing.** A refusal is an
+  absorbing element — anything composed with one is that one, so one child's refusal would
+  kill a document — where an approximation is additive: composition is total, the parent always
   gets a `Lowering`, and what travels upward is accumulated rather than propagated. So
   `first_refusal(results)` has exactly one caller, in
   `bundle.record`, where it returns the earliest refusal in document order over the
-  references the inliner could not resolve. Its contract is unchanged; its subject is the
-  record and not the walk.
+  references the inliner could not resolve. Its subject is the record and not the walk.
 - **Effects at the two ends.** `bundle.py` reads files. `emit.py` writes files and prints the
   report. Nothing between them touches a file, an environment variable, a clock or a global.
   The run's own state — which documents are lowered, which refused — is a fold in `emit.py`
   over a dependency order computed before any document is lowered (§10), so no handler ever
   calls back into the run.
 
-**What becomes of the exception-based refusal.** `Refusal` stays in `codegen/refusal.py` and
-does not subclass `Exception`. The one `try` left in the compiler is around nothing: a defect in
+**A refusal is a value, not an exception.** `Refusal` lives in `codegen/refusal.py` and
+does not subclass `Exception`. No `try` in the compiler guards an outcome: a defect in
 the compiler itself — two selectors claiming one node, two constraints deriving one alias name —
 stays an exception (`BuildFailure`) that no layer catches, because it is not an outcome of any
 document and the run must stop on it.
@@ -120,26 +124,26 @@ document and the run must stop on it.
 record, because a `$ref`'s target is not a bundle document or because two documents reference
 each other in a cycle. `emit` is its only reader. Three consequences, each mechanical:
 
-- **`Kind.DEFERRED` retires.** It meant "the lowering for this position has not been written",
-  and unwritten code produces an approximation and not a refusal, so the
-  kind has no instance left to name. The semantics document's §9 states the replacement rule,
-  and `is_a_verdict` becomes a question with one answer.
-- **`Kind.CHAINED` survives, and moves.** A document whose reference target has no record has no
-  record either, so the inliner refuses CHAINED `through=` the target's refusal and
+- **There is no DEFERRED kind.** A kind meaning "the lowering for this position has not been
+  written" would have no instance to name: unwritten code produces an approximation and not a
+  refusal. The semantics document's §9 states the rule, and `is_a_verdict` is a question with
+  one answer.
+- **`Kind.CHAINED` belongs to the record.** A document whose reference target has no record has
+  no record either, so the inliner refuses CHAINED `through=` the target's refusal and
   `Refusal.resolved` keeps its meaning. It is minted inside
   `bundle.record`, not at the reference's lowering, because a reference the walk can see is one
-  the record already inlined.
-- **`Kind.VERDICT` is the only resolved kind.** With DEFERRED gone and CHAINED delegating,
+  the record has inlined.
+- **`Kind.VERDICT` is the only resolved kind.** With no DEFERRED and CHAINED delegating,
   `RESOLVED_KINDS` has one member, and the figure the exit condition reads is the count of
-  refused documents. The enum stays an enum rather than collapsing into a boolean: a bundle that
+  refused documents. The enum is an enum rather than a boolean: a bundle that
   grows a case neither kind covers needs somewhere to put it, and the cost of keeping the type
   is nothing.
 
 **The handler's own obligation.** `approximate(node, keyword)` is to an approximation what
-`Refusal`'s constructors were to a kind: the ONE place a widening is minted, reading the widening off
+`Refusal`'s constructors are to a kind: the ONE place a widening is minted, reading the widening off
 the cell (§3). A handler never chooses a widening and never writes an attribution: a
 decision made at the site that needs it is a decision
-nobody can audit against the table that was supposed to hold it.
+nobody can audit against the table that is supposed to hold it.
 
 ---
 
@@ -174,16 +178,16 @@ bottom-up and total: a node's witness is a function of its children's, so the co
 the cost of walking it once.
 
 **Therefore nothing is replayed, because nothing is drawn.** A store exists to hold an answer that
-was expensive to obtain; construction is not expensive, so there is no corpus to commit, no key
+is expensive to obtain; construction is not expensive, so there is no corpus to commit, no key
 space to version, no floor to promote and no staleness to gate. A run that holds no prior state and
 a run that holds all of it do the same work in the same time.
 
-**THE STORE WAS THE STRUCTURE OF A SEARCH, AND SEARCH IS WHAT IS GONE.** Sampling a composed node has
+**A STORE IS THE STRUCTURE OF A SEARCH, AND THERE IS NO SEARCH.** Sampling a composed node has
 two regimes and nothing between them — a value found at once, or a space the sampler cannot get
 out of — so the cost is a cliff rather than a curve, and every artifact around it (a committed
 floor, a cache above it, a key that must version the generator, a timeout that cuts the second
-regime off) exists to guard against the cliff. Construction has no second regime. Removing the
-search removes every one of those guards, and the guards were the larger structure.
+regime off) exists to guard against the cliff. Construction has no second regime, so none of
+those guards exists, and the guards are the larger structure.
 
 **WHERE CONSTRUCTION CANNOT PRODUCE A VALUE, THE DOCUMENT'S OWN `examples` IS THE VALUE.** An
 arbitrary `pattern` and a `format` no checker can generate are the two cases: the keyword states a
@@ -234,7 +238,7 @@ buys — speed — is irrelevant beside a run that cannot finish.
 Two readings go with it:
 
 * **A memory figure written into a comment goes stale and is then believed.** Every such figure
-  belongs in the row that measured it.
+  belongs in the artifact row that records it.
 * **A finished lane's scratch is not free.** Orphaned directories from merged, torn-down lanes
   hold tmpfs with zero open handles. Scratch under a memory-backed path is a resource the
   orchestrator owns, and the discipline that applies to a worktree applies to it: check that
@@ -397,7 +401,7 @@ and a co-occurrence is not one.
 
 §6's grid is a membership projection and needs no join: a row NOTHING or ANNOTATION at every
 position renders its `compiles` as §6's "what it does, or why nothing". **§7's projection is the
-empty one**, because `Effect.REFUSE` is gone and no row can be in it; the generator still
+empty one**, because there is no `Effect.REFUSE` and no row can be in it; the generator still
 writes the region, and the region being empty is what makes "no keyword refuses" a fact the
 document holds rather than a claim its prose makes. `errorMessage` and the registry data keys
 are in §6's projection, where they belong: each is NOTHING at every position.
@@ -452,7 +456,7 @@ no `python -m codegen.keywords`, and the compiler does not write its own documen
 The test holds both directions: it renders each grid from the cells and asserts the committed
 document's marked region equals it, and `--write-grids` on the test writes the region when a
 cell has deliberately changed. So the generated half of the semantics document is a test
-artifact, which is what makes a cell change that was not written through to the document a
+artifact, which is what makes a cell change that is not written through to the document a
 failing test rather than a silent divergence.
 
 This is the one place a row may write `docs/plan/rebuild-plan.md`, and it may write only
@@ -475,14 +479,14 @@ keyword the handler cannot render drops to:
   precedence to get wrong: a site-level entry is more specific than a keyword-level one.
 
 *Why derived.* A handler that chose its own widening would choose the one that makes its own
-output look best, and nothing could audit it against the table that was supposed to hold the
+output look best, and nothing could audit it against the table that is supposed to hold the
 decision. A widening read off the table cannot say that, because the table is where the decision
-that the keyword compiles was made. A kind assigned by hand at a raise site comes out inverted in
+that the keyword compiles is made. A kind assigned by hand at a raise site comes out inverted in
 bulk, and the widening is the same hazard one step further on.
 
-**What is left of the refusal's kind.** `bundle.record` mints VERDICT where a reference's target
+**The refusal's kinds.** `bundle.record` mints VERDICT where a reference's target
 is not a bundle document, and CHAINED `through=` the target's refusal where the target has no
-record of its own. `Kind.DEFERRED` retires with the outcome it named (§2). Nothing in `lower/`
+record of its own. There is no DEFERRED kind (§2). Nothing in `lower/`
 imports `codegen.refusal`, which is the import-graph half of the seam being total.
 
 ---
@@ -494,8 +498,8 @@ over the RUN — the argument list, which differs between a one-document command
 whole-bundle emission. The bundle is pinned and is an input
 to every run alike, so a catalogue yields the same answer in both and is exactly what that rule
 protects. Those are different things, and a clause confining cross-module identity to a single
-module on §9's authority has misread it. Without the catalogue the compiler reproduces the defect
-it was built to escape.
+module on §9's authority misreads it. Without the catalogue the compiler reproduces the defect
+it exists to escape.
 
 ### §3a's ENTRY KEY IS THE VALUE LIST, AND AN UNTITLED ENTRY IS NAMED FROM ITS HOME
 
@@ -525,7 +529,7 @@ layer can collapse on identity and the array layer must not.
 §3a settles the recursion and the order — an object's identity is the
 identity of its property types, collected L0 upward — but not what the key CONTAINS.
 
-**The test is admission-equivalence, and it is the one L0 already used.** Two nodes are one entry
+**The test is admission-equivalence, and it is the same one L0 uses.** Two nodes are one entry
 exactly when no instance distinguishes them. So the key holds the property NAMES (a different name
 admits different instances), `required`, `additionalProperties`, and every narrowing keyword — each
 changes what is admitted. It does not hold a `title`, a `description`, an `examples`, or the ORDER
@@ -552,14 +556,12 @@ structural identities appear over one value list, the whole of the difference is
 admits not one value more. Keying on structural identity therefore splits entries that are one
 vocabulary, on a distinction no payload can see.
 
-**AND THE THREE WORDS "AT L0" ARE A CORRECTION, NOT A CLARIFICATION.** The sentence stood
-unqualified, and read as §3a's rule rather than as L0's it says the entry key of every layer is a
-value list — which leaves L2 and L3 with **no key at all**, because an object type has no value
-list to be keyed on. That reading contradicts the paragraphs directly above it, which already
-derive the structural key and name what it holds, and it contradicts the compiler, where
-`catalogue.Admitted` is a structural key and L2, L2C and L2A all share it. The layers were
-nonetheless built as though the composite had no identity, and the subsection below is what that
-cost.
+**AND THE THREE WORDS "AT L0" ARE LOAD-BEARING.** Unqualified, read as §3a's rule rather than
+as L0's, the sentence says the entry key of every layer is a value list — which leaves L2 and
+L3 with **no key at all**, because an object type has no value list to be keyed on. That
+reading contradicts the paragraphs directly above it, which derive the structural key and name
+what it holds, and it contradicts the compiler, where `catalogue.Admitted` is a structural key
+and L2, L2C and L2A all share it.
 
 **And the guard that makes this safe rather than loose is the converse:** a group whose members
 differ in a keyword that **narrows** must redden a check, not collapse in the compiler. Two value
@@ -577,9 +579,9 @@ ignored, so an author who wants to annotate a reference has one idiom available 
 ```
 
 That node asserts a reference and a sentence. It states no property, no `required`, no narrowing
-keyword — **nothing an instance can tell apart from the target itself.** Measured by
-`survey/composites.py`, which reads the document screen off `catalogue.stating`, the walk off
-`bundle.nodes_at` and the annotation set off `catalogue.ANNOTATIONS`: of the 376 positions in
+keyword — **nothing an instance can tell apart from the target itself.** `survey/composites.py`,
+which reads the document screen off `catalogue.stating`, the walk off
+`bundle.nodes_at` and the annotation set off `catalogue.ANNOTATIONS`, reports: of the 376 positions in
 `schemas/cache/3.2` that compose exactly one bare `$ref`, **73 over 51 documents are this shape,
 and all 73 of them carry a `description` or a `title`.** Not a majority — every one. The wrapper
 exists to hold the sentence, which is the idiom and not a coincidence.
@@ -590,37 +592,38 @@ on it* — and the whole of the difference between the wrapper and its target is
 drops. A node that admits exactly what the target admits is not a second type, and the compiler
 may not be the thing that decides it is one.
 
-**WHAT IT COST WHILE THE KEY WAS ABSENT, read off the emitted tree by joining each position's
-`SchemaRef` to the class declared at it.** 45 of the 73 declare a class. **18 of those are
-document ROOTS and are not the defect** — a root is a public named type, and
-`BuyProductsSubmitted` on `{allOf: [$ref core/compact-task-submitted.json]}` gives the operation
-its own word, which is a service. **The remaining 27 are wrappers at a PROP or ELEM position,
-each named from the property path where the `$ref` already names the concept**, and the naming
+**WHAT PER-POSITION MINTING COSTS AT THIS SHAPE, read off the tree by joining each position's
+`SchemaRef` to the class declared at it.** A document ROOT is not the defect — a root is a
+public named type, and `BuyProductsSubmitted` on
+`{allOf: [$ref core/compact-task-submitted.json]}` gives the operation
+its own word, which is a service. **The defect is a wrapper at a PROP or ELEM position,
+named from the property path where the `$ref` names the concept**, and the naming
 collapse is what makes the cost legible:
 
-| the class minted | positions | the one target they all reference |
+| the class a per-position mint derives | positions | the one target they all reference |
 |---|---|---|
 | `Bidding` | 7 | `core/bidding-policy.json` |
 | `Window` | 3 | `core/duration.json` |
 | `EstimatedWait` | 2 | `core/duration.json` |
 | `PostClick`, `PostView`, `Suppress`, `TimeBudget`, `Period` | 1 each | `core/duration.json` |
 
-So **`core/duration.json` is one concept and is emitted as eight differently-named wrapper
-classes**, and `Bidding` is one name minted seven times over. A consumer holding a
-`FrequencyCap.window` cannot pass it where an `AttributionWindow.post_click` is wanted, though the
+So **`core/duration.json` is one concept, and per-position minting emits it as eight
+differently-named wrapper classes**, with `Bidding` one name minted seven times over. A
+consumer holding a `FrequencyCap.window` cannot pass it where an
+`AttributionWindow.post_click` is wanted, though the
 document says they are the same duration — which is the defect §3a's catalogue exists to remove,
-arriving at the layer the key was missing from.
+arriving at this layer through this key.
 
-**AND THE ACCOUNT CASE IS THIS SHAPE PLUS A SECOND FAULT, which is why it reached the gate.**
+**AND THE ACCOUNT CASE IS THIS SHAPE PLUS A SECOND FAULT.**
 `media-buy/buy-products-request.json#/properties/account` is a bare annotated `$ref` to
 `core/canonical-account-ref.json`, as are the same property on `list-products-request` and
 `request-proposals-request`. The root `anyOf` then states
-`{"properties": {"account": {"required": ["brand", "operator"]}}}` at `#/anyOf/1`, and the
-wrapper is composed with the target's two branches, so one concept becomes **three classes per
+`{"properties": {"account": {"required": ["brand", "operator"]}}}` at `#/anyOf/1`, and
+composing the wrapper with the target's two branches makes one concept **three classes per
 request**. See the subsection below for the second fault: that `anyOf` branch declares no member
 at all.
 
-**THE CATALOGUE ALREADY SEES THE GROUP AND DECLINES IT, which is the sharper half of this.**
+**THE CATALOGUE SEES THE GROUP AND DECLINES IT, which is the sharper half of this.**
 `collect_shapes(admitted, "L2C", standing)` returns **0 entries and 28 untitled groups**, and the
 account group is one of them — three positions, one structural identity, no `title` at any of
 them. L2C's evidence rule is that the bundle must title every stating position with one and the
@@ -629,30 +632,21 @@ right and stays.** It is what stops a coincidental overlap being collapsed into 
 is a rule about a group of DISTINCT nodes needing a name, and a bare annotated `$ref` is not that
 case: the name is not missing, it is on the document the `$ref` reaches.
 
-**THIS POPULATION WAS ALREADY MEASURED AND ALREADY DECIDED, AND NOT READING THAT FIRST IS EXACTLY
-THE MISTAKE `CLAUDE.md`'s OPENING RULE NAMES.** `codegen/lower/composition.py`'s
-`declares_nothing_its_base_does_not` IS this collapse. It already returns the target as the node's
+**THE COLLAPSE IS `codegen/lower/composition.py`'s `declares_nothing_its_base_does_not`.** It
+returns the target as the node's
 own type where the node adds nothing — *"a subclass that adds nothing is not a base, it is a
-second name for one type"* — and ROOT is already excluded from it for §1 and D5's reasons, not as
-a caution. Its docstring carries its own census of this exact shape: **235 nodes state an `allOf`
+second name for one type"* — and ROOT is excluded from it for §1 and D5's reasons, not as
+a caution. Its docstring carries a census of this exact shape: **235 nodes state an `allOf`
 of exactly one `$ref`, 108 at a document root; of the 127 non-root positions 7 state nothing
 besides a keyword that is `Effect.NOTHING`, and the next largest sibling set is a bare
-`description` at 50.** It decided to KEEP the class at those 50, and gave the reason:
+`description` at 50.**
 
-> §6's description-authority rule makes the node's own `description` authoritative at its own
-> pointer, and a type that IS the target carries no statement of this document's — so a node
-> stating one is restating something, even though what it restates admits nothing. […] Admitting
-> those 50 would drop a description the document states at a pointer, which is a different row
-> and the opposite of this one.
-
-So the layer did not miss these and the clause is not an oversight. The screen implementing the
-decision is `all(_carries_nothing(word, node.position) for word in node.annotations)`:
-`x-adcp-schema-uri` is `NOTHING` at PROP and `description` is `ANNOTATION`, which is the whole of
-why 7 collapse and 50 do not.
-
-**AND THE DECISION DOES NOT SURVIVE — REFUTED BY THE ARTIFACT, NOT BY AN ARGUMENT.** Its premise
-is that the choice is *mint a class* or *drop the description*. It is neither: a description's home
-at a referring position is the FIELD, and the emitter already writes it there.
+**A BARE `description` IS NOT AN EXEMPTION FROM THE COLLAPSE.** A screen that reads the
+annotation set — `all(_carries_nothing(word, node.position) for word in node.annotations)`,
+where `x-adcp-schema-uri` is `NOTHING` at PROP and `description` is `ANNOTATION` — collapses
+the 7 and keeps a class at the 50, on the premise that the choice is *mint a class* or *drop
+the description*. It is neither: a description's home
+at a referring position is the FIELD, and the emitter writes it there.
 `src/adcp/types/_schemas/core/frequency_cap.py` carries the sentence **twice** —
 
 ```python
@@ -670,9 +664,8 @@ class Window(Duration):
 `PostClick`, `Bidding` and `TimeBudget` too. So collapsing the class drops nothing a document
 states: `window: Annotated[Duration | None, Field(description=…)]` keeps the sentence at the
 referring pointer, which is where §6's authority rule wants it, and leaves `Duration` one type.
-**The description was never what the class was carrying.** That is what makes this a defect rather
-than a decision to re-open — and the way to tell the difference was to read the row first, which
-is the whole of `CLAUDE.md`'s opening rule and was skipped here.
+**The description is not what the class carries.** The admission key, not the annotation set,
+is the line: all 73 bare annotated positions are §5 `$ref` rows.
 
 **AND THE TWO CENSUSES ARE TWO READINGS, NOT ONE NUMBER DISAGREEING WITH ITSELF.** The composition
 row counts every node stating an `allOf` of exactly one `$ref` and screens afterwards: 235, 127
@@ -685,10 +678,10 @@ what matters is that both range over the same shape.
 position's own text states something an instance can see — a `required` the target does not carry,
 a property the target does not declare, a narrowing of one of its branches — the crossing is the
 document's own meaning and the compiler is transcribing it correctly (§5: the compiler transcribes
-a document; it never decides whether the document is satisfiable). Measured, those are the other
+a document; it never decides whether the document is satisfiable). Those are the other
 two groups: **14 positions state `required` and nothing else** (the type is the target's, which
 branch is a rule on it) and **289 declare a member of their own**, of which 127 are document
-roots. They are **candidates for an upstream schema fix** and are carried to the owner as such,
+roots. They are **candidates for an upstream schema fix** and are filed as such,
 never silently collapsed here. The line between them is the admission key and nothing softer: no
 judgement about which keywords look important, only whether a payload can tell.
 
@@ -698,8 +691,8 @@ judgement about which keywords look important, only whether a payload can tell.
 inside an `if`, `then`, `else` or `not` is not a stating position of any layer. A conditional
 states a RULE on the nearest class; it does not state a type."* Read against `bundle.DESCENDS`,
 those four keywords are exactly `Position.RULE` — and `anyOf` and `oneOf` are `Position.BRANCH`.
-**So the clause does not cover a combinator branch at all**, and the case that reached the gate is
-one:
+**So the clause does not cover a combinator branch at all**, and a non-declaring combinator
+branch is the case it misses:
 
 ```json
 "anyOf": [{"required": ["brand"]},
@@ -707,14 +700,14 @@ one:
 ```
 
 `media-buy/buy-products-request.json#/anyOf/1` declares no property. It restricts a member
-`#/properties/account` already references. A class is minted for it anyway, because it is a BRANCH
-and the clause names four other keywords.
+`#/properties/account` references. A keyword-list reading mints a class for it anyway, because
+the node is a BRANCH and the clause names four other keywords.
 
 **THE SUBSTANCE OF THE CLAUSE IS RIGHT, AND THE REASON IS STRONGER THAN THE ONE IT GIVES.** A
 combinator branch does not admit on its own: an instance is validated against the whole `anyOf`,
 never against branch 1 in isolation. A class minted for branch 1 therefore admits a set **no wire
 position is ever checked against** — strictly narrower than every position the branch participates
-in. That is precisely what the gate reports at these two pairs, as `model_refused_valid` with the
+in. That is precisely what the gate reports at such a pair, as `model_refused_valid` with the
 note *"narrower than its document"*: the emitted class refuses a payload the document accepts
 through the sibling branch. The clause's own justification — *a conditional states a rule* — is
 true of a non-declaring branch for the same reason and does not depend on the keyword.
@@ -724,11 +717,11 @@ node states a TYPE when it declares a member an instance can carry; it states a 
 keyword it states only restricts members declared elsewhere. `{"required": [...]}` is a rule.
 `{"properties": {"account": {"required": [...]}}}` is **also** a rule — it states `properties`,
 and the property it names declares nothing, so the node narrows `account` rather than declaring
-it. A test that stopped at the `properties` keyword would call that a declaration and get the
+it. A test that stops at the `properties` keyword would call that a declaration and get the
 account case wrong in the other direction.
 
 **AND THE COARSE TEST IS NOT A SMALL ERROR, WHICH IS WHY THE RECURSION IS STATED HERE RATHER THAN
-LEFT TO A READER.** Measured over the bundle's combinator branches: **13,785 declare a shape and
+LEFT TO A READER.** Over the bundle's combinator branches, **13,785 declare a shape and
 19,411 state only a rule.** `core/canonical-account-ref.json`'s own two `anyOf` branches each
 state `properties`, `required` and `additionalProperties`, so they DECLARE —
 `CanonicalAccountReferenceAccountId` and `CanonicalAccountReferenceBrandOperator` are correct
@@ -736,7 +729,7 @@ classes and the union dispatches between them. A keyword-level test that reclass
 take 13,785 genuine branches with it.
 
 **AN UNTITLED ENTRY WITH NO NAMING POSITION LIVES IN A MODULE WITH NO DOCUMENT**, which the export
-record permits now that it is keyed on the module. The module sits in the namespace §3a's
+record permits because it is keyed on the module. The module sits in the namespace §3a's
 scope rule names — the domain's where every reference is within one domain, the shared one
 otherwise — and is re-exported from the matching consumer namespace like any other.
 
@@ -803,7 +796,7 @@ distinguishes them. **So the conflict rule applies only where NEITHER title is a
 Where one is, that root is the home and the rest reference it. A restated title that a consumer
 needs is an alias at its position, never a second class.
 
-**EVERY NAMED TYPE IS A CLASS STATEMENT. THE FUNCTIONAL FORM IS WITHDRAWN ENTIRELY,
+**EVERY NAMED TYPE IS A CLASS STATEMENT. THERE IS NO FUNCTIONAL FORM,
 including for two types sharing one value list.**
 
 §3a's *"the value list is written once per distinct member set and the named type is constructed
@@ -822,22 +815,22 @@ class CatalogAction(StrEnum):
     UPDATED = _VALUES_…[1]
 ```
 
-**Three costs are measured against the functional call, and the third is why the form is
-withdrawn rather than narrowed.** A functionally-built enum has no slot for the class docstring
+**Three costs rule out the functional call, and the third is why the form is
+refused entirely rather than narrowed.** A functionally-built enum has no slot for the class docstring
 pydantic renders as `description`; a name bound by assignment is invisible to a guard that reads
 class statements; and **a member access on it is an attribute error to a CONSUMER's type checker** —
 a checker cannot execute the call, so it never learns the member names. That third one is a
 regression in the reading that says the package's annotations reach a consumer's checker.
 
-**The class-statement form gives up none of the three and satisfies the rule, so there is no case
-left where the functional call is the right answer.** Where two types are judged distinct over one
+**The class-statement form gives up none of the three and satisfies the rule, so no case
+makes the functional call the right answer.** Where two types are judged distinct over one
 value list, each is its own class statement reading the same list, and each keeps its own docstring.
 
 **AND A GUARD THAT READS CLASS STATEMENTS GOES BLIND TO AN ASSIGNMENT, so it reads the NAMESPACE.**
 A collision guard exists to answer what a consumer meets when importing the module, and a consumer
 meets the module's namespace, not its syntax. Reading the emitted module's own bindings is both
-stricter and not a structural assertion — it stops caring how a name came to be bound, which is the
-property that lets the functional form slip past it.
+stricter and not a structural assertion — it does not care how a name is bound, and caring is the
+property that lets the functional form slip past a syntactic guard.
 
 **THE EXPORT RECORD IS KEYED ON THE MODULE, NOT ON THE DOCUMENT.** A
 vocabulary with no naming position needs a module of its own, and that module has no document
@@ -846,12 +839,12 @@ every reader that resolves a record from a key would then be lying about where t
 from. The honest relocation is one level up — every document already maps to the module it
 produced, so the key becomes that module and a catalogue module is simply one with no document.
 The readers that take a document to answer a domain or a path take the module instead, which is
-what they were always asking about.
+what they are asking about.
 
 ### THE RECORD'S TEXT IS A DAG; ITS POINTERS ARE NOT
 
 The record stores each distinct subtree once under its own `definitions` with a local reference at
-each occurrence. **Every pointer any reader SPELLS keeps the spelling it has today.** The hoisting
+each occurrence. **Every pointer any reader SPELLS keeps its document spelling.** The hoisting
 is a storage representation and the readers dereference through it; it is not a renaming.
 
 **WHY THE POINTERS MAY NOT MOVE.** `harness.corpus_key` walks no pointer — it hashes the document's
@@ -915,9 +908,9 @@ This is the same rule as §9's: **the RUN is not the BUNDLE**, and a reading of 
 precisely because it does not depend on which documents the run names. Threading it makes that
 visible in the signature instead of leaving it to a comment.
 
-Without the catalogue the compiler reproduces the defect it was built to escape.
-`datamodel-code-generator` emitted a type per position and the result was duplicate classes and
-unions nobody could name; a hand-written walk that also emits a type per position arrives at the
+Without the catalogue the compiler reproduces the defect it exists to escape.
+`datamodel-code-generator` emits a type per position and the result is duplicate classes and
+unions nobody can name; a hand-written walk that also emits a type per position arrives at the
 same place with more effort.
 **Faithfulness per node is not consistency across the bundle**, and only the second is what a
 consumer experiences.
@@ -1047,7 +1040,7 @@ nothing is sent per set.
 §4 refuses to mint a public name no document states. The line is per TOKEN: **a name is the
 bundle's when every token in it is stated at that vocabulary's own positions.**
 
-| how the name was reached | stated? | ruling |
+| how the name is reached | stated? | ruling |
 |---|---|---|
 | a `title` the set carries at some position | yes | **take it** |
 | a `title` plus a discriminator the positions state — `US` + `Postal Code System` | both tokens | **take it** |
@@ -1125,7 +1118,7 @@ merge two types that structural identity already told apart.
 The walk consults it: a node's type is a REFERENCE to a catalogue entry, or a fresh type where
 the node is genuinely unique. Rewriting emitted output to deduplicate it afterwards is the
 post-processing this project exists to refuse (§2 of the semantics document: "nothing rewrites
-emitted output"), and it is also where the previous generator's patches lived.
+emitted output"), and a patch layer over emitted output is the form that defect takes.
 
 This places the catalogue before naming, which §9's census rule permits and §1's domain-scope
 collision rule already requires: both read the BUNDLE, which is pinned and is an input to every
@@ -1161,7 +1154,7 @@ all these gates should be.
 §4's standing rule. A vocabulary carrying exactly one `title` the bundle gives takes that title as
 its name; one carrying none is **not** collapsed across documents, because nothing names the
 concept and without a title there is nothing to tell a coincidental member-set overlap from an
-identity; one carrying conflicting titles is a decision brought to the owner. **The same three-way
+identity; one carrying conflicting titles is a decision escalated rather than taken here. **The same three-way
 split is the rule for L1, L2 and L3, and each layer's counts are to be measured rather than assumed
 from L0's.**
 
@@ -1188,7 +1181,7 @@ table.
 
 **AND THE TABLE'S SIZE IS A DEBT FIGURE, NOT A DESIGN FEATURE. IT MUST SHRINK AS THE SCHEMA IS
 FIXED, AND AN ENTRY WHOSE ASK UPSTREAM ACCEPTS IS DELETED RATHER THAN KEPT.** A table that only
-ever grows has stopped recording the schema's defects and started recording ours. **For a
+ever grows is recording ours rather than the schema's defects. **For a
 well-defined bundle it is EMPTY and the whole process is mechanical** — that is the target state,
 and the distance to it is exactly the number of entries.
 
@@ -1217,8 +1210,8 @@ document, where the tree grades a subset, is an equality between two different q
 ### A CHANGE IS VERIFIED AGAINST WHAT IT CAN BREAK, NEVER AGAINST WHAT IT ADDED
 
 **A GATE SET CHOSEN FROM THE WORK'S OWN DELIVERABLE CANNOT SEE THE WORK'S DAMAGE.** The gate a
-change ships is by construction the one its author was thinking about, which makes it the least
-likely to catch what they were not. So the set a merge runs is derived from **what the change
+change ships is by construction the one its author is thinking about, which makes it the least
+likely to catch what they are not. So the set a merge runs is derived from **what the change
 touches**, never from what it contributed.
 
 **AND THE DERIVATION IS MECHANICAL, WHICH IS WHAT MAKES IT REQUIRABLE RATHER THAN ADVISORY.** An
@@ -1260,7 +1253,7 @@ So:
 ### AN OVERRIDE DECLARES THE DEFECT IT COMPENSATES FOR, AND FAILS WHEN THE DEFECT IS GONE
 
 The entry above says the table must shrink. **This says the shrinking is not a discipline anyone
-has to remember: an override that is no longer needed must BREAK THE BUILD.** A table that merely
+has to remember: an override whose defect is gone must BREAK THE BUILD.** A table that merely
 *ought* to shrink is a fork with good intentions, and the day the bundle is fixed properly the
 override would quietly keep preferring our answer to the protocol's.
 
@@ -1323,8 +1316,8 @@ nothing in the tree choosing between them.
 
 **AND EXTRACTION IS WORTH MORE THAN A TITLE, WHICH IS WHY IT IS THE DEFAULT FORM.** Naming a node
 in place tells the catalogue what to call one entry. Extracting it gives the structure **a document
-path, which IS its name**, and turns every site into a reference — so the entries collapse **by the
-reference the bundle now states**, not by an identity we inferred. The judgment is made once, in
+path, which IS its name**, and turns every site into a reference — so the entries collapse **by a
+reference the bundle states**, not by an identity we inferred. The judgment is made once, in
 data, and the compiler afterwards reads a fact rather than repeating a guess.
 
 **AN ADDITIVE OVERRIDE INHERITS ALL OF IT, AND THE FAILURE CLAUSE IS THE PART THAT IS EASY TO
@@ -1336,7 +1329,7 @@ success.
 
 ### WHERE A CATALOGUE ENTRY LIVES, which is what makes the prohibition unnecessary
 
-The clause that forbade cross-module identity was guarding something real: shared types reached
+A clause forbidding cross-module identity guards something real: shared types reached
 for across document modules create import cycles, and the bundle's own design invites them — one
 vocabulary is stated in several different domains, and sharing is the main case rather than an
 edge.
@@ -1355,7 +1348,7 @@ document modules       → any catalogue layer, and each other by §10's existin
 
 That is the whole of the answer to the prohibition. We cannot fix the schema's habit of restating a
 concept in several places; we decide the layers we emit it into, and the layering removes the
-hazard the prohibition was written for.
+hazard the prohibition guards against.
 
 **AND WHERE AN ENTRY'S HOME IS, THE RULE L0 STATES IS NOT STRONG ENOUGH — IT IS GROUP-RELATIVE,
 AND THAT IS THE DEFECT.** "The stating position the other stating positions reach through a
@@ -1458,7 +1451,7 @@ subtree's text costs **the text times the depth** at which it appears, because e
 serialises its descendants again; a key made of the node's identity costs **the DAG**.
 `bundle.stored` exists because the record's text is a DAG, and **every reader of the record has to
 be one too** — a reader that walks it as the tree the DAG unfolds to pays the unfolding, and the
-unfolding is what the storage was written to avoid.
+unfolding is what the storage exists to avoid.
 
 **The figure to keep is not a total but a ratio taken *before* anything resolves**: a single stored
 entry can be many times its own document's distinct content when written out as text, and resolving
@@ -1535,7 +1528,7 @@ beside `type` is an enumeration whose base the members decide; `allOf` beside `p
 composition with fields of its own; a combinator whose every branch is `required`-only is not a
 `Union` but a rule source of the enclosing object **unless a base plus children says what the
 node says** (the `presence_rule` reading, read once here — `presence_only` is its first half and
-`presence_branches` its second, and the owner's correction of 2026-11-07 is why there are two);
+`presence_branches` its second);
 a `type: object` beside `oneOf` is a union whose branches inherit the applied word. It
 descends by the table's descent column, assigning each child its position and the applied
 word for a same-instance hop. And it validates case: `required` is a list of names,
@@ -1664,7 +1657,7 @@ reaches it.**
 `parse(raw, position=ROOT)` followed by `decide`. The only thing ROOT adds is the module
 wrapper — a class carries `strict_validate` by inheritance, and a root whose lowering is an
 alias or an enumeration gets a `RootBinding` declaration from `lower_document`, which is the
-one function that knows a root is a root. The document-set predicates a step's result was
+one function that knows a root is a root. The document-set predicates a step's result is
 stated over are the tests' business and live under `tests/`.
 
 **The committed tree's own set is not one of those predicates.** It is `bundle.portable` — every
@@ -1728,9 +1721,9 @@ results.
 **Who carries the position.** The node does. The parser assigned it from the structural keyword
 it descended through, so a handler never derives position from a pointer string.
 
-*What a predicate that did becomes.* `node.position is BRANCH` is the wrong fact:
+*Why a handler may not test the position for this.* `node.position is BRANCH` is the wrong fact:
 `position is BRANCH` says "this node is a branch of some union", while the
-predicate it replaces answers "this node is a branch of a ROOT union" — and the two differ.
+fact the enum lowering needs is "this node is a branch of a ROOT union" — and the two differ.
 
 The fact belongs to the UNION, not to the enum. §5 of the semantics document writes the row as
 "an untitled BRANCH of a root union → a `Literal` of the members", and "of a root union" is a
@@ -1763,9 +1756,9 @@ every child answered.
 could not render a keyword and says nothing about the node above it — so a parent composes it
 like any other part of a child's lowering and keeps building. The document emits. What reaches
 `lower_document` is therefore not one approximation but all of them, in document order, because
-`+` concatenates and the children were lowered in the order the document states them. The
+`+` concatenates and the children are lowered in the order the document states them. The
 report is still a function of the document and not of the walk's iteration, by the same
-property that makes `first_refusal`'s answer one: the parser built each node's children in
+property that makes `first_refusal`'s answer one: the parser builds each node's children in
 document order, and concatenation preserves it.
 
 **The partial model is unrepresentable**, because there is no partial model to represent — a
@@ -1781,7 +1774,7 @@ no record of its own is not reached at all: the run never lowers a
 document whose record is undefined, and a document referencing one has no record either (§4).
 
 A local `Reference` (`#/definitions/x`) lowers to the declaration of that `definitions` entry:
-the entry was parsed at DEF, `decide` is called on it with `ctx.resolving` extended, and the
+the entry is parsed at DEF, `decide` is called on it with `ctx.resolving` extended, and the
 entry's own lowering is the symbol. **A pointer already in `resolving` is a cycle, and a cycle
 is a forward reference, not a refusal.** The declaration takes the entry's symbol
 as a string annotation and the module calls `model_rebuild()` after its declarations — the
@@ -1807,7 +1800,7 @@ among its bases; the root's siblings compile onto the base as §5 of the semanti
 A `Union` at ROOT whose branches are all scalars lowers to an `AliasDecl` and a `RootBinding`.
 **A `Union` at ROOT mixing the two lowers to a `RootModelDecl`** over the union of the branches'
 types, with the class branches declared beside it and the dispatch facts on the root model —
-§4 of the semantics document's row, which replaces a refusal and costs no approximation,
+§4 of the semantics document's row, which costs no approximation,
 because the union admits exactly what the document admits. A `Union` below the root lowers to a
 `TypeRef.union` of its branches' types, each branch's bound carried on the branch's own named
 type.
@@ -1929,14 +1922,14 @@ has a standard word:
 
 | not | use |
 |---|---|
-| arm | **branch** — already this codebase's word (`BranchDispatchMixin`, `_branch_classes`) |
+| arm | **branch** — this codebase's word (`BranchDispatchMixin`, `_branch_classes`) |
 | shape | **structure**, or name the thing: object, type, field set |
 | population | **set**, **scope**, **sample** |
 | rung | **rule**, **candidate**, **precedence level** |
 | ladder | **precedence order** |
 | fence | the specific thing: **timeout**, **quota**, **limit**, **minimum**, **suppression list**, **regression threshold**, **reduced coverage** |
 
-The last has no single replacement because each thing it covered is nameable on its own: §14
+The last has no single replacement because each thing it covers is nameable on its own: §14
 enumerates them as a budget, a ratchet, a floor, an allowlist, a narrowed scope and a raised cap.
 
 Two carve-outs. `codegen/keywords.py`'s `Rung`/`LADDER` name §2's widening order, which is a
@@ -1970,9 +1963,9 @@ function from a constraint case to a `TypeRef` — and does not import the rende
 The runtime package `src/adcp/types/_base.py` and `_runtime.py` is the other side of the
 boundary: `SchemaRef`, `applied_schema`, `strict_validate`, `strict_alias`,
 `BranchDispatchMixin` and the rule validator are correct and the semantics document's §4 pins
-them. Two extensions, and no replacement.
+them. Two extensions follow, and nothing is supplanted.
 
-**`applied_schema`** gains the same-instance keywords §13 item 3 names.
+**`applied_schema`** carries the same-instance keywords §13 item 3 names.
 
 **`AdCPRootModel`.** The semantics document's §4 gives three cases to a
 root model — an array, a union mixing a scalar branch with a class branch, and a document stating
@@ -1994,15 +1987,12 @@ against upstream's behavioural suite — their wheel with our types substituted 
 the alias layer over it — is **regenerated from this repository and never edited
 directly.** It is an instrument, not a branch.
 
-**WHY, MEASURED.** Maintained as a parallel branch it forked: 44,406 files and
-49.7M insertions from the last common commit, of which **47 files and 24,511
-lines are our own `src/` and `codegen/`**. A repair to `BranchDispatchMixin` made
-there would not transplant back — the patch failed at `_base.py:99` because both
-copies had moved. Three symptoms that were tracked as separate rows are that one
-cause: the two trees' lint configuration could not be reconciled, our own suite
-did not run there at all (the substitution renamed `tests/` and left its imports
-dangling, so `./check` raised and the accepts floor answered `None` for **every**
-branch position), and a landed fix had nowhere to go.
+**WHY.** Maintained as a parallel branch, such a tree forks: its copies of `src/`
+and `codegen/` drift from this repository's, a repair made there does not
+transplant back because both copies have moved, the two trees' lint
+configurations cannot be reconciled, our own suite does not run there (the
+substitution renames `tests/` and leaves its imports dangling), and a fix landed
+there has nowhere to go.
 
 **AND A NUMBER MEASURED ON A FORK DESCRIBES THE FORK.** The deliverable is the
 types this repository emits. A branch that proves upstream's suite passes while
@@ -2030,7 +2020,7 @@ the artifact as this repository states it.
 | the witness | the subject | what must hold |
 | --- | --- | --- |
 | the constructed valid instance | the emitted class | the class accepts it |
-| each invalidating mutation of it | the emitted class | the class refuses it, at the location the mutation was made |
+| each invalidating mutation of it | the emitted class | the class refuses it, at the location of the mutation |
 | the accepted instance, instantiated and dumped | the document | the document accepts the dump |
 
 The first says the class is no narrower than its document, the second that it is no wider, the third
@@ -2079,58 +2069,51 @@ So the valid witness is not one value per node: it is one value per node of the 
 reaches, each node contributing its own and no node contributing a combination. The cost stays
 **linear in the document's nodes, each visited once**, which is the model stated above — a subtree
 walk visits each node once, where a cross-product would visit each path. The distinction is reach
-against multiplicity, and only multiplicity was ever the danger.
+against multiplicity, and only multiplicity is the danger.
 
-**WHY THIS CLAUSE IS LOAD-BEARING RATHER THAN TIDY.** Until it holds, the first check at full
-strength is reachable only by DRAWING instances and inspecting their leaves — which is a search,
-which carries a budget, and which therefore cannot be deleted while the check is owed. The node-local
+**WHY THIS CLAUSE IS LOAD-BEARING RATHER THAN TIDY.** Without it, the first check at full
+strength is reachable only by DRAWING instances and inspecting their leaves — a search, and a
+search carries a budget. The node-local
 reading is measurably weaker: constructing every value class a node's own keywords distinguish
-yields under two per pair and finds **one** class narrower than its document, where walking the
+yields under two per pair and finds one class narrower than its document, where walking the
 subtree's leaves finds hundreds. That difference is not a defect of the constructor; it is this
 sentence.
 
-**THE CLAUSE NOW HOLDS AND THE SEARCH IS DELETED, WHICH IS WHAT THE LAST SENTENCE USED TO SAY
-INSTEAD.** `Construction.admits` is the set — `subtree` recursion, read under the conjunction that
+**THE WITNESS SET IS A FUNCTION OF `(document, pointer)`, AND NOTHING SAMPLES.**
+`Construction.admits` is the set — `subtree` recursion, read under the conjunction that
 reaches the pointer (`applied`'s reading), each class lifted one slot at a time — and
-`harness.check_admits` takes it as an argument and derives nothing. The search it replaces was a
-sampler over one DRAWN instance's string leaves carrying three numbers: `keep = 3` rows,
-`leaves = 60` leaves and a 4,096-character probe length. All three are gone with it, and the check
-is now a function of `(document, pointer)`.
+`harness.check_admits` takes it as an argument and derives nothing. A sampler over one DRAWN
+instance's string leaves needs a row cap, a leaf cap and a probe length, and each of the three
+is a budget: a pass over the first N leaves is recorded as a pass over the pair, which is the
+evasion §9 names.
 
-Measured over the 2,586 graded pairs of `schemas/cache/3.2`, the `admits` column of `verdicts.tsv`
-moved **732 / 270 / 1,584 → 1,754 / 824 / 8** (pass / fail / absent). The witness set went from
-15,406 candidates to **461,589**, of which the document's own screen admits 331,465 and the classes
-refuse 4,983. The pairs this check could say nothing about went from **1,573 to 0** — 1,560 that
-had no witness at all and 13 whose pass was a pass over the first 60 leaves — and the 8 absent
-cells that remain are 4 pairs whose pairing raises before any check runs and 4 the run's own
-per-pair wall clock cut.
+Over the 2,586 graded pairs of `schemas/cache/3.2`, the construction yields **461,589**
+candidates, of which the document's own screen admits 331,465 and the classes refuse 4,983.
+The `admits` column of `verdicts.tsv` reads **1,754 / 824 / 8** (pass / fail / absent); the 8
+absent cells are 4 pairs whose pairing raises before any check runs and 4 the run's own
+per-pair wall clock cuts.
 
-**The resolving SET and not only the count**, because a count that does not move is no evidence that
-the set did not: of the sampler's 270 narrowings 238 are also the construction's, and the
-construction finds **590** the sampler never reached. **The 239-pair hole the first wiring left was
-the applied reading**, not the recursion — every one of them was a branch pointer whose classes were
-built from the branch node alone and refused by the conjunction that reaches it, and threading
-`Subject.besides` and `Subject.picks` through `classes` and `subtree` closed all 239.
+**A comparison reads the resolving SET and not only the count**, because a count that does not
+move is no evidence that the set did not. And branch classes are built under the conjunction
+that reaches them, never from the branch node alone: `Subject.besides` and
+`Subject.picks` thread through `classes` and `subtree`, so a class at a branch pointer is
+graded under the keywords its root states about the same instance — built from the branch node
+alone, every such class is refused by the very conjunction that reaches it.
 
-**AND 32 PAIRS WENT THE OTHER WAY, WHICH IS THE PRICE AND IS RECORDED RATHER THAN NETTED OFF.** 30
-of the 32 carry a finding the sampler's 4,096-character probe produced — 22 of them carry nothing
-else — and 28 of those report `url_too_long`: the probe grew a string leaf past pydantic's 2,083-
-character URL cap at a position whose document states no `maxLength` at all. **A keyword the
-document does not state distinguishes no class**, so there is no value here for the construction to
-build — a position that admits a string of any length has no boundary to take, and every finite witness for
-it is a constant some instrument chose. That constant was the deleted budget. The honest record is
-therefore this number and not a probe length restored under another name; what would reach those 28
-is a statement upstream does not make, and §9 grades what the document states.
+**A KEYWORD THE DOCUMENT DOES NOT STATE DISTINGUISHES NO CLASS**, so a position whose document
+states no `maxLength` has no boundary witness to take: a finding such as `url_too_long` — a
+string grown past pydantic's 2,083-character URL cap at such a position — is reachable only
+through a probe length some instrument chose, and that constant is a budget. What would reach
+it is a statement upstream does not make, and §9 grades what the document states.
 
-The sampler's SECOND derivation is a different matter, and that one IS the construction's to make:
-a string drawn from a stated `pattern`. It is a class of a keyword the node states, so
+A stated `pattern` is a different matter, and that one IS the construction's to take: it is a
+class of a keyword the node states, so
 `_pattern_classes` takes it — `_patterned`'s minimal match, read off the pattern's own atoms with
-no draw and no example count, which is what the sampler paid `from_regex` and an example count for.
+no draw and no example count.
 It is a class and not the admitted value because `_string` reads `format` FIRST: a node stating
 `format: uri` beside `pattern: ^https://` takes `https://example.com` from the format table, and
 the pattern's own `https://` — which the document admits and pydantic refuses as an empty host — is
-never otherwise offered. Measured: that one derivation is the finding at **36** of the 68 pairs the
-construction was short of before it existed, and it is why the residue is 32 rather than 68.
+never otherwise offered.
 
 **A MUTATION NAMES THE KEYWORD IT VIOLATES, WHICH IS WHAT MAKES THE SECOND CHECK MORE THAN A
 BOOLEAN.** A class that refuses the mutation for the wrong reason has not been shown to carry the
@@ -2208,16 +2191,16 @@ declared semantics, and both halves must read the same declaration or the grade 
 
 Its checks are the semantics document's §8: `witness.py` constructs the valid instance and its
 mutations from the record and offers them to the class; `dump.py` serialises and validates against
-the record, striking the exemptions `exemptions.py` lists. Every
-fold that undoes a rewriting of the delegated resolver is deleted when the record is this
-package's own (§4): the finite-type restoration, the derived `maxItems`, the `{"not": {}}`
-closure, the dropped `additionalProperties: true`, the one-member `enum` respelling and the
-same-title lift. What remains of normalisation is the readings this pipeline's own output
+the record, striking the exemptions `exemptions.py` lists. Because the record is this
+package's own (§4), no fold undoes a delegated resolver's rewriting — no finite-type
+restoration, no derived `maxItems`, no `{"not": {}}`
+closure, no restored `additionalProperties: true`, no one-member `enum` respelling, no
+same-title lift. The normalisation that exists is the readings this pipeline's own output
 forces — a nested class hoisted to `$defs`, D4's `| None` for an optional property, a type list
 rendered as a union — and each is applied to both sides.
 
 **The approximation's grader is the witness**, and there is one rather than three: a declaration
-either names a value the document admits and the class now accepts, or it does not belong in the
+either names a value the document admits and the class accepts, or it does not belong in the
 declared set.
 
 | what is checked | where | how it fails |
@@ -2294,8 +2277,8 @@ document's §2:
   third number next to them invites exactly the sum the protocol forbids.
 - **the round-trip failures, per pair and by name** — a pair where the class refuses a value the
   document admits, or where the dump is a value the document refuses. Printed whether or not the
-  count is zero, so a reader sees the pin being met rather than inferring it from silence. What
-  the deleted text-diff counts are replaced by is not a count. It is **one row per graded pair,
+  count is zero, so a reader sees the pin being met rather than inferring it from silence. The
+  per-pair record is not a count. It is **one row per graded pair,
   written to a FILE by the run** — document,
   pointer, and each check's verdict — because a figure that exists only in a terminal cannot be
   reviewed, and because a check that computed nothing shows up there as a blank column instead of
@@ -2318,6 +2301,65 @@ dataclass, keep the composition reader in the renderer's module, and enforce an 
 on the lowerings. With an entry point no lowering can name, a lowering imports `decide`
 directly, the context carries data and not functions, and the import rule shrinks to the two
 boundaries that are about design: no Pydantic in the walk, no walk in the verifier.
+
+---
+
+## 10a. The resolution: one table decides every compatibility identifier
+
+The emitted tree is the compiler's output, and §4 derives its every name from a
+document. The package also serves identifiers whose spelling comes from somewhere else:
+the flat words of `adcp.types`, and the module paths an upstream `adcp` release
+publishes. What each of those identifiers delivers is decided in exactly one place — the
+resolution — and every module that serves one renders that decision.
+
+**Where it runs: between the joins and every module writer.** The regeneration order
+is: emit the tree; write the domain compositions; run the joins, which produce their
+tables and nothing else; run the resolution; run the renderers — the facade generator,
+the adapter writer, `survey/emit_legacy_names.py`, the stub mirror — and then the
+suites. The slot is the unique point where every claim exists as an artifact and no
+rendering has happened yet: everything earlier lacks a claimant, and everything later
+has already written a binding.
+
+**What it reads.** The claim sources, each a committed artifact:
+`codegen/published.json` — upstream's published surface, which the compiler also reads
+for the document-scoped binds — the two join tables `survey/adapter-surface-9.6.1.tsv`
+and `survey/adapter-surface-10.2.1.tsv`, and the emitted tree's own export surface.
+
+**What it writes.** `survey/identifier-resolution.tsv`, committed beside the join
+tables: one row per `(namespace, identifier)`, carrying the one `(module, attribute)`
+the identifier delivers, every claim with its kind and source artifact, a verdict naming
+the precedence rule that fired, and evidence naming a schema document — never a
+generated artifact, because a justification that points at a layer's own output does not
+survive regenerating the layer. The table's header records the digest of the emitted
+tree the rows resolve against.
+
+**The invariant: a writer handed no row writes nothing.** Each renderer takes the table
+as its only input and refuses an identifier with no row, a row whose target its module
+does not bind, and a table whose recorded tree digest is not the committed tree's. A
+renderer formats; it never decides. With that in place there is no code path that puts a
+binding on a compatibility surface except through a row, so the writers cannot disagree
+— only one component computes decisions.
+
+**The precedence** lives with the table and is stated in full in
+[`docs/plan/alias-layer.md`](alias-layer.md). The rule the structure depends on: an
+upstream identifier that is owed wins the word, and the emitted name yields by a title
+patch at its own document, so the yielded spelling is the document's own and §4 still
+derives every emitted name from a document. Where the two upstream releases bind one
+identifier to different subjects, the row records both targets and no precedence
+resolves it.
+
+**Why this is not the compiler's decision.** The compatibility surface is a function of
+the committed package plus upstream's claims, not of the bundle. Deciding it inside
+`emit` would put a committed artifact on the emission's input side, and the gate that
+byte-compares a fresh emission against the committed tree (§2) would then be comparing
+the emission against its own output. So the resolution reads the emission's output and
+stays off its input side: the emitted tree remains a function of the bundle plus
+`published.json`, and the domain namespaces are not in the table at all — the resolution
+may not touch them.
+
+**The runtime consequence.** The lookup chain in `src/adcp/types/_lookup.py` is a
+loader, not an arbiter. The table is total over every advertised word, so the order in
+which the chain consults its layers decides nothing about what a public word means.
 
 ---
 
@@ -2346,7 +2388,7 @@ attribution entry with no upstream issue to be a `BuildFailure`,
 and that type lives in `refusal.py` — so this module cannot satisfy a total ban, the
 `BuildFailure` rule and the `MAY_RAISE` ratchet at once, and a
 local `MissingIssue` reddens the ratchet. `refusal.py` imports nothing itself, so a leaf importing
-a leaf keeps the property the ban was protecting: one module reached, and no module of the walk.
+a leaf keeps the property the ban protects: one module reached, and no module of the walk.
 The rule is therefore *imports no module of the walk*, and `refusal` is named as the one thing it
 may reach.
 
@@ -2358,9 +2400,18 @@ Four AST tests hold the graph: no
 `codegen.{schema,lower,ir,render,emit}` import inside `verify/`; no
 `codegen.{render,emit,verify}` import inside `schema/` or `lower/`; and **no `raise` of anything
 but `BuildFailure` inside `schema/` or `lower/`**. The fourth is the test that
-replaces the type-system guarantee §2 gave up: with one inhabitant at the seam the type checker
-can no longer force a handler to answer for the other branch, so the thing it was preventing — a
+carries the type-system guarantee §2 gives up: with one inhabitant at the seam the type checker
+cannot force a handler to answer for the other branch, so the thing it would prevent — a
 node reaching no outcome — is prevented by banning the only other way out.
+
+**The resolution and its renderers sit outside this graph, and the seam crosses as
+files, never as imports.** No module of `codegen/` consults a compatibility decision,
+and the resolution reaches no lowering: it reads artifacts — the emitted tree, the join
+tables, `codegen/published.json` — and writes one, `survey/identifier-resolution.tsv`,
+which the facade generator, the adapter writer, the legacy-name writer and the stub
+mirror read as their only input (§10a). The one-way property §8 states for Pydantic
+holds here in both directions: the compiler cannot depend on the compatibility surface,
+and the compatibility surface cannot depend on anything but the compiler's outputs.
 
 **Nothing repeats: where each repetition has one owner.**
 
@@ -2368,7 +2419,7 @@ node reaching no outcome — is prevented by banning the only other way out.
 | --- | --- |
 | three descent tables (`bundle.nodes`, `harness._nodes`, the walk's implicit descent) | the table's `descends` column, read by `parse`, `bundle.edges`, `verify/record.py` |
 | keyword screens with a hand-written set at every lowering | admission in `parse`, from the table |
-| the kind read in `lower.decide.decide`, in the root selectors, in `union.keyword`, in `rules.presence_only` | `parse`'s classification — and for the presence combinator that is `parse.presence_rule`, asked by `_decide`'s union arm, `_rule_sources`, `_borne_by_a_conjunct` and `lower.rules.presence_only` alike |
+| the kind read in `lower.decide.decide`, in the root selectors, in `union.keyword`, in `rules.presence_only` | `parse`'s classification — and for the presence combinator that is `parse.presence_rule`, asked by `_decide`'s union case, `_rule_sources`, `_borne_by_a_conjunct` and `lower.rules.presence_only` alike |
 | the annotation set, the rule-keyword set, the constraint spelling in three modules | rows of the table; `constraints.SPELLING` keeps the alias WORD per keyword, which is a naming fact and not a decision |
 | the applied type (`constrained_to_object`, `object_constrained`, `applied_type`) | `Node.applied`, set by `parse` through `applied_schema`'s rule |
 | node rewrites (key schema, extras store, multi-type members, `uniqueItems` stripped before the array row) | positions and node fields: `Mapping.key` at KEY, `Object.extras`, `MultiType.members`, `Array.distinct` |
@@ -2380,6 +2431,7 @@ node reaching no outcome — is prevented by banning the only other way out.
 | the widening a handler takes, chosen where it widens | the cell's `widens_to`, read by `approximate` |
 | the upstream issue for a widening, written as prose in a comment | `attribution.py`, keyed by document, pointer and keyword |
 | the exempted facts listed once per check that strikes them | two lists, deliberately: `attribution.py` holds why a MODEL says less than its document, `verify/exemptions.py` holds which DUMP facts a check strikes. One registry for both would sum two different things |
+| which class a public compatibility identifier delivers, asked by four writers | a row of `survey/identifier-resolution.tsv`, written by the resolution (§10a) and rendered by each writer for its own namespace |
 
 What stays two by design: the intersection rule, once in `lower/composition.py` for the model
 and once in `verify/compare.py` for the document (§9 says why); the `applied_schema` rule,
@@ -2400,7 +2452,7 @@ regenerating it and comparing bytes.
 ## 13. Where the semantics document forces a structure this document decides differently
 
 Each item names the sentence, the structure it forces as written, and what this document
-decides instead. The owner of the semantics document decides each.
+decides instead. Each is settled in the semantics document.
 
 1. **§3, "What the walk reads … is one document", the inlined one.** Read literally, the walk
    reads the record and so never sees a cross-document `$ref`; §5's `$ref` row needs the walk
@@ -2435,26 +2487,26 @@ decides instead. The owner of the semantics document decides each.
    `additionalProperties` and `allOf` into a branch node, where it conjoins `type`
    alone. This document extends `applied_schema` in `_base.py` to every same-instance keyword
    §5's union row compiles onto the base, and reads the result as draft-07's own semantics
-   applied at a pointer the document holds rather than as a view. If the owner reads it as a
-   view, the union row's "fields on the base, inherited by every branch" has no gradable
-   pairing and the row has to change instead.
+   applied at a pointer the document holds rather than as a view. Read as a
+   view instead, the union row's "fields on the base, inherited by every branch" has no gradable
+   pairing and the row has to change.
 
 4. **§3, "`Refusal` lives in the package every lowering imports, so any step can raise one".**
-   Closed: no lowering imports `Refusal` at all, the seam is total, and the only producer is
+   Settled: no lowering imports `Refusal` at all, the seam is total, and the only producer is
    `bundle.record`.
 
-5. **§2's refusal kinds, counted separately.** Closed: one resolved kind — VERDICT, for a
-   document with no accepted set — and CHAINED delegating to it from `bundle.record`. DEFERRED
-   retires with the outcome it named, and the semantics document's §9 states the replacement
-   rule. What the rule became is that the three APPROXIMATION figures are never summed (§10).
+5. **§2's refusal kinds, counted separately.** Settled: one resolved kind — VERDICT, for a
+   document with no accepted set — and CHAINED delegating to it from `bundle.record`. There is
+   no DEFERRED kind, and the semantics document's §9 states the rule in its place: the three
+   APPROXIMATION figures are never summed (§10).
 
-6. **§8's diff test is replaced by generation, and §8 says so.** Markdown is not a machine
+6. **§8's grid check is generation rather than a diff, and §8 says so.** Markdown is not a machine
    source for a cell's meaning, and a membership diff admits a cell that decides one thing beside
-   a sentence saying another. The grids of §5, §6 and §7 are generated from the table instead, so
+   a sentence saying another. The grids of §5, §6 and §7 are generated from the table, so
    the second copy of the what does not exist to drift. The reasoning paragraphs stay hand-written
    and are the part a reader must keep honest against the cells.
 
-7. **§4 "Names", a branch with no identity.** Closed: **no name is derived from a position.** The
+7. **§4 "Names", a branch with no identity.** Settled: **no name is derived from a position.** The
    candidates are the branch's `title`, its pinned `const`s in document key order, its `required`
    set, a bare `$ref` target's derived name, its `description`'s leading word, and the keys its
    `properties` map states; where none answers, the compiler refuses the document and the refusal
@@ -2474,7 +2526,7 @@ tree and comparing it byte for byte with the committed one.
 is a RELOCATION and not a decision, so what it forbids is an UNDECLARED change: text that moved
 because the step chose something, with no sentence in either document behind the choice. It does
 not forbid fixing a defect the semantics document has already decided. Where a step's correct
-implementation makes the emitted tree conform to a sentence it was violating, the tree moves,
+implementation makes the emitted tree conform to a sentence it violates, the tree moves,
 and the step reports the change with the document, the pointer and the sentence that decides
 it — enumerated, never aggregated.
 
@@ -2511,8 +2563,9 @@ follow, with the exit condition below.
 3. **`bundle.record`.** Replace the delegated resolver with this package's inliner (§4) for the
    packaged documents and for the verifier; keep the delegated resolver inside
    `verify/witness.py` for construction. Delete the inverse folds in the verifier. Regenerate the
-   packaged documents. *Report changes:* every packaged `.json` changes where a target was
-   canonicalised; a new round-trip failure is a real finding and not a fold's absence.
+   packaged documents. *Report changes:* every packaged `.json` changes where the delegated
+   resolver canonicalises a target; a new round-trip failure is a real finding and not a fold's
+   absence.
   *Modules unchanged.* Unblocks the verifier being a reader of the document and nothing else.
 
 4. **`codegen/ir.py` and `codegen/render.py`.** Move `Type`, `Property`, `Class`,
@@ -2520,8 +2573,8 @@ follow, with the exit condition below.
    `body_lines`, `rules.block` text, the union trailer and the root-binding text with
    `ClassDecl.rules` (runtime dataclasses), `UnionInstall` and `RootBinding`; make `Module` a
    value with `declarations` and let `render.py` write every string. Add the Pydantic import
-   ban test. *Bytes.* Unblocks §7 and §8; the decision layer no longer imports the model
-   layer.
+   ban test. *Bytes.* Unblocks §7 and §8; after it the decision layer does not import the
+   model layer.
 
 5. **`codegen/schema/`.** Declare the node kinds and write `parse`, with positions, the applied
    type and admission from the table. Rewrite each handler to take its node: `lower_object`,
@@ -2529,7 +2582,7 @@ follow, with the exit condition below.
    `lower/<kind>.py`, and `decide` becomes the exhaustive match. Remove the three node
    rewrites and `object_constrained`, `content_key`, the HANDLED sets and the root selectors in
    `bundle.py`. *Report changes:* a refusal's keyword and pointer may move to the node that
-   carries it where today they name a rewritten node; the key-schema union and the empty-schema
+   carries it, away from the rewritten node they otherwise name; the key-schema union and the empty-schema
    `additionalProperties` on a class stop refusing or crashing. *Tree unchanged where a
    document emitted before.* Unblocks §5 and §6 in full.
 
@@ -2538,7 +2591,7 @@ follow, with the exit condition below.
    handler reads node fields. The conversion to it is not one commit's worth of work, and it is
    not atomic: §4's rule is about the WALK and not about field
    access. "One parser is the one reading" forbids a second traversal of the raw document; it
-   does not forbid a half-migrated handler being handed the mapping its own node was built
+   does not forbid a half-migrated handler being handed the mapping its own node is built
    from. So during this step a node may carry its originating mapping, `parse` performs the one
    traversal, and each handler converts to node fields one kind at a time — each conversion its
    own commit, each checked by the byte compare. **The step is not complete until that carrier
@@ -2560,7 +2613,7 @@ follow, with the exit condition below.
    holds, and the moved pointers, which are enumerated and explained.
 
 6. **Refusal as a value.** `Refusal` stops subclassing `Exception`; every handler returns
-   `Lowering | Refusal`; `first_refusal` replaces the try/except in `lower_document`;
+   `Lowering | Refusal`; the try/except in `lower_document` becomes `first_refusal`;
    `lower_document` returns a value to the run. The type checker is the test. *No change in
    outcomes.* Unblocks §2's totality.
 
@@ -2587,7 +2640,7 @@ follow, with the exit condition below.
    justification is that a module cannot import from a module no run wrote. The static closure of
    every `$ref` satisfies that and overshoots it: it
    writes modules nothing imports and nobody named, and adds aliases to the public
-   `constraints.py`. So the run writes the documents it was named plus what an attempted lowering
+   `constraints.py`. So the run writes the documents it is named plus what an attempted lowering
    actually referenced, as a fixed point over `Module.asked` — which satisfies §10's sentence
    exactly, because every import resolves and nothing else is written. The closure is still what
    the ORDER is computed over; it is not what the run emits.

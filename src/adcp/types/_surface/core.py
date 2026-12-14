@@ -206,6 +206,7 @@ from .._schemas.core.async_response_data import (
 )
 from .._schemas.core.async_response_data import AdCPAsyncResponseDataRejected as AdCPAsyncResponseDataRejected
 from .._schemas.core.async_response_data import AdCPAsyncResponseDataSubmitted as AdCPAsyncResponseDataSubmitted
+from .._schemas.core.async_response_data import Async as Async
 from .._schemas.core.async_response_data import Batch as Batch
 from .._schemas.core.async_response_data import BuildCreativeAsyncInputRequired as BuildCreativeAsyncInputRequired
 from .._schemas.core.async_response_data import BuildCreativeAsyncSubmitted as BuildCreativeAsyncSubmitted
@@ -273,7 +274,6 @@ from .._schemas.core.async_response_data import (
 )
 from .._schemas.core.async_response_data import Results as Results
 from .._schemas.core.async_response_data import Single as Single
-from .._schemas.core.async_response_data import SubmittedResponse as SubmittedResponse
 from .._schemas.core.async_response_data import SyncCatalogsAsyncInputRequired as SyncCatalogsAsyncInputRequired
 from .._schemas.core.async_response_data import SyncCatalogsAsyncSubmitted as SyncCatalogsAsyncSubmitted
 from .._schemas.core.async_response_data import SyncCatalogsAsyncWorking as SyncCatalogsAsyncWorking
@@ -2334,6 +2334,7 @@ __all__ = [
     'AssetVariantZip',
     'AssetVideo',
     'AssignmentTracker',
+    'Async',
     'AttestationAgentIssuer',
     'AttestationAgentSubject',
     'AttestationBrandIssuer',
@@ -3731,7 +3732,6 @@ __all__ = [
     'StoreCatchments',
     'StoreItem',
     'StringArray',
-    'SubmittedResponse',
     'Supported',
     'SyncAudiences',
     'SyncCatalogsAsyncInputRequired',

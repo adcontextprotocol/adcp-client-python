@@ -92,7 +92,7 @@ from .._schemas.compliance.task_completion_data import GetCreativeFeaturesComple
 from .._schemas.compliance.task_completion_data import GetSignalsCompletion as GetSignalsCompletion
 from .._schemas.compliance.task_completion_data import InFlight as InFlight
 from .._schemas.compliance.task_completion_data import Rejected as Rejected
-from .._schemas.compliance.task_completion_data import SubmittedResponse as SubmittedResponse
+from .._schemas.compliance.task_completion_data import ResponseSubmitted as ResponseSubmitted
 from .._schemas.compliance.task_completion_data import Unchanged as Unchanged
 
 __all__ = [
@@ -128,10 +128,10 @@ __all__ = [
     'ProvenanceAuditObservationsSuccess',
     'RawAttestation',
     'Rejected',
+    'ResponseSubmitted',
     'SeedSuccess',
     'SimulationSuccess',
     'StateTransitionSuccess',
-    'SubmittedResponse',
     'Unchanged',
     'UpstreamTrafficSuccess',
     'UpstreamTrafficSuccessRecordedCallsItem',

@@ -597,6 +597,7 @@ __all__ = [
     "AssignmentOperations2",
     "AssignmentTracker",
     "Assignments",
+    "Async",
     "AttestationAgentIssuer",
     "AttestationAgentSubject",
     "AttestationBrandIssuer",
@@ -2412,6 +2413,7 @@ __all__ = [
     "GetProductsResponseIncompleteItemScope",
     "GetProductsResponseRefinementAppliedItem",
     "GetProductsResponseRejected",
+    "GetProductsResponseSubmitted",
     "GetProductsResponseUnion",
     "GetProductsSubmitted",
     "GetProductsSubmittedResponse",
@@ -4042,6 +4044,7 @@ __all__ = [
     "ResponsePayloadJWSEnvelopeResponsePayload",
     "ResponsePayloadJWSEnvelopeResponsePayloadTask",
     "ResponsePayloadJwsEnvelope",
+    "ResponseSubmitted",
     "ResponseType",
     "Responsive",
     "ResponsiveCreativeFormatDeclaration",
@@ -5800,6 +5803,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetCreativeFeaturesCompletion",
         "GetSignalsCompletion",
         "Rejected",
+        "ResponseSubmitted",
     ),
     "adcp.types._schemas.content_standards.artifact": (
         "Artifact",
@@ -6288,6 +6292,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdCPAsyncResponseDataRejected",
         "AdCPAsyncResponseDataSubmitted",
         "AdcpAsyncResponseData",
+        "Async",
         "Batch",
         "BuildCreativeAsyncInputRequired",
         "BuildCreativeAsyncSubmitted",
@@ -10713,6 +10718,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetProductsResponseIncompleteItem",
         "GetProductsResponseIncompleteItemScope",
         "GetProductsResponseRefinementAppliedItem",
+        "GetProductsResponseSubmitted",
         "GetProductsSuccess",
         "GetProductsSuccessResponse",
         "GetProductsUnchanged",
@@ -16546,6 +16552,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.compliance.task_completion_data import GetCreativeFeaturesCompletion as GetCreativeFeaturesCompletion
     from adcp.types._schemas.compliance.task_completion_data import GetSignalsCompletion as GetSignalsCompletion
     from adcp.types._schemas.compliance.task_completion_data import Rejected as Rejected
+    from adcp.types._schemas.compliance.task_completion_data import ResponseSubmitted as ResponseSubmitted
     from adcp.types._schemas.content_standards import artifact as artifact
     from adcp.types._schemas.content_standards import content_standards as content_standards
     from adcp.types._schemas.content_standards.artifact import Artifact as Artifact
@@ -17366,6 +17373,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult as AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataRejected as AdCPAsyncResponseDataRejected
     from adcp.types._schemas.core.async_response_data import AdCPAsyncResponseDataSubmitted as AdCPAsyncResponseDataSubmitted
+    from adcp.types._schemas.core.async_response_data import Async as Async
     from adcp.types._schemas.core.async_response_data import Batch as Batch
     from adcp.types._schemas.core.async_response_data import BuildCreativeAsyncInputRequired as BuildCreativeAsyncInputRequired
     from adcp.types._schemas.core.async_response_data import BuildCreativeAsyncSubmitted as BuildCreativeAsyncSubmitted
@@ -21189,6 +21197,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse
     from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsSuccessResponse
     from adcp.types._schemas.media_buy.get_products_response import GetProductsResponse as LegacyGetProductsResponse
+    from adcp.types._schemas.media_buy.get_products_response import GetProductsResponseSubmitted as GetProductsResponseSubmitted
     from adcp.types._schemas.media_buy.get_products_response import GetProductsSuccess as GetProductsSuccess
     from adcp.types._schemas.media_buy.get_products_response import GetProductsUnchanged as GetProductsUnchanged
     from adcp.types._schemas.media_buy.get_products_response import IncompleteItem as GetProductsResponseIncompleteItem

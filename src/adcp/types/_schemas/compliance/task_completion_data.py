@@ -12,7 +12,7 @@ from ..media_buy.get_products_response import (
     GetProductsFailed,
     GetProductsInFlight,
     GetProductsRejectedResponse,
-    GetProductsSubmittedResponse,
+    GetProductsResponseSubmitted,
     GetProductsSuccess,
     GetProductsUnchanged,
 )
@@ -64,7 +64,7 @@ class Completed(ComplianceTaskCompletionData, GetProductsSuccess):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/0', branch=3)
 
 
-class SubmittedResponse(ComplianceTaskCompletionData, GetProductsSubmittedResponse):
+class ResponseSubmitted(ComplianceTaskCompletionData, GetProductsResponseSubmitted):
     """
     Async task envelope for a queued get_products task: the already-published Get Products - Submitted envelope, which requires task_id and states that products land on the completion artefact rather than here.
     """
@@ -115,7 +115,7 @@ class GetCreativeFeaturesCompletion(ComplianceTaskCompletionData, GetCreativeFea
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='compliance/task-completion-data.json', pointer='#/anyOf/3')
 
 
-ComplianceTaskCompletionData._branch_models = (Unchanged, Rejected, Failed, Completed, SubmittedResponse, InFlight, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
+ComplianceTaskCompletionData._branch_models = (Unchanged, Rejected, Failed, Completed, ResponseSubmitted, InFlight, GetSignalsCompletion, CreateMediaBuyCompletion, GetCreativeFeaturesCompletion,)
 ComplianceTaskCompletionData.model_rebuild(force=True)
 
 

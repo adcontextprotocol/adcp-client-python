@@ -52,7 +52,7 @@ from ..media_buy.get_products_response import (
     GetProductsFailed,
     GetProductsInFlight,
     GetProductsRejectedResponse,
-    GetProductsSubmittedResponse,
+    GetProductsResponseSubmitted,
     GetProductsSuccess,
     GetProductsUnchanged,
 )
@@ -140,7 +140,7 @@ class GetProductsResponseCompleted(AdCPAsyncResponseData, GetProductsSuccess):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/0', branch=3)
 
 
-class SubmittedResponse(AdCPAsyncResponseData, GetProductsSubmittedResponse):
+class Async(AdCPAsyncResponseData, GetProductsResponseSubmitted):
     """
     Response for completed or failed get_products
     """
@@ -840,7 +840,7 @@ class SyncCatalogsAsyncSubmitted(AdCPAsyncResponseData, SyncCatalogsSubmitted):
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/async-response-data.json', pointer='#/anyOf/41')
 
 
-AdCPAsyncResponseData._branch_models = (Unchanged, GetProductsResponseRejected, GetProductsResponseFailed, GetProductsResponseCompleted, SubmittedResponse, InFlight, AdCPAsyncResponseDataRejected, GetProductsAsyncWorking, GetProductsAsyncInputRequired, GetProductsAsyncSubmitted, RequestProposalsResponseProposedCompleted, RequestProposalsResponseProductsAvailableCompleted, RequestProposalsResponseRejectedCompleted, RequestProposalsResponseCompactTaskSubmitted, RequestProposalsAsyncSubmitted, ProductsResults, RefineProposalsResponseCompactTaskSubmitted, RefineProposalsAsyncSubmitted, Results, DeclineProposalsResponseCompactTaskSubmitted, MediaBuyCommitmentResponseCompleted, MediaBuyCommitmentResponseFailed, MediaBuyCommitmentResponseSubmitted, ControlMediaBuyResponseCompleted, ControlMediaBuyResponseFailed, ControlMediaBuyResponseSubmitted, AdCPAsyncResponseDataSubmitted, Working, InputRequired, AdCPAsyncResponseDataGetSignalsResponse, GetSignalsAsyncWorking, GetSignalsAsyncSubmitted, CreateMediaBuyResponseSuccess, CreateMediaBuyResponseError, CreateMediaBuyResponseSubmitted, CreateMediaBuyAsyncWorking, CreateMediaBuyAsyncInputRequired, CreateMediaBuyAsyncSubmitted, UpdateMediaBuyResponseSuccess, UpdateMediaBuyResponseError, UpdateMediaBuyResponseSubmitted, UpdateMediaBuyAsyncWorking, UpdateMediaBuyAsyncInputRequired, UpdateMediaBuyAsyncSubmitted, AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult, BuildCreativeResponseSuccess, MultiSuccess, VariantSuccess, Estimate, BuildCreativeResponseError, BuildCreativeResponseSubmitted, Single, Batch, Variant, PreviewCreativeResponseSubmitted, BuildCreativeAsyncWorking, BuildCreativeAsyncInputRequired, BuildCreativeAsyncSubmitted, GetCreativeFeaturesResponseCompleted, GetCreativeFeaturesResponseError, GetCreativeFeaturesResponseSubmitted, GetCreativeFeaturesAsyncSubmitted, SyncCreativesResponseSuccess, SyncCreativesResponseError, SyncCreativesResponseSubmitted, SyncCreativesAsyncWorking, SyncCreativesAsyncInputRequired, SyncCreativesAsyncSubmitted, SyncCatalogsResponseCompleted, SyncCatalogsResponseError, SyncCatalogsResponseSubmitted, SyncCatalogsAsyncWorking, SyncCatalogsAsyncInputRequired, SyncCatalogsAsyncSubmitted,)
+AdCPAsyncResponseData._branch_models = (Unchanged, GetProductsResponseRejected, GetProductsResponseFailed, GetProductsResponseCompleted, Async, InFlight, AdCPAsyncResponseDataRejected, GetProductsAsyncWorking, GetProductsAsyncInputRequired, GetProductsAsyncSubmitted, RequestProposalsResponseProposedCompleted, RequestProposalsResponseProductsAvailableCompleted, RequestProposalsResponseRejectedCompleted, RequestProposalsResponseCompactTaskSubmitted, RequestProposalsAsyncSubmitted, ProductsResults, RefineProposalsResponseCompactTaskSubmitted, RefineProposalsAsyncSubmitted, Results, DeclineProposalsResponseCompactTaskSubmitted, MediaBuyCommitmentResponseCompleted, MediaBuyCommitmentResponseFailed, MediaBuyCommitmentResponseSubmitted, ControlMediaBuyResponseCompleted, ControlMediaBuyResponseFailed, ControlMediaBuyResponseSubmitted, AdCPAsyncResponseDataSubmitted, Working, InputRequired, AdCPAsyncResponseDataGetSignalsResponse, GetSignalsAsyncWorking, GetSignalsAsyncSubmitted, CreateMediaBuyResponseSuccess, CreateMediaBuyResponseError, CreateMediaBuyResponseSubmitted, CreateMediaBuyAsyncWorking, CreateMediaBuyAsyncInputRequired, CreateMediaBuyAsyncSubmitted, UpdateMediaBuyResponseSuccess, UpdateMediaBuyResponseError, UpdateMediaBuyResponseSubmitted, UpdateMediaBuyAsyncWorking, UpdateMediaBuyAsyncInputRequired, UpdateMediaBuyAsyncSubmitted, AdCPAsyncResponseDataMediaBuyDeliveryWebhookResult, BuildCreativeResponseSuccess, MultiSuccess, VariantSuccess, Estimate, BuildCreativeResponseError, BuildCreativeResponseSubmitted, Single, Batch, Variant, PreviewCreativeResponseSubmitted, BuildCreativeAsyncWorking, BuildCreativeAsyncInputRequired, BuildCreativeAsyncSubmitted, GetCreativeFeaturesResponseCompleted, GetCreativeFeaturesResponseError, GetCreativeFeaturesResponseSubmitted, GetCreativeFeaturesAsyncSubmitted, SyncCreativesResponseSuccess, SyncCreativesResponseError, SyncCreativesResponseSubmitted, SyncCreativesAsyncWorking, SyncCreativesAsyncInputRequired, SyncCreativesAsyncSubmitted, SyncCatalogsResponseCompleted, SyncCatalogsResponseError, SyncCatalogsResponseSubmitted, SyncCatalogsAsyncWorking, SyncCatalogsAsyncInputRequired, SyncCatalogsAsyncSubmitted,)
 AdCPAsyncResponseData.model_rebuild(force=True)
 
 

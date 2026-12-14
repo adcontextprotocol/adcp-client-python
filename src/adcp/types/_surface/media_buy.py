@@ -347,7 +347,7 @@ from .._schemas.media_buy.get_products_response import GetProductsInFlight as Ge
 from .._schemas.media_buy.get_products_response import GetProductsInFlightStatus as GetProductsInFlightStatus
 from .._schemas.media_buy.get_products_response import GetProductsRejectedResponse as GetProductsRejectedResponse
 from .._schemas.media_buy.get_products_response import GetProductsResponse as GetProductsResponse
-from .._schemas.media_buy.get_products_response import GetProductsSubmittedResponse as GetProductsSubmittedResponse
+from .._schemas.media_buy.get_products_response import GetProductsResponseSubmitted as GetProductsResponseSubmitted
 from .._schemas.media_buy.get_products_response import GetProductsSuccess as GetProductsSuccess
 from .._schemas.media_buy.get_products_response import GetProductsUnchanged as GetProductsUnchanged
 from .._schemas.media_buy.get_products_response import IncompleteItem as GetProductsResponseIncompleteItem
@@ -919,8 +919,8 @@ __all__ = [
     'GetProductsResponseIncompleteItem',
     'GetProductsResponseIncompleteItemScope',
     'GetProductsResponseRefinementAppliedItem',
+    'GetProductsResponseSubmitted',
     'GetProductsSubmitted',
-    'GetProductsSubmittedResponse',
     'GetProductsSuccess',
     'GetProductsUnchanged',
     'GetProductsWorking',

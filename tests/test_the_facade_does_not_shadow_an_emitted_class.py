@@ -63,7 +63,7 @@ import adcp.types._schemas as schemas
 #: Each value is what the facade actually delivers. Read the first row as: a class of ours
 #: is named ``Action``, and ``adcp.types.Action`` is our ``CreativeAction``.
 #:
-#: **TWENTY-FIVE.** The set was first recorded at 17 because :func:`_emitted_by_name` keyed
+#: **TWENTY-FOUR.** The set was first recorded at 17 because :func:`_emitted_by_name` keyed
 #: on the name each module BINDS a class under rather than on the class's own ``__name__``;
 #: four of those 17 were alias bindings the emitted modules carry themselves and were never
 #: class names. Keyed correctly the population is this one.
@@ -72,9 +72,9 @@ import adcp.types._schemas as schemas
 #: **23 are an UNTITLED node named from its property key** -- seven documents each state a
 #: ``scope`` property with no ``title``, so seven classes are named ``Scope`` -- **1 was
 #: introduced by a patch of ours** (``patches/9302`` titled
-#: ``media-buy/get-products-response.json#/oneOf/4`` with the identifier upstream publishes
-#: for ``media-buy/get-products-async-response-submitted.json``), and 1 is both across
-#: several claimants. **No case is two documents stating the same title.**
+#: several claimants. **No case is two documents stating the same title.** The patch-introduced
+#: entry is discharged: the branch carries a title of its own, so the upstream identifier
+#: resolves with no contest.
 SHADOWED: dict[str, str] = {
     "Action": "CreativeAction",
     "Asset": "AssetsItem",
@@ -84,7 +84,6 @@ SHADOWED: dict[str, str] = {
     "ByPackageItem": "MediaBuyDeliveriesItemByPackageItem",
     "Components": "FormatOptionRef",
     "Creative": "CreativesItem",
-    "GetProductsSubmittedResponse": "GetProductsSubmitted",
     "HistoryItem": "ObjTimestampTypeData",
     "Identity": "IdentitiesItem",
     "Item": "Annotated",

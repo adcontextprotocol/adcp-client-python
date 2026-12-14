@@ -11,105 +11,109 @@ layout and guarantees; that one covers subclassing. For how the tree is produced
 
 ## Where to import from
 
+Three import paths resolve, and each is served differently. The flat namespace and the
+upstream module paths render from one committed table,
+`survey/identifier-resolution.tsv` — one row per public identifier, naming the one class
+it delivers. The domain path renders from nothing: it is the emitted tree itself, a
+function of the pinned bundle alone.
+
 ### The flat namespace
 
 ```python
-from adcp.types import CreateMediaBuyRequest, GetProductsResponse, ProtocolEnvelope
+from adcp.types import CreateMediaBuyRequest, GetProductsResponse, Product
 ```
 
-`adcp.types.__all__` carries 925 entries binding 923 distinct names. This is the spelling
-to use, and it resolves for every name exactly one schema declares.
+Every word `adcp.types` advertises has one row in the resolution table, and the row
+names the defining module and the attribute the word delivers. The facade renders those
+rows into the package's literals; the runtime lookup loads the literals and arbitrates
+nothing. This is the path for everyday code: the shortest spelling, and a word it serves
+means exactly one class.
 
-### The domain tree, for names several schemas declare
+A word several documents declare, where no claim settles which, is refused rather than
+guessed, and the refusal's error names the domain paths that resolve. Reach for the
+domain path when you hit one.
+
+### The domain path, for names several schemas declare
 
 AdCP names an inline object after the property that holds it, so several schemas
-legitimately declare a class called `Creative` or `QuerySummary`. The flat namespace binds
-one of them per name; `adcp.types.domains` follows the bundle's own layout — 26 domain
-roots, one module per schema file — so the import path says which one you mean:
+legitimately declare a class called `Creative` or `QuerySummary`. The domain path says
+which one you mean, because the import spelling names the schema:
 
 ```python
-from adcp.types.domains.creative.list_creatives_response import Creative
+from adcp.types.media_buy import GetProductsResponse                      # one domain
+from adcp.types.domains.creative.list_creatives_response import Creative  # one document
 from adcp.types.domains.core.product import Product
 ```
 
-[shared-type-names.md](shared-type-names.md) is the generated table of every such name and
-the modules that declare it: 488 names across 1532 variants. Reach for the domain path when
-that table lists your name, or when you want a spelling that cannot be repointed by a name
-becoming ambiguous later.
+`adcp.types.<domain>` carries every class of one domain, and
+`adcp.types.domains.<domain>.<document>` is the module one schema document emits. Both
+are functions of the pinned bundle: they render from no table, they carry no claims, and
+the resolution is forbidden from touching them. Two consequences for a consumer:
 
-`adcp.types` also exports curated prefixed aliases for the variants adopters have needed —
-`ListCreativesCreative`, `DeliveryCreative`, and the rest — and
-[extending-types.md](extending-types.md) covers choosing between those and the domain path
-when you are subclassing. This document does not repeat that guidance.
+- the spelling names the schema, so it stays unambiguous however many documents declare
+  the class name;
+- a domain spelling cannot be repointed by a word becoming contested, because no
+  precedence applies here.
 
-### The curated topic modules
+Use the domain path when the flat word is refused as ambiguous, when the flat word
+serves a different document's class than yours, or when you want an import that no
+schema addition can move.
+
+### The upstream module paths
 
 ```python
-from adcp.types.protocol import ProtocolEnvelope, AdcpVersionEnvelope
+from adcp.types.aliases import CreateMediaBuySuccessResponse
 from adcp.types.legacy import LegacyCreative
 ```
 
-`adcp.types.core`, `creative`, `media_buy`, `signals`, `protocol` and `legacy` are
-hand-picked partial views. They are stable, but they are narrower than the domain tree
-and are not derived from the bundle, so a new schema does not appear in one until someone
-adds it.
+`adcp.types.aliases`, `adcp.types.legacy`, `adcp.types.legacy_names`, and
+`adcp.types.experimental_identity` serve the spellings an upstream `adcp` release
+publishes, at the module paths that release uses, so an application ported from
+upstream keeps its imports unchanged. They render from the same resolution table as the
+flat namespace: each module is a projection of the table's rows for its own namespace,
+and a writer handed no row writes nothing.
 
-### One tree: the definition site IS the public address
+These paths are load-bearing, not a courtesy: upstream's kept machinery imports them at
+module scope from seven modules of this SDK. Even so, write new code against the flat
+namespace or the domain path — the upstream paths exist for ported code.
 
-`adcp.types.domains` is not a mirror of a private tree. It is where
-`datamodel-code-generator` writes, so the module that DEFINES a class is the module an
-adopter imports it from. There is no second tree, no copying step, and nothing that can
-drift between them — `scripts/generate_types.py` points `--output` straight at
-`src/adcp/types/domains/`, and the consolidation step writes only the namespaces derived
-from it (`_generated.py`, each `<domain>/__init__.py`, `error_details.py`).
+### Every spelling is the same class
 
-Every other spelling resolves to the same class object. A public name is a re-export of
-the class its generated module defines, never a second class built from the first:
+A public name is a re-export of the class its emitted module defines, never a second
+class built from the first:
 
 ```python
 from adcp.types import Product
 from adcp.types.domains.core.product import Product as Defined
 
 assert Product is Defined
-assert Product.__module__ == "adcp.types.domains.core.product"
+assert Product.__module__ == "adcp.types._schemas.core.product"
 ```
 
-`tests/test_export_surface_is_derived.py` holds this across the surface: every public name
-must be identical to the attribute of the module that defines it, and every generated
-public class must be reachable under some public name. A runtime copy cannot pass the
-identity check, because `create_model` stamps the calling module onto what it builds.
+`adcp.types.domains.<domain>.<document>` is bound in `sys.modules` as the same object as
+the defining `adcp.types._schemas` module, so nothing is copied and nothing can drift.
+Because every path delivers the one class, a value constructed through one spelling
+passes an `isinstance` check written against another, and `match` statements behave the
+same whichever import produced the value.
+
+### Which path, when
+
+| you are | import from |
+|---|---|
+| writing new application code | the flat namespace, `adcp.types` |
+| naming a class several documents declare | the domain path |
+| porting an application off an upstream release | its existing spellings, unchanged |
+| writing code inside this SDK | the flat namespace or a domain path, never an upstream module path |
 
 ## What is deliberately not public
 
-`adcp.types._generated` is internal. It binds a bare type name that several generated
-modules define to a single winner, chosen by module sort order — so a schema addition can
-repoint a name an adopter already imports, and the only trace is a line in a regenerated
-file. A domain path cannot move that way: it names the declaring schema.
-
-What a domain path does not protect you from is a NUMBERED class name. Codegen numbers
-anonymous variant classes by traversal order, so `Assets162` can name a different shape
-after the next regeneration whatever path you reach it by. `aliases.py` exists to give
-those a stable spelling, and `adcp.types` is where you import it from.
-
-That is not hypothetical. `_generated` rebinds the whole `AuthorizedAgents*` window at
-runtime — `AuthorizedAgents = AuthorizedAgents1`, `AuthorizedAgents1 = AuthorizedAgents2`,
-and so on — to preserve historical variant numbering, while mypy keeps the pre-rebind
-declarations. Aliasing the shifted names therefore bound each of the six authorization
-aliases to the runtime class it names but to the *static type of its neighbour*, which made
-every documented constructor call fail `mypy --strict`. `aliases.py` now imports the raw
-variants to keep the runtime object and the static type identical, and records the whole
-episode at the import.
-
-The ban is mechanical. `tests/test_import_layering.py` walks the AST of every non-facade
-module and fails on an import whose module starts with the one forbidden prefix:
-
-```python
-_FORBIDDEN_PREFIXES = ("adcp.types._generated",)
-```
-
-`ast.walk` sees `if TYPE_CHECKING:` blocks and function-local imports too, so no spelling
-slips past it. `test_generated_tree_is_not_forbidden` in the same file asserts the tuple
-stays that short: re-adding `adcp.types.domains` would forbid the definition site.
+Modules whose names begin with an underscore are the machinery the public paths stand
+on: `adcp.types._schemas` is the definition site the domain path mirrors,
+`adcp.types._adapter` is a rendered layer the flat lookup loads, and
+`adcp.types._generated` and `adcp.types._lookup` are internal plumbing. None of them is
+a supported import. Everything they bind is reachable through the three public paths,
+and what each public word means is decided in the resolution table — importing around
+the public paths buys a spelling that can change without notice.
 
 ## `AdcpRequest` and `AdcpResponse`: what a message is, before you know the tool
 
@@ -119,8 +123,8 @@ from adcp.types.base import AdcpRequest, AdcpResponse
 
 Every request and response message of every task in the pinned bundle's task registry
 descends from one of these two — 154 of 154 messages, over 77 tasks. They are the answer to
-"is this an AdCP request?", which no type in this SDK used to be able to give: the name that
-should mean it, `adcp.types.Request`, resolves to a body fragment of one tool.
+"is this an AdCP request?", which no other type in this SDK can give: the name that looks
+like it should mean it, `adcp.types.Request`, resolves to a body fragment of one tool.
 
 They are plain classes. They are not `BaseModel` subclasses, they declare no fields, and
 that is deliberate: a field on the marker would put `adcp_version` on
@@ -143,7 +147,7 @@ by construction of the pass that inserts it.
 | `get_adcp_error()` | `AdcpResponse` | a typed `Error`, or `None` |
 | `get_message()` / `get_replayed()` | `AdcpResponse` | the envelope's message and replay marker |
 
-`None` means *this tool's schema declares no such field*, not *the field was empty*. Of the
+`None` means *this tool's schema declares no such field*, not *the field is empty*. Of the
 87 request schemas, 80 declare `context`, 49 declare `account`, 43 declare
 `idempotency_key` and 19 declare `push_notification_config` — the axes are genuinely
 ragged, so an accessor that answers `None` is answering correctly.
@@ -164,8 +168,7 @@ if not (issubclass(model, AdcpRequest) and issubclass(model, AdcpVersionEnvelope
     raise TypeError("a tool request model must be an SDK task-request type")
 ```
 
-Neither alone is sufficient, and this was settled by building the forgeries rather than
-reasoning about them. `AdcpRequest` is field-less, so inheriting it grants nothing — a class
+Neither alone is sufficient. `AdcpRequest` is field-less, so inheriting it grants nothing — a class
 can declare it as a base and invent whatever fields it likes. `AdcpVersionEnvelope` refuses
 that, because inheriting it is what supplies the two spec fields; but it accepts a model
 that composes the envelope without being any task's message. The conjunction refuses all
@@ -199,7 +202,7 @@ Three classifiers, derived once from the MRO — there is no per-class table to 
 They partition `model_fields`, which is pinned by a test. The tie-breaks follow the
 envelopes' own text: `context` is protocol, because the spec says the envelope declaration
 is authoritative where a body-level mirror also exists; a `status` narrowed to a `Literal`
-on a payload arm is still protocol; `errors` is payload and `adcp_error` protocol, because
+on a payload branch is still protocol; `errors` is payload and `adcp_error` protocol, because
 the spec says the two must be treated as distinct fields by name. `adcp_version` reports as
 version rather than payload even though the wire calls it payload, so that a transport
 composing a `DataPart` or an audit record gets tool arguments only — union the two sets if
@@ -215,15 +218,15 @@ you want payload-including-version.
 | responses with `AdcpVersionEnvelope` | 70 / 77 |
 | responses with `ProtocolEnvelope` | 67 / 77 |
 
-Counted per arm: a union-rooted message counts only when *every* class it can validate into
-has the ancestry, because an arm is what a buyer actually receives.
+Counted per branch: a union-rooted message counts only when *every* class it can validate into
+has the ancestry, because a branch is what a buyer actually receives.
 
 The residues are the spec's, not the SDK's, and they are visible rather than papered over.
 `creative/validate-input-request.json` declares no version fields at all, so the SDK does
 not invent them; its `version_fields()` is empty while `get_adcp_version()` still answers,
 because the accessor reads the instance, not the MRO. The five compact media-buy responses
 compose an envelope-free shared response, and the two proposals responses carry a submitted
-arm that declares no version fields. Ten task responses do not compose the protocol
+branch that declares no version fields. Ten task responses do not compose the protocol
 envelope despite its own "REQUIRED on every task response envelope" claim.
 
 Each residue is pinned by equality in the SDK's guard, so a schema that gains the ancestry
@@ -233,7 +236,7 @@ residue schema; run it against a checkout or an installed wheel.
 
 ## Response variations
 
-A task response whose schema root is a union generates one class per arm and a plain
+A task response whose schema root is a union generates one class per branch and a plain
 `TypeAlias` over them. There is no `RootModel` and no `.root`:
 
 ```python
@@ -263,37 +266,36 @@ from pydantic import TypeAdapter
 response = TypeAdapter(CreateMediaBuyResponse).validate_python(raw)
 ```
 
-Validation resolves arms left to right. Where the schema gives an arm a discriminating
+Validation resolves branches left to right. Where the schema gives a branch a discriminating
 `const`, that becomes a defaulted `Literal` field and pydantic takes it as a fast path. But
-most arms have no such tag: of the 58 numbered arm classes across the 22 union-rooted
+most branches have no such tag: of the 58 numbered branch classes across the 22 union-rooted
 response modules, 47 declare no `status` field of their own and are distinguished by their
-required sets instead — `create-media-buy-response.json`'s error arm is identified by
+required sets instead — `create-media-buy-response.json`'s error branch is identified by
 requiring `errors` and nothing else. A synthetic discriminator field would make every union
 pydantic-discriminated, and is refused: it would be either a non-spec field on the wire or a
 serialization-excluded phantom that still shows up in `model_fields`, the extra policy and
 the idempotency hash.
 
-### The numbered names, and what replaces them
+### The numbered names, and the semantic aliases
 
 `CreateMediaBuyResponse1` is a positional name, and a positional name's meaning can change
-without the thing it names changing: insert an arm into a `oneOf` upstream and
-`CreateMediaBuyResponse2` becomes a different arm.
+without the thing it names changing: insert a branch into a `oneOf` upstream and
+`CreateMediaBuyResponse2` becomes a different branch.
 
-The schema already carries better names — `create-media-buy-response.json` titles its arms
+The schema carries better names — `create-media-buy-response.json` titles its branches
 `CreateMediaBuySuccess`, `CreateMediaBuyError` and `CreateMediaBuySubmitted` — and
-`aliases.py` hand-transcribes most of them back today:
+`aliases.py` binds a semantic spelling for most of them:
 
 ```python
 from adcp.types import CreateMediaBuySuccessResponse   # == CreateMediaBuyResponse1
 ```
 
-A rule that derives each arm's name from its own schema node now exists in the repository
-and is graded, and the old-to-new table for all 58 numbered arm classes is derivable from
-it. **The renames are not applied yet**, and 38 numeric-suffixed names are still on the flat
-surface. Until they are, prefer the semantic alias over the numbered class where one exists,
-and expect the numbered names to be removed in a future major with a deprecation shim and a
-migration table. Writing new code against `CreateMediaBuyResponse2` is writing against the
-drift channel.
+The repository carries a graded rule that derives each branch's name from its own schema
+node, and the old-to-new table for all 58 numbered branch classes is derivable from it. The
+flat surface carries 38 numeric-suffixed names, so: prefer the semantic alias over
+the numbered class where one exists, and expect the numbered names to be removed in a
+future major with a deprecation shim and a migration table. Writing new code against
+`CreateMediaBuyResponse2` is writing against the drift channel.
 
 See [design/type-generation.md](design/type-generation.md) for the rule itself and what
 remains to wire it.
@@ -305,8 +307,8 @@ covers each in full, including the subclassing rules.
 
 - **A scalar schema root is a plain scalar.** `PropertyTag` is a `str` subclass carrying the
   schema's constraints, not a `RootModel` wrapper. `tag == "sports"` is `True`.
-- **An object-union root is a type alias.** Construct the arm you mean; use `TypeAdapter`
-  when the arm is not known in advance. A root that composes rather than naming a single
+- **An object-union root is a type alias.** Construct the branch you mean; use `TypeAdapter`
+  when the branch is not known in advance. A root that composes rather than naming a single
   scalar keeps its `RootModel`; `isinstance(x, RootModel)` distinguishes them.
 - **A root `allOf` plus `$ref` is inheritance.** `GetProductsRequest` *is* an
   `AdcpVersionEnvelope`; the envelope's fields are not copied onto it. So an `isinstance`
@@ -319,27 +321,29 @@ covers each in full, including the subclassing rules.
 
 ## What this surface refuses to do
 
-Each of these has been proposed, and the reason it was refused is the reason not to propose
-it again.
+Each of these is refused by design, and the reason it is refused is the reason not to
+propose it.
 
 - **No post-hoc `__all__` deduplication.** Duplicate entries are a symptom of an emitter
   that appends instead of unioning. De-duplicating downstream preserves the defect and
-  hides its signal; the emitter should write sets instead. Two duplicates remain today,
-  `WholesaleFeedEvent` and `WholesaleFeedWebhook`, and they are the emitter's to fix.
-- **No second mechanism to reach the public classes.** When an injected validator failed to
-  reach the public canonical models, the fix was to delete the runtime copy so inheritance
-  carries it — not to carry validators onto the copies as well. Doubling the mechanism that
-  caused a gap means every future validator needs the second carry, and the day one is
-  forgotten the gap reopens silently.
+  hides its signal; the emitter should write sets instead. The list carries two duplicate
+  entries, `WholesaleFeedEvent` and `WholesaleFeedWebhook`, and they are the emitter's to
+  fix.
+- **No second mechanism to reach the public classes.** The public canonical models are
+  subclasses of the generated classes, so every injected validator reaches them through
+  inheritance. Carrying validators onto copies as well would double the mechanism: every
+  future validator then needs the second carry, and the day one is forgotten the gap
+  reopens silently.
 - **No derived type stub.** A `.pyi` generated from `model_fields` repairs a ledger instead
   of deleting it: two artifacts, one derived from the other, drifting between
-  regenerations. Real source makes the stub unnecessary, and the stub that existed hid 715
-  inherited fields across 31 classes, required four of them, and invented one.
+  regenerations, and a stub states only the fields its generator read — inherited fields go
+  missing, optional ones come out required, and nothing catches it. Real source makes the
+  stub unnecessary.
 - **No permanent numbered aliases.** One major of deprecation shim for the positional
   names, then they are gone. A positional name kept alive indefinitely is the drift channel
   reopened.
 - **No generator version bump.** The generator is pinned, and the pin is a constraint the
-  whole design is built around rather than a task nobody got to. Anything the surface needs
+  whole design is built around. Anything the surface needs
   is reachable through a schema transform, a post-generation pass, or hand-written source
   that inherits from generated output. [design/type-generation.md](design/type-generation.md)
   has the measurements.

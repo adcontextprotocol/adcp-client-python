@@ -106,6 +106,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "redundant_bases",
             "catalogue_homes",
+            "resolution",
             "name_conflicts",
             "conflict_scope",
             "name_length",

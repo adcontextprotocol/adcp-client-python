@@ -290,14 +290,6 @@ COLLIDING: dict[tuple[str, str], str] = {
         "an Annotated alias on the domain side, which reports no schema stamp, against "
         "media-buy/media-buy-commitment-response.json# flat"
     ),
-    ("media_buy", "GetProductsSubmittedResponse"): (
-        "media-buy/get-products-response.json#/oneOf/4 -- the response union's SUBMITTED "
-        "branch, which is what the domain path names -- against "
-        "media-buy/get-products-async-response-submitted.json#, the separate document whose "
-        "own class is `GetProductsSubmitted` and which the flat word aliases. Two documents, "
-        "two subjects, and the flat namespace can bind the word once: the branch is reached "
-        "at the domain path and the async-submitted document at `adcp.types`"
-    ),
 }
 
 
