@@ -20,6 +20,7 @@ so a schema added by a version bump is covered without an edit.
 from __future__ import annotations
 
 import json
+import pathlib
 import re
 import sys
 from collections.abc import Callable
@@ -580,11 +581,78 @@ def _is_numeric_string(value: Any) -> bool:
     return True
 
 
+#: Where ``patches/extensible-enums-oneof`` carries the OPENED form of a closed enum.
+#: Read from the patch rather than listed, so an enum added to or removed from the set
+#: changes this file not at all and a hand-copied member list cannot go stale.
+_OPENED_ENUMS = pathlib.Path(__file__).resolve().parents[2] / (
+    "patches/extensible-enums-oneof/documents/enums"
+)
+
+#: How the parity check's own message states the size of the enum it refused against.
+_ENUM_OPTIONS = re.compile(r"allowed enum \((\d+) options\)")
+
+
+@cache
+def _opened_enum_extensions() -> dict[int, re.Pattern[str]]:
+    """``member count`` → the extension branch's pattern, for each opened enum.
+
+    The count is the key because it is the one fact the parity message carries about
+    WHICH enum was refused against: a divergence names a pointer and an option count,
+    never a document. Over the five patched enums the counts are 81, 8, 7, 6 and 4, so
+    the key identifies the document; two enums of equal size would share a key and the
+    predicate would then accept either one's pattern, which is wider than wanted and
+    still far narrower than every enum in the bundle.
+    """
+    found: dict[int, re.Pattern[str]] = {}
+    for document in sorted(_OPENED_ENUMS.glob("*.json")):
+        branches = json.loads(document.read_text()).get("oneOf") or []
+        closed = next((b for b in branches if "enum" in b), None)
+        extension = next((b for b in branches if "pattern" in b), None)
+        if closed and extension:
+            found[len(closed["enum"])] = re.compile(extension["pattern"])
+    return found
+
+
 #: The differences this SDK knows about, each with the reason it is still here.
 #: A divergence matching none of these predicates is new, and the suite fails
 #: on it. A predicate that matches nothing has been fixed, and the suite says
 #: to delete it — this set only shrinks.
 DECLARED: dict[str, Callable[[Divergence], bool]] = {
+    # **AN OPENED ENUM IS A DECISION, AND WHAT IS OWED IS THIS DECLARATION.**  The owner,
+    # on the five enums `patches/extensible-enums-oneof` rewrites: *"I want to be able to
+    # write comparison to MediaBuyActionMode.MODE_A ... I also understand that we need to
+    # support it as specs says - allowing the extra values so that turns into the oneOf
+    # validation (enum, pattern) approach we used before"*.  The patch is the document's
+    # own instruction carried out -- `enums/advertiser-industry.json` says *"Sellers MUST
+    # accept unknown values gracefully"* and then states a closed 81-member `enum`, which
+    # is the inconsistency §2 says to patch rather than carry into the types.
+    #
+    # So the model admits `advertiser_industry: "media_entertainment.podcasts"`, and the
+    # check reports it as a divergence because the two sides read DIFFERENT BUNDLES: the
+    # model is compiled from the patched documents and `get_named_validator` grades
+    # against the shipped ones, where the enum is still closed.  Nothing here is a defect
+    # of either artifact; the patch moved the accepted set on purpose and this is the row
+    # that records it.
+    #
+    # Measured 2026-12-14: 12 divergences over 6 tools, every one of them
+    # `advertiser_industry` or `industries` mutated to `'yes'` or `'true'` against the
+    # 81-member enum.
+    #
+    # **SCOPED BY THE ENUM'S OWN SIZE, so a genuinely closed enum stays undeclared.**  A
+    # predicate reading only "the model took a lowercase token the schema's enum refused"
+    # would declare the same divergence at every closed enum in the bundle, which is the
+    # over-declaring this file warns about at `explicit_null_is_the_sdks_absence`.  Both
+    # halves must hold: the option count is one of the five patched enums' own, and the
+    # value matches THAT enum's extension pattern.  `'YES'`, `'1'` and `'a'` match no
+    # pattern and stay undeclared, which is the point -- the pattern is the whole of what
+    # the opened document admits beyond its members.
+    "patched_enum_admits_its_documents_extension": lambda d: (
+        d.direction == MODEL_ACCEPTS
+        and isinstance(d.mutation, str)
+        and (_m := _ENUM_OPTIONS.search(d.message)) is not None
+        and (_p := _opened_enum_extensions().get(int(_m.group(1)))) is not None
+        and bool(_p.fullmatch(d.mutation))
+    ),
     # ``format: date-time`` and ``format: date`` become ``AwareDatetime`` and
     # ``date``, whose parsers read a number as a Unix timestamp and a numeric
     # string as one too. The schema requires an RFC 3339 string.
