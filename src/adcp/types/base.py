@@ -1187,7 +1187,35 @@ class AdCPBaseModel(BaseModel):
     # modules, eager builds dominate ``import adcp`` memory; deferring means each
     # model's core schema is built lazily on first validate/serialize, so only
     # the handful of models actually used are paid for.
-    model_config = ConfigDict(extra=_EXTRA_POLICY, defer_build=True)
+    #
+    # ``serialize_by_alias`` and ``validate_by_name`` are #1615: A DUMP MUST WRITE A KEY
+    # THE SCHEMA ADMITS, and for an aliased field the Python name is never one. The
+    # compiler aliases a wire key that is not a Python identifier, and measured over the
+    # emitted tree that is **31 fields of 2,643 classes, 7 distinct pairs** -- ``schema_``
+    # -> ``$schema`` (19), ``pass_`` -> ``pass``, ``from_`` -> ``from``, ``id`` ->
+    # ``$id``, ``f_2xl`` -> ``2xl``, ``media_buy`` -> ``media-buy``, ``truncation`` ->
+    # ``_truncation``. There is no camel-case or stylistic aliasing in the set, so every
+    # one of the 31 is a key the document states one way and Python can spell only
+    # another: a default dump without the alias emitted ``field_schema``, which no
+    # document admits anywhere.
+    #
+    # On the CONFIG and not as ``model_dump(by_alias=True)``, which is where this was
+    # missing from. ``model_dump_as_received`` sets the kwarg and the plain ``model_dump``
+    # never did, so the SDK's own wire paths were correct and an adopter dumping a model
+    # themselves was not -- which is the whole of what #1615 reports. A config entry also
+    # reaches ``model_dump_json`` and every nested model without either having to
+    # re-set it, and an explicit ``by_alias=False`` from a caller still wins.
+    #
+    # ``validate_by_name`` keeps the Python spelling accepted on the way IN.
+    # ``validate_by_alias`` defaults true, so both spellings construct and neither
+    # becomes the only one -- an adopter holding ``{"schema_": ...}`` from an earlier SDK
+    # is not broken by the dump changing.
+    model_config = ConfigDict(
+        extra=_EXTRA_POLICY,
+        defer_build=True,
+        serialize_by_alias=True,
+        validate_by_name=True,
+    )
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:

@@ -74,11 +74,74 @@ def _load_product(name: str) -> dict[str, Any]:
     return json.loads((_FIXTURES / name).read_text())
 
 
+#: The key upstream's own ``core/product-format-declaration.json`` forbids, and the
+#: vendored example products that state it anyway.
+#:
+#: ``allOf[4]`` of that document is ``{"not": {"required": ["capability_id"]}}``, with its
+#: own ``$comment``: *"Canonical-format product declarations use format_option_id;
+#: capability_id belongs only to creative-agent build capabilities."* Measured against the
+#: BUNDLED validator, 5 declarations across these 3 files are refused by it, and the
+#: prohibition is in 3.2, every 3.3 release candidate and 3.3.0 alike -- so these
+#: documents have never been admitted by the schema they are published as examples of.
+#:
+#: They are not edited, because ``tests/fixtures/canonical/VENDOR.md`` pins them to an
+#: upstream commit and says not to. The key is dropped HERE, at load, so the projection
+#: round-trip below still grades all 14 products rather than 11; what the declarations
+#: carry that this test is about -- ``format_kind``, ``params`` and the seller-asserted
+#: ``v1_format_ref`` -- is untouched by the removal.
+#:
+#: :func:`test_the_vendored_fixtures_upstream_refuses_are_still_refused` holds the list to
+#: its reason, so a re-vendor that fixes the examples turns it red and this allowance goes.
+_UPSTREAM_FORBIDDEN_KEY = "capability_id"
+_FIXTURES_UPSTREAM_REFUSES = (
+    "meta_reels_us.json",
+    "nytimes_homepage_mrec.json",
+    "nytimes_homepage_takeover_custom.json",
+)
+
+
 def _load_declarations(raw_product: dict[str, Any]) -> list[Format]:
-    """Pull the typed ``format_options[]`` out of a raw-dict product."""
+    """Pull the typed ``format_options[]`` out of a raw-dict product.
+
+    ``capability_id`` is dropped where present, for the reason
+    :data:`_FIXTURES_UPSTREAM_REFUSES` gives: the document forbids the key outright, so a
+    declaration carrying it has no valid form and the compiler emits that prohibition as a
+    rule the constructor enforces.
+    """
     return [
-        TypeAdapter(Format).validate_python(opt) for opt in raw_product.get("format_options", [])
+        TypeAdapter(Format).validate_python(
+            {key: value for key, value in opt.items() if key != _UPSTREAM_FORBIDDEN_KEY}
+        )
+        for opt in raw_product.get("format_options", [])
     ]
+
+
+def test_the_vendored_fixtures_upstream_refuses_are_still_refused() -> None:
+    """The allowance above is held to its reason, and only shrinks.
+
+    Two facts, both read from artifacts rather than asserted: the vendored example states
+    the key, and the BUNDLED document refuses the declaration for stating it. A re-vendor
+    that drops ``capability_id``, or a bundle that stops forbidding it, fails here --
+    which is the signal to delete the allowance and the loader's filter with it.
+    """
+    from adcp.validation.schema_loader import get_named_validator
+
+    validator = get_named_validator("core/product-format-declaration.json")
+    assert validator is not None, "no bundled validator for the declaration document"
+
+    refused = 0
+    for name in _FIXTURES_UPSTREAM_REFUSES:
+        options = _load_product(name).get("format_options", [])
+        stating = [one for one in options if _UPSTREAM_FORBIDDEN_KEY in one]
+        assert stating, (name, "no longer states the key -- drop it from the allowance")
+        for declaration in stating:
+            messages = [error.message for error in validator.iter_errors(declaration)]
+            assert any(_UPSTREAM_FORBIDDEN_KEY in message for message in messages), (
+                name,
+                "the document no longer refuses the key -- drop the allowance",
+            )
+            refused += 1
+    assert refused == 5, refused
 
 
 class _DuckProduct:

@@ -107,14 +107,29 @@ mechanisms carry it, and a conformance suite measures it:
   `AwareDatetime` — no registry object is digest-covered.
 - **The default dump is the document.** `model_dump(mode="json")` leaves off
   a schema-optional default the document did not carry (`OmitUnsetDefault`,
-  #1613), re-emits a `null` the document carried on a property whose schema
-  admits one (#1615), writes wire names (`$schema`, `pass`, `from`; #1615),
-  and keeps an unknown property where the schema object is open (#1614).
-  Recompute a digest over the default dump. For a model built in Python it
-  emits the fields the caller set plus the ones the schema requires.
-  `model_dump_as_received()` is a deprecated alias of the same dump and is
-  removed in SDK 11; `model_dump(exclude_unset=False)` gives the SDK 9 output
-  with every default materialized.
+  #1613), writes wire names (`$schema`, `pass`, `from`; #1615), and keeps an
+  unknown property where the schema object is open (#1614). For a model built
+  in Python it emits the fields the caller set plus the ones the schema
+  requires. `model_dump(exclude_unset=False)` gives the SDK 9 output with
+  every default materialized.
+- **An explicit `null` is kept by `model_dump_as_received()`, and only by it.**
+  The default dump omits an optional property's `None` **whatever its type
+  admits** — [the decision index][index] states that, and the omission is keyed
+  on `required` once per model (`adcp.types.base._the_absence_rule`) rather than
+  on null-admission. So recompute a digest over `model_dump_as_received()`,
+  which restores a `null` the document carried on a property whose schema admits
+  one, and which is what `adcp.decisioning.handler` uses for exactly that reason.
+
+  **This diverges from upstream deliberately and the method is NOT deprecated
+  here.** Upstream's #1615 puts the received `null` on the default dump, which
+  makes the two dumps the same bytes for a parsed model and leaves
+  `model_dump_as_received()` an alias removed in SDK 11. In this tree they
+  differ, so the method is the only faithful round-trip and has no replacement
+  to be deprecated in favour of; `tests/test_targeting_overlay_compat.py`
+  measures the difference and names it, and the client path's
+  `preserve_explicit_nulls` is what puts a supplied `null` back on a request.
+
+[index]: plan/rebuild-plan.md
 
 `tests/conformance/test_wire_round_trip.py` runs every bundle schema that has
 a model — the bundle's `examples`, a synthesized document, the differential

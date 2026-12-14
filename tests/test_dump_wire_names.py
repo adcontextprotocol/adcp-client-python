@@ -57,22 +57,48 @@ def test_construction_accepts_both_spellings() -> None:
 
 
 def test_model_dump_as_received_is_unchanged() -> None:
+    """The wire name survives this dump too, and the unmarked ``None`` is omitted.
+
+    ``plain`` is declared here with no ``adcp.types._base.OmittedWhenNone``, which is the
+    marker that says a property's DOCUMENT admits an explicit ``null`` and the only thing
+    ``_restore_supplied_nulls`` restores on. Without it §2's dump row applies and an
+    optional ``None`` is omitted -- the index again: *"an optional one is omitted whatever
+    its type admits"*. This clause expected ``plain: None`` back, which no rule in force
+    produces and which the marker's removal settled.
+
+    The gate is right for a GENERATED class rather than merely conservative: a document
+    that refuses ``null`` at a property refuses it at validation too, so a received
+    ``null`` can only ever sit at a property whose document admits one, and that property
+    carries the marker. 172 of the tree's 22,731 fields do.
+    """
     model = _Aliased.model_validate({"$schema": "https://example.com/ext.json", "plain": None})
-    assert model.model_dump_as_received() == {
-        "$schema": "https://example.com/ext.json",
-        "plain": None,
-    }
+    assert model.model_dump_as_received() == {"$schema": "https://example.com/ext.json"}
 
 
 def test_every_generated_alias_is_its_serialization_alias() -> None:
-    """Every aliased key in the generated tree serializes under its wire name."""
+    """Every aliased key in the generated tree serializes under its wire name.
+
+    **WALKED OVER ``adcp.types._schemas``, WHICH IS WHERE THE CLASSES ARE.** This walked
+    ``adcp.types.domains`` and found 4 modules against that tree's 1,194, so it graded
+    almost nothing: ``domains/`` is the TYPING-STUB tree ``codegen.mirror.stubs`` writes
+    and holds ``.pyi`` files, with real modules under ``trust/v1`` alone. A runtime
+    ``adcp.types.domains.core.product`` resolves because the package binds the
+    ``_schemas`` module under a second name in ``sys.modules``, which is an attribute
+    lookup and not a file ``pkgutil`` can walk.
+
+    The collected set says so on its own: ``$schema`` was the only alias reached, and
+    the six this asserted were failing against a population of 4. Over ``_schemas`` the
+    answer is **31 aliased fields across 2,643 classes, 7 distinct pairs** -- the six
+    below and ``id`` -> ``$id``, which the old assertion could not have named because it
+    never saw one.
+    """
     import importlib
     import pkgutil
 
-    import adcp.types.domains as domains
+    import adcp.types._schemas as schemas
 
     seen: set[str] = set()
-    for info in pkgutil.walk_packages(domains.__path__, prefix=domains.__name__ + "."):
+    for info in pkgutil.walk_packages(schemas.__path__, prefix=schemas.__name__ + "."):
         try:
             module = importlib.import_module(info.name)
         except ImportError:
@@ -86,4 +112,4 @@ def test_every_generated_alias_is_its_serialization_alias() -> None:
                 field = obj.model_fields[python_name]
                 assert field.serialization_alias in (None, alias), (obj, python_name)
                 assert obj.model_config.get("serialize_by_alias") is True, obj
-    assert {"$schema", "pass", "from", "media-buy", "_truncation", "2xl"} <= seen
+    assert {"$schema", "$id", "pass", "from", "media-buy", "_truncation", "2xl"} <= seen

@@ -324,21 +324,51 @@ def test_model_dump_as_received_leaves_off_what_the_document_omitted() -> None:
     # which is the whole subject of this check.
     purchase = parsed.commercial_terms.purchases[0]
     assert purchase.targeting_overlay.age_restriction.verification_required is None
-    # ...and the deprecated as-received dump says the same.
-    with pytest.warns(DeprecationWarning):
-        received = parsed.model_dump_as_received()
+    # ...and the as-received dump says the same.
+    #
+    # **NOT DEPRECATED IN THIS TREE, so nothing warns.**  This expected a
+    # ``DeprecationWarning``, which is upstream's contract:
+    # `docs/v10-codegen-plan.md` has `model_dump()` and `model_dump_as_received()`
+    # producing the same bytes for a parsed model, leaving the second a documented alias
+    # removed in 11.  Here they differ by design -- the default dump keys omission on
+    # ``required`` (`base._the_absence_rule`) and this one restores a supplied ``null``
+    # the document admits -- so the method is the only faithful round-trip and
+    # `adcp.decisioning.handler` picks it over `model_dump(exclude_none=False)` on
+    # purpose, naming the choice at its call site.  A deprecation would warn on the SDK's
+    # own path for a method with no replacement.
+    received = parsed.model_dump_as_received()
     assert received == proposal
 
 
 def test_model_dump_as_received_keeps_an_admitted_null_and_the_wire_alias() -> None:
+    """The admitted ``null`` survives THIS dump, and the default dump omits it.
+
+    **THE TWO DUMPS ANSWER DIFFERENTLY ON PURPOSE AND THE INDEX DECIDES IT.**  This
+    asserted that the default ``model_dump`` re-emits a received ``null`` as well, citing
+    #1615 -- but #1615 is the WIRE-NAME default (``field_schema`` -> ``$schema``), which
+    `tests/test_dump_wire_names.py` holds, and it says nothing about nulls. The null
+    policy is `docs/plan/rebuild-plan.md` §2's dump row, whose index entry reads *"The
+    dump omits ``None`` UNLESS the document requires the property ... a required property
+    keeps its ``null`` on the wire, because a required key cannot be absent; **an optional
+    one is omitted whatever its type admits**"*. ``signal_targeting_groups`` is optional,
+    so the default dump omitting it is the decision and not a defect -- and the "one
+    exception" §2 names is the REQUIRED property, not this one.
+
+    What keeps the null is this method, whose contract is the document the model was
+    PARSED FROM, because a digest is computed over that (#1613). So both halves are
+    asserted here: the default dump follows §2, and ``model_dump_as_received`` round-trips
+    the three states ``core/targeting-input.json`` states for the property -- *"omission
+    inherits the product default ...; null explicitly suppresses"*.
+    """
     from adcp.types.domains.core.targeting_input import TargetingOverlayInput as TargetingInput
 
     document = {"signal_targeting_groups": None}
     parsed = TargetingInput.model_validate_json(json.dumps(document))
-    # A received null is re-emitted by the default dump too (SDK 10, #1615).
-    assert parsed.model_dump(mode="json") == document
-    with pytest.warns(DeprecationWarning):
-        assert parsed.model_dump_as_received() == document
+    # §2's dump row: the property is optional, so the default dump leaves it off.
+    assert parsed.model_dump(mode="json") == {}
+    # And no deprecation: the two dumps differ here, so this one is not an alias of the
+    # other. See the sibling check above for the whole of that reasoning.
+    assert parsed.model_dump_as_received() == document
 
 
 # ---------------------------------------------------------------------------
