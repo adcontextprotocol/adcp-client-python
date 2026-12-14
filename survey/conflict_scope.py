@@ -54,7 +54,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 #: Upstream's published words, off the adapter table's own key column -- the same source
 #: ``name_conflicts.upstream_words`` reads, so OWED means the same thing in both artifacts.
 TABLE = REPO / "survey" / "adapter-surface-9.6.1.tsv"
-PUBLISHED = pathlib.Path("schemas/cache/3.2")
+PUBLISHED = pathlib.Path("schemas/cache/3.3")
 IN = REPO / "test-results" / "name-conflicts" / "conflicts.json"
 OUT = REPO / "test-results" / "conflict-scope"
 

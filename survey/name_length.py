@@ -47,7 +47,7 @@ import sys
 OUT = pathlib.Path("test-results/name-length")
 
 #: The pinned bundle, whose documents state the titles.
-BUNDLE = pathlib.Path("schemas/cache/3.2")
+BUNDLE = pathlib.Path("schemas/cache/3.3")
 
 #: The keyword whose key NAMES the node under it -- §4's step 1 population, and the reason a
 #: pointer segment can be a name at all. Kept here as the one list this reading uses; it
