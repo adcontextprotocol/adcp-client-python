@@ -93,6 +93,11 @@ class ReportingStatusSnapshot:
 
 
 _PeriodKey = tuple[str, ReportingConfigurationGenerationKey, str, datetime, datetime]
+_IssueScopeKey = tuple[
+    str | None,
+    ReportingConfigurationGenerationKey | None,
+    str | None,
+]
 
 
 class _SnapshotIndex:
@@ -164,6 +169,44 @@ class _SnapshotIndex:
     @cached_property
     def live(self) -> dict[str, ReportingIssueLifecycle]:
         return {i.issue_key: i for i in self._snapshot.lifecycles if i.live}
+
+    @cached_property
+    def _live_issue_scope_buckets(
+        self,
+    ) -> dict[_IssueScopeKey, tuple[tuple[int, ReportingIssueLifecycle], ...]]:
+        scopes = dict(self._snapshot.issue_scopes)
+        buckets: dict[_IssueScopeKey, list[tuple[int, ReportingIssueLifecycle]]] = {}
+        for position, issue in enumerate(self.live.values()):
+            scope = scopes.get(
+                issue.issue_id,
+                ReportingStatusScope(self._snapshot.account_id, consumer_id=issue.consumer_id),
+            )
+            key = (
+                scope.consumer_id,
+                scope.generation_key,
+                scope.reporting_obligation_id,
+            )
+            buckets.setdefault(key, []).append((position, issue))
+        return {key: tuple(issues) for key, issues in buckets.items()}
+
+    def live_issue_candidates(
+        self, scope: ReportingStatusScope
+    ) -> tuple[ReportingIssueLifecycle, ...]:
+        """Live issues that can select an exact obligation scope, in snapshot order."""
+        if scope.generation_key is None or scope.reporting_obligation_id is None:
+            return tuple(self.live.values())
+        candidates: dict[int, ReportingIssueLifecycle] = {}
+        consumer_ids = tuple(dict.fromkeys((None, scope.consumer_id)))
+        generations = (None, scope.generation_key)
+        obligation_ids = (None, scope.reporting_obligation_id)
+        for consumer_id in consumer_ids:
+            for generation in generations:
+                for obligation_id in obligation_ids:
+                    for position, issue in self._live_issue_scope_buckets.get(
+                        (consumer_id, generation, obligation_id), ()
+                    ):
+                        candidates[position] = issue
+        return tuple(issue for _position, issue in sorted(candidates.items()))
 
     @cached_property
     def mismatch_keys(self) -> frozenset[str]:
@@ -709,13 +752,13 @@ def _configuration_required_issues(
     scope: ReportingStatusScope,
     configurations: Sequence[ReportingConfiguration],
     obligation_ids: set[str],
-    live: dict[str, ReportingIssueLifecycle],
+    live_issues: Sequence[ReportingIssueLifecycle],
     issue_scopes: dict[str, ReportingStatusScope],
     mismatch_keys: frozenset[str],
 ) -> tuple[ReportingIssue, ...]:
     generations = {configuration.generation_key for configuration in configurations}
     issues = []
-    for issue in live.values():
+    for issue in live_issues:
         if issue.issue_key in mismatch_keys or not issue.published:
             continue
         issue_scope = issue_scopes.get(
@@ -779,7 +822,7 @@ def project_obligation_status_scopes(
                     scope,
                     configurations,
                     {obligation_id},
-                    index.live,
+                    index.live_issue_candidates(scope),
                     issue_scopes,
                     index.mismatch_keys,
                 ),
@@ -1184,7 +1227,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             scope,
             configurations,
             obligation_ids,
-            live,
+            tuple(live.values()),
             issue_scopes,
             mismatch_keys,
         )

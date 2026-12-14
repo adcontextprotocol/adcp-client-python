@@ -808,6 +808,15 @@ class ReportingStatusHandler:
         owners = {o.reporting_obligation_id: o for o in obligations}
         projections = {item.obligation.reporting_obligation_id: item for item in result.obligations}
         projection_statuses = project_obligation_status_scopes(value, result)
+        coverage_by_obligation_id: dict[str, dict[str, Any]] = {}
+
+        def wire_coverage(obligation: ReportingObligationRecord) -> dict[str, Any]:
+            coverage = coverage_by_obligation_id.get(obligation.reporting_obligation_id)
+            if coverage is None:
+                coverage = _obligation_coverage(obligation)
+                coverage_by_obligation_id[obligation.reporting_obligation_id] = coverage
+            return coverage
+
         records: dict[tuple[str, str], Any] = {
             ("obligation", o.reporting_obligation_id): o for o in obligations
         }
@@ -853,9 +862,15 @@ class ReportingStatusHandler:
                     production_status=item.projection.production_status,
                     issues=issues,
                     statuses=item.statuses,
+                    coverage=wire_coverage(record),
                 )
             elif kind == "revision":
-                wire = _revision_to_wire(record, owners.get(record.reporting_obligation_id))
+                owner = owners.get(record.reporting_obligation_id)
+                wire = _revision_to_wire(
+                    record,
+                    owner,
+                    coverage=wire_coverage(owner) if owner is not None else None,
+                )
             elif kind == "adjustment":
                 wire = _adjustment_to_wire(record)
             else:
@@ -1260,6 +1275,7 @@ def _obligation_to_wire(
     production_status: str,
     issues: Sequence[ReportingIssue],
     statuses: Sequence[ConsumerStatusRecord],
+    coverage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "reporting_obligation_id": obligation.reporting_obligation_id,
@@ -1278,7 +1294,7 @@ def _obligation_to_wire(
             "alignment": obligation.schedule.alignment,
             "delivery_sla": obligation.schedule.delivery_sla,
         },
-        "coverage": _obligation_coverage(obligation),
+        "coverage": _obligation_coverage(obligation) if coverage is None else coverage,
         "required_finality": obligation.required_finality,
         # Core is delivery_only by definition: no destination, no receipt.
         # managed_delivery and reconciled_billing are separately advertised.
@@ -1308,7 +1324,10 @@ def _obligation_to_wire(
 
 
 def _revision_to_wire(
-    revision: ReportingRevisionRecord, obligation: ReportingObligationRecord | None = None
+    revision: ReportingRevisionRecord,
+    obligation: ReportingObligationRecord | None = None,
+    *,
+    coverage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Project a retained revision onto the wire.
 
@@ -1345,7 +1364,7 @@ def _revision_to_wire(
             report_definition_id=obligation.report_definition_id,
             reporting_profile=obligation.reporting_profile,
             media_buy_ids=list(obligation.media_buy_ids),
-            coverage=_obligation_coverage(obligation),
+            coverage=_obligation_coverage(obligation) if coverage is None else coverage,
             period=_period_to_wire(obligation),
         )
         if obligation.definition is not None:
