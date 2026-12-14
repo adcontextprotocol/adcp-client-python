@@ -10,6 +10,9 @@ from __future__ import annotations
 
 from copy import deepcopy
 
+from adcp.types.domains.core.reporting_subscription import ReportingSubscription
+from adcp.types.domains.enums.reporting_dimension import ReportingDimension
+
 from adcp.reporting.subscriptions import (
     SubscriptionOffering,
     SubscriptionSelector,
@@ -19,8 +22,6 @@ from adcp.reporting.subscriptions.facade import _mismatches
 from adcp.reporting.subscriptions.registry import _semantic
 from adcp.reporting.subscriptions.resolution import STANDARD_REPORTING_DIMENSIONS
 from adcp.types import ReportingDeliveryOffering
-from adcp.types.domains.core.reporting_subscription import ReportingSubscription
-from adcp.types.domains.enums.reporting_dimension import ReportingDimension
 
 US_ZIP = ("US", "zip")
 #: ``outward`` and not ``postal_code``. The postal-area selector is a per-country

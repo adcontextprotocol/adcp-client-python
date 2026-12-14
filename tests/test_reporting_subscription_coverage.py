@@ -14,9 +14,13 @@ from __future__ import annotations
 
 import itertools
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
+from adcp.types.domains.core.reporting_subscription_coverage import (
+    ReportingSubscriptionCoverage,
+)
+from adcp.types.domains.core.reporting_subscription_state import ReportingSubscriptionState
 
 from adcp.reporting import ExpectedReportingPeriod
 from adcp.reporting.subscriptions import (
@@ -36,13 +40,9 @@ from adcp.reporting.subscriptions import (
     subscription_exceptions,
     subscription_version_windows,
 )
-from adcp.types.domains.core.reporting_subscription_coverage import (
-    ReportingSubscriptionCoverage,
-)
-from adcp.types.domains.core.reporting_subscription_state import ReportingSubscriptionState
 
 NY = "America/New_York"
-UTC = timezone.utc
+UTC = UTC
 
 
 def at(text: str) -> datetime:
@@ -1623,8 +1623,9 @@ class TestReviewFixes:
         ]
 
     def test_unknown_dimension_values_parse_and_match_nothing(self) -> None:
-        from adcp.types import SyncPrincipalRequest  # noqa: F401  (applies the preview)
         from adcp.types.domains.core.reporting_subscription import ReportingSubscription
+
+        from adcp.types import SyncPrincipalRequest  # noqa: F401  (applies the preview)
 
         config = ReportingSubscription.model_validate(subscription_config(dimensions=["device"]))
         assert [str(item) for item in config.selector.dimensions] == ["device"]
