@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.22](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.21...adcp-reporting-storage-v0.2.0-beta.22) (2026-12-14)
+
+
+### Bug Fixes
+
+* **reporting:** stop superseded obligations at cutover on next ([#2082](https://github.com/adcontextprotocol/adcp-client-python/issues/2082)) ([09d7626](https://github.com/adcontextprotocol/adcp-client-python/commit/09d7626f47785d487a782039a577e8c109983a98))
+
 ## [0.2.0-beta.21](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.20...adcp-reporting-storage-v0.2.0-beta.21) (2026-12-13)
 
 
