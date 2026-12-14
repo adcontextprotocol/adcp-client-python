@@ -248,19 +248,23 @@ def test_star_import_from_adcp_types_resolves_all() -> None:
 #: **EACH ROW RECORDS WHETHER THE OBJECT HAS ANY FLAT SPELLING AT ALL**, because that is the
 #: question a consumer actually asks, and the answers differ:
 DOMAIN_ONLY: dict[tuple[str, str], str] = {
-    ("media_buy", "AccountSetup"): (
-        "media-buy/acceptance-policy-requirement.json#/oneOf/7, declared by ONE module, so "
-        "this is not a collision -- the flat surface reaches the same object as "
-        "`AcceptancePolicyRequirement8`, the lengthened spelling an untitled inner node "
-        "gets, and never as the short word"
-    ),
-    ("media_buy", "Completed"): (
-        "media-buy/refine-proposals-response.json; `Completed` is declared by THREE document "
-        "modules and the object has NO flat spelling at all"
-    ),
     ("creative", "Completed"): (
         "creative/get-creative-features-response.json; the same three-way collision, and "
         "this object too has no flat spelling"
+    ),
+    ("media_buy", "Failed"): (
+        "media-buy/report-media-buy-issue-response.json#/oneOf/1; `Failed` is declared by "
+        "THREE document modules -- that one, account/request-account-response.json and "
+        "compliance/task-completion-data.json -- and the object has NO flat spelling at "
+        "all, so the domain path is the only way to name it. The same shape as `Completed` "
+        "above, and for the same reason: a one-word branch title that several responses "
+        "state for their own failure branch"
+    ),
+    ("creative", "FormatKind"): (
+        "creative/sync-creatives-request.json#/properties/creatives/items/allOf/0 branch 1; "
+        "`FormatKind` is declared by TWO document modules -- that one and "
+        "core/creative-representation.json -- and NEITHER has a flat spelling, so the word "
+        "reaches no object at `adcp.types` and the domain path is the only answer"
     ),
     ("creative", "Url"): (
         "creative/preview-render.json; `Url` is declared by two modules and this object is "
@@ -274,14 +278,6 @@ DOMAIN_ONLY: dict[tuple[str, str], str] = {
         "protocol/get-adcp-capabilities-response.json; declared by two modules and reachable "
         "flat as `Tasks5`"
     ),
-    ("media_buy", "Unchanged"): (
-        "media-buy/list-products-response.json#/oneOf/1; `Unchanged` is declared by THREE "
-        "document modules -- also `compliance/task-completion-data.json#/anyOf/0` and "
-        "`core/async-response-data.json#/anyOf/0` -- and NONE of the three has a flat "
-        "spelling, so the word reaches no object at `adcp.types` and the domain path is the "
-        "only answer. It joined this set when `patches/9302` distributed the get-products "
-        "arms: the response's own `Unchanged` branch arrived and made the word three-way"
-    ),
 }
 
 COLLIDING: dict[tuple[str, str], str] = {
@@ -289,14 +285,6 @@ COLLIDING: dict[tuple[str, str], str] = {
         "media-buy/outcome-target.json#/properties/goal/oneOf/0 against "
         "protocol/get-adcp-capabilities-response.json"
         "#/properties/measurement/properties/metrics/items"
-    ),
-    ("media_buy", "Results"): (
-        "media-buy/decline-proposals-response.json#/anyOf/0 against "
-        "media-buy/get-media-buy-delivery-response.json#"
-    ),
-    ("creative", "FormatKind"): (
-        "creative/sync-creatives-request.json#/properties/creatives/items/allOf/0 against "
-        "core/canonical-format-option.json -- the flat side is an alias and carries no stamp"
     ),
     ("media_buy", "BuyProductsResponse"): (
         "an Annotated alias on the domain side, which reports no schema stamp, against "
