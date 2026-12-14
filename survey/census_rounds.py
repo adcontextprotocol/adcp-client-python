@@ -25,7 +25,13 @@ from pathlib import Path
 
 from codegen import bundle, emit, patch, store
 
-BUNDLE = patch.for_build(Path("schemas/cache/3.2"))
+#: ``crossable()`` and not the whole ``BUILD``: this instrument materialises a SECOND
+#: bundle (3.2) rather than building the SDK, and a whole-file replacement is computed from
+#: one published text, so ``patch._authored_against`` refuses it against any other by
+#: digest. Asking for everything raised at import, which made the instrument unimportable
+#: and the question unanswerable (``tests/test_every_instrument_imports.py``). The refusal
+#: is right; what was wrong is asking it for sets that cannot apply.
+BUNDLE = patch.for_build(Path("schemas/cache/3.2"), patch.crossable())
 
 
 def main() -> int:

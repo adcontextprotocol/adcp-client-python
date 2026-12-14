@@ -224,11 +224,10 @@ SECOND = REPO / "schemas" / "cache" / "3.2"
 #: the suite reported 120 of 120 subjects while grading 114 -- the measurement gap
 #: ``EMIT_REPORT`` reports. Four of the six also spelled a bundle path of their own, which
 #: the paragraph preceding this one already forbids for its own reason.
-CROSSABLE = tuple(
-    name
-    for name in patch.BUILD
-    if not json.loads((REPO / name / "manifest.json").read_text()).get("replacements")
-)
+#: Derived by ``codegen.patch.crossable`` so the rule lives with the refusal it answers
+#: to, and ``survey/census_rounds.py`` reads the same set rather than a second copy of
+#: this comprehension. Verified equal to what this file computed before the move.
+CROSSABLE = patch.crossable()
 
 #: The second bundle, patched with everything that can reach it (:data:`CROSSABLE`).
 #:

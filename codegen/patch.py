@@ -94,8 +94,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 import os
+import re
 import shutil
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
@@ -527,6 +527,31 @@ def _patch_set_digest(sets: Sequence[Path]) -> str:
     return h.hexdigest()
 
 
+def crossable(sets: Sequence[str] = BUILD) -> tuple[str, ...]:
+    """The sets of ``sets`` that can reach a bundle OTHER than the one they were authored
+    against: the ones carrying no whole-file replacement.
+
+    **A REPLACEMENT CANNOT CROSS A BUNDLE, AND THAT REFUSAL IS THE POINT.** A replacement
+    is a whole file computed from ONE published text, so :func:`_authored_against` refuses
+    it by digest against any other -- which means ``for_build(<another bundle>)`` with the
+    whole :data:`BUILD` raises before its caller does anything. That is correct when the
+    caller is building the SDK and an obstacle only when it is MATERIALISING A SECOND
+    BUNDLE for a census, where what is wanted is every set that still applies.
+
+    Derived from each manifest rather than listed, so a set that gains or loses a
+    replacement moves itself. ``tests_emit.fresh.CROSSABLE`` is this, and
+    ``survey/census_rounds.py`` asked for the whole ``BUILD`` against ``schemas/cache/3.2``
+    and so could not be imported at all -- which
+    ``tests/test_every_instrument_imports.py`` reports as "an instrument nobody can import
+    is a question nobody can answer".
+    """
+    return tuple(
+        name
+        for name in sets
+        if not json.loads((Path(name) / MANIFEST).read_text()).get("replacements")
+    )
+
+
 def for_build(published: Path, sets: Sequence[str] = BUILD) -> Path:
     """**The bundle a RUN reads: ``published`` with every patch set of ``sets`` applied.**
 
@@ -877,7 +902,8 @@ def bases(bundle_dir: Path) -> Base:
     prefix = max(lines[line], key=lambda o: (len(found[o]), o))
     if len(agreeing) < BASE_URI_AGREEMENT * total:
         shares = ", ".join(
-            f"{one} ({len(found[one])}/{total})" for one in sorted(found, key=lambda p: -len(found[p]))
+            f"{one} ({len(found[one])}/{total})"
+            for one in sorted(found, key=lambda p: -len(found[p]))
         )
         raise ValueError(
             f"{bundle_dir}: no base URI is stated by {BASE_URI_AGREEMENT:.0%} of its "
@@ -1280,7 +1306,9 @@ def _required_fill(node: Mapping, depth: int, *, besides: str | None = None) -> 
     return out
 
 
-def _route(root: Mapping, pointer: str) -> tuple[tuple[tuple[str, str, Mapping], ...], Mapping] | None:
+def _route(
+    root: Mapping, pointer: str
+) -> tuple[tuple[tuple[str, str, Mapping], ...], Mapping] | None:
     """Each ``(keyword, suffix, parent)`` step from ``root`` down to ``pointer``, and the node.
 
     A DESCENT and never a parse of the pointer's text, which is :func:`_position_of`'s own
@@ -1643,7 +1671,8 @@ def additions(patch_set: Path, published: Path) -> tuple[Addition, ...]:
 
       **AND NO ENTRY OF THIS SET HAS EARNED THAT INSTRUCTION YET**: the only bundle the
       clause fires on is ``schemas/cache/3.3``, built at ``9c32fa997`` -- a commit on the
-      FORK's branch ``schemas/title-data-subject-contestation-8735``, OUR ask #8735, which upstream has
+      FORK's branch ``schemas/title-data-subject-contestation-8735``, OUR ask #8735, which
+      upstream has
       not landed.  Against the three bundles that ARE upstream's (3.2.4, 3.2.8 and
       3.3.0-beta.4) all 18 entries APPLY and 0 are already-landed, so a reader meeting this
       refusal today is meeting our own ask reflected back and not a protocol fix;
