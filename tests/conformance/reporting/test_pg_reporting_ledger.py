@@ -26,6 +26,7 @@ import hashlib
 import os
 import secrets
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -386,6 +387,50 @@ async def test_recommitting_a_revision_with_changed_content_conflicts(
     )
     with pytest.raises(LedgerConflictError, match="different content"):
         await store.commit_revision(changed, changed_rows)
+
+
+async def test_generation_cutover_refuses_late_revisions_but_preserves_replays(
+    store: PgReportingLedgerStore,
+) -> None:
+    configuration = _configuration(deactivated_at=None)
+    await store.put_configuration(configuration)
+    retained = await store.commit_obligation(_obligation(configuration, ordinal=0))
+    superseded = await store.commit_obligation(_obligation(configuration, ordinal=1))
+    committed = await store.commit_obligation(_obligation(configuration, ordinal=2))
+    official, official_rows = _revision(committed, revision_id="rpr_committed_before_cutover")
+    assert await store.commit_revision(official, official_rows) == official
+
+    cutover = superseded.period.start
+    await store.put_configuration(replace(configuration, deactivated_at=cutover))
+
+    retained_revision, retained_rows = _revision(
+        retained, revision_id="rpr_retained_before_cutover"
+    )
+    assert await store.commit_revision(retained_revision, retained_rows) == retained_revision
+    refused, refused_rows = _revision(superseded, revision_id="rpr_refused_after_cutover")
+    with pytest.raises(LedgerConflictError) as caught:
+        await store.commit_revision(refused, refused_rows)
+    assert caught.value.code == "INVALID_PERIOD"
+    assert await store.commit_revision(official, official_rows) == official
+
+    async with store._pool.connection() as connection:  # noqa: SLF001
+        await connection.execute(
+            "UPDATE reporting_configurations SET quarantined=true"
+            " WHERE account_id=%s AND consumer_id=%s AND delivery_config_id=%s"
+            " AND delivery_config_version=%s",
+            (
+                configuration.account_id,
+                configuration.consumer_id,
+                configuration.delivery_config_id,
+                configuration.delivery_config_version,
+            ),
+        )
+    quarantined, quarantined_rows = _revision(
+        superseded, revision_id="rpr_quarantined_after_cutover"
+    )
+    with pytest.raises(LedgerConflictError) as caught:
+        await store.commit_revision(quarantined, quarantined_rows)
+    assert caught.value.code == "REPORTING_GENERATION_QUARANTINED"
 
 
 async def test_supersession_cannot_fork_the_chain(store: PgReportingLedgerStore) -> None:
