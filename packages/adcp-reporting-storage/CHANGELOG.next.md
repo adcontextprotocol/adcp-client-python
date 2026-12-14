@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.23](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.22...adcp-reporting-storage-v0.2.0-beta.23) (2026-12-14)
+
+
+### Bug Fixes
+
+* **storage:** require SDK with cutover schedule helper ([#2089](https://github.com/adcontextprotocol/adcp-client-python/issues/2089)) ([92387cb](https://github.com/adcontextprotocol/adcp-client-python/commit/92387cbb3c67698c257d1a179899d8c6102f7ab1))
+
 ## [0.2.0-beta.22](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.21...adcp-reporting-storage-v0.2.0-beta.22) (2026-12-14)
 
 
