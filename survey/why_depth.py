@@ -102,7 +102,7 @@ def main() -> int:
         return spelled, colliding
 
     lower_names._lengthened = spy
-    build = patch.for_build(Path("schemas/cache/3.2"))
+    build = patch.for_build(Path("schemas/cache/3.2"), patch.crossable())
     emit.emit(build, sorted(bundle.portable(build)))
     lower_names._lengthened = orig
 

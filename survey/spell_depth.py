@@ -70,7 +70,7 @@ def main() -> int:
 
     lower_names._lengthened = spy
 
-    build = patch.for_build(Path("schemas/cache/3.2"))
+    build = patch.for_build(Path("schemas/cache/3.2"), patch.crossable())
     docs = sorted(bundle.portable(build))
     emit.emit(build, docs)
 

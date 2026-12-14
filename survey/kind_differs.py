@@ -306,7 +306,7 @@ class Reader:
         from codegen import bundle, patch
 
         self._bundle = bundle
-        self.dir = patch.for_build(ROOT / "schemas" / "cache" / "3.2")
+        self.dir = patch.for_build(ROOT / "schemas" / "cache" / "3.2", patch.crossable())
         self.documents = sorted(bundle.portable(self.dir))
         self._cache: dict[str, dict] = {}
 
