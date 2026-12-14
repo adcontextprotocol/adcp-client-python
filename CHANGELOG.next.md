@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.4.3](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.2...v10.4.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **reporting:** bound status projection render work ([#2096](https://github.com/adcontextprotocol/adcp-client-python/issues/2096)) ([7ea7e7a](https://github.com/adcontextprotocol/adcp-client-python/commit/7ea7e7af3f7d9969a9f258005e4627358affb3f9))
+* **storage:** keep reporting status walks stable across ledger commits ([#2093](https://github.com/adcontextprotocol/adcp-client-python/issues/2093)) ([52b8685](https://github.com/adcontextprotocol/adcp-client-python/commit/52b868521304a71c868ad6aba05a134edb8349cf))
+* **storage:** require SDK with cutover schedule helper ([#2089](https://github.com/adcontextprotocol/adcp-client-python/issues/2089)) ([92387cb](https://github.com/adcontextprotocol/adcp-client-python/commit/92387cbb3c67698c257d1a179899d8c6102f7ab1))
+
 ## [10.4.2](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.1...v10.4.2) (2026-12-14)
 
 
