@@ -25,14 +25,23 @@ from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
     ReportingStatusHandler,
 )
+from adcp.reporting.ledger import status as status_module
 from adcp.reporting.ledger import status_projection as projection_module
 from adcp.reporting.ledger.consumer_status import consumer_mismatch_issue_key
+from adcp.reporting.ledger.coverage import ReportingCoverageRecord
 from adcp.reporting.ledger.models import (
     ConsumerStatusRecord,
     ReportingAdjustmentRecord,
     ReportingConfiguration,
+    ReportingIssueLifecycle,
 )
-from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
+from adcp.reporting.ledger.notification_models import ReportingStatusScope
+from adcp.reporting.ledger.status_projection import (
+    ReportingStatusSnapshot,
+    StatusProjectionInput,
+    project_obligation_status_scopes,
+    project_status_scope,
+)
 from tests.test_reporting_ledger import (
     ACCOUNT,
     CALLER,
@@ -398,6 +407,199 @@ def test_large_account_periods_render_scales_with_ledger(
         "edeae7540593457a565df2c2b0d7d1eea24c143b878ab939a44669d61c54b5e9"
     )
     assert lookups < 20_000
+
+
+def test_large_account_obligation_issue_projection_scans_only_matching_scopes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configuration = _configuration()
+    obligations = tuple(
+        _obligation(
+            configuration,
+            ordinal=number + 1,
+            reporting_obligation_id=f"obligation_{number:04d}",
+        )
+        for number in range(2_300)
+    )
+    lifecycles = tuple(
+        ReportingIssueLifecycle(
+            issue_key=f"provider_issue_{number:04d}",
+            issue_id=f"issue_{number:04d}",
+            account_id=ACCOUNT,
+            opened_at=obligations[number].period.end,
+            consumer_id="buyer_1",
+        )
+        for number in range(400)
+    )
+    snapshot = ReportingStatusSnapshot(
+        ACCOUNT,
+        obligations[-1].period.end,
+        configurations=(configuration,),
+        obligations=obligations,
+        lifecycles=lifecycles,
+        issue_scopes=tuple(
+            (issue.issue_id, ReportingStatusScope.for_obligation(obligations[number]))
+            for number, issue in enumerate(lifecycles)
+        ),
+    )
+    value = StatusProjectionInput(
+        snapshot,
+        ReportingStatusScope(
+            ACCOUNT,
+            configuration.generation_key,
+            consumer_id="buyer_1",
+            feed_purpose="analytics",
+        ),
+    )
+    result = project_status_scope(value, find_next_due_at=False)
+    selections = 0
+    selected = projection_module._selected
+
+    def counted_selection(scope: ReportingStatusScope, target: ReportingStatusScope) -> bool:
+        nonlocal selections
+        selections += 1
+        return selected(scope, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(projection_module, "_selected", counted_selection)
+        scoped = project_obligation_status_scopes(value, result)
+
+    assert len(scoped) == 2_300
+    assert (
+        sum(
+            issue.code == "CONFIGURATION_REQUIRED"
+            for _health, issues in scoped.values()
+            for issue in issues
+        )
+        == 400
+    )
+    assert selections == 400
+
+
+def test_periods_render_reuses_byte_identical_coverage_per_obligation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    full_configuration = _configuration(delivery_config_id="full", media_buy_ids=("mb_full",))
+    partial_configuration = _configuration(
+        delivery_config_id="partial",
+        media_buy_ids=("mb_partial_covered", "mb_partial_unknown"),
+    )
+    unknown_configuration = _configuration(
+        delivery_config_id="unknown", media_buy_ids=("mb_unknown",)
+    )
+    full = _obligation(
+        full_configuration,
+        reporting_obligation_id="obligation_full",
+        coverage_status="full",
+    )
+    partial = _obligation(
+        partial_configuration,
+        reporting_obligation_id="obligation_partial",
+        coverage_status="partial",
+        coverage=ReportingCoverageRecord(
+            status="partial",
+            evaluated_at=full.period.end,
+            media_buy_ids=("mb_partial_covered", "mb_partial_unknown"),
+            fully_covered_media_buy_ids=("mb_partial_covered",),
+            unknown_media_buy_ids=("mb_partial_unknown",),
+        ),
+    )
+    unknown = _obligation(
+        unknown_configuration,
+        reporting_obligation_id="obligation_unknown",
+        coverage_status="unknown",
+    )
+    obligations = (full, partial, unknown)
+    revisions = tuple(
+        _revision(obligation, reporting_revision_id=f"revision_{name}")[0]
+        for name, obligation in zip(("full", "partial", "unknown"), obligations, strict=True)
+    )
+    changes = tuple(
+        change
+        for ordinal, (obligation, revision) in enumerate(zip(obligations, revisions, strict=True))
+        for change in (
+            (ordinal * 2 + 1, "obligation", obligation.reporting_obligation_id, "buyer_1"),
+            (ordinal * 2 + 2, "revision", revision.reporting_revision_id, "buyer_1"),
+        )
+    )
+    snapshot = ReportingStatusSnapshot(
+        ACCOUNT,
+        full.period.end,
+        configurations=(full_configuration, partial_configuration, unknown_configuration),
+        obligations=obligations,
+        revisions=revisions,
+        changes=changes,
+    )
+    coverage_calls = 0
+    obligation_coverage = status_module._obligation_coverage
+
+    def counted_coverage(obligation: Any) -> dict[str, Any]:
+        nonlocal coverage_calls
+        coverage_calls += 1
+        return obligation_coverage(obligation)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(status_module, "_obligation_coverage", counted_coverage)
+        page = ReportingStatusHandler(None).render_snapshot(
+            {"view": "periods"}, caller=CALLER, snapshot=snapshot
+        )
+
+    full_coverage = {
+        "status": "full",
+        "evaluated_at": full.period.end.isoformat().replace("+00:00", "Z"),
+        "media_buy_ids": ["mb_full"],
+        "fully_covered_media_buy_ids": ["mb_full"],
+        "partially_covered_media_buy_ids": [],
+        "unsupported_media_buy_ids": [],
+        "unknown_media_buy_ids": [],
+        "package_ids": [],
+        "covered_package_ids": [],
+        "unsupported_package_ids": [],
+        "unknown_package_ids": [],
+        "limitations": [],
+    }
+    partial_coverage = {
+        "status": "partial",
+        "evaluated_at": full.period.end.isoformat().replace("+00:00", "Z"),
+        "media_buy_ids": ["mb_partial_covered", "mb_partial_unknown"],
+        "fully_covered_media_buy_ids": ["mb_partial_covered"],
+        "partially_covered_media_buy_ids": [],
+        "unsupported_media_buy_ids": [],
+        "unknown_media_buy_ids": ["mb_partial_unknown"],
+        "package_ids": [],
+        "covered_package_ids": [],
+        "unsupported_package_ids": [],
+        "unknown_package_ids": [],
+        "limitations": [],
+    }
+    unknown_coverage = {
+        "status": "unknown",
+        "evaluated_at": unknown.period.end.isoformat().replace("+00:00", "Z"),
+        "media_buy_ids": ["mb_unknown"],
+        "fully_covered_media_buy_ids": [],
+        "partially_covered_media_buy_ids": [],
+        "unsupported_media_buy_ids": [],
+        "unknown_media_buy_ids": ["mb_unknown"],
+        "package_ids": [],
+        "covered_package_ids": [],
+        "unsupported_package_ids": [],
+        "unknown_package_ids": [],
+        "limitations": [],
+    }
+    expected = {
+        "full": full_coverage,
+        "partial": partial_coverage,
+        "unknown": unknown_coverage,
+    }
+    assert {
+        period["reporting_obligation_id"].removeprefix("obligation_"): period["coverage"]
+        for period in page["periods"]
+    } == expected
+    assert {
+        revision["reporting_revision_id"].removeprefix("revision_"): revision["coverage"]
+        for revision in page["revisions"]
+    } == expected
+    assert coverage_calls == len(obligations)
 
 
 async def _second_page_work(obligations: int, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
