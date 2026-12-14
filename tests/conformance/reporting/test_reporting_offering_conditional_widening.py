@@ -167,8 +167,8 @@ def test_the_dropped_nested_requiredness_is_declared_at_its_own_pointer() -> Non
     #: (``codegen.lower.rules._conditional``, ``adcp-client-python-wvod``, ``-szfx``): a
     #: conditional is a triple whose members mean nothing apart, so one declaration per
     #: ``(document, pointer)`` records that the CONDITIONAL is approximated -- not one per
-    #: arm.  ``harness.refused_witnesses`` attributes every witness it derives from an arm
-    #: to the same keyword, which is what makes the two halves agree.
+    #: member.  ``harness.refused_witnesses`` attributes every witness it derives from a
+    #: member to the same keyword, which is what makes the two halves agree.
     assert [one.keyword for one in declared] == ["if"], declared
 
 
