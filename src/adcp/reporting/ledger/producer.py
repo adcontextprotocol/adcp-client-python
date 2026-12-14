@@ -65,7 +65,11 @@ from adcp.reporting.inline_source import (
     _AcquisitionSubphases,
     _timed_acquisition_subphase,
 )
-from adcp.reporting.ledger.coverage import _covered_subset_publishable, build_reporting_coverage
+from adcp.reporting.ledger.coverage import (
+    _covered_subset_publishable,
+    build_reporting_coverage,
+    revision_reporting_coverage,
+)
 from adcp.reporting.ledger.coverage_guard import (
     ReportingRowCoverageError,
     _package_scope_conflict,
@@ -4892,6 +4896,7 @@ class ReportingProducer:
             finalized_at=finality_proof.finalized_at if finality_proof else None,
             source_publication_id=manifest.publication_id,
             source_manifest_sha256=manifest.content_fingerprint.split(":", 1)[-1],
+            coverage=revision_reporting_coverage(obligation, manifest),
         )
         if self._revision_verifier is not None:
             from adcp.reporting.materializer.publication import verified_publication

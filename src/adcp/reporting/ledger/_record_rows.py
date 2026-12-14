@@ -64,7 +64,7 @@ _REVISION_COLUMNS = (
     " data_through_precision, created_at, supersedes_reporting_revision_id, finality_basis,"
     " finality_policy_id,"
     " finalized_at, readable, readable_at_commit, source_publication_id, source_manifest_sha256,"
-    " canonical_content_digest, managed_control_totals"
+    " canonical_content_digest, managed_control_totals, coverage"
 )
 
 
@@ -298,6 +298,9 @@ def _revision_from_row(row: Sequence[Any]) -> ReportingRevisionRecord:
             if row[20] is not None
             else None
         ),
+        coverage=(
+            ReportingCoverageRecord.from_wire(row[21]) if len(row) > 21 and row[21] else None
+        ),
     )
 
 
@@ -387,6 +390,10 @@ def _revision_payload(revision: ReportingRevisionRecord) -> dict[str, Any]:
     if revision.data_through_precision == "lower_bound":
         payload["data_through_precision"] = revision.data_through_precision
         payload["data_through"] = _utc(revision.data_through).isoformat()  # type: ignore[arg-type]
+    if revision.coverage is not None and (
+        revision.coverage.not_owed_media_buy_ids or revision.coverage.not_owed_package_ids
+    ):
+        payload["coverage"] = revision.coverage.to_wire()
     if revision.canonical_content_digest is not None:
         payload["canonical_content_digest"] = revision.canonical_content_digest.to_wire()
     if revision.managed_control_totals is not None:

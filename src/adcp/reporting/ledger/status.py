@@ -1687,7 +1687,11 @@ def _revision_to_wire(
             report_definition_id=obligation.report_definition_id,
             reporting_profile=obligation.reporting_profile,
             media_buy_ids=list(obligation.media_buy_ids),
-            coverage=_obligation_coverage(obligation) if coverage is None else coverage,
+            coverage=(
+                revision.coverage.to_wire()
+                if revision.coverage is not None
+                else (_obligation_coverage(obligation) if coverage is None else coverage)
+            ),
             period=_period_to_wire(obligation),
         )
         if obligation.definition is not None:
