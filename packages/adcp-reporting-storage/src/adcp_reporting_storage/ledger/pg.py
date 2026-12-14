@@ -3665,20 +3665,6 @@ class PgReportingLedgerStore:
             ).fetchone()
             if row is None:
                 return None
-            boundary = await (
-                await connection.execute(
-                    "SELECT COALESCE(MAX(seq), 0) FROM reporting_ledger_changes"
-                    " WHERE account_id=%s AND consumer_id=%s AND record_kind IN"
-                    " ('obligation','revision','adjustment','consumer_status')",
-                    (caller.account_id, caller.consumer_id),
-                )
-            ).fetchone()
-            assert boundary is not None
-            if int(boundary[0]) != int(row[4]):
-                raise LedgerConflictError(
-                    "CURSOR_SNAPSHOT_MISMATCH",
-                    "this cursor belongs to a changed ledger snapshot; restart the walk",
-                )
             record_rows = await (
                 await connection.execute(
                     "SELECT ordinal, record_kind, payload, node_count"

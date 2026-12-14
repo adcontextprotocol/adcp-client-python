@@ -99,18 +99,31 @@ async def test_incremental_cursor_rejects_a_different_explicit_lower_bound():
         )
 
 
-async def test_intervening_write_still_refuses_to_blend_snapshot_boundaries():
+async def test_intervening_write_keeps_the_materialized_snapshot_boundary():
     store, configuration, _ = await _incremental_seeded()
     await store.commit_obligation(_obligation(configuration, ordinal=2))
     handler = ReportingStatusHandler(store, page_size=1)
     first = await handler.handle({"view": "periods"}, caller=CALLER)
     await store.commit_obligation(_obligation(configuration, ordinal=3))
-    with pytest.raises(LedgerConflictError) as error:
-        await handler.handle(
-            {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},
-            caller=CALLER,
-        )
-    assert error.value.code == "CURSOR_SNAPSHOT_MISMATCH"
+    second = await handler.handle(
+        {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},
+        caller=CALLER,
+    )
+    current = await ReportingStatusHandler(store).handle({"view": "periods"}, caller=CALLER)
+
+    assert first["ledger_snapshot_id"] == second["ledger_snapshot_id"]
+    assert first["ledger_as_of"] == second["ledger_as_of"]
+    assert first["changes_checkpoint"] == second["changes_checkpoint"]
+    assert first["pagination"]["total_count"] == second["pagination"]["total_count"] == 2
+    assert second["pagination"]["has_more"] is False
+    assert [
+        period["reporting_obligation_id"] for period in first["periods"] + second["periods"]
+    ] == [
+        "rpo_1",
+        "rpo_2",
+    ]
+    assert current["pagination"]["total_count"] == 3
+    assert "rpo_3" in {period["reporting_obligation_id"] for period in current["periods"]}
 
 
 async def test_legacy_load_does_not_pull_revisions_past_its_page_boundary():
