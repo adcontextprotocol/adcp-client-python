@@ -5144,15 +5144,9 @@ __all__ = [
 #: and gets the same answer.  Measured on this tree: ``adcp.Product`` went from 4.93 s and
 #: 148 MB to 0.57 s and 46 MB, with ``import adcp`` and ``import adcp.types`` unmoved.
 _OWNED: dict[str, tuple[str, ...]] = {
-    "_frozen_importlib": ("ModuleSpec",),
     "adcp.core": (
-        "Activity",
-        "ActivityType",
         "AgentConfig",
-        "DEFAULT_MAX_RESPONSE_BYTES",
-        "DebugInfo",
         "Member",
-        "NeedsInputInfo",
         "Policy",
         "PolicyExemplar",
         "PolicyExemplars",
@@ -5162,10 +5156,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Protocol",
         "ResolvedBrand",
         "ResolvedProperty",
-        "SubmittedInfo",
         "TaskResult",
         "WebhookMetadata",
-        "is_loopback_http_uri",
     ),
     "adcp.types._adapter": (
         "GetProductsResponseUnion",
@@ -5187,7 +5179,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._scalar": (
         "CONSTRAINT_KEYWORDS",
         "DOCUMENTATION_KEYWORDS",
-        "JsonSchemaValue",
         "SCALAR_BASES",
         "ScalarFloat",
         "ScalarInt",
@@ -5236,12 +5227,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AaoDirectoryAgentPublishersInverseLookupResponse",
         "AdagentsDiscoveryMethod",
         "DiscoveryMethod",
-        "PublisherEntry",
     ),
     "adcp.types._schemas.account.get_account_financials_request": ("GetAccountFinancialsRequest",),
     "adcp.types._schemas.account.get_account_financials_response": (
-        "Balance",
-        "Credit",
         "GetAccountFinancialsError",
         "GetAccountFinancialsErrorResponse",
         "GetAccountFinancialsResponse",
@@ -5256,13 +5244,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetAccountFinancialsSuccessPaymentStatus",
         "GetAccountFinancialsSuccessResponse",
         "GetAccountFinancialsSuccessSpend",
-        "LastTopUp",
-        "Spend",
     ),
     "adcp.types._schemas.account.list_account_changes_request": (
         "ListAccountChangesRequest",
         "ListAccountChangesRequestStartingPosition",
-        "StartingPosition",
     ),
     "adcp.types._schemas.account.list_account_changes_response": (
         "ListAccountChangesResponse",
@@ -5338,7 +5323,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdCPAgentsAuthorizationCommunityFormatRegistryRevokedPublisherDomainsItemReason",
         "AdcpAgentsAuthorization",
         "AdcpAgentsAuthorization1",
-        "AdcpAgentsAuthorization2",
         "AuthoritativeLocation",
         "AuthorizedAgents",
         "AuthorizedAgents14",
@@ -5405,7 +5389,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Tags",
     ),
     "adcp.types._schemas.brand": (
-        "Background",
         "BrandAgent",
         "BrandCanonicalDocument",
         "BrandDiscovery",
@@ -5520,7 +5503,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.brand.acquire_rights_request": (
         "AcquireRightsRequest",
         "AcquireRightsRequestCampaign",
-        "Campaign",
     ),
     "adcp.types._schemas.brand.acquire_rights_response": (
         "AcquireRightsAcquired",
@@ -5581,12 +5563,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetBrandIdentitySuccessTone",
         "GetBrandIdentitySuccessVoiceSynthesis",
         "Logo",
-        "VoiceSynthesis",
     ),
     "adcp.types._schemas.brand.get_rights_request": ("GetRightsRequest",),
     "adcp.types._schemas.brand.get_rights_response": (
         "Excluded",
-        "ExclusivityStatus",
         "GetRightsError",
         "GetRightsErrorResponse",
         "GetRightsResponse",
@@ -5608,8 +5588,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.brand.search_brands_request": ("SearchBrandsRequest",),
     "adcp.types._schemas.brand.search_brands_response": (
-        "RelationshipTrust",
-        "SearchBrandResult",
         "SearchBrandsError",
         "SearchBrandsResponse",
         "SearchBrandsResponseSearchBrandResult",
@@ -5657,7 +5635,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerifyBrandClaimSuccessResponse",
     ),
     "adcp.types._schemas.brand.verify_brand_claims_request": (
-        "ClaimEntry",
         "ClaimEntry1",
         "ClaimEntry2",
         "ClaimEntry3",
@@ -5671,7 +5648,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerifyBrandClaimsRequestBulkClaimEntry",
     ),
     "adcp.types._schemas.brand.verify_brand_claims_response": (
-        "ResultEntry",
         "ResultEntry1",
         "ResultEntry2",
         "VerifyBrandClaimsError",
@@ -5703,7 +5679,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.collection.collection_list_changed_webhook": (
         "CollectionListChangedWebhook",
         "CollectionListChangedWebhookChangeSummary",
-        "StrictInt",
     ),
     "adcp.types._schemas.collection.collection_list_filters": ("CollectionListFilters",),
     "adcp.types._schemas.collection.create_collection_list_request": (
@@ -5738,8 +5713,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "UpdateCollectionListResponse",
     ),
     "adcp.types._schemas.compliance.comply_test_controller_request": (
-        "AdvanceTo",
-        "Arm",
         "ComplyTestControllerRequest",
         "ComplyTestControllerRequestAccount",
         "ComplyTestControllerRequestParams",
@@ -5757,7 +5730,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ValueItem",
     ),
     "adcp.types._schemas.compliance.comply_test_controller_response": (
-        "AttestationMode",
         "ComplyErrorResponse",
         "ComplyListScenariosResponse",
         "ComplySimulationResponse",
@@ -5773,17 +5745,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ControllerError",
         "ControllerErrorError",
         "DigestAttestation",
-        "Forced",
         "ForcedDirectiveSuccess",
         "ForcedDirectiveSuccessForced",
         "ForcedDirectiveSuccessForcedArm",
         "IdentifierMatchProof",
         "ListScenariosSuccess",
         "ProvenanceAuditObservationsSuccess",
-        "Purpose",
         "RawAttestation",
-        "RecordedCalls1",
-        "RecordedCalls2",
         "SeedSuccess",
         "SimulationSuccess",
         "StateTransitionSuccess",
@@ -5816,7 +5784,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ArtifactAssetsItemVideoTranscriptSource",
         "ArtifactIdentifiers",
         "ArtifactMetadata",
-        "AssetAccess",
         "AssetAccess1",
         "AssetAccess2",
         "AssetAccess3",
@@ -5827,8 +5794,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Audio",
         "AudioTranscriptFormat",
         "BearerToken",
-        "ContentFormat",
-        "Identifiers",
         "Metadata",
         "ServiceAccount",
         "SignedUrl",
@@ -5886,12 +5851,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.content_standards.get_media_buy_artifacts_request": (
         "GetMediaBuyArtifactsRequest",
         "GetMediaBuyArtifactsRequestTimeRange",
-        "TimeRange",
     ),
     "adcp.types._schemas.content_standards.get_media_buy_artifacts_response": (
         "ArtifactsMediaBuyId",
         "BrandContext",
-        "CollectionInfo",
         "GetMediaBuyArtifactsErrorResponse",
         "GetMediaBuyArtifactsResponse",
         "GetMediaBuyArtifactsResponse1",
@@ -5955,12 +5918,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AccountGovernanceAgentsItem",
         "AccountReportingBucket",
         "AccountReportingBucketCompression",
-        "Compression",
         "CoreAccount",
         "CoreCreditLimit",
         "CoreGovernanceAgent",
         "CoreSetup",
-        "ReportedSpend",
         "ReportingBucket",
         "Setup",
         "SyncAccountsCreditLimit",
@@ -5980,9 +5941,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AccountChangeRepairTask",
         "AccountChangeRepairUnavailableReason",
         "AccountChangeResource",
-        "Actor",
-        "Repair",
-        "UnavailableReason",
     ),
     "adcp.types._schemas.core.account_change_recorded_webhook": (
         "AccountChangeRecordedWebhook",
@@ -6011,7 +5969,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BlockedImpacts",
         "Effect",
         "Effect1",
-        "Impact",
         "NonblockingImpacts",
     ),
     "adcp.types._schemas.core.account_ref": (
@@ -6037,7 +5994,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AccountStatusChangedWebhookSetup",
     ),
     "adcp.types._schemas.core.account_timezone_capability": (
-        "AccountSelection",
         "AccountTimezoneCapability",
         "AccountTimezoneCapabilityAccountSelection",
         "AccountTimezoneCapabilityMode",
@@ -6092,7 +6048,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.app_item": (
         "AppItem",
         "AppItemPlatform",
-        "Platform",
     ),
     "adcp.types._schemas.core.applicable_package_id": (
         "ApplicablePackageID",
@@ -6128,30 +6083,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Card",
         "DaastAsset1",
         "DaastAsset2",
-        "DisplayTagAsset1",
-        "DisplayTagAsset2",
-        "DisplayTagAsset3",
         "DisplayTagInlineMarkup",
         "DisplayTagPairedRedirect",
         "DisplayTagTagUrl",
-        "Jurisdiction2",
-        "Location1",
-        "Location2",
-        "Location6",
-        "Location8",
-        "Location9",
-        "MacroBearingUrl1",
-        "MacroBearingUrl2",
         "PixelTracker",
         "PublishedPost",
-        "PublishedPostAsset1",
-        "PublishedPostAsset2",
-        "ReferenceAuthorization1",
-        "Role2",
-        "Target1",
         "VastAsset1",
         "VastAsset2",
-        "VerifyAgent1",
     ),
     "adcp.types._schemas.core.assets.audio_asset": (
         "AudioAsset",
@@ -6196,7 +6134,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "InlineMarkupMacroDeclarationsItem",
         "InlineMarkupMacroDeclarationsItemLocation",
         "InlineMarkupMarkupType",
-        "MarkupType",
         "PairedRedirect",
         "PairedRedirectMacroDeclarationsItem",
         "PairedRedirectMacroDeclarationsItemLocation",
@@ -6227,12 +6164,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PixelTrackerMethod",
     ),
     "adcp.types._schemas.core.assets.published_post_asset": (
-        "IdentityRef",
         "PublishedPostAsset",
         "PublishedPostAssetIdentityRef",
         "PublishedPostAssetReferenceAuthorization",
         "PublishedPostAssetReferenceAuthorizationStatus",
-        "ReferenceAuthorization",
     ),
     "adcp.types._schemas.core.assets.text_asset": (
         "TextAsset",
@@ -6261,16 +6196,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VastTrackerAsset",
     ),
     "adcp.types._schemas.core.assets.video_asset": (
-        "AudioBitDepth",
-        "ChromaSubsampling",
-        "HdrFormat",
         "VideoAsset",
         "VideoAssetAudioBitDepth",
         "VideoAssetChromaSubsampling",
         "VideoAssetColorSpace",
         "VideoAssetHdrFormat",
         "VideoAssetVideoBitDepth",
-        "VideoBitDepth",
         "VideoContent",
     ),
     "adcp.types._schemas.core.assets.video_brief_asset": ("VideoBriefAsset",),
@@ -6375,7 +6306,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AttestationEvaluation",
         "AttestationEvaluationActionBinding",
         "AttestationEvaluationOutcome",
-        "AttestationEvaluation_1",
     ),
     "adcp.types._schemas.core.attestation_issuer": (
         "AttestationAgentIssuer",
@@ -6394,10 +6324,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AttestationReferenceLocator",
         "AttestationReferenceValidityHint",
         "AttestationReferenceVerifyAgent",
-        "EmbeddedCredential",
-        "Locator",
         "Locator1",
-        "ValidityHint",
     ),
     "adcp.types._schemas.core.attestation_subject": (
         "AttestationAgentSubject",
@@ -6407,8 +6334,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AttestationSubject1",
         "AttestationSubject2",
         "AttestationSubject3",
-        "CheckGovernanceRequest1",
-        "RuntimeAttestation1",
     ),
     "adcp.types._schemas.core.attribution_window": ("AttributionWindow",),
     "adcp.types._schemas.core.audience_activation_method": (
@@ -6491,9 +6416,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BiddingPolicyCostPer",
         "BiddingPolicyRoas",
         "BiddingPolicyRoasStrength",
-        "CostPer",
-        "Roas",
-        "RoasStrength",
         "Strength1",
     ),
     "adcp.types._schemas.core.bidding_policy_capability": (
@@ -6503,29 +6425,19 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BiddingPolicyCapabilityPolicyProfile",
         "BiddingPolicyCapabilityPolicyProfileModesItem",
         "BiddingPolicyCapabilityScopeCapability",
-        "MaxBidWithCostPer",
-        "MaxBidWithRoas",
-        "PolicyProfile",
-        "ScopeCapability",
     ),
     "adcp.types._schemas.core.brand_id": ("BrandID",),
     "adcp.types._schemas.core.brand_key": ("BrandKey",),
     "adcp.types._schemas.core.brand_ref": (
-        "BrandKitOverride",
-        "BrandRef",
         "BrandReference",
         "BrandReferenceBrandKitOverride",
         "BrandReferenceBrandKitOverrideColors",
         "BrandReferenceDataSubjectContestation",
-        "DataSubjectContestation",
     ),
     "adcp.types._schemas.core.brand_response_authorization_result": (
         "BrandResponseAuthorizationResult",
-        "BrandResponseAuthorizationResult1",
-        "BrandResponseAuthorizationResult2",
         "BrandResponseAuthorizationResultReason",
         "BrandResponseAuthorizationResultTrust",
-        "Trust",
         "Trusted",
         "Untrusted",
     ),
@@ -6535,12 +6447,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BudgetAllocation2",
         "BudgetAllocationFixed",
         "BudgetAllocationSellerOptimized",
-        "OptimizationGoal1",
-        "OptimizationGoal2",
-        "OptimizationGoal3",
-        "OptimizationGoal4",
-        "Target3",
-        "Target4",
     ),
     "adcp.types._schemas.core.budget_range": ("BudgetRange",),
     "adcp.types._schemas.core.business_calendar": (
@@ -6548,7 +6454,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BusinessCalendarWorkingPeriodsItem",
     ),
     "adcp.types._schemas.core.business_entity": (
-        "Bank",
         "BusinessEntity",
         "BusinessEntityAddress",
         "BusinessEntityBank",
@@ -6557,7 +6462,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.buyer_onboarding_posture": ("BuyerOnboardingPosture",),
     "adcp.types._schemas.core.cancellation_policy": (
-        "CancellationFee",
         "CancellationPolicy",
         "CancellationPolicyCancellationFee",
         "CancellationPolicyCancellationFeeType",
@@ -6610,7 +6514,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalMediaBuyAction",
         "CanonicalMediaBuyAction1",
         "CanonicalMediaBuyAction2",
-        "CanonicalMediaBuyAction3",
         "CanonicalMediaBuyActionControlMediaBuyAction",
         "CanonicalMediaBuyActionRefineProposalsAction",
         "CanonicalMediaBuyActionReportMediaBuyIssueSellerManagedAction",
@@ -6624,10 +6527,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalMediaBuyActionFieldsTask",
     ),
     "adcp.types._schemas.core.canonical_media_buy_features": ("CanonicalMediaBuyFeatures",),
-    "adcp.types._schemas.core.canonical_metric_qualifier": (
-        "CanonicalMetricQualifier",
-        "Qualifier3",
-    ),
+    "adcp.types._schemas.core.canonical_metric_qualifier": ("CanonicalMetricQualifier",),
     "adcp.types._schemas.core.canonical_optimization_goal": (
         "CanonicalOptimizationGoal",
         "CanonicalOptimizationGoal1",
@@ -6642,8 +6542,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.canonical_performance_standard": ("CanonicalPerformanceStandard",),
     "adcp.types._schemas.core.canonical_placement": (
-        "CanonicalDoohPlacementAttributes",
-        "CanonicalDoohScreenResolution",
         "CanonicalProductPlacement",
         "CanonicalProductPlacement1",
         "CanonicalProductPlacement2",
@@ -6673,7 +6571,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalProposalHoldsItem",
         "CanonicalProposalProposalKind",
         "CanonicalProposalTotalBudgetGuidance",
-        "ProposalKind",
         "RefineProposalsTotalBudgetGuidance",
         "TotalBudgetGuidance",
     ),
@@ -6693,8 +6590,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanvasConstraintConstraint",
         "CanvasConstraintRegion",
         "CanvasConstraintRegionUnit",
-        "Constraint",
-        "Region",
     ),
     "adcp.types._schemas.core.capabilities_changed_webhook": (
         "CapabilitiesChangedWebhook",
@@ -6779,7 +6674,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CommittedMetricStandard",
         "CommittedMetricVendor",
         "CommittedMetricVendorQualifier",
-        "Qualifier1",
     ),
     "adcp.types._schemas.core.compact_task_input_required": ("CompactTaskInputRequired",),
     "adcp.types._schemas.core.compact_task_submitted": ("CompactTaskSubmitted",),
@@ -6804,17 +6698,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.creative_assignment": (
         "CreativeAssignment",
         "CreativeAssignmentRotationMode",
-        "RotationMode",
     ),
     "adcp.types._schemas.core.creative_brief": (
-        "Compliance",
         "CreativeBrief",
         "CreativeBriefCompliance",
         "CreativeBriefComplianceRequiredDisclosuresItem",
         "CreativeBriefMessaging",
         "CreativeBriefObjective",
-        "Messaging",
-        "Objective",
         "RequiredDisclosure",
     ),
     "adcp.types._schemas.core.creative_consumption": ("CreativeConsumption",),
@@ -6861,7 +6751,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreativePolicy",
         "CreativePolicyAcceptedVerifiersItem",
         "CreativePolicyProvenanceRequirements",
-        "ProvenanceRequirements",
     ),
     "adcp.types._schemas.core.creative_representation": (
         "CreativeRepresentation",
@@ -6884,13 +6773,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.creative_variable": (
         "CreativeVariable",
         "CreativeVariableVariableType",
-        "VariableType",
     ),
     "adcp.types._schemas.core.creative_variant": (
         "CreativeVariant",
         "CreativeVariantGenerationContext",
         "CreativeVariantGenerationContextArtifact",
-        "GenerationContext",
     ),
     "adcp.types._schemas.core.currency_code": (
         "CurrencyCode",
@@ -6900,9 +6787,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DAASTTrackerConstraints",
         "DAASTTrackerConstraintsDaastEvent",
         "DAASTTrackerConstraintsDaastTarget",
-        "DaastEvent",
         "DaastOffset",
-        "DaastTarget",
         "DaastTrackerConstraints",
         "DaastVersions",
     ),
@@ -6930,21 +6815,15 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DeadlinePolicyMaterialStagesItem",
         "MaterialStage",
     ),
-    "adcp.types._schemas.core.delivery_breakdown_controls": (
-        "CatalogItem",
-        "DeliveryBreakdownControls",
-    ),
+    "adcp.types._schemas.core.delivery_breakdown_controls": ("DeliveryBreakdownControls",),
     "adcp.types._schemas.core.delivery_forecast": ("DeliveryForecast",),
     "adcp.types._schemas.core.delivery_metric_aggregate": (
         "DeliveryMetricAggregate",
-        "DeliveryMetricAggregate1",
         "DeliveryMetricAggregate2",
         "DeliveryMetricAggregateStandard",
         "DeliveryMetricAggregateVendor",
     ),
     "adcp.types._schemas.core.delivery_metrics": (
-        "ByActionSourceItem",
-        "ByEventTypeItem",
         "DeliveryMetrics",
         "DeliveryMetricsByActionSourceItem",
         "DeliveryMetricsByEventTypeItem",
@@ -6968,18 +6847,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DeliveryMetricsViewabilityViewedSecondsHistogramItem",
         "DeliveryMetricsViewabilityViewedSecondsPercentiles",
         "DoohMetrics",
-        "DoohMetrics1",
-        "EstimationBasis",
-        "OohMetrics",
         "Panel",
         "Posting",
         "QuartileData",
         "ReachWindow",
         "TimeBasedView",
         "VenueBreakdownItem",
-        "Viewability1",
-        "ViewedSecondsHistogramItem",
-        "ViewedSecondsPercentiles",
     ),
     "adcp.types._schemas.core.delivery_projection": ("DeliveryProjection",),
     "adcp.types._schemas.core.delivery_provider": ("DeliveryProvider",),
@@ -7053,13 +6926,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DestinationItem",
         "DestinationItemDestinationType",
         "DestinationItemLocation",
-        "DestinationType",
         "Location",
     ),
     "adcp.types._schemas.core.diagnostic_issue": (
         "DiagnosticIssue",
         "DiagnosticIssueSeverity",
-        "Severity",
     ),
     "adcp.types._schemas.core.domain_name": ("DomainName",),
     "adcp.types._schemas.core.dooh_inventory_summary": (
@@ -7068,27 +6939,20 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DoohInventorySummary",
     ),
     "adcp.types._schemas.core.downstream_connection_requirement": (
-        "ConnectionType",
         "DownstreamConnectionRequirement",
         "DownstreamConnectionRequirementConnectionType",
         "DownstreamConnectionRequirementResourceRef",
         "DownstreamConnectionRequirementScope",
         "DownstreamConnectionRequirementStatus",
-        "ResourceRef",
     ),
     "adcp.types._schemas.core.duration": ("Duration",),
     "adcp.types._schemas.core.education_item": (
-        "DegreeType",
         "EducationItem",
         "EducationItemDegreeType",
         "EducationItemLevel",
         "EducationItemModality",
-        "Level",
-        "Modality",
     ),
     "adcp.types._schemas.core.error": (
-        "BuyerReason",
-        "DiscriminatorItem",
         "Error",
         "ErrorBuyerReason",
         "ErrorIssuesItem",
@@ -7104,7 +6968,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "EscalationSla",
     ),
     "adcp.types._schemas.core.evaluator_spec": (
-        "EvalBudget",
         "EvaluatorSpec",
         "EvaluatorSpec1",
         "EvaluatorSpec3",
@@ -7114,9 +6977,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "EvaluatorSpecFeatureAgent",
         "EvaluatorSpecRankByItem",
         "EvaluatorSpecRankByItemDirection",
-        "RankByItem",
-        "RankByItem1",
-        "RankByItem2",
     ),
     "adcp.types._schemas.core.event": ("Event",),
     "adcp.types._schemas.core.event_custom_data": (
@@ -7125,7 +6985,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "EventCustomDataContentsItem",
     ),
     "adcp.types._schemas.core.event_source_health": (
-        "Detail",
         "EventSourceHealth",
         "EventSourceHealthDetail",
     ),
@@ -7144,14 +7003,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ExperimentalFeatureID",
         "ExperimentalFeatureId",
     ),
-    "adcp.types._schemas.core.ext": (
-        "Ext",
-        "ExtensionObject",
-    ),
+    "adcp.types._schemas.core.ext": ("ExtensionObject",),
     "adcp.types._schemas.core.feature_requirement": (
         "FeatureRequirement",
         "FeatureRequirementIfNotCovered",
-        "IfNotCovered",
     ),
     "adcp.types._schemas.core.flight_item": (
         "FlightItem",
@@ -7234,8 +7089,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Assets94",
         "AudioFormatAsset",
         "AudioFormatGroupAsset",
-        "BaseGroupAsset",
-        "BaseIndividualAsset",
         "BriefFormatAsset",
         "CatalogFormatAsset",
         "CssFormatAsset",
@@ -7243,7 +7096,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "DaastFormatAsset",
         "DaastFormatGroupAsset",
         "Dimensions",
-        "Dimensions1",
         "DisclosureCapability",
         "FormatCard",
         "FormatCardDetailed",
@@ -7341,7 +7193,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.format_option_ref": (
         "FormatOptionReference",
         "FormatOptionReference1",
-        "FormatOptionReference2",
         "ProductLocalFormatOptionReference",
         "PublisherCatalogFormatOptionReference",
     ),
@@ -7374,12 +7225,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GeographicPlaceCatalogEntryStatus",
     ),
     "adcp.types._schemas.core.geo_place_requirement": (
-        "CatalogRequirement",
         "GeographicPlaceRequirement",
         "GeographicPlaceRequirementCatalogRequirement",
     ),
     "adcp.types._schemas.core.geo_place_resolver": (
-        "Auth",
         "GeographicPlaceResolver",
         "GeographicPlaceResolverAuth",
     ),
@@ -7444,7 +7293,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "IndicatorsChangedWebhook",
         "IndicatorsChangedWebhookChangeKind",
         "IndicatorsChangedWebhookRelationshipKind",
-        "RelationshipKind",
     ),
     "adcp.types._schemas.core.industry_identifier": ("IndustryIdentifier",),
     "adcp.types._schemas.core.insertion_order": (
@@ -7452,10 +7300,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "InsertionOrderTerms",
         "InsertionOrderTermsPaymentTerms",
         "InsertionOrderTermsTotalBudget",
-        "Terms",
     ),
     "adcp.types._schemas.core.installment": (
-        "DerivativeOf",
         "Installment",
         "InstallmentDerivativeOf",
     ),
@@ -7481,24 +7327,17 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PropertyListApplication",
         "PropertyListApplicationEffect",
         "PropertyListApplicationSummary",
-        "Summary2",
     ),
     "adcp.types._schemas.core.invoice_line": ("InvoiceLine",),
     "adcp.types._schemas.core.job_item": (
-        "EmploymentType",
-        "ExperienceLevel",
         "JobItem",
         "JobItemEmploymentType",
         "JobItemExperienceLevel",
         "JobItemSalary",
         "JobItemSalaryPeriod",
-        "Salary",
     ),
     "adcp.types._schemas.core.keyword_delivery_metrics": ("KeywordDeliveryMetrics",),
-    "adcp.types._schemas.core.keyword_target": (
-        "KeywordTarget",
-        "KeywordTargetsAddItem",
-    ),
+    "adcp.types._schemas.core.keyword_target": ("KeywordTarget",),
     "adcp.types._schemas.core.later_proposals_state": ("LaterProposalsState",),
     "adcp.types._schemas.core.limited_series": ("LimitedSeries",),
     "adcp.types._schemas.core.live_update_policy": (
@@ -7506,10 +7345,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "LiveUpdatePolicyInPlaceItem",
         "LiveUpdatePolicyInPlaceItemOnRejection",
     ),
-    "adcp.types._schemas.core.locale_tag": (
-        "LanguageTag",
-        "LocaleTag",
-    ),
+    "adcp.types._schemas.core.locale_tag": ("LanguageTag",),
     "adcp.types._schemas.core.localized_creative_asset": ("LocalizedCreativeAsset",),
     "adcp.types._schemas.core.macro_bearing_url": (
         "MacroBearingURL",
@@ -7539,8 +7375,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MacroProcessingCapability",
         "MacroProcessingCapabilityMappingStatus",
         "MacroProcessingCapabilityOperation",
-        "MacroResolutionCapability",
-        "MappingStatus",
     ),
     "adcp.types._schemas.core.macro_resolution_result": (
         "MacroResolutionResult",
@@ -7561,7 +7395,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.measurement_window": ("MeasurementWindow",),
     "adcp.types._schemas.core.media_buy": (
-        "Cancellation1",
         "CoreMediaBuy",
         "MediaBuy",
         "MediaBuyCancellation",
@@ -7606,12 +7439,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MissingMetricVendor",
         "ObjScopeMetricIdQualifier",
     ),
-    "adcp.types._schemas.core.negative_keyword": (
-        "KeywordTargetsRemoveItem",
-        "NegativeKeyword",
-        "NegativeKeywordsAddItem",
-        "NegativeKeywordsRemoveItem",
-    ),
+    "adcp.types._schemas.core.negative_keyword": ("NegativeKeyword",),
     "adcp.types._schemas.core.notification_config": (
         "NotificationAuthentication",
         "NotificationConfig",
@@ -7620,7 +7448,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "NotificationConfigProductPayloadView",
     ),
     "adcp.types._schemas.core.offering": (
-        "GeoTargets",
         "Offering",
         "OfferingGeoTargets",
         "OfferingGeoTargetsMetrosItem",
@@ -7646,7 +7473,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.operator_identity": ("OperatorIdentity",),
     "adcp.types._schemas.core.operator_unit": ("OperatorUnit",),
     "adcp.types._schemas.core.opportunity_context": (
-        "CloseReason",
         "OpportunityContext",
         "OpportunityContextCloseReason",
         "OpportunityContextIntent",
@@ -7678,13 +7504,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.outcome_measurement": ("OutcomeMeasurement",),
     "adcp.types._schemas.core.outcome_target_cost_per": ("OutcomeTargetCostPer",),
     "adcp.types._schemas.core.overlay": (
-        "Bounds",
         "Overlay",
         "OverlayBounds",
         "OverlayBoundsUnit",
         "OverlayUnit",
         "OverlayVisual",
-        "Visual",
     ),
     "adcp.types._schemas.core.package": (
         "LegacyPackage",
@@ -7703,13 +7527,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.package_signal_targeting": (
         "PackageSignalTargeting",
-        "PackageSignalTargeting4",
         "PackageSignalTargetingBinary",
         "PackageSignalTargetingCategorical",
         "PackageSignalTargetingNumeric",
     ),
     "adcp.types._schemas.core.package_signal_targeting_group": (
-        "Operator",
         "PackageSignalTargetingGroup",
         "PackageSignalTargetingGroupOperator",
     ),
@@ -7727,7 +7549,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PerformanceFeedbackStatus",
     ),
     "adcp.types._schemas.core.performance_feedback_assertion": (
-        "ConfidenceInterval",
         "PerformanceFeedbackAssertion",
         "PerformanceFeedbackAssertionEvidence",
         "PerformanceFeedbackAssertionEvidenceConfidenceInterval",
@@ -7749,8 +7570,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlacementProductDoohLocation",
         "PlacementProductDoohPlacementAttributes",
         "PlacementProductDoohScreenResolution",
-        "ProductDoohPlacementAttributes",
-        "ProductDoohScreenResolution",
     ),
     "adcp.types._schemas.core.placement_definition": (
         "FormatOptionId",
@@ -7761,8 +7580,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlacementDefinitionPublisherDoohLocation",
         "PlacementDefinitionPublisherDoohPlacementAttributes",
         "PlacementDefinitionPublisherDoohScreenResolution",
-        "PublisherDoohPlacementAttributes",
-        "PublisherDoohScreenResolution",
     ),
     "adcp.types._schemas.core.placement_delivery_metrics": ("PlacementDeliveryMetrics",),
     "adcp.types._schemas.core.placement_evidence": ("PlacementEvidence",),
@@ -7774,13 +7591,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SellerInlinePlacementIdentity",
     ),
     "adcp.types._schemas.core.placement_presentation": (
-        "BoxDecoration",
-        "Canvas",
         "Color",
-        "CreativeSlot",
-        "ImageDecoration",
-        "ImageRef",
-        "Layer",
         "PlacementPresentationDocument",
         "PlacementPresentationDocumentBoxDecoration",
         "PlacementPresentationDocumentCanvas",
@@ -7792,8 +7603,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlacementPresentationDocumentLayer",
         "PlacementPresentationDocumentRectangle",
         "PlacementPresentationDocumentTextDecoration",
-        "Rectangle",
-        "TextDecoration",
     ),
     "adcp.types._schemas.core.placement_property_delivery_metrics": (
         "PlacementPropertyDeliveryMetrics",
@@ -7810,10 +7619,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PlannedDelivery",
         "PlannedDeliveryGeo",
     ),
-    "adcp.types._schemas.core.platform_extension_ref": (
-        "PlatformExtensionRef",
-        "PlatformExtensionReference",
-    ),
+    "adcp.types._schemas.core.platform_extension_ref": ("PlatformExtensionReference",),
     "adcp.types._schemas.core.positive_postal_area_support": ("PositivePostalAreaSupport",),
     "adcp.types._schemas.core.postal_area": (
         "CountrySystemValues",
@@ -7840,7 +7646,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PostalAreaUS",
         "PostalAreaWithFusedSystem",
         "PostalAreaZAPostalCode",
-        "System2",
     ),
     "adcp.types._schemas.core.postal_area_support": (
         "PostalAreaSupport",
@@ -7858,23 +7663,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Plz",
         "PostalCountrySystem",
         "PostalCountrySystem1",
-        "PostalCountrySystem10",
         "PostalCountrySystem2",
         "PostalCountrySystem3",
-        "PostalCountrySystem4",
-        "PostalCountrySystem5",
-        "PostalCountrySystem6",
-        "PostalCountrySystem7",
-        "PostalCountrySystem8",
-        "PostalCountrySystem9",
         "PostalCountrySystemCASystem",
         "PostalCountrySystemCountrySystemSystem",
         "PostalCountrySystemGBSystem",
         "PostalCountrySystemPlzCountry",
         "PostalCountrySystemUSSystem",
-        "System11",
-        "System12",
-        "System13",
         "US",
         "ZAPostalCode",
     ),
@@ -7916,10 +7711,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.principal_declarations": (
         "AgentDeclarations",
         "AgentDeclarationsWebhookSigningAlgorithmsItem",
-        "WebhookSigningAlgorithm",
     ),
     "adcp.types._schemas.core.principal_declarations_state": (
-        "Axis",
         "Exclusion",
         "PrincipalDeclarationsState",
         "PrincipalDeclarationsStateExclusionsItem",
@@ -7935,11 +7728,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RetiredDestination",
     ),
     "adcp.types._schemas.core.product": (
-        "AudienceActivation",
         "DeliveryMeasurement",
         "LegacyProduct",
-        "MaterialSubmission",
-        "MetricOptimization",
         "Product",
         "ProductAudienceActivation",
         "ProductCard",
@@ -7992,7 +7782,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.product_execution_readiness": ("ProductExecutionReadiness",),
     "adcp.types._schemas.core.product_execution_requirement": (
         "CatalogExecutionRequirement",
-        "Connection",
         "DownstreamConnectionExecutionRequirement",
         "DownstreamConnectionExecutionRequirementConnection",
         "EventSourceExecutionRequirement",
@@ -8031,28 +7820,14 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ProductFiltersSignalTargetingItemTargetingMode",
         "ProductFiltersTrustedMatch",
         "ProductFiltersTrustedMatchProvidersItem",
-        "RequiredGeoTargetingItem",
-        "SignalTargetingItem",
-        "SignalTargetingItem4",
         "SyncAudiences",
         "TmpIdentityMatch",
     ),
     "adcp.types._schemas.core.product_format_declaration": (
         "AgentPlacementFormatDeclaration",
         "AuthorizedAgents1",
-        "AuthorizedAgents10",
-        "AuthorizedAgents11",
-        "AuthorizedAgents12",
-        "AuthorizedAgents13",
-        "AuthorizedAgents15",
-        "AuthorizedAgents16",
-        "AuthorizedAgents17",
-        "AuthorizedAgents18",
-        "AuthorizedAgents19",
         "AuthorizedAgents4",
         "AuthorizedAgents6",
-        "AuthorizedAgents8",
-        "AuthorizedAgents9",
         "CoordinatedPlacementsFormatDeclaration",
         "CustomFormatDeclaration",
         "DAASTAudioFormatDeclaration",
@@ -8065,22 +7840,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ImageFormatDeclaration",
         "LegacyProductFormatDeclaration",
         "NativeInFeedFormatDeclaration",
-        "PackageFormatSnapshot1",
-        "PackageFormatSnapshot10",
-        "PackageFormatSnapshot11",
-        "PackageFormatSnapshot12",
-        "PackageFormatSnapshot13",
-        "PackageFormatSnapshot14",
-        "PackageFormatSnapshot15",
-        "PackageFormatSnapshot16",
-        "PackageFormatSnapshot2",
-        "PackageFormatSnapshot3",
-        "PackageFormatSnapshot4",
-        "PackageFormatSnapshot5",
-        "PackageFormatSnapshot6",
-        "PackageFormatSnapshot7",
-        "PackageFormatSnapshot8",
-        "PackageFormatSnapshot9",
         "ProductFormatDeclaration",
         "ProductFormatDeclaration1",
         "ProductFormatDeclaration10",
@@ -8112,7 +7871,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ProductIdentityMatchKeysItem",
     ),
     "adcp.types._schemas.core.product_offer_filters": (
-        "AvailabilityHorizon",
         "ProductOfferFilters",
         "ProductOfferFiltersAvailabilityHorizon",
         "ProductOfferFiltersRequiredPerformanceStandardsItem",
@@ -8120,7 +7878,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RequiredPerformanceStandard",
     ),
     "adcp.types._schemas.core.product_signal_targeting_option": (
-        "ActivationStatus",
         "AllowedTargetingMode",
         "ProductSignalTargetingOption",
         "ProductSignalTargetingOptionActivationStatus",
@@ -8146,9 +7903,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.protocol_envelope": ("ProtocolEnvelope",),
     "adcp.types._schemas.core.provenance": (
         "AiTool",
-        "C2pa",
         "DeclaredBy",
-        "EmbeddedProvenanceItem",
         "Provenance",
         "ProvenanceAiTool",
         "ProvenanceC2pa",
@@ -8164,18 +7919,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ProvenanceVerificationItemResult",
         "ProvenanceWatermarksItem",
         "ProvenanceWatermarksItemVerifyAgent",
-        "RenderGuidance",
-        "VerificationItem",
         "Watermark",
     ),
     "adcp.types._schemas.core.publisher_property_selector": (
         "PublisherProperties",
         "PublisherPropertiesAll",
         "PublisherPropertiesById",
-        "PublisherPropertiesByIdInternal",
         "PublisherPropertiesByTag",
-        "PublisherPropertiesByTagInternal",
-        "PublisherPropertiesInternal",
         "PublisherPropertySelector",
         "PublisherPropertySelector1",
         "PublisherPropertySelector2",
@@ -8190,10 +7940,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PushNotificationConfig",
         "PushNotificationConfigAuthentication",
         "ReportingWebhookAuthentication",
-        "Token",
     ),
     "adcp.types._schemas.core.real_estate_item": (
-        "ListingType",
         "RealEstateItem",
         "RealEstateItemArea",
         "RealEstateItemAreaUnit",
@@ -8213,73 +7961,35 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdagentsAuthorizationType",
         "AgentComplianceChangedAgent",
         "AgentDiscoveredAgent",
-        "AgentProfilePayload",
         "AgentProfileUpdatedAgent",
         "AgentRemovedAgent",
         "AgentVerificationEarnedAgent",
         "AgentVerificationLostAgent",
         "AuthorizationGrantedAuthorization",
         "AuthorizationModifiedAuthorization",
-        "AuthorizationPayload",
         "AuthorizationRevokedAuthorization",
-        "AuthorizationType",
         "ChangedFields",
-        "Classification",
         "CollectionCreatedCollection",
-        "CollectionIdentifier",
         "CollectionMergedCollection",
-        "CollectionPayload",
         "CollectionRemovedCollection",
         "CollectionUpdatedCollection",
-        "CompliancePayload",
         "ComplianceStatus",
         "Countries",
-        "GradingProfile",
         "Payload1",
-        "Payload10",
-        "Payload11",
-        "Payload12",
-        "Payload13",
-        "Payload14",
         "Payload2",
-        "Payload3",
-        "Payload4",
         "Payload5",
         "Payload6",
-        "Payload7",
         "Payload8",
         "Payload9",
         "PropertyCreatedProperty",
         "PropertyMergedProperty",
-        "PropertyPayload",
         "PropertyReactivatedProperty",
         "PropertySource",
         "PropertyStaleProperty",
         "PropertyUpdatedProperty",
         "PublisherAdagentsChangedPublisher",
         "PublisherAdagentsDiscoveredPublisher",
-        "PublisherAdagentsPayload",
         "RegistryEvent",
-        "RegistryEvent1",
-        "RegistryEvent10",
-        "RegistryEvent11",
-        "RegistryEvent12",
-        "RegistryEvent13",
-        "RegistryEvent14",
-        "RegistryEvent15",
-        "RegistryEvent16",
-        "RegistryEvent17",
-        "RegistryEvent18",
-        "RegistryEvent19",
-        "RegistryEvent2",
-        "RegistryEvent20",
-        "RegistryEvent3",
-        "RegistryEvent4",
-        "RegistryEvent5",
-        "RegistryEvent6",
-        "RegistryEvent7",
-        "RegistryEvent8",
-        "RegistryEvent9",
         "RegistryEventAgentDiscoveredAgentPayload",
         "RegistryEventAgentProfilePayload",
         "RegistryEventAgentProfilePayloadType",
@@ -8318,11 +8028,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "StoryboardStatus",
         "StringArray",
         "Tracks",
-        "VerificationTokenGradingProfile",
     ),
     "adcp.types._schemas.core.registry_feed_response": (
         "FeedPage",
-        "Freshness",
         "RegistryFeedResponse",
         "RegistryFeedResponseFreshness",
     ),
@@ -8341,7 +8049,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.reporting_canonicalization_contract": (
         "AdditionalItem",
         "EmptyReportGoldenVector",
-        "GoldenVectors",
         "OrderingEncodingGoldenVector",
         "ReportingCanonicalizationContract",
         "ReportingCanonicalizationContractGoldenVectors",
@@ -8387,7 +8094,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ProvisionRecipient",
         "ProvisionRecipientProvider",
         "ProvisionRecipientRecipient",
-        "Recipient",
         "ReportingDatasetShareDestination",
         "ReportingDatasetShareDestination1",
         "ReportingDatasetShareDestination2",
@@ -8403,7 +8109,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.reporting_delivery_config": (
         "AuthoritativeParty",
-        "CoverageRequirement",
         "ReportingAuthoritativeParty",
         "ReportingDeliveryConfiguration",
         "ReportingDeliveryConfigurationAuthoritativeParty",
@@ -8411,7 +8116,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingDeliveryConfigurationScope",
     ),
     "adcp.types._schemas.core.reporting_delivery_config_state": (
-        "ReportingDeliveryConfigLifecycleState",
         "ReportingDeliveryConfigurationState",
         "ReportingDeliveryConfigurationStateReportingDeliveryConfigLifecycleState",
         "ReportingDeliveryConfigurationStateSetup",
@@ -8426,12 +8130,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingDeliveryMethod3",
         "ReportingDeliveryMethodFileTransfer",
         "ReportingDeliveryMethodReportingOrchestration",
-        "ReportingOrchestration",
         "WarehouseMaterialization",
     ),
     "adcp.types._schemas.core.reporting_delivery_offering": (
         "DestinationMode",
-        "ProducerIdentity",
         "ProducerIdentityProvider",
         "ReportingDeliveryOffering",
         "ReportingDeliveryOfferingMethod",
@@ -8440,16 +8142,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingDeliveryOfferingReportingDeliveryPattern",
         "ReportingDeliveryOfferingReportingFeedPurpose",
         "ReportingDeliveryOfferingReportingProfile",
-        "ReportingDeliveryPattern",
-        "ReportingFeedPurpose",
-        "ReportingProfile",
     ),
     "adcp.types._schemas.core.reporting_delivery_offering_id": (
         "ReportingDeliveryOfferingID",
         "ReportingDeliveryOfferingId",
     ),
     "adcp.types._schemas.core.reporting_delivery_ready_webhook": (
-        "Readiness",
         "ReportingDeliveryReadyWebhook",
         "ReportingDeliveryReadyWebhookReadiness",
     ),
@@ -8468,8 +8166,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.reporting_native_version_ref": ("ReportingNativeVersionReference",),
     "adcp.types._schemas.core.reporting_obligation": (
-        "ProductionStatus",
-        "ReconciliationStatus",
         "ReportingObligation",
         "ReportingObligationProductionStatus",
         "ReportingObligationReconciliationStatus",
@@ -8481,8 +8177,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.reporting_reconciliation_mode": ("ReportingReconciliationMode",),
     "adcp.types._schemas.core.reporting_reliability_statistics": (
         "AdjustmentMagnitudeItem",
-        "Basis",
-        "LatencyPercentiles",
         "ReportingReliabilityStatistics",
         "ReportingReliabilityStatisticsAdjustmentMagnitudeItem",
         "ReportingReliabilityStatisticsEvidence",
@@ -8490,13 +8184,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingReliabilityStatisticsLatencyPercentiles",
     ),
     "adcp.types._schemas.core.reporting_report_definition": (
-        "Aggregation",
-        "Calendar",
         "ContractualCutoff",
         "FinalityPolicies",
         "FinalityPolicies1",
         "FinalityPolicies2",
-        "ReportCalendarTimezoneBasis",
         "ReportingReportDefinition",
         "ReportingReportDefinitionCalendar",
         "ReportingReportDefinitionContractVersion",
@@ -8506,32 +8197,25 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingReportDefinitionReportCalendarTimezoneBasis",
         "ReportingReportDefinitionRestatementPolicy",
         "ReportingReportDefinitionSource",
-        "RestatementPolicy",
         "SourceFinal",
         "Stabilized",
     ),
     "adcp.types._schemas.core.reporting_resource": (
-        "Immutability",
         "ReportingReaderCompatibilityItem",
         "ReportingResource",
         "ReportingResourceImmutability",
         "ReportingResourceKind",
     ),
     "adcp.types._schemas.core.reporting_revision": (
-        "DataThroughPrecision",
-        "FinalityBasis",
         "ReportingRevision",
         "ReportingRevisionDataThroughPrecision",
         "ReportingRevisionFinalityBasis",
     ),
     "adcp.types._schemas.core.reporting_schedule": (
         "ReportingSchedule",
-        "ReportingScheduleAlignment",
         "ReportingScheduleReportingScheduleAlignment",
     ),
     "adcp.types._schemas.core.reporting_schedule_offering": (
-        "PeriodAnchorPolicy",
-        "PeriodTimezonePolicy",
         "ReportingScheduleOffering",
         "ReportingScheduleOfferingPeriodAnchorPolicy",
         "ReportingScheduleOfferingPeriodTimezonePolicy",
@@ -8548,8 +8232,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingStatusIssueRecommendedAction",
         "ReportingStatusIssueReportingStatusSeverity",
         "ReportingStatusIssueResponsibleParty",
-        "ReportingStatusSeverity",
-        "ResponsibleParty",
     ),
     "adcp.types._schemas.core.reporting_subscription": (
         "ReportingSubscription",
@@ -8579,8 +8261,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingSubscriptionStateState",
     ),
     "adcp.types._schemas.core.reporting_verification": (
-        "NativeCommitEvidence",
-        "ObservedThrough",
         "PhysicalChecksums",
         "PhysicalChecksums1",
         "ReportingVerification",
@@ -8590,12 +8270,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportingVerificationVerificationPath",
         "SHA256PhysicalChecksum",
         "SHA512PhysicalChecksum",
-        "VerificationPath",
     ),
     "adcp.types._schemas.core.reporting_verification_profile": ("ReportingVerificationProfile",),
     "adcp.types._schemas.core.reporting_verification_profile_set": (
         "ReportingVerificationProfileSet",
-        "Tasks",
     ),
     "adcp.types._schemas.core.reporting_webhook": (
         "ReportingWebhook",
@@ -8637,7 +8315,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AudioAssetRequirementsFormatsItem",
     ),
     "adcp.types._schemas.core.requirements.catalog_field_binding": (
-        "AssetPoolBinding",
         "CatalogFieldBinding",
         "CatalogFieldBinding1",
         "CatalogFieldBindingAssetPool",
@@ -8649,7 +8326,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CatalogGroupBinding",
         "ItemAssetPool",
         "ItemScalar",
-        "ScalarBinding",
     ),
     "adcp.types._schemas.core.requirements.catalog_requirements": ("CatalogRequirements",),
     "adcp.types._schemas.core.requirements.css_asset_requirements": (
@@ -8664,10 +8340,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "HTMLAssetRequirements",
         "HTMLAssetRequirementsSandbox",
         "HtmlAssetRequirements",
-        "Sandbox",
     ),
     "adcp.types._schemas.core.requirements.image_asset_requirements": (
-        "Bleed",
         "Bleed1",
         "BottomLeftRightTop",
         "ImageAssetRequirements",
@@ -8708,23 +8382,18 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.response": ("ProtocolResponse",),
     "adcp.types._schemas.core.response_collection": ("ResponseCollection",),
     "adcp.types._schemas.core.response_payload_jws_envelope": (
-        "ResponsePayload",
         "ResponsePayloadJWSEnvelope",
         "ResponsePayloadJWSEnvelopeResponsePayload",
         "ResponsePayloadJWSEnvelopeResponsePayloadTask",
         "ResponsePayloadJwsEnvelope",
     ),
     "adcp.types._schemas.core.rights_attestation_evaluation": (
-        "Reference",
         "RightsAttestationEvaluation",
         "RightsAttestationEvaluationEvaluation",
         "RightsAttestationEvaluationEvaluationActionBinding",
         "RightsAttestationEvaluationReference",
     ),
     "adcp.types._schemas.core.rights_constraint": (
-        "ApprovalStatus",
-        "GrantStatus",
-        "RightsAgent",
         "RightsConstraint",
         "RightsConstraintApprovalStatus",
         "RightsConstraintAttestationRefsItem",
@@ -8735,8 +8404,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.core.seller_agent_ref": ("SellerAgentReference",),
     "adcp.types._schemas.core.signal_coverage_forecast": (
-        "BucketCompleteness",
-        "BucketSemantics",
         "Point",
         "SignalCoverageForecast",
         "SignalCoverageForecastBucketCompleteness",
@@ -8747,13 +8414,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SignalCoverageForecastScopeKind",
     ),
     "adcp.types._schemas.core.signal_definition": (
-        "AiActRiskClass",
-        "AudienceScope",
         "Channel",
         "DataSource",
         "IdType",
-        "ParentMatchBehavior",
-        "PreOnboardingPrecisionLevel",
         "SeedSource",
         "SignalDefinition",
         "SignalDefinitionArt9Basis",
@@ -8779,7 +8442,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SignalDefinitionTaxonomyParentMatchBehavior",
         "SignalDefinitionTaxonomyValueMappingsItem",
         "SignalDefinitionTaxonomyValuesItem",
-        "Value",
         "ValueMapping",
     ),
     "adcp.types._schemas.core.signal_definition_enrichment": (
@@ -8847,23 +8509,15 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SignalSelectionGroupRuleTargetingMode",
     ),
     "adcp.types._schemas.core.signal_targeting": (
-        "SignalCondition1",
-        "SignalCondition2",
-        "SignalCondition3",
         "SignalTargeting",
         "SignalTargeting1",
         "SignalTargeting2",
         "SignalTargeting3",
         "SignalTargetingBinary",
         "SignalTargetingCategorical",
-        "SignalTargetingItem2",
-        "SignalTargetingItem3",
         "SignalTargetingNumeric",
     ),
     "adcp.types._schemas.core.signal_targeting_expression": (
-        "PackageSignalTargeting1",
-        "PackageSignalTargeting2",
-        "PackageSignalTargeting3",
         "SignalTargetingExpression",
         "SignalTargetingExpression1",
         "SignalTargetingExpression2",
@@ -8873,7 +8527,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SignalTargetingExpressionNumeric",
     ),
     "adcp.types._schemas.core.signal_targeting_rules": (
-        "ResolutionModel",
         "SignalTargetingRules",
         "SignalTargetingRulesResolutionModel",
     ),
@@ -8932,7 +8585,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RemoveTargetingSetValuesPath",
         "RemoveTargetingSetValuesSelector",
         "ReplaceTargetingValue",
-        "Selector",
         "TargetingModification",
         "TargetingModification1",
         "TargetingModification2",
@@ -8964,7 +8616,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CountrySupport1",
         "DaypartSupport",
         "DaypartSupport1",
-        "IanaTimezones",
         "KeywordSupport",
         "KeywordSupport1",
         "KeywordSupportSupportedMatchTypes",
@@ -8973,8 +8624,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MetroSupport",
         "MetroSupport1",
         "MetroSupportSystems",
-        "PlaceCatalogSupport",
-        "PlaceSupport",
         "Supported",
         "TargetingOverlaySupport",
         "TargetingOverlaySupportDemographics",
@@ -9033,8 +8682,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PixelTrackerImg",
         "TrackerExecutionSelector",
         "TrackerExecutionSelector1",
-        "TrackerExecutionSelector2",
-        "TrackerExecutionSelector3",
         "TrackerExecutionSelectorDaastTracker",
         "TrackerExecutionSelectorVastTracker",
     ),
@@ -9044,7 +8691,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "TransformerMultiplicityVariantDimensionsItem",
         "TransformerVoiceSynthesisRefItem",
         "TransformerVoiceSynthesisRefItemBrandAgent",
-        "VoiceSynthesisRefItem",
     ),
     "adcp.types._schemas.core.transformer_param": (
         "Option",
@@ -9052,7 +8698,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "TransformerParamOptionsItem",
         "TransformerParamType",
         "TransformerParamValueSource",
-        "ValueSource",
     ),
     "adcp.types._schemas.core.truncation_sentinel": (
         "FieldTruncation",
@@ -9068,17 +8713,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VASTTrackerConstraints",
         "VASTTrackerConstraintsVastEvent",
         "VASTTrackerConstraintsVastTarget",
-        "VastEvent",
         "VastOffset",
-        "VastTarget",
         "VastTrackerConstraints",
         "VastVersions",
     ),
     "adcp.types._schemas.core.vehicle_item": (
-        "BodyStyle",
-        "FuelType",
-        "Mileage",
-        "Transmission",
         "VehicleItem",
         "VehicleItemBodyStyle",
         "VehicleItemCondition",
@@ -9117,7 +8756,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VendorPricingOption3",
         "VendorPricingOption4",
         "VendorPricingOption5",
-        "VendorPricingOption6",
         "VendorPricingOptionCpm",
         "VendorPricingOptionCustom",
     ),
@@ -9147,8 +8785,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.core.webhook_challenge": ("WebhookChallenge",),
     "adcp.types._schemas.core.webhook_challenge_response": ("WebhookChallengeResponse",),
     "adcp.types._schemas.core.wholesale_feed_event": (
-        "AffectedEntityType",
-        "AppliesTo",
         "AppliesTo1",
         "AppliesTo2",
         "AppliesToAccount",
@@ -9163,13 +8799,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Payload22",
         "Payload23",
         "Payload24",
-        "Payload25",
         "ProductCreatedProduct",
         "ProductPricedProduct",
         "ProductRemovedProduct",
         "ProductUpdatedProduct",
         "Public",
-        "RemovalReason",
         "Signal",
         "SignalCreatedSignal",
         "SignalPricedSignal",
@@ -9177,15 +8811,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SignalUpdatedSignal",
         "WholesaleFeedBulkChangeFeed",
         "WholesaleFeedEvent",
-        "WholesaleFeedEvent1",
-        "WholesaleFeedEvent2",
-        "WholesaleFeedEvent3",
-        "WholesaleFeedEvent4",
-        "WholesaleFeedEvent5",
-        "WholesaleFeedEvent6",
-        "WholesaleFeedEvent7",
-        "WholesaleFeedEvent8",
-        "WholesaleFeedEvent9",
         "WholesaleFeedEventAppliesTo",
         "WholesaleFeedEventCollectionCardRemovedCollectionPayload",
         "WholesaleFeedEventCollectionCardUpdatedCollectionPayload",
@@ -9218,7 +8843,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdcpAssetTypeRegistry",
     ),
     "adcp.types._schemas.creative.audit_observation": (
-        "ClaimedValue",
         "CreativeAuditObservation",
         "CreativeAuditObservationCode",
         "CreativeAuditObservationDetails",
@@ -9244,7 +8868,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreativeStatusChangedWebhook",
         "CreativeStatusChangedWebhookTransition",
         "CreativeStatusChangedWebhookTransitionFrom",
-        "From",
     ),
     "adcp.types._schemas.creative.get_creative_delivery_request": (
         "GetCreativeDeliveryByBuyerRefRequest",
@@ -9288,7 +8911,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ListCreativeFormatsResponseCreativeAgentCreativeAgentsItem",
     ),
     "adcp.types._schemas.creative.list_creatives_request": (
-        "AssignmentProjection",
         "LegacyListCreativesRequest",
         "ListCreativesRequest",
         "ListCreativesRequestAssignmentProjection",
@@ -9323,8 +8945,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ListCreativesResponseStatusSummary",
         "ListedCreativeCanonicalFormatKind",
         "ListedCreativeNamedFormatReference",
-        "LocalizationUnavailable",
-        "Purge",
         "Snapshot",
         "StatusSummary",
     ),
@@ -9344,7 +8964,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PreviewCreativeRequestRequestType",
         "PreviewCreativeRequestRequestsItem",
         "Request",
-        "RequestType",
     ),
     "adcp.types._schemas.creative.preview_creative_response": (
         "LegacyPreviewCreativeBatchResponse",
@@ -9445,7 +9064,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.creative.validate_input_response": ("ValidateInputResponse",),
     "adcp.types._schemas.creative.validate_input_result": (
-        "ResultKind",
         "ValidateInputResult",
         "ValidateInputResultResultKind",
         "ValidateInputResultTarget",
@@ -9516,7 +9134,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.c2pa_watermark_action": (
         "C2PAWatermarkAction",
         "C2PaWatermarkAction",
-        "C2paWatermarkAction",
     ),
     "adcp.types._schemas.enums.canceled_by": ("CanceledBy",),
     "adcp.types._schemas.enums.canonical_media_buy_action": ("CanonicalMediaBuyActionName",),
@@ -9577,10 +9194,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.delegation_authority": ("DelegationAuthority",),
     "adcp.types._schemas.enums.delivery_projection_basis": ("DeliveryProjectionBasis",),
     "adcp.types._schemas.enums.delivery_projection_end_state": ("DeliveryProjectionEndState",),
-    "adcp.types._schemas.enums.delivery_recipient_cloud": (
-        "DeliveryRecipientCloud",
-        "ReportingCloud",
-    ),
+    "adcp.types._schemas.enums.delivery_recipient_cloud": ("DeliveryRecipientCloud",),
     "adcp.types._schemas.enums.delivery_status": ("DeliveryStatus",),
     "adcp.types._schemas.enums.delivery_type": ("DeliveryType",),
     "adcp.types._schemas.enums.demographic_system": ("DemographicSystem",),
@@ -9661,17 +9275,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.enums.lift_dimension": ("LiftDimension",),
     "adcp.types._schemas.enums.live_update_serving_mode": ("LiveUpdateServingMode",),
     "adcp.types._schemas.enums.logo_slot": ("LogoSlot",),
-    "adcp.types._schemas.enums.macro_dialect": (
-        "MacroDialect",
-        "MacroDialectFamily",
-    ),
+    "adcp.types._schemas.enums.macro_dialect": ("MacroDialectFamily",),
     "adcp.types._schemas.enums.macro_mapping_status": ("MacroMappingStatus",),
     "adcp.types._schemas.enums.macro_processing_operation": ("MacroProcessingOperation",),
     "adcp.types._schemas.enums.macro_resolution_reason": ("MacroResolutionReason",),
-    "adcp.types._schemas.enums.macro_resolver": (
-        "MacroProcessingActor",
-        "MacroResolver",
-    ),
+    "adcp.types._schemas.enums.macro_resolver": ("MacroProcessingActor",),
     "adcp.types._schemas.enums.macro_value_context": ("MacroValueContext",),
     "adcp.types._schemas.enums.makegood_remedy": ("MakegoodRemedy",),
     "adcp.types._schemas.enums.markdown_flavor": ("MarkdownFlavor",),
@@ -9716,7 +9324,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PixelTrackingEvent",
     ),
     "adcp.types._schemas.enums.policy_category": ("PolicyCategory",),
-    "adcp.types._schemas.enums.policy_enforcement": ("PolicyEnforcementLevel",),
+    "adcp.types._schemas.enums.policy_enforcement": (
+        "PolicyEnforcement",
+        "PolicyEnforcementLevel",
+    ),
     "adcp.types._schemas.enums.postal_system": ("PostalCodeSystem",),
     "adcp.types._schemas.enums.preview_output_format": (
         "OutputFormat",
@@ -9908,12 +9519,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.error_details.requote_required": ("RequoteRequiredDetails",),
     "adcp.types._schemas.error_details.stale_response": (
-        "OriginalError",
-        "StaleResponse",
         "StaleResponseDetails",
         "StaleResponseDetailsOriginalError",
         "StaleResponseDetailsUpstream",
-        "Upstream",
     ),
     "adcp.types._schemas.error_details.unsupported_refinement_dimension": (
         "UnsupportedRefinementDimensionDetails",
@@ -9923,16 +9531,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.error_details.vast_version_mismatch": (
         "AssetOutsideAcceptedVersionIntersection",
-        "DocumentRole",
         "InspectedDocumentVersionMismatch",
-        "MismatchReason",
         "SupportedVersionsCompatibilityDetails",
         "VASTVersionMismatchDetails",
         "VASTVersionMismatchDetailsDocumentRole",
         "VASTVersionMismatchDetailsMismatchReason",
         "VastVersionMismatchDetails",
-        "VastVersionMismatchDetails1",
-        "VastVersionMismatchDetails2",
         "VastVersionMismatchDetails3",
     ),
     "adcp.types._schemas.error_details.vendor_error_codes": (
@@ -9962,7 +9566,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatBaseSlotsItem",
         "CanonicalFormatBaseSlotsItemAssetType",
         "CompositionModel",
-        "ReferenceMutability",
         "Slot",
     ),
     "adcp.types._schemas.formats.canonical.agent_placement": (
@@ -9970,13 +9573,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement",
         "CanonicalFormatAgentPlacementAISurfaceSponsoredPlacementOutputModality",
         "CanonicalFormatAgentPlacementAiSurfaceSponsoredPlacement",
-        "OutputModality",
-        "Params12",
     ),
     "adcp.types._schemas.formats.canonical.audio_daast": (
         "CanonicalFormatDAASTAudio",
         "CanonicalFormatDaastAudio",
-        "Params8",
     ),
     "adcp.types._schemas.formats.canonical.audio_hosted": (
         "AssetSource",
@@ -9987,7 +9587,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatHostedAudioAudioChannelsItem",
         "CanonicalFormatHostedAudioAudioCodecsItem",
         "CanonicalFormatHostedAudioBuyerAssetAcceptance",
-        "Params7",
     ),
     "adcp.types._schemas.formats.canonical.audio_vast": (
         "CanonicalFormatVASTAudio",
@@ -10015,7 +9614,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Components9",
         "FormatKindParams",
         "FormatOptionRef",
-        "ServingPolicy",
         "SharedSlot",
     ),
     "adcp.types._schemas.formats.canonical.display_tag": (
@@ -10023,7 +9621,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatDisplayTagSizesItem",
         "CanonicalFormatDisplayTagSupportedDeliveryTypesItem",
         "CanonicalFormatDisplayTagSupportedTagTypesItem",
-        "Params3",
         "SupportedDeliveryType",
         "SupportedTagType",
     ),
@@ -10032,8 +9629,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatHTML5BannerMraidVersion",
         "CanonicalFormatHTML5BannerSizesItem",
         "CanonicalFormatHtml5Banner",
-        "MraidVersion",
-        "Params2",
     ),
     "adcp.types._schemas.formats.canonical.image": (
         "CanonicalFormatImage",
@@ -10041,14 +9636,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatImageImageFormatsItem",
         "CanonicalFormatImageMotionLevel",
         "CanonicalFormatImageSizesItem",
-        "MotionLevel",
     ),
     "adcp.types._schemas.formats.canonical.image_carousel": (
         "AllowedCardAssetTypesItem",
         "AllowedCardMediaAssetType",
         "CanonicalFormatImageCarousel",
         "CanonicalFormatImageCarouselCardImageSizesItem",
-        "Params4",
     ),
     "adcp.types._schemas.formats.canonical.native_in_feed": (
         "CanonicalFormatNativeInFeed",
@@ -10059,17 +9652,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatNativeInFeedImageFormatsItem",
         "CanonicalFormatNativeInFeedMainImageSizesItem",
         "CanonicalFormatNativeInFeedMenuPlacement",
-        "FocusBehavior",
-        "IconSize",
-        "MenuPlacement",
-        "Params10",
     ),
     "adcp.types._schemas.formats.canonical.responsive_creative": (
         "CanonicalFormatResponsiveCreative",
-        "Params11",
     ),
     "adcp.types._schemas.formats.canonical.seller_rendered_stateful_display": (
-        "Anchoring",
         "Breakpoint",
         "CanonicalFormatSellerRenderedStatefulDisplay",
         "CanonicalFormatSellerRenderedStatefulDisplayContainersItem",
@@ -10090,24 +9677,14 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatSellerRenderedStatefulDisplayUserControls",
         "CanonicalFormatSellerRenderedStatefulDisplayVideoPlayback",
         "InViewTimer",
-        "MediaEvent",
         "MediaEventTrigger",
-        "Motion",
-        "Params13",
-        "Reveal",
         "ScrollProgressScrollScrollLinked",
-        "ScrollReference",
         "ScrollThresholdScroll",
         "State",
-        "SupplyMode",
         "Timer",
         "TimerTransitionMode",
         "TransitionMode9",
-        "Trigger",
         "UserAction",
-        "UserControls",
-        "VideoPlayback",
-        "WidthMode",
     ),
     "adcp.types._schemas.formats.canonical.sponsored_placement": (
         "CanonicalFormatSponsoredPlacement",
@@ -10115,9 +9692,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatSponsoredPlacementRetailMediaCatalogDrivenFanoutMode",
         "CanonicalFormatSponsoredPlacementRetailMediaCatalogDrivenItemProductionModel",
         "CanonicalFormatSponsoredPlacementRetailMediaCatalogDrivenSupportedIdTypesItem",
-        "FanoutMode",
-        "ItemProductionModel",
-        "Params9",
         "SupportedIdType",
     ),
     "adcp.types._schemas.formats.canonical.video_hosted": (
@@ -10130,17 +9704,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CanonicalFormatHostedVideoLoudnessStandard",
         "CanonicalFormatHostedVideoOrientation",
         "CanonicalFormatHostedVideoVideoCodecsItem",
-        "Captions",
-        "Params5",
     ),
     "adcp.types._schemas.formats.canonical.video_vast": (
         "CanonicalFormatVASTVideo",
         "CanonicalFormatVASTVideoCreativeType",
         "CanonicalFormatVASTVideoVpaidVersion",
         "CanonicalFormatVastVideo",
-        "CreativeType",
-        "Params6",
-        "VpaidVersion",
     ),
     "adcp.types._schemas.governance.accepted_governance_agents": (
         "AcceptedGovernanceAgents",
@@ -10156,11 +9725,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.governance.audience_constraints": ("AudienceConstraints",),
     "adcp.types._schemas.governance.check_governance_request": (
-        "AudienceDistribution",
-        "AudienceDistribution1",
         "CheckGovernanceRequest",
-        "CheckGovernanceRequest2",
-        "CheckGovernanceRequest3",
         "CheckGovernanceRequestDeliveryMetrics",
         "CheckGovernanceRequestDeliveryMetricsAudienceDistribution",
         "CheckGovernanceRequestDeliveryMetricsAudienceDistributionBaseline",
@@ -10169,10 +9734,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CheckGovernanceRequestProposedCommitment",
         "CheckGovernanceRequestRuntimeAttestationsItem",
         "CheckGovernanceRequestRuntimeAttestationsItemSubject",
-        "DeliveryMetrics2",
     ),
     "adcp.types._schemas.governance.check_governance_response": (
-        "CanonicalPayload",
         "CheckGovernanceResponse",
         "CheckGovernanceResponseCheckType",
         "CheckGovernanceResponseConditionsItem",
@@ -10187,10 +9750,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.governance.get_plan_audit_logs_request": ("GetPlanAuditLogsRequest",),
     "adcp.types._schemas.governance.get_plan_audit_logs_response": (
         "ChannelAllocation",
-        "DriftMetrics",
         "Entry",
         "Escalation",
-        "EscalationRateTrend",
         "GetPlanAuditLogsResponse",
         "GetPlanAuditLogsResponsePlansItem",
         "GetPlanAuditLogsResponsePlansItemBudget",
@@ -10220,8 +9781,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GovernedAction",
         "ItemDeliveryReconciliationStatus",
         "RuntimeAttestation",
-        "Statuses",
-        "Thresholds",
     ),
     "adcp.types._schemas.governance.policy_category_definition": (
         "Facet",
@@ -10231,8 +9790,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RegulatoryFramework",
     ),
     "adcp.types._schemas.governance.policy_entry": (
-        "Exemplar",
-        "Issuer",
         "PolicyEntry",
         "PolicyEntryExemplar",
         "PolicyEntryExemplars",
@@ -10241,7 +9798,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.governance.policy_ref": ("PolicyReference",),
     "adcp.types._schemas.governance.report_plan_adjustment_request": (
-        "Decision",
         "ReportPlanAdjustmentRequest",
         "ReportPlanAdjustmentRequestAction",
         "ReportPlanAdjustmentRequestDecision",
@@ -10256,11 +9812,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ReportPlanOutcomeRequestDelivery",
         "ReportPlanOutcomeRequestSellerResponse",
         "ReportPlanOutcomeRequestSellerResponsePackagesItem",
-        "SellerResponse",
     ),
     "adcp.types._schemas.governance.report_plan_outcome_response": (
-        "DeliveryPeriodState",
-        "OutcomeState",
         "ReportPlanOutcomeResponse",
         "ReportPlanOutcomeResponseDeliveryPeriodState",
         "ReportPlanOutcomeResponseFindingsItem",
@@ -10273,15 +9826,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BoundedValue",
         "BoundedValueLevel2",
         "BoundedValueLevel3",
-        "ClassificationSource",
         "ReportedOutcomeError",
         "ReportedOutcomeErrorClassificationSource",
     ),
     "adcp.types._schemas.governance.sync_plans_request": (
         "Allocations",
         "Budget2",
-        "BudgetLimit",
-        "Channels",
         "Delegation",
         "MixTargets",
         "ReallocationThreshold",
@@ -10297,7 +9847,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SyncPlansRequestPlansItemDelegationsItemBudgetLimit",
         "SyncPlansRequestPlansItemPortfolio",
         "SyncPlansRequestPlansItemPortfolioTotalBudgetCap",
-        "TotalBudgetCap",
     ),
     "adcp.types._schemas.governance.sync_plans_response": (
         "ResolvedPolicy",
@@ -10382,7 +9931,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AcceptancePolicyRuleAppliesToItem",
         "AcceptancePolicyRuleDisposition",
         "AppliesToEnum",
-        "Disposition",
     ),
     "adcp.types._schemas.media_buy.build_creative_async_response_input_required": (
         "BuildCreativeInputRequired",
@@ -10402,11 +9950,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BuildCreativeRequestVariantAxis",
         "BuildCreativeRequestVariantAxisDimension",
         "Categorical",
-        "Dimension",
         "LegacyBuildCreativeRequest",
         "Numeric",
-        "SignalCondition4",
-        "VariantAxis",
     ),
     "adcp.types._schemas.media_buy.build_creative_response": (
         "BuildCreativeCreative",
@@ -10431,7 +9976,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BuildCreativeSuccessPreview",
         "BuildCreativeSuccessPreviewPreviewsItem",
         "BuildCreativeSuccessPreviewPreviewsItemInput",
-        "BuildCreativeVariant",
         "BuildCreativeVariantSuccess",
         "BuildCreativeVariantSuccessBudgetStatus",
         "BuildCreativeVariantSuccessCreativesItem",
@@ -10439,11 +9983,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BuildCreativeVariantSuccessCreativesItemVariantsItem",
         "BuildCreativeVariantSuccessCreativesItemVariantsItemEval",
         "BuildCreativeVariantSuccessKeepModeApplied",
-        "CatalogItemRef",
-        "Eval",
         "Input",
-        "Input10",
-        "KeepMode",
         "LegacyBuildCreativeErrorResponse",
         "LegacyBuildCreativeResponse",
         "LegacyBuildCreativeResponse1",
@@ -10457,7 +9997,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PerLeaf",
         "Preview2",
         "Preview4",
-        "PreviewInput",
     ),
     "adcp.types._schemas.media_buy.buy_products_async_response_input_required": (
         "BuyProductsInputRequired",
@@ -10481,7 +10020,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "BudgetChangeConstraints",
         "EffectiveTimingChangeConstraints",
         "EffectiveTimingConstraints",
-        "Fee",
         "FlightChangeConstraints",
         "MediaBuyChangeTermConstraints",
         "MediaBuyChangeTermConstraints1",
@@ -10489,12 +10027,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "MediaBuyChangeTermConstraints3",
         "MediaBuyChangeTermConstraints4",
         "MediaBuyChangeTermConstraintsMoney",
-        "Money",
         "PackageCountChangeConstraints",
         "PackageCountConstraints",
     ),
     "adcp.types._schemas.media_buy.commercial_terms": (
-        "CancellationTerms",
         "CommercialTerms",
         "CommercialTermsCancellationTerms",
         "CommercialTermsPurchasesItem",
@@ -10532,8 +10068,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreateMediaBuyWorking",
     ),
     "adcp.types._schemas.media_buy.create_media_buy_request": (
-        "ArtifactWebhook",
-        "BatchFrequency",
         "CommittedProposalExecution",
         "CommittedProposalExecutionOpportunity",
         "CreateMediaBuyRequest",
@@ -10541,7 +10075,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CreateMediaBuyRequestArtifactWebhookBatchFrequency",
         "CreateMediaBuyRequestArtifactWebhookDeliveryMode",
         "CreateMediaBuyRequestIoAcceptance",
-        "DeliveryMode",
         "ExplicitPackagesWithFixedAllocation",
         "ExplicitPackagesWithFixedAllocationPackagesItem",
         "ExplicitPackagesWithSellerOptimizedAllocation",
@@ -10580,17 +10113,14 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.media_buy.decline_proposals_response": (
         "DeclineProposalsResponse",
         "DeclineProposalsResponse1",
-        "DeclineProposalsResponse2",
         "DeclineProposalsResponseCompleted",
         "DeclineProposalsResponseResultsItem",
         "DeclineProposalsResponseResultsItemOutcome",
         "DeclineProposalsResponseResultsItemUnable",
         "DeclineProposalsResponseSubmitted",
         "Declined",
-        "Results2",
     ),
     "adcp.types._schemas.media_buy.get_media_buy_delivery_request": (
-        "Demographic",
         "GetMediaBuyDeliveryRequest",
         "GetMediaBuyDeliveryRequestReportingDimensions",
         "GetMediaBuyDeliveryRequestReportingDimensionsAudience",
@@ -10600,19 +10130,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetMediaBuyDeliveryRequestReportingDimensionsGeo",
         "GetMediaBuyDeliveryRequestReportingDimensionsPlacement",
         "GetMediaBuyDeliveryRequestReportingDimensionsSpot",
-        "ReportingDimensions",
-        "Spot",
     ),
     "adcp.types._schemas.media_buy.get_media_buy_delivery_response": (
         "AggregatedTotals",
-        "ByAudienceItem",
-        "ByDemographicItem",
-        "ByDevicePlatformItem",
-        "ByDeviceTypeItem",
-        "ByFormatItem",
         "ByPackageItem",
         "ByPackageItem1",
-        "BySpotItem",
         "DailyBreakdownItem",
         "GetMediaBuyDeliveryResponse",
         "GetMediaBuyDeliveryResponseAggregatedTotals",
@@ -10632,7 +10154,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemWindowsItemByPackageItem",
         "GetMediaBuyDeliveryResponseReportingRevisionBinding",
         "LegacyGetMediaBuyDeliveryResponse",
-        "ReportingRevisionBinding",
         "Results",
         "Totals",
         "Window",
@@ -10704,7 +10225,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.media_buy.get_products_response": (
         "ExcludedBy",
         "Extensions",
-        "FilterDiagnostics",
         "GetProductsFailed",
         "GetProductsInFlight",
         "GetProductsInFlightStatus",
@@ -10730,7 +10250,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RefinementAppliedItemProposal",
         "RefinementAppliedItemRequest",
         "RequestStatus",
-        "Semantics",
     ),
     "adcp.types._schemas.media_buy.get_products_targeting_resolution": (
         "ProductDiscoveryTargetingResolution",
@@ -10738,7 +10257,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     "adcp.types._schemas.media_buy.get_reporting_status_request": (
         "GetReportingStatusRequest",
         "GetReportingStatusRequestReportingStatusView",
-        "ReportingStatusView",
     ),
     "adcp.types._schemas.media_buy.get_reporting_status_response": (
         "DeliveryConfigGeneration",
@@ -10784,7 +10302,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.media_buy.list_products_request": ("ListProductsRequest",),
     "adcp.types._schemas.media_buy.list_products_response": (
-        "IncompleteItem3",
         "ListProductsResponse",
         "ListProductsResponseExecutionReadiness",
         "ListProductsResponseIncompleteItem",
@@ -10841,7 +10358,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Status",
     ),
     "adcp.types._schemas.media_buy.outcome_target": (
-        "Goal",
         "Goal1",
         "GoalEvent",
         "OutcomeTarget",
@@ -10856,14 +10372,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "LegacyPackageRequest",
         "PackageRequest",
         "PackageRequestCommittedMetricsItem",
-        "PublicPackageRequest",
         "Standard",
         "Vendor",
     ),
     "adcp.types._schemas.media_buy.package_update": (
         "LegacyPackageUpdate",
         "PackageUpdate",
-        "PublicPackageUpdate",
     ),
     "adcp.types._schemas.media_buy.product_discovery_criteria": ("ProductDiscoveryCriteria",),
     "adcp.types._schemas.media_buy.product_fields": (
@@ -10913,24 +10427,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Alternatives",
         "Ask",
         "Cancellation",
-        "Constraints",
-        "Constraints1",
-        "Constraints2",
-        "Constraints3",
-        "Constraints4",
-        "Constraints5",
-        "Constraints6",
-        "Constraints7",
-        "Cpm",
         "Criteria",
         "ExtendHold",
         "Finalize",
-        "Impressions",
         "InstallmentChanges",
         "ProductChanges",
         "ProposalRefinement",
-        "ProposalRefinement2",
-        "ProposalRefinement9",
         "ProposalRefinementAction",
         "ProposalRefinementAlternatives",
         "ProposalRefinementChangeKind",
@@ -10972,9 +10474,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Finalized",
         "Partial",
         "PartialProposalsItem",
-        "Proposal2",
         "RefineProposalsResponse",
-        "RefineProposalsResponse2",
         "RefineProposalsResponseCompleted",
         "RefineProposalsResponseResultsItem",
         "RefineProposalsResponseResultsItemFinalizedProposal",
@@ -11010,24 +10510,13 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.media_buy.request_proposals_response": (
         "AcceptedLoss",
-        "IncompleteItem5",
-        "IncompleteItem6",
-        "IncompleteItem7",
         "LegacyCreate",
         "ListedPurchaseAccount",
         "Loss",
         "ProductsAvailableCompleted",
         "ProposedCompleted",
-        "PurchaseContinuation1",
-        "PurchaseContinuation2",
-        "PurchaseContinuation3",
-        "PurchaseContinuation4",
         "RejectedCompleted",
         "RequestProposalsResponse",
-        "RequestProposalsResponse1",
-        "RequestProposalsResponse2",
-        "RequestProposalsResponse3",
-        "RequestProposalsResponse4",
         "RequestProposalsResponseIncompleteItem",
         "RequestProposalsResponseOutcome",
         "RequestProposalsResponseProposalsItem",
@@ -11035,11 +10524,9 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem",
         "RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion",
         "RequestProposalsResponseSubmitted",
-        "SourceAdcpVersion",
     ),
     "adcp.types._schemas.media_buy.sync_audiences_request": (
         "Audience",
-        "AudienceType",
         "SyncAudiencesAudience",
         "SyncAudiencesRequest",
         "SyncAudiencesRequestAudiencesItem",
@@ -11266,7 +10753,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "PropertyFeatureDefinitionType",
     ),
     "adcp.types._schemas.property.property_feature_result": (
-        "CoverageStatus",
         "PropertyFeatureResult",
         "PropertyFeatureResultCoverageStatus",
     ),
@@ -11283,15 +10769,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ValidatePropertyDeliveryRequest",
     ),
     "adcp.types._schemas.property.validate_property_delivery_response": (
-        "Aggregate",
-        "AuthorizationSummary",
         "ValidatePropertyDeliveryResponse",
         "ValidatePropertyDeliveryResponseAggregate",
         "ValidatePropertyDeliveryResponseAuthorizationSummary",
         "ValidatePropertyDeliveryResponseSummary",
     ),
     "adcp.types._schemas.property.validation_result": (
-        "Requirement",
         "ValidationResult",
         "ValidationResultFeaturesItem",
         "ValidationResultFeaturesItemRequirement",
@@ -11330,10 +10813,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AgentProtocol",
         "AudienceTargeting",
         "Brand",
-        "BudgetCapping",
-        "BudgetCappingTimezoneBasis",
         "BuildCreative",
-        "BundledAcceptancePolicyDiscovery",
         "BuyProducts",
         "CapabilitiesAccount",
         "CapabilitiesContentStandards",
@@ -11345,16 +10825,11 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "CapabilityChangeNotificationsSupportedEventTypesItem",
         "CapabilityChangeNotificationsSupportedRegistrationTask",
         "CapabilityChangeNotificationsUnsupported",
-        "CapabilityChanges",
-        "CapabilityReportingDeliveryMethod",
-        "ChangeFeed",
         "ComplianceTesting",
         "CompromiseNotification",
         "ConversionTracking",
-        "CoversContentDigest",
         "CreateMediaBuy",
         "CreateMediaBuyModesItem",
-        "CreativeApprovalMode",
         "CreativeFeaturesItemRange",
         "CreativeFeaturesItemType",
         "CreativeSpecs",
@@ -11362,7 +10837,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Execution",
         "ExtensionsSupportedItem",
         "Features",
-        "FrequencyCapping",
         "GeoMetros",
         "GeoProximity",
         "GetAdCPCapabilitiesResponse",
@@ -11468,12 +10942,10 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "GetAdCPCapabilitiesResponseWholesaleFeedWebhooksEventTypesItem",
         "GetAdcpCapabilitiesResponse",
         "Governance",
-        "GovernanceEnforcement",
         "Idempotency",
         "Idempotency3",
         "IdempotencySupported",
         "IdempotencyUnsupported",
-        "IdentityUpdates",
         "Implementation",
         "ImplementationComponent",
         "KeyOrigins",
@@ -11481,30 +10953,20 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Language",
         "LaterProposals",
         "LifecycleTool",
-        "Localization",
         "MatchingLatencyHours",
         "Measurement",
-        "MeasurementGateway",
         "Metric",
         "NegativeKeywords",
         "Notifications",
         "Notifications2",
-        "Oauth",
         "OpenOpportunities",
         "Operation",
         "Portfolio",
         "Preview",
-        "Principal",
         "PropagationSurface",
-        "RegistrationTask",
-        "RelationshipNotifications",
         "ReportingDestinationOffering",
-        "RepresentationResolution",
         "RequestSigning",
-        "RightsAttestations",
-        "RuntimeAttestations",
         "Sdk",
-        "SignalActivation",
         "SignalsFeatures",
         "SponsoredIntelligence",
         "SupportedChange",
@@ -11531,10 +10993,7 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "Type6",
         "UpdateMediaBuy",
         "UpdateRights",
-        "VastValidation",
         "WebhookSigning",
-        "WholesaleFeedVersioning",
-        "WholesaleFeedWebhooks",
     ),
     "adcp.types._schemas.protocol.get_principal_request": (
         "GetPrincipalRequest",
@@ -11687,15 +11146,12 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.sponsored_intelligence.si_identity": (
         "ConsentScopeEnum",
-        "PrivacyPolicyAcknowledged",
         "SIIdentity",
         "SIIdentityConsentScopeItem",
         "SIIdentityPrivacyPolicyAcknowledged",
         "SIIdentityUser",
         "SIIdentityUserShippingAddress",
-        "ShippingAddress",
         "SiIdentity",
-        "User",
     ),
     "adcp.types._schemas.sponsored_intelligence.si_initiate_session_request": (
         "SIInitiateSessionRequest",
@@ -11707,7 +11163,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SiInitiateSessionResponse",
     ),
     "adcp.types._schemas.sponsored_intelligence.si_send_message_request": (
-        "ActionResponse",
         "SISendMessageRequest",
         "SISendMessageRequestActionResponse",
         "SiSendActionResponseRequest",
@@ -11715,8 +11170,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SiSendTextMessageRequest",
     ),
     "adcp.types._schemas.sponsored_intelligence.si_send_message_response": (
-        "ContextForCheckout",
-        "Handoff",
         "SISendMessageResponse",
         "SISendMessageResponseHandoff",
         "SISendMessageResponseHandoffContextForCheckout",
@@ -11727,9 +11180,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SiSendMessageResponse",
     ),
     "adcp.types._schemas.sponsored_intelligence.si_sponsored_context": (
-        "DisclosureObligation",
-        "PayingPrincipal",
-        "Proximity",
         "SISponsoredContext",
         "SISponsoredContextDeclaredBy",
         "SISponsoredContextDeclaredByRole",
@@ -11741,11 +11191,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SISponsoredContextPayingPrincipalAccount",
         "SiSponsoredContext",
         "SiSponsoredContextDeclaredBy",
-        "Timing",
     ),
     "adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt": (
-        "DisclosureCommitment",
-        "HostReceipt",
         "SISponsoredContextReceipt",
         "SISponsoredContextReceiptHostReceipt",
         "SISponsoredContextReceiptHostReceiptDisclosureCommitment",
@@ -11761,12 +11208,8 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "SITerminateSessionRequestTerminationContextTransactionIntent",
         "SITerminateSessionRequestTerminationContextTransactionIntentAction",
         "SiTerminateSessionRequest",
-        "TerminationContext",
-        "TransactionIntent",
     ),
     "adcp.types._schemas.sponsored_intelligence.si_terminate_session_response": (
-        "AcpHandoff",
-        "FollowUp",
         "SITerminateSessionResponse",
         "SITerminateSessionResponseAcpHandoff",
         "SITerminateSessionResponseFollowUp",
@@ -11819,8 +11262,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "ContextMatchRequestContextSignalsSentiment",
         "ContextMatchRequestGeo",
         "ContextMatchRequestGeoMetro",
-        "ContextSignals",
-        "Sentiment",
     ),
     "adcp.types._schemas.trusted_match.context_match_response": (
         "ContextMatchResponse",
@@ -11838,8 +11279,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "TmpError",
     ),
     "adcp.types._schemas.trusted_match.identity_match_request": (
-        "Attestation",
-        "Consent",
         "Identity",
         "IdentityMatchRequest",
         "IdentityMatchRequestConsent",
@@ -11848,7 +11287,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "IdentityMatchRequestIdentitiesItemAttestationVerificationLevel",
         "IdentityMatchRequestSealedCredentialsItem",
         "SealedCredential",
-        "VerificationLevel",
     ),
     "adcp.types._schemas.trusted_match.identity_match_response": (
         "IdentityMatchResponse",
@@ -11861,7 +11299,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "TmpOffer",
     ),
     "adcp.types._schemas.trusted_match.offer_price": (
-        "Model",
         "OfferPrice",
         "OfferPriceModel",
     ),
@@ -11872,7 +11309,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
     ),
     "adcp.types._schemas.trusted_match.provider_identity_match_response": (
         "IdentityMatchResponseProviderRouter",
-        "ProviderIdentityMatchResponse",
     ),
     "adcp.types._schemas.trusted_match.provider_registration": (
         "ContextMatch",
@@ -11921,7 +11357,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdcpResponse",
         "MessageFormatter",
         "NoExplicitNull",
-        "PydanticUndefined",
         "RegistryBaseModel",
         "SchemaInt",
         "WireUrl",
@@ -11941,7 +11376,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "LocalizedStringListEntry",
         "LogoId",
     ),
-    "adcp.types.constraints": ("T",),
     "adcp.types.envelopes": ("FailedResponse",),
     "adcp.types.error_narrowing": ("narrow_union_errors",),
     "adcp.types.media_buy_status_helpers": (
@@ -11963,11 +11397,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "AdagentsValidationResult",
         "AdagentsValidationSeverity",
         "AdagentsValidationWarning",
-        "AdcpAgentsAuthorization22",
-        "AdcpAgentsAuthorization23",
-        "AdcpAgentsAuthorization24",
-        "AdcpAgentsAuthorization25",
-        "AdcpAgentsAuthorization26",
         "Agent",
         "Agent1",
         "AgentAuthStatus",
@@ -12047,7 +11476,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "OrganizationCompanyType",
         "OrganizationRevenueTier",
         "OutboundRequest",
-        "PolicyEnforcement",
         "PolicyExemplarFail",
         "PolicyExemplarPass",
         "PolicyReviewStatus",
@@ -12087,42 +11515,6 @@ _OWNED: dict[str, tuple[str, ...]] = {
         "VerifiedSpecialism",
     ),
     "adcp.types.variants": ("SchemaVariant",),
-    "adcp.validation.schema_loader": ("get_named_validator",),
-    "collections.abc": ("Iterator",),
-    "datetime": ("datetime",),
-    "enum": ("IntEnum",),
-    "functools": ("cache",),
-    "pathlib": ("Path",),
-    "pydantic._internal._mock_val_ser": (
-        "MockValSer",
-        "set_model_mocks",
-    ),
-    "pydantic.annotated_handlers": ("GetJsonSchemaHandler",),
-    "pydantic.functional_serializers": ("model_serializer",),
-    "pydantic.functional_validators": (
-        "BeforeValidator",
-        "model_validator",
-    ),
-    "pydantic.networks": ("EmailStr",),
-    "pydantic.types": (
-        "Discriminator",
-        "Tag",
-    ),
-    "pydantic_core._pydantic_core": (
-        "PydanticSerializationError",
-        "SchemaSerializer",
-        "SchemaValidator",
-    ),
-    "pydantic_core.core_schema": (
-        "SerializationInfo",
-        "SerializerFunctionWrapHandler",
-        "ValidatorFunctionWrapHandler",
-    ),
-    "typing": (
-        "CoreSchema",
-        "Generic",
-    ),
-    "typing_extensions": ("TypeForm",),
 }
 
 #: A word whose owning module binds it under ANOTHER name, by word.  Upstream's
@@ -12254,12 +11646,6 @@ _SPELLED: dict[str, str] = {
     "AdagentsDiscoveryMethod": "DiscoveryMethod",
     "AdcpAgentsAuthorization": "AdCPAgentsAuthorization",
     "AdcpAgentsAuthorization1": "AuthoritativeLocation",
-    "AdcpAgentsAuthorization2": "AuthoritativeLocation",
-    "AdcpAgentsAuthorization22": "CommunityMirrorPublishFormatsRequest",
-    "AdcpAgentsAuthorization23": "CommunityMirrorPublishPropertiesRequest",
-    "AdcpAgentsAuthorization24": "CommunityMirrorPublishPlacementsRequest",
-    "AdcpAgentsAuthorization25": "CommunityMirrorPublishCollectionsRequest",
-    "AdcpAgentsAuthorization26": "CommunityMirrorPublishSignalsRequest",
     "AdcpAssetGroupVocabularyRegistry": "AdCPAssetGroupVocabularyRegistry",
     "AdcpAssetTypeRegistry": "AdCPAssetTypeRegistry",
     "AdcpAsyncResponseData": "AdCPAsyncResponseData",
@@ -12378,7 +11764,6 @@ _SPELLED: dict[str, str] = {
     "AttestationCapabilitiesSupportedDeliveryMethodsItem": "SupportedDeliveryMethodsItem",
     "AttestationEvaluationActionBinding": "ActionBinding",
     "AttestationEvaluationOutcome": "Outcome",
-    "AttestationEvaluation_1": "AttestationEvaluation",
     "AttestationIssuer1": "AttestationBrandIssuer",
     "AttestationIssuer2": "AttestationAgentIssuer",
     "AttestationIssuer3": "AttestationOriginIssuer",
@@ -12406,7 +11791,6 @@ _SPELLED: dict[str, str] = {
     "AudienceActivationMethods5": "ItemPlatformDistribution",
     "AudienceCharacteristicRange": "Range",
     "AudienceCharacteristicTaxonomy": "Taxonomy",
-    "AudienceDistribution1": "AudienceDistribution",
     "AudienceEvidenceAttestationRefsItem": "Item",
     "AudienceEvidenceAttestationRefsItemSubject": "Subject",
     "AudienceEvidenceBaseline": "Baseline",
@@ -12436,16 +11820,7 @@ _SPELLED: dict[str, str] = {
     "AuthorizedAgent": "AuthorizedAgentBaseFields",
     "AuthorizedAgents": "AuthorizedAgentsItem",
     "AuthorizedAgents1": "ImageFormatDeclaration",
-    "AuthorizedAgents10": "HostedAudioFormatDeclaration",
-    "AuthorizedAgents11": "VASTAudioFormatDeclaration",
-    "AuthorizedAgents12": "DAASTAudioFormatDeclaration",
-    "AuthorizedAgents13": "SponsoredPlacementFormatDeclaration",
     "AuthorizedAgents14": "AuthorizedAgentsItem",
-    "AuthorizedAgents15": "ResponsiveCreativeFormatDeclaration",
-    "AuthorizedAgents16": "AgentPlacementFormatDeclaration",
-    "AuthorizedAgents17": "SellerRenderedStatefulDisplayFormatDeclaration",
-    "AuthorizedAgents18": "CoordinatedPlacementsFormatDeclaration",
-    "AuthorizedAgents19": "CustomFormatDeclaration",
     "AuthorizedAgents2": "AuthoritativeLocation",
     "AuthorizedAgents20": "AuthorizedAgentsItem",
     "AuthorizedAgents21": "AuthorizedAgentsItem",
@@ -12481,8 +11856,6 @@ _SPELLED: dict[str, str] = {
     "AuthorizedAgents5": "CommunityFormatRegistry",
     "AuthorizedAgents6": "DisplayTagFormatDeclaration",
     "AuthorizedAgents7": "AuthorizedAgentsItem",
-    "AuthorizedAgents8": "HostedVideoFormatDeclaration",
-    "AuthorizedAgents9": "VASTVideoFormatDeclaration",
     "AuthorizedAgentsByInlineProperties": "InlineProperties",
     "AuthorizedAgentsByPropertyId": "PropertyIds",
     "AuthorizedAgentsByPropertyTag": "PropertyTags",
@@ -12604,12 +11977,9 @@ _SPELLED: dict[str, str] = {
     "BrandDiscoveryVisualGuidelines": "VisualGuidelines",
     "BrandDiscoveryVisualGuidelinesTypeScale": "TypeScale",
     "BrandIdentity": "Brand",
-    "BrandRef": "BrandReference",
     "BrandReferenceBrandKitOverride": "BrandKitOverride",
     "BrandReferenceBrandKitOverrideColors": "Colors",
     "BrandReferenceDataSubjectContestation": "DataSubjectContestation",
-    "BrandResponseAuthorizationResult1": "Trusted",
-    "BrandResponseAuthorizationResult2": "Untrusted",
     "BrandResponseAuthorizationResultTrust": "Trust",
     "Breakpoint": "BreakpointsItem",
     "BriefFormatAsset": "IndividualBriefAsset",
@@ -12633,14 +12003,12 @@ _SPELLED: dict[str, str] = {
     "BuildCreativeResponse4": "BuildCreativeVariantSuccess",
     "BuildCreativeResponse5": "BuildCreativeEstimate",
     "BuildCreativeResponse6": "BuildCreativeResponseAsync",
-    "BuildCreativeVariant": "VariantsItem",
     "BuildCreativeVariantSuccessBudgetStatus": "BudgetStatus",
     "BuildCreativeVariantSuccessCreativesItem": "CreativesItem",
     "BuildCreativeVariantSuccessCreativesItemCatalogItemRef": "CatalogItemRef",
     "BuildCreativeVariantSuccessCreativesItemVariantsItem": "VariantsItem",
     "BuildCreativeVariantSuccessCreativesItemVariantsItemEval": "Eval",
     "BuildCreativeVariantSuccessKeepModeApplied": "KeepMode",
-    "BundledAcceptancePolicyDiscovery": "AcceptancePolicyDiscovery",
     "BusinessCalendarWorkingPeriodsItem": "Item",
     "BusinessEntityAddress": "Address",
     "BusinessEntityBank": "Bank",
@@ -12652,7 +12020,6 @@ _SPELLED: dict[str, str] = {
     "ByPackageItem": "MediaBuyDeliveriesItemByPackageItem",
     "ByPackageItem1": "WindowsItemByPackageItem",
     "C2PaWatermarkAction": "C2PAWatermarkAction",
-    "C2paWatermarkAction": "C2PAWatermarkAction",
     "CPPPricingOptionParameters": "Parameters",
     "CPVPricingOptionParameters": "Parameters",
     "CalibrateContentErrorResponse": "CalibrateContentResponseErrors",
@@ -12660,7 +12027,6 @@ _SPELLED: dict[str, str] = {
     "CalibrateContentResponse2": "CalibrateContentResponseErrors",
     "CalibrateContentResponseVerdictFeaturesItem": "Item",
     "CalibrateContentSuccessResponse": "Verdict",
-    "Cancellation1": "ObjCanceledAtCanceledByReason",
     "CancellationPolicyCancellationFee": "CancellationFee",
     "CancellationPolicyCancellationFeeType": "CancellationFeeType",
     "CanonicalAccountReference1": "CanonicalAccountReferenceAccountId",
@@ -12741,7 +12107,6 @@ _SPELLED: dict[str, str] = {
     "CanonicalMeasurementTermsMakegoodPolicy": "MakegoodPolicy",
     "CanonicalMediaBuyAction1": "ControlMediaBuy",
     "CanonicalMediaBuyAction2": "RefineProposals",
-    "CanonicalMediaBuyAction3": "RefineProposals",
     "CanonicalMediaBuyActionControlMediaBuyAction": "ControlMediaBuyAction",
     "CanonicalMediaBuyActionFieldsTask": "Task",
     "CanonicalMediaBuyActionRefineProposalsAction": "RefineProposalsAction",
@@ -12791,16 +12156,12 @@ _SPELLED: dict[str, str] = {
     "CatalogGroupBinding": "CatalogGroup",
     "CatalogIngestionCapabilityIngestionModesItem": "Item",
     "CatalogIngestionCapabilityItemStatusReporting": "ItemStatusReporting",
-    "CatalogItem": "DeliveryBreakdownControls",
     "CatalogItemAvailabilityStateAvailability": "Availability",
     "CatalogItemAvailabilityStateStatus": "Status",
     "CatalogItemAvailabilityUpdateResultAction": "Action",
     "CatalogItemAvailabilityUpdateResultStatus": "Status",
     "Channel": "ChannelsItem",
     "ChannelAllocation": "Value",
-    "CheckGovernanceRequest1": "AttestationResourceSubject",
-    "CheckGovernanceRequest2": "CheckGovernanceRequest",
-    "CheckGovernanceRequest3": "CheckGovernanceRequest",
     "CheckGovernanceRequestDeliveryMetricsAudienceDistribution": "AudienceDistribution",
     "CheckGovernanceRequestDeliveryMetricsAudienceDistributionBaseline": "Baseline",
     "CheckGovernanceRequestDeliveryMetricsPacing": "DeliveryMetricsPacing",
@@ -12877,14 +12238,6 @@ _SPELLED: dict[str, str] = {
     "Components9": "SponsoredPlacement",
     "Condition": "ConditionsItem",
     "ConsentScopeEnum": "Item",
-    "Constraints": "ProposalRefinementConstraints",
-    "Constraints1": "ProposalRefinementConstraints",
-    "Constraints2": "ProposalRefinementConstraints",
-    "Constraints3": "ProposalRefinementConstraints",
-    "Constraints4": "ProposalRefinementConstraints",
-    "Constraints5": "ProposalRefinementConstraints",
-    "Constraints6": "ProposalRefinementConstraints",
-    "Constraints7": "ProposalRefinementConstraints",
     "ConsumerIdentity": "ConsumerIdentitiesItem",
     "Content": "Item",
     "ContentIdType": "ContentIDType",
@@ -12908,7 +12261,6 @@ _SPELLED: dict[str, str] = {
     "CoreCreditLimit": "CreditLimit",
     "CoreGovernanceAgent": "ObjUrl",
     "CoreMediaBuy": "MediaBuy",
-    "CoreSchema": "Union",
     "CoreSetup": "AccountActivationSteps",
     "Countries1": "Values",
     "Countries3": "ObjValues",
@@ -13019,16 +12371,13 @@ _SPELLED: dict[str, str] = {
     "DaypartSupport1": "TimezoneModes",
     "DeadlinePolicyMaterialStagesItem": "Item",
     "DeclineProposalsResponse1": "DeclineProposalsResponseCompleted",
-    "DeclineProposalsResponse2": "DeclineProposalsResponseCompleted",
     "DeclineProposalsResponseResultsItem": "Item",
     "DeclineProposalsResponseResultsItemOutcome": "Outcome",
     "Delegation": "DelegationsItem",
     "DeliveryAuth": "ObjModeCredentialFingerprint",
     "DeliveryConfigGeneration": "DeliveryConfigGenerationsItem",
     "DeliveryCreative": "Item",
-    "DeliveryMetricAggregate1": "DeliveryMetricAggregateStandard",
     "DeliveryMetricAggregate2": "DeliveryMetricAggregateVendor",
-    "DeliveryMetrics2": "CheckGovernanceRequestDeliveryMetrics",
     "DeliveryMetricsByActionSourceItem": "ByActionSourceItem",
     "DeliveryMetricsByEventTypeItem": "ByEventTypeItem",
     "DeliveryMetricsDoohMetrics": "DoohMetrics",
@@ -13076,19 +12425,14 @@ _SPELLED: dict[str, str] = {
     "DestinationItemLocation": "ObjLatLng",
     "DestinationMode": "Item",
     "DiagnosticIssueSeverity": "Severity",
-    "Dimensions1": "Dimensions",
     "Direction": "DirectionsItem",
     "DisclosureCapability": "DisclosureCapabilitiesItem",
-    "DisplayTagAsset1": "AssetVariantImage",
-    "DisplayTagAsset2": "AssetVariantVideo",
-    "DisplayTagAsset3": "AssetVariantAudio",
     "DisplayTagAsset4": "TagURL",
     "DisplayTagAsset5": "InlineMarkup",
     "DisplayTagAsset6": "PairedRedirect",
     "DistributionIDsSourceIdentifiersItem": "Item",
     "DomainBreakdown": "ObjMediaBuySignalsCreative",
     "DoohInventorySummary": "DOOHInventorySummary",
-    "DoohMetrics1": "DoohMetrics",
     "DoohMotionType": "DOOHMotionType",
     "DownstreamConnectionExecutionRequirementConnection": "Connection",
     "DownstreamConnectionRequiredForItem": "PricingOptionId",
@@ -13134,12 +12478,10 @@ _SPELLED: dict[str, str] = {
     "ExperimentalFeature": "ExperimentalFeatureID",
     "ExplicitPackagesWithFixedAllocationPackagesItem": "Item",
     "ExplicitPackagesWithSellerOptimizedAllocationOpportunity": "ExplicitPackagesWithFixedAllocationOpportunity",  # noqa: E501
-    "Ext": "ExtensionObject",
     "Extensions": "ExtensionsValue",
     "Facet": "FacetsItem",
     "FeatureRequirementIfNotCovered": "IfNotCovered",
     "Features": "SignalsFeatures",
-    "Fee": "Money",
     "FeedPage": "RegistryFeedResponse",
     "Field1": "Item",
     "FieldModel": "FieldsItem",
@@ -13162,7 +12504,6 @@ _SPELLED: dict[str, str] = {
     "Format": "ProductFormatDeclaration",
     "FormatIdParameter": "FormatIDParameter",
     "FormatOptionReference1": "PublisherCatalogFormatOptionReference",
-    "FormatOptionReference2": "PublisherCatalogFormatOptionReference",
     "FormatOptions": "FormatOptionId",
     "GeneratedTaskStatus": "TaskStatus",
     "GeoCountry": "CountryCode",
@@ -13470,10 +12811,6 @@ _SPELLED: dict[str, str] = {
     "ImpairmentResourceType": "ResourceType",
     "ImpairmentTransition": "Transition",
     "ImplementationComponent": "ComponentsItem",
-    "IncompleteItem3": "Item",
-    "IncompleteItem5": "IncompleteItem",
-    "IncompleteItem6": "IncompleteItem",
-    "IncompleteItem7": "IncompleteItem",
     "IndicatorsChangedWebhookChangeKind": "ChangeKind",
     "IndicatorsChangedWebhookRelationshipKind": "RelationshipKind",
     "InlineAccountReference": "AccountReferenceBrandOperator",
@@ -13481,7 +12818,6 @@ _SPELLED: dict[str, str] = {
     "InlineMarkupMarkupType": "MarkupType",
     "InlineVastAsset": "VASTAssetInline",
     "Input": "BuildCreativeSuccessPreviewPreviewsItemInput",
-    "Input10": "BuildCreativeSuccessPreviewPreviewsItemInput",
     "InsertionOrderTerms": "Terms",
     "InsertionOrderTermsPaymentTerms": "TermsPaymentTerms",
     "InsertionOrderTermsTotalBudget": "TotalBudget",
@@ -13505,13 +12841,10 @@ _SPELLED: dict[str, str] = {
     "JobItemExperienceLevel": "ExperienceLevel",
     "JobItemSalary": "Salary",
     "JobItemSalaryPeriod": "Period",
-    "Jurisdiction2": "AssetVariantVideo",
     "KeyValueActivationKey": "KeyValue",
     "Keyword": "KeywordsItem",
     "KeywordRequirement1": "KeywordRequirementSupportedMatchTypes",
     "KeywordSupport1": "KeywordSupportSupportedMatchTypes",
-    "KeywordTargetsAddItem": "KeywordTarget",
-    "KeywordTargetsRemoveItem": "NegativeKeyword",
     "LandingPage": "LandingPageRequirement",
     "LegacyBuildCreativeErrorResponse": "BuildCreativeError",
     "LegacyBuildCreativeRequest": "BuildCreativeRequest",
@@ -13635,14 +12968,8 @@ _SPELLED: dict[str, str] = {
     "LiveUpdatePolicyInPlaceItem": "Item",
     "LiveUpdatePolicyInPlaceItemOnRejection": "OnRejection",
     "LocaleFallback": "LocaleFallbacksItem",
-    "LocaleTag": "LanguageTag",
     "Location": "ObjLatLng",
-    "Location1": "AssetVariantImage",
     "Location13": "Location",
-    "Location2": "AssetVariantVideo",
-    "Location6": "AssetVariantText",
-    "Location8": "AssetVariantHtml",
-    "Location9": "AssetVariantJavascript",
     "Locator1": "AttestationIssuerCredentialIdLocator",
     "LogEventErrorResponse": "LogEventError",
     "LogEventResponse1": "LogEventSuccess",
@@ -13652,8 +12979,6 @@ _SPELLED: dict[str, str] = {
     "Logo": "LogosItem",
     "LookbackWindow": "RefreshCadence",
     "Loss": "LossesItem",
-    "MacroBearingUrl1": "AssetVariantImage",
-    "MacroBearingUrl2": "AssetVariantVideo",
     "MacroDeclaration1": "MacroDeclaration",
     "MacroDeclaration10": "MacroDeclaration",
     "MacroDeclaration2": "MacroDeclaration",
@@ -13667,13 +12992,10 @@ _SPELLED: dict[str, str] = {
     "MacroDeclarationLocation": "Location",
     "MacroDeclarationLocationField": "LocationField",
     "MacroDeclarationUnavailableBehavior": "UnavailableBehavior",
-    "MacroDialect": "MacroDialectFamily",
     "MacroEncodingKind": "Kind",
     "MacroProcessingCapabilityMappingStatus": "MappingStatus",
     "MacroProcessingCapabilityOperation": "Operation",
-    "MacroResolutionCapability": "MacroProcessingCapability",
     "MacroResolutionResultStatus": "Status",
-    "MacroResolver": "MacroProcessingActor",
     "Mapping": "MappingsItem",
     "MarkdownFormatAsset": "IndividualMarkdownAsset",
     "MarkdownFormatGroupAsset": "GroupMarkdownAsset",
@@ -13718,8 +13040,6 @@ _SPELLED: dict[str, str] = {
     "MissingMetric2": "MissingMetricVendor",
     "MixTargets": "MixTargetsValue",
     "ModuleType": "JavaScriptModuleType",
-    "NegativeKeywordsAddItem": "NegativeKeyword",
-    "NegativeKeywordsRemoveItem": "NegativeKeyword",
     "NotificationAuthentication": "Authentication",
     "NotificationConfigAuthentication": "Authentication",
     "NotificationConfigEventTypesItem": "Item",
@@ -13736,10 +13056,6 @@ _SPELLED: dict[str, str] = {
     "OpportunityContextLaterProposals": "LaterProposals",
     "OpportunityContextPhase": "Phase",
     "OpportunityContextStatus": "Status",
-    "OptimizationGoal1": "BudgetAllocationFixed",
-    "OptimizationGoal2": "BudgetAllocationFixed",
-    "OptimizationGoal3": "BudgetAllocationSellerOptimized",
-    "OptimizationGoal4": "BudgetAllocationSellerOptimized",
     "OptimizationGoalEventEventSourcesItem": "Item",
     "OptimizationGoalEventTarget": "EventTarget",
     "OptimizationGoalMetricMetric": "OptimizationMetric",
@@ -13756,28 +13072,8 @@ _SPELLED: dict[str, str] = {
     "PackageCancellation": "Cancellation",
     "PackageCountChangeConstraints": "PackageCountConstraints",
     "PackageDeliveryMetricValueQualifier": "Qualifier",
-    "PackageFormatSnapshot1": "ImageFormatDeclaration",
-    "PackageFormatSnapshot10": "SponsoredPlacementFormatDeclaration",
-    "PackageFormatSnapshot11": "NativeInFeedFormatDeclaration",
-    "PackageFormatSnapshot12": "ResponsiveCreativeFormatDeclaration",
-    "PackageFormatSnapshot13": "AgentPlacementFormatDeclaration",
-    "PackageFormatSnapshot14": "SellerRenderedStatefulDisplayFormatDeclaration",
-    "PackageFormatSnapshot15": "CoordinatedPlacementsFormatDeclaration",
-    "PackageFormatSnapshot16": "CustomFormatDeclaration",
-    "PackageFormatSnapshot2": "HTML5FormatDeclaration",
-    "PackageFormatSnapshot3": "DisplayTagFormatDeclaration",
-    "PackageFormatSnapshot4": "ImageCarouselFormatDeclaration",
-    "PackageFormatSnapshot5": "HostedVideoFormatDeclaration",
-    "PackageFormatSnapshot6": "VASTVideoFormatDeclaration",
-    "PackageFormatSnapshot7": "HostedAudioFormatDeclaration",
-    "PackageFormatSnapshot8": "VASTAudioFormatDeclaration",
-    "PackageFormatSnapshot9": "DAASTAudioFormatDeclaration",
     "PackageFormatSnapshotPlacementRefsItem": "Item",
     "PackageRequestCommittedMetricsItem": "Item",
-    "PackageSignalTargeting1": "SignalTargetingExpressionBinary",
-    "PackageSignalTargeting2": "SignalTargetingExpressionCategorical",
-    "PackageSignalTargeting3": "SignalTargetingExpressionNumeric",
-    "PackageSignalTargeting4": "PackageSignalTargeting",
     "PackageSignalTargetingGroupOperator": "Operator",
     "PackageSignalTargetingGroupsOperator": "Operator",
     "PackagesItemIndicatorsItemType": "PackagesItemIndicatorTypesEvaluatedItem",
@@ -13785,27 +13081,10 @@ _SPELLED: dict[str, str] = {
     "PairedRedirectMacroDeclarationsItemLocationField": "LocationField",
     "Panel": "PanelsItem",
     "ParameterMapping": "ParameterMappingsItem",
-    "Params10": "CanonicalFormatNativeInFeed",
-    "Params11": "CanonicalFormatResponsiveCreative",
-    "Params12": "CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement",
-    "Params13": "CanonicalFormatSellerRenderedStatefulDisplay",
-    "Params2": "CanonicalFormatHTML5Banner",
-    "Params3": "CanonicalFormatDisplayTag",
-    "Params4": "CanonicalFormatImageCarousel",
-    "Params5": "CanonicalFormatHostedVideo",
-    "Params6": "CanonicalFormatVASTVideo",
-    "Params7": "CanonicalFormatHostedAudio",
-    "Params8": "CanonicalFormatDAASTAudio",
-    "Params9": "CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven",
     "PartialFailure": "Item",
     "PartialProposalsItem": "RevisedProposalsItem",
     "Payload": "ProductPricedProductPayload",
     "Payload1": "PropertyStalePropertyPayload",
-    "Payload10": "AgentDiscoveredAgent",
-    "Payload11": "AgentRemovedAgent",
-    "Payload12": "AuthorizationPayload",
-    "Payload13": "AuthorizationPayload",
-    "Payload14": "AuthorizationPayload",
     "Payload17": "ProductCreatedProductPayload",
     "Payload18": "ProductUpdatedProductPayload",
     "Payload2": "PropertyReactivatedPropertyPayload",
@@ -13814,12 +13093,8 @@ _SPELLED: dict[str, str] = {
     "Payload22": "SignalUpdatedSignalPayload",
     "Payload23": "SignalPricedSignalPayload",
     "Payload24": "SignalRemovedSignalPayload",
-    "Payload25": "WholesaleFeedBulkChangeFeedPayload",
-    "Payload3": "PropertyMergedProperty",
-    "Payload4": "PropertyStaleProperty",
     "Payload5": "AgentRemovedAgentPayload",
     "Payload6": "AgentProfileUpdatedAgentPayload",
-    "Payload7": "CompliancePayload",
     "Payload8": "AgentVerificationEarnedAgentPayload",
     "Payload9": "AgentVerificationLostAgentPayload",
     "PerLeaf": "PerLeafItem",
@@ -13865,10 +13140,10 @@ _SPELLED: dict[str, str] = {
     "PlannedDeliveryGeo": "Geo",
     "PlatformDeployment": "DeploymentPlatform",
     "PlatformDestination": "DestinationPlatform",
-    "PlatformExtensionRef": "PlatformExtensionReference",
     "Point": "Item",
     "PolicyCategoryDefinitionFacetsItem": "FacetsItem",
     "PolicyCategoryDefinitionRegulatoryFrameworksItem": "RegulatoryFrameworksItem",
+    "PolicyEnforcement": "PolicyEnforcementLevel",
     "PolicyEntryExemplar": "Exemplar",
     "PolicyEntryExemplars": "Exemplars",
     "PolicyEntryIssuer": "Issuer",
@@ -13889,15 +13164,8 @@ _SPELLED: dict[str, str] = {
     "PostalAreaSupportAdditionalPropertyEnum": "Item",
     "PostalAreaSupportValueItem": "Item",
     "PostalCountrySystem1": "US",
-    "PostalCountrySystem10": "BRCep",
     "PostalCountrySystem2": "GB",
     "PostalCountrySystem3": "CA",
-    "PostalCountrySystem4": "GB",
-    "PostalCountrySystem5": "CA",
-    "PostalCountrySystem6": "CA",
-    "PostalCountrySystem7": "Plz",
-    "PostalCountrySystem8": "FRCodePostal",
-    "PostalCountrySystem9": "AUPostcode",
     "PostalCountrySystemCASystem": "CaPostalCodeSystem",
     "PostalCountrySystemCountrySystemSystem": "System",
     "PostalCountrySystemGBSystem": "GBPostalCodeSystem",
@@ -13918,7 +13186,6 @@ _SPELLED: dict[str, str] = {
     "PreviewCreativeResponse2": "PreviewCreativeBatchResponse",
     "PreviewCreativeResponse3": "PreviewCreativeVariantResponse",
     "PreviewCreativeResponse4": "PreviewCreativeSubmitted",
-    "PreviewInput": "BuildCreativeSuccessPreviewPreviewsItemInput",
     "PreviewRender1": "Url",
     "PreviewRender2": "Html",
     "PreviewRender3": "Both",
@@ -14020,9 +13287,6 @@ _SPELLED: dict[str, str] = {
     "PropertyIdentifier": "Identifier",
     "PropertyListChangedWebhookChangeSummary": "ChangeSummary",
     "PropertyTagActivationKey": "KeyValue",
-    "Proposal2": "RefineProposalsResponseSubmitted",
-    "ProposalRefinement2": "ProposalRefinement",
-    "ProposalRefinement9": "ProposalRefinement",
     "ProposalRefinementAction": "Action",
     "ProposalRefinementChangeKind": "ChangeKind",
     "ProposalRefinementConstraintsCpm": "Cpm",
@@ -14051,13 +13315,8 @@ _SPELLED: dict[str, str] = {
     "ProvidePerformanceFeedbackResponse2": "ProvidePerformanceFeedbackError",
     "ProvidePerformanceFeedbackSuccessApplicationStatus": "ApplicationStatus",
     "ProvidePerformanceFeedbackSuccessResponse": "ProvidePerformanceFeedbackSuccess",
-    "ProviderIdentityMatchResponse": "IdentityMatchResponseProviderRouter",
     "ProvisionRecipientProvider": "Provider",
     "ProvisionRecipientRecipient": "Recipient",
-    "PublicPackageRequest": "PackageRequest",
-    "PublicPackageUpdate": "PackageUpdate",
-    "PublishedPostAsset1": "AssetVariantImage",
-    "PublishedPostAsset2": "AssetVariantVideo",
     "PublishedPostAssetIdentityRef": "IdentityRef",
     "PublishedPostAssetReferenceAuthorization": "ReferenceAuthorization",
     "PublishedPostAssetReferenceAuthorizationStatus": "Status",
@@ -14066,27 +13325,15 @@ _SPELLED: dict[str, str] = {
     "PublisherProperties": "PublisherPropertySelector",
     "PublisherPropertiesAll": "PublisherPropertySelectorAll",
     "PublisherPropertiesById": "PublisherPropertySelectorById",
-    "PublisherPropertiesByIdInternal": "PublisherPropertySelectorById",
     "PublisherPropertiesByTag": "PublisherPropertySelectorByTag",
-    "PublisherPropertiesByTagInternal": "PublisherPropertySelectorByTag",
-    "PublisherPropertiesInternal": "PublisherPropertySelectorAll",
     "PublisherPropertySelector1": "PublisherPropertySelectorAll",
     "PublisherPropertySelector2": "PublisherPropertySelectorById",
     "PublisherPropertySelector3": "PublisherPropertySelectorByTag",
     "PublisherTargetingKvMapping": "PublisherTargetingKVMapping",
     "PublisherTmpxMacroMapping": "PublisherTMPXMacroMapping",
     "PurchaseBinding": "PurchaseBindingsItem",
-    "PurchaseContinuation1": "ProposedCompleted",
-    "PurchaseContinuation2": "ProductsAvailableCompleted",
-    "PurchaseContinuation3": "RejectedCompleted",
-    "PurchaseContinuation4": "RequestProposalsResponseSubmitted",
     "PushNotificationAuthentication": "Authentication",
     "PushNotificationConfigAuthentication": "Authentication",
-    "Qualifier1": "CommittedMetricStandard",
-    "Qualifier3": "CanonicalMetricQualifier",
-    "RankByItem": "Item",
-    "RankByItem1": "Item",
-    "RankByItem2": "Item",
     "RateLimitedDetailsScope": "Scope",
     "ReachWindow": "ObjKindPeriod",
     "RealEstateItemArea": "Area",
@@ -14094,15 +13341,11 @@ _SPELLED: dict[str, str] = {
     "RealEstateItemListingType": "ListingType",
     "RealEstateUnit": "Unit",
     "Record": "Item",
-    "RecordedCalls1": "ListScenariosSuccess",
-    "RecordedCalls2": "ListScenariosSuccess",
     "ReferenceAssetRole": "Role",
-    "ReferenceAuthorization1": "AssetVariantImage",
     "Refine": "RefineItem",
     "Refine1": "RefineItemRequest",
     "Refine2": "RefineItemProduct",
     "Refine3": "RefineItemProposal",
-    "RefineProposalsResponse2": "RefineProposalsResponseSubmitted",
     "RefineProposalsResponseResultsItem": "ResultsItem",
     "RefineProposalsResponseResultsItemFinalizedProposal": "FinalizedProposal",
     "RefineProposalsResponseResultsItemOutcome": "Outcome",
@@ -14111,26 +13354,6 @@ _SPELLED: dict[str, str] = {
     "RefinementApplied1": "RefinementAppliedItemRequest",
     "RefinementApplied2": "RefinementAppliedItemProduct",
     "RefinementApplied3": "RefinementAppliedItemProposal",
-    "RegistryEvent1": "PropertyCreatedProperty",
-    "RegistryEvent10": "AgentDiscoveredAgent",
-    "RegistryEvent11": "AgentRemovedAgent",
-    "RegistryEvent12": "AgentProfileUpdatedAgent",
-    "RegistryEvent13": "AgentComplianceChangedAgent",
-    "RegistryEvent14": "AgentVerificationEarnedAgent",
-    "RegistryEvent15": "AgentVerificationLostAgent",
-    "RegistryEvent16": "PublisherAdagentsDiscoveredPublisher",
-    "RegistryEvent17": "PublisherAdagentsChangedPublisher",
-    "RegistryEvent18": "AuthorizationGrantedAuthorization",
-    "RegistryEvent19": "AuthorizationRevokedAuthorization",
-    "RegistryEvent2": "PropertyUpdatedProperty",
-    "RegistryEvent20": "AuthorizationModifiedAuthorization",
-    "RegistryEvent3": "PropertyMergedProperty",
-    "RegistryEvent4": "PropertyStaleProperty",
-    "RegistryEvent5": "PropertyReactivatedProperty",
-    "RegistryEvent6": "CollectionCreatedCollection",
-    "RegistryEvent7": "CollectionUpdatedCollection",
-    "RegistryEvent8": "CollectionMergedCollection",
-    "RegistryEvent9": "CollectionRemovedCollection",
     "RegistryEventAgentDiscoveredAgentPayload": "AgentDiscoveredAgentPayload",
     "RegistryEventAgentProfilePayload": "AgentProfilePayload",
     "RegistryEventAgentProfilePayloadType": "AgentProfilePayloadType",
@@ -14188,7 +13411,6 @@ _SPELLED: dict[str, str] = {
     "ReportPlanOutcomeResponsePlanSummary": "PlanSummary",
     "ReportUsageRequestUsageItem": "Item",
     "ReportedOutcomeErrorClassificationSource": "ClassificationSource",
-    "ReportedSpend": "CreditLimit",
     "ReportingAdjustmentReasonCode": "ReasonCode",
     "ReportingAdjustmentReceiptStatus": "Status",
     "ReportingAuthoritativeParty": "AuthoritativeParty",
@@ -14196,7 +13418,6 @@ _SPELLED: dict[str, str] = {
     "ReportingCanonicalizationContractGoldenVectorsAdditionalItem": "Item",
     "ReportingCapabilitiesDateRangeSupport": "DateRangeSupport",
     "ReportingCapabilitiesVendorMetricsItem": "Item",
-    "ReportingCloud": "DeliveryRecipientCloud",
     "ReportingCommitment": "ReportingCommitmentsItem",
     "ReportingConsumerFailureCode": "FailureCode",
     "ReportingConsumerMismatchCode": "MismatchCode",
@@ -14296,10 +13517,6 @@ _SPELLED: dict[str, str] = {
     "Request": "Item",
     "RequestProposalsProductId": "PricingOptionId",
     "RequestProposalsRequestOpportunity": "Opportunity",
-    "RequestProposalsResponse1": "ProposedCompleted",
-    "RequestProposalsResponse2": "ProductsAvailableCompleted",
-    "RequestProposalsResponse3": "RejectedCompleted",
-    "RequestProposalsResponse4": "RequestProposalsResponseSubmitted",
     "RequestProposalsResponseIncompleteItem": "IncompleteItem",
     "RequestProposalsResponseOutcome": "Outcome",
     "RequestProposalsResponseProposalsItem": "ProposalsItem",
@@ -14324,7 +13541,6 @@ _SPELLED: dict[str, str] = {
     "ResultEntry1": "VerifyBrandClaimsResultSuccess",
     "ResultEntry2": "VerifyBrandClaimsResultError",
     "Results": "GetMediaBuyDeliveryResponse",
-    "Results2": "DeclineProposalsResponseCompleted",
     "Results20": "RecordedReportingReceipt",
     "Results21": "UnchangedReportingReceipt",
     "Results22": "RecordedReportingAdjustmentReceipt",
@@ -14349,10 +13565,8 @@ _SPELLED: dict[str, str] = {
     "RightsConstraintDisclosure": "Disclosure",
     "RightsConstraintGrantStatus": "GrantStatus",
     "RightsConstraintRightsAgent": "RightsAgent",
-    "Role2": "AssetVariantVideo",
     "Route": "Item",
     "RuntimeAttestation": "RuntimeAttestationsItem",
-    "RuntimeAttestation1": "AttestationResourceSubject",
     "RuntimeAttestationEvaluation": "RuntimeAttestationEvaluationsItem",
     "SICapabilitiesA2ui": "A2ui",
     "SICapabilitiesCommerce": "Commerce",
@@ -14425,10 +13639,6 @@ _SPELLED: dict[str, str] = {
     "SiTerminateSessionResponse": "SITerminateSessionResponse",
     "SiUiElement": "SIUIElement",
     "SignalCatalogType": "SignalAvailabilityType",
-    "SignalCondition1": "SignalTargetingBinary",
-    "SignalCondition2": "SignalTargetingCategorical",
-    "SignalCondition3": "SignalTargetingNumeric",
-    "SignalCondition4": "Item",
     "SignalCoverageForecastBucketCompleteness": "BucketCompleteness",
     "SignalCoverageForecastBucketSemantics": "BucketSemantics",
     "SignalCoverageForecastPointsItem": "Item",
@@ -14477,9 +13687,6 @@ _SPELLED: dict[str, str] = {
     "SignalTargetingExpression1": "SignalTargetingExpressionBinary",
     "SignalTargetingExpression2": "SignalTargetingExpressionCategorical",
     "SignalTargetingExpression3": "SignalTargetingExpressionNumeric",
-    "SignalTargetingItem2": "SignalTargetingBinary",
-    "SignalTargetingItem3": "SignalTargetingCategorical",
-    "SignalTargetingItem4": "SignalTargetingItem",
     "SignalTargetingRulesResolutionModel": "ResolutionModel",
     "SignalType": "SignalAvailabilityType",
     "SignalsByProvider": "Value",
@@ -14488,7 +13695,6 @@ _SPELLED: dict[str, str] = {
     "SourceCoverageItem": "Item",
     "Specialism": "AdCPSpecialism",
     "Specification": "SpecificationsItem",
-    "StaleResponse": "StaleResponseDetails",
     "StaleResponseDetailsOriginalError": "OriginalError",
     "StaleResponseDetailsUpstream": "Upstream",
     "StandardEnum": "Item",
@@ -14503,7 +13709,6 @@ _SPELLED: dict[str, str] = {
     "SuccessfulLookupObligationCounts": "ObligationCounts",
     "SuccessfulLookupScope": "Scope",
     "SuccessfulLookupScopeDeliveryConfigGenerationsItem": "DeliveryConfigGenerationsItem",
-    "Summary2": "PropertyListApplication",
     "SupportedChange": "SupportedChangesItem",
     "SupportedDeliveryMethod": "SupportedDeliveryMethodsItem",
     "SupportedDeliveryType": "SupportedDeliveryTypesItem",
@@ -14608,20 +13813,13 @@ _SPELLED: dict[str, str] = {
     "SyncReportingReceiptsResponseResultsItem": "Item",
     "SyncReportingStatusRequestStatusesItem": "Item",
     "SyncReportingStatusResponseResultsItem": "Item",
-    "System11": "INPin",
-    "System12": "ZAPostalCode",
-    "System13": "CountrySystem",
-    "System2": "CountrySystemValues",
     "TMPErrorCode": "Code",
     "TMPIdentityMatchBuyerAgent": "BuyerAgent",
     "TMPProviderRegistrationMatchKeysItem": "MatchKeysItem",
     "TMPProviderRegistrationStatus": "Status",
     "Tags": "TagsValue",
-    "Target1": "AssetVariantImage",
     "Target16": "PerAdSpend",
     "Target17": "ObjKind",
-    "Target3": "BudgetAllocationSellerOptimized",
-    "Target4": "BudgetAllocationSellerOptimized",
     "TargetVariant": "Item",
     "TargetingKv": "ObjKeyValue",
     "TargetingModification1": "ReplaceTargetingValue",
@@ -14638,7 +13836,6 @@ _SPELLED: dict[str, str] = {
     "Targets3": "ThirdPartyFormatTarget",
     "Targets4": "CreativeCapabilityTarget",
     "Task": "Item",
-    "Tasks": "ReportingVerificationProfileSet",
     "Tasks1": "CreateMediaBuy",
     "Tasks2": "UpdateMediaBuy",
     "Tasks3": "BuyProducts",
@@ -14676,8 +13873,6 @@ _SPELLED: dict[str, str] = {
     "TmpxChunk": "TMPXChunk",
     "TmpxProviders": "Value",
     "TrackerExecutionSelector1": "PixelTrackerImg",
-    "TrackerExecutionSelector2": "PixelTrackerImg",
-    "TrackerExecutionSelector3": "TrackerExecutionSelectorVastTracker",
     "TrackingEvent": "VASTTrackingEvent",
     "Tracks": "Value",
     "TranscriptFormat": "VideoTranscriptFormat",
@@ -14793,7 +13988,6 @@ _SPELLED: dict[str, str] = {
     "ValidationResultFeaturesItem": "Item",
     "ValidationResultFeaturesItemRequirement": "Requirement",
     "ValidationResultStatus": "Status",
-    "Value": "ObjIdPathModifiers",
     "ValueItem": "NotYetMeasurableVendorMetricsItem",
     "ValueMapping": "ValueMappingsItem",
     "Variants1": "SourceLocalizationReadback",
@@ -14813,8 +14007,6 @@ _SPELLED: dict[str, str] = {
     "VastTrackingEvent": "VASTTrackingEvent",
     "VastVersion": "VASTVersion",
     "VastVersionMismatchDetails": "VASTVersionMismatchDetails",
-    "VastVersionMismatchDetails1": "AssetOutsideAcceptedVersionIntersection",
-    "VastVersionMismatchDetails2": "InspectedDocumentVersionMismatch",
     "VastVersionMismatchDetails3": "SupportedVersionsCompatibilityDetails",
     "VcpmAuctionPricingOption": "VCPMPricingOption",
     "VcpmFixedRatePricingOption": "VCPMPricingOption",
@@ -14840,12 +14032,9 @@ _SPELLED: dict[str, str] = {
     "VendorPricingOption3": "FlatFee",
     "VendorPricingOption4": "PerUnit",
     "VendorPricingOption5": "VendorPricingOptionCustom",
-    "VendorPricingOption6": "VendorPricingOption",
     "Vendors": "VendorsValue",
-    "VerificationTokenGradingProfile": "GradingProfile",
     "VerificationTokenMode": "VerificationMode",
     "VerifiedRole": "AdCPProtocol",
-    "VerifyAgent1": "AssetVariantImage",
     "VerifyBrandClaimErrorResponse": "VerifyBrandClaimError",
     "VerifyBrandClaimPayload": "Payload",
     "VerifyBrandClaimResponseSignedResponse": "SignedResponse",
@@ -14882,7 +14071,6 @@ _SPELLED: dict[str, str] = {
     "VideoFormatAsset": "IndividualVideoAsset",
     "VideoFormatGroupAsset": "GroupVideoAsset",
     "ViewThreshold1": "DurationSeconds",
-    "Viewability1": "Viewability",
     "WarningAffectedResourceResourceType": "ResourceType",
     "Watermark": "WatermarksItem",
     "WcagLevel": "WCAGLevel",
@@ -14891,15 +14079,6 @@ _SPELLED: dict[str, str] = {
     "WebhookContent": "WebhookAsset",
     "WebhookFormatAsset": "IndividualWebhookAsset",
     "WebhookFormatGroupAsset": "GroupWebhookAsset",
-    "WholesaleFeedEvent1": "ProductCreatedProduct",
-    "WholesaleFeedEvent2": "ProductUpdatedProduct",
-    "WholesaleFeedEvent3": "ProductPricedProduct",
-    "WholesaleFeedEvent4": "ProductRemovedProduct",
-    "WholesaleFeedEvent5": "SignalCreatedSignal",
-    "WholesaleFeedEvent6": "SignalUpdatedSignal",
-    "WholesaleFeedEvent7": "SignalPricedSignal",
-    "WholesaleFeedEvent8": "SignalRemovedSignal",
-    "WholesaleFeedEvent9": "WholesaleFeedBulkChangeFeed",
     "WholesaleFeedEventAppliesTo": "AppliesTo",
     "WholesaleFeedEventCollectionCardRemovedCollectionPayload": "CollectionCardRemovedCollectionPayload",  # noqa: E501
     "WholesaleFeedEventCollectionCardUpdatedCollectionPayload": "CollectionCardUpdatedCollectionPayload",  # noqa: E501
@@ -15923,14 +15102,8 @@ _WHERE: dict[str, str] = {word: module for module, words in _OWNED.items() for w
 # `def f(x: adcp.types.ReportingReceipt)` is "Variable ... is not valid as a type" -- 107
 # such errors over `tests/type_checks/`, with 49 `attr-defined` consequences.
 if TYPE_CHECKING:
-    from _frozen_importlib import ModuleSpec as ModuleSpec
-    from adcp.core import Activity as Activity
-    from adcp.core import ActivityType as ActivityType
     from adcp.core import AgentConfig as AgentConfig
-    from adcp.core import DEFAULT_MAX_RESPONSE_BYTES as DEFAULT_MAX_RESPONSE_BYTES
-    from adcp.core import DebugInfo as DebugInfo
     from adcp.core import Member as Member
-    from adcp.core import NeedsInputInfo as NeedsInputInfo
     from adcp.core import Policy as Policy
     from adcp.core import PolicyExemplar as PolicyExemplar
     from adcp.core import PolicyExemplars as PolicyExemplars
@@ -15940,10 +15113,8 @@ if TYPE_CHECKING:
     from adcp.core import Protocol as Protocol
     from adcp.core import ResolvedBrand as ResolvedBrand
     from adcp.core import ResolvedProperty as ResolvedProperty
-    from adcp.core import SubmittedInfo as SubmittedInfo
     from adcp.core import TaskResult as TaskResult
     from adcp.core import WebhookMetadata as WebhookMetadata
-    from adcp.core import is_loopback_http_uri as is_loopback_http_uri
     from adcp.types import a2ui as a2ui
     from adcp.types import aao as aao
     from adcp.types import aliases as aliases
@@ -15983,7 +15154,6 @@ if TYPE_CHECKING:
     from adcp.types._product_format_declaration import check_declaration_rules as check_declaration_rules
     from adcp.types._scalar import CONSTRAINT_KEYWORDS as CONSTRAINT_KEYWORDS
     from adcp.types._scalar import DOCUMENTATION_KEYWORDS as DOCUMENTATION_KEYWORDS
-    from adcp.types._scalar import JsonSchemaValue as JsonSchemaValue
     from adcp.types._scalar import SCALAR_BASES as SCALAR_BASES
     from adcp.types._scalar import ScalarFloat as ScalarFloat
     from adcp.types._scalar import ScalarInt as ScalarInt
@@ -16027,7 +15197,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.aao.agent_publishers import DiscoveryMethod as AdagentsDiscoveryMethod
     from adcp.types._schemas.aao.agent_publishers import DiscoveryMethod as DiscoveryMethod
     from adcp.types._schemas.aao.agent_publishers import PublisherEntry as AAODirectoryAgentPublishersInverseLookupResponsePublisherEntry
-    from adcp.types._schemas.aao.agent_publishers import PublisherEntry as PublisherEntry
     from adcp.types._schemas.aao.agent_publishers import Status as AAODirectoryAgentPublishersInverseLookupResponsePublisherEntryStatus
     from adcp.types._schemas.account import get_account_financials_request as get_account_financials_request
     from adcp.types._schemas.account import get_account_financials_response as get_account_financials_response
@@ -16042,9 +15211,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.account import sync_governance_request as sync_governance_request
     from adcp.types._schemas.account import sync_governance_response as sync_governance_response
     from adcp.types._schemas.account.get_account_financials_request import GetAccountFinancialsRequest as GetAccountFinancialsRequest
-    from adcp.types._schemas.account.get_account_financials_response import Balance as Balance
     from adcp.types._schemas.account.get_account_financials_response import Balance as GetAccountFinancialsSuccessBalance
-    from adcp.types._schemas.account.get_account_financials_response import Credit as Credit
     from adcp.types._schemas.account.get_account_financials_response import Credit as GetAccountFinancialsSuccessCredit
     from adcp.types._schemas.account.get_account_financials_response import GetAccountFinancialsError as GetAccountFinancialsError
     from adcp.types._schemas.account.get_account_financials_response import GetAccountFinancialsError as GetAccountFinancialsErrorResponse
@@ -16055,14 +15222,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.account.get_account_financials_response import GetAccountFinancialsSuccess as GetAccountFinancialsSuccessResponse
     from adcp.types._schemas.account.get_account_financials_response import Item as GetAccountFinancialsSuccessInvoicesItem
     from adcp.types._schemas.account.get_account_financials_response import LastTopUp as GetAccountFinancialsSuccessBalanceLastTopUp
-    from adcp.types._schemas.account.get_account_financials_response import LastTopUp as LastTopUp
     from adcp.types._schemas.account.get_account_financials_response import PaymentStatus as GetAccountFinancialsSuccessPaymentStatus
     from adcp.types._schemas.account.get_account_financials_response import Spend as GetAccountFinancialsSuccessSpend
-    from adcp.types._schemas.account.get_account_financials_response import Spend as Spend
     from adcp.types._schemas.account.get_account_financials_response import Status as GetAccountFinancialsSuccessInvoicesItemStatus
     from adcp.types._schemas.account.list_account_changes_request import ListAccountChangesRequest as ListAccountChangesRequest
     from adcp.types._schemas.account.list_account_changes_request import StartingPosition as ListAccountChangesRequestStartingPosition
-    from adcp.types._schemas.account.list_account_changes_request import StartingPosition as StartingPosition
     from adcp.types._schemas.account.list_account_changes_response import Item as ListAccountChangesResponseSourceCoverageItem
     from adcp.types._schemas.account.list_account_changes_response import Item as SourceCoverageItem
     from adcp.types._schemas.account.list_account_changes_response import Kind as ListAccountChangesResponseSourceCoverageItemKind
@@ -16115,7 +15279,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.adagents import AdCPAgentsAuthorization as AdCPAgentsAuthorization
     from adcp.types._schemas.adagents import AdCPAgentsAuthorization as AdcpAgentsAuthorization
     from adcp.types._schemas.adagents import AuthoritativeLocation as AdcpAgentsAuthorization1
-    from adcp.types._schemas.adagents import AuthoritativeLocation as AdcpAgentsAuthorization2
     from adcp.types._schemas.adagents import AuthoritativeLocation as AuthoritativeLocation
     from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents2
     from adcp.types._schemas.adagents import AuthoritativeLocation as AuthorizedAgents3
@@ -16197,7 +15360,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand import AuthoritativeLocationRedirectRedirectReason as HouseRedirectRedirectReason
     from adcp.types._schemas.brand import AuthorizedOperator as BrandDiscoveryAuthorizedOperator
     from adcp.types._schemas.brand import Avatar as BrandDiscoveryBrandAvatar
-    from adcp.types._schemas.brand import Background as Background
     from adcp.types._schemas.brand import Background as BrandDiscoveryLogoBackground
     from adcp.types._schemas.brand import BackgroundContrast as BrandDiscoveryLogoPlacementBackgroundContrast
     from adcp.types._schemas.brand import Backgrounds as BrandDiscoveryCompositionRulesBackgrounds
@@ -16320,7 +15482,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand import verify_brand_claims_response as verify_brand_claims_response
     from adcp.types._schemas.brand.acquire_rights_request import AcquireRightsRequest as AcquireRightsRequest
     from adcp.types._schemas.brand.acquire_rights_request import Campaign as AcquireRightsRequestCampaign
-    from adcp.types._schemas.brand.acquire_rights_request import Campaign as Campaign
     from adcp.types._schemas.brand.acquire_rights_response import AcquireRightsAcquired as AcquireRightsAcquired
     from adcp.types._schemas.brand.acquire_rights_response import AcquireRightsAcquired as AcquireRightsAcquiredResponse
     from adcp.types._schemas.brand.acquire_rights_response import AcquireRightsAcquired as AcquireRightsResponse1
@@ -16373,11 +15534,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand.get_brand_identity_response import Rights as GetBrandIdentitySuccessRights
     from adcp.types._schemas.brand.get_brand_identity_response import Tone as GetBrandIdentitySuccessTone
     from adcp.types._schemas.brand.get_brand_identity_response import VoiceSynthesis as GetBrandIdentitySuccessVoiceSynthesis
-    from adcp.types._schemas.brand.get_brand_identity_response import VoiceSynthesis as VoiceSynthesis
     from adcp.types._schemas.brand.get_rights_request import GetRightsRequest as GetRightsRequest
     from adcp.types._schemas.brand.get_rights_response import ExcludedItem as Excluded
     from adcp.types._schemas.brand.get_rights_response import ExcludedItem as GetRightsSuccessExcludedItem
-    from adcp.types._schemas.brand.get_rights_response import ExclusivityStatus as ExclusivityStatus
     from adcp.types._schemas.brand.get_rights_response import ExclusivityStatus as GetRightsSuccessRightsItemExclusivityStatus
     from adcp.types._schemas.brand.get_rights_response import GetRightsError as GetRightsError
     from adcp.types._schemas.brand.get_rights_response import GetRightsError as GetRightsErrorResponse
@@ -16396,10 +15555,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand.search_brands_request import SearchBrandsRequest as SearchBrandsRequest
     from adcp.types._schemas.brand.search_brands_response import House as SearchBrandsResponseSearchBrandResultHouse
     from adcp.types._schemas.brand.search_brands_response import Item as SearchBrandsResponseSearchBrandResultLogosItem
-    from adcp.types._schemas.brand.search_brands_response import RelationshipTrust as RelationshipTrust
     from adcp.types._schemas.brand.search_brands_response import RelationshipTrust as SearchBrandsResponseSearchBrandResultRelationshipTrust
     from adcp.types._schemas.brand.search_brands_response import Rights as SearchBrandsResponseSearchBrandResultRights
-    from adcp.types._schemas.brand.search_brands_response import SearchBrandResult as SearchBrandResult
     from adcp.types._schemas.brand.search_brands_response import SearchBrandResult as SearchBrandsResponseSearchBrandResult
     from adcp.types._schemas.brand.search_brands_response import SearchBrandsError as SearchBrandsError
     from adcp.types._schemas.brand.search_brands_response import SearchBrandsResponse as SearchBrandsResponse
@@ -16435,7 +15592,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand.verify_brand_claim_response import VerifyBrandClaimResponse as VerifyBrandClaimResponse
     from adcp.types._schemas.brand.verify_brand_claim_response import VerifyBrandClaimSuccess as VerifyBrandClaimSuccess
     from adcp.types._schemas.brand.verify_brand_claim_response import VerifyBrandClaimSuccess as VerifyBrandClaimSuccessResponse
-    from adcp.types._schemas.brand.verify_brand_claims_request import ClaimEntry as ClaimEntry
     from adcp.types._schemas.brand.verify_brand_claims_request import ClaimEntry as VerifyBrandClaimsRequestBulkClaimEntry
     from adcp.types._schemas.brand.verify_brand_claims_request import ClaimEntryParent as ClaimEntry2
     from adcp.types._schemas.brand.verify_brand_claims_request import ClaimEntryParent as ClaimEntryParent
@@ -16449,7 +15605,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.brand.verify_brand_claims_request import VerifyBrandClaimsRequestBulk as VerifyBrandClaimsRequestBulk
     from adcp.types._schemas.brand.verify_brand_claims_response import Payload as VerifyBrandClaimsPayload
     from adcp.types._schemas.brand.verify_brand_claims_response import Payload as VerifyBrandClaimsResponseBulkSignedResponsePayload
-    from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry as ResultEntry
     from adcp.types._schemas.brand.verify_brand_claims_response import ResultEntry as VerifyBrandClaimsResponseBulkResultEntry
     from adcp.types._schemas.brand.verify_brand_claims_response import SignedResponse as VerifyBrandClaimsResponseBulkSignedResponse
     from adcp.types._schemas.brand.verify_brand_claims_response import SignedResponse as VerifyBrandClaimsSignedResponse
@@ -16475,7 +15630,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.collection.collection_list import CollectionList as CollectionList
     from adcp.types._schemas.collection.collection_list_changed_webhook import ChangeSummary as CollectionListChangedWebhookChangeSummary
     from adcp.types._schemas.collection.collection_list_changed_webhook import CollectionListChangedWebhook as CollectionListChangedWebhook
-    from adcp.types._schemas.collection.collection_list_changed_webhook import StrictInt as StrictInt
     from adcp.types._schemas.collection.collection_list_filters import CollectionListFilters as CollectionListFilters
     from adcp.types._schemas.collection.create_collection_list_request import CreateCollectionListRequest as CreateCollectionListRequest
     from adcp.types._schemas.collection.create_collection_list_response import CreateCollectionListResponse as CreateCollectionListResponse
@@ -16494,9 +15648,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.compliance import get_creative_features_completion as get_creative_features_completion
     from adcp.types._schemas.compliance import task_completion_data as task_completion_data
     from adcp.types._schemas.compliance.comply_test_controller_request import Action as ComplyTestControllerRequestParamsAction
-    from adcp.types._schemas.compliance.comply_test_controller_request import AdvanceTo as AdvanceTo
     from adcp.types._schemas.compliance.comply_test_controller_request import AdvanceTo as ComplyTestControllerRequestParamsAdvanceTo
-    from adcp.types._schemas.compliance.comply_test_controller_request import Arm as Arm
     from adcp.types._schemas.compliance.comply_test_controller_request import Arm as ComplyTestControllerRequestParamsArm
     from adcp.types._schemas.compliance.comply_test_controller_request import ComplyTestControllerRequest as ComplyTestControllerRequest
     from adcp.types._schemas.compliance.comply_test_controller_request import ComplyTestControllerRequestAccount as ComplyTestControllerRequestAccount
@@ -16511,13 +15663,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.compliance.comply_test_controller_request import PropertyDeliveryItemIdentifier as InstallmentPropertyDeliveryItemIdentifier
     from adcp.types._schemas.compliance.comply_test_controller_request import PurgeKind as ComplyTestControllerRequestParamsPurgeKind
     from adcp.types._schemas.compliance.comply_test_controller_response import Arm as ForcedDirectiveSuccessForcedArm
-    from adcp.types._schemas.compliance.comply_test_controller_response import AttestationMode as AttestationMode
     from adcp.types._schemas.compliance.comply_test_controller_response import AttestationMode as UpstreamTrafficSuccessRecordedCallsItemAttestationMode
     from adcp.types._schemas.compliance.comply_test_controller_response import ComplyTestControllerResponse as ComplyTestControllerResponse
     from adcp.types._schemas.compliance.comply_test_controller_response import ControllerError as ControllerError
     from adcp.types._schemas.compliance.comply_test_controller_response import ControllerErrorError as ControllerErrorError
     from adcp.types._schemas.compliance.comply_test_controller_response import DigestAttestation as DigestAttestation
-    from adcp.types._schemas.compliance.comply_test_controller_response import Forced as Forced
     from adcp.types._schemas.compliance.comply_test_controller_response import Forced as ForcedDirectiveSuccessForced
     from adcp.types._schemas.compliance.comply_test_controller_response import ForcedDirectiveSuccess as ComplyErrorResponse
     from adcp.types._schemas.compliance.comply_test_controller_response import ForcedDirectiveSuccess as ComplyTestControllerResponse4
@@ -16527,12 +15677,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.compliance.comply_test_controller_response import ListScenariosSuccess as ComplyListScenariosResponse
     from adcp.types._schemas.compliance.comply_test_controller_response import ListScenariosSuccess as ComplyTestControllerResponse1
     from adcp.types._schemas.compliance.comply_test_controller_response import ListScenariosSuccess as ListScenariosSuccess
-    from adcp.types._schemas.compliance.comply_test_controller_response import ListScenariosSuccess as RecordedCalls1
-    from adcp.types._schemas.compliance.comply_test_controller_response import ListScenariosSuccess as RecordedCalls2
     from adcp.types._schemas.compliance.comply_test_controller_response import Method as UpstreamTrafficSuccessRecordedCallsItemMethod
     from adcp.types._schemas.compliance.comply_test_controller_response import ProvenanceAuditObservationsSuccess as ComplyTestControllerResponse6
     from adcp.types._schemas.compliance.comply_test_controller_response import ProvenanceAuditObservationsSuccess as ProvenanceAuditObservationsSuccess
-    from adcp.types._schemas.compliance.comply_test_controller_response import Purpose as Purpose
     from adcp.types._schemas.compliance.comply_test_controller_response import Purpose as UpstreamTrafficSuccessRecordedCallsItemPurpose
     from adcp.types._schemas.compliance.comply_test_controller_response import RawAttestation as RawAttestation
     from adcp.types._schemas.compliance.comply_test_controller_response import RecordedCallsItem as UpstreamTrafficSuccessRecordedCallsItem
@@ -16557,7 +15704,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.content_standards import content_standards as content_standards
     from adcp.types._schemas.content_standards.artifact import Artifact as Artifact
     from adcp.types._schemas.content_standards.artifact import AssetAccess as ArtifactAssetAccess
-    from adcp.types._schemas.content_standards.artifact import AssetAccess as AssetAccess
     from adcp.types._schemas.content_standards.artifact import Audio as Assets4
     from adcp.types._schemas.content_standards.artifact import Audio as Audio
     from adcp.types._schemas.content_standards.artifact import AudioTranscriptSource as ArtifactAssetsItemAudioTranscriptSource
@@ -16565,9 +15711,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.content_standards.artifact import BearerToken as AssetAccess1
     from adcp.types._schemas.content_standards.artifact import BearerToken as BearerToken
     from adcp.types._schemas.content_standards.artifact import ContentFormat as ArtifactAssetsItemTextContentFormat
-    from adcp.types._schemas.content_standards.artifact import ContentFormat as ContentFormat
     from adcp.types._schemas.content_standards.artifact import Identifiers as ArtifactIdentifiers
-    from adcp.types._schemas.content_standards.artifact import Identifiers as Identifiers
     from adcp.types._schemas.content_standards.artifact import Image as Assets2
     from adcp.types._schemas.content_standards.artifact import Item as ArtifactAssetsItem
     from adcp.types._schemas.content_standards.artifact import ItemText as Assets1
@@ -16619,11 +15763,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.content_standards.get_content_standards_response import Success as Success
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import GetMediaBuyArtifactsRequest as GetMediaBuyArtifactsRequest
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import TimeRange as GetMediaBuyArtifactsRequestTimeRange
-    from adcp.types._schemas.content_standards.get_media_buy_artifacts_request import TimeRange as TimeRange
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import ArtifactsMediaBuyId as ArtifactsMediaBuyId
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import ArtifactsMediaBuyId as GetMediaBuyArtifactsResponse1
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import ArtifactsMediaBuyId as GetMediaBuyArtifactsSuccessResponse
-    from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import CollectionInfo as CollectionInfo
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import CollectionInfo as GetMediaBuyArtifactsResponseArtifactsMediaBuyIdCollectionInfo
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import GetMediaBuyArtifactsResponse as GetMediaBuyArtifactsResponse
     from adcp.types._schemas.content_standards.get_media_buy_artifacts_response import GetMediaBuyArtifactsResponseErrors as GetMediaBuyArtifactsErrorResponse
@@ -17090,10 +16232,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account import AccountActivationSteps as CoreSetup
     from adcp.types._schemas.core.account import AccountActivationSteps as Setup
     from adcp.types._schemas.core.account import Compression as AccountReportingBucketCompression
-    from adcp.types._schemas.core.account import Compression as Compression
     from adcp.types._schemas.core.account import CreditLimit as AccountCreditLimit
     from adcp.types._schemas.core.account import CreditLimit as CoreCreditLimit
-    from adcp.types._schemas.core.account import CreditLimit as ReportedSpend
     from adcp.types._schemas.core.account import CreditLimit as SyncAccountsCreditLimit
     from adcp.types._schemas.core.account import ObjUrl as AccountGovernanceAgentsItem
     from adcp.types._schemas.core.account import ObjUrl as CoreGovernanceAgent
@@ -17104,16 +16244,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account_candidate import AccountCandidate as AccountCandidate
     from adcp.types._schemas.core.account_change import AccountChange as AccountChange
     from adcp.types._schemas.core.account_change import Actor as AccountChangeActor
-    from adcp.types._schemas.core.account_change import Actor as Actor
     from adcp.types._schemas.core.account_change import ActorType as AccountChangeActorType
     from adcp.types._schemas.core.account_change import Kind as AccountChangeOriginKind
     from adcp.types._schemas.core.account_change import Origin as AccountChangeOrigin
     from adcp.types._schemas.core.account_change import Repair as AccountChangeRepair
-    from adcp.types._schemas.core.account_change import Repair as Repair
     from adcp.types._schemas.core.account_change import Resource as AccountChangeResource
     from adcp.types._schemas.core.account_change import Task as AccountChangeRepairTask
     from adcp.types._schemas.core.account_change import UnavailableReason as AccountChangeRepairUnavailableReason
-    from adcp.types._schemas.core.account_change import UnavailableReason as UnavailableReason
     from adcp.types._schemas.core.account_change_recorded_webhook import AccountChangeRecordedWebhook as AccountChangeRecordedWebhook
     from adcp.types._schemas.core.account_change_recorded_webhook import Resource as AccountChangeRecordedWebhookResource
     from adcp.types._schemas.core.account_identity_change import AccountIdentityChange as AccountIdentityChange
@@ -17131,7 +16268,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account_identity_change_preview import Area as AccountIdentityChangePreviewImpactArea
     from adcp.types._schemas.core.account_identity_change_preview import BlockedImpacts as BlockedImpacts
     from adcp.types._schemas.core.account_identity_change_preview import Impact as AccountIdentityChangePreviewImpact
-    from adcp.types._schemas.core.account_identity_change_preview import Impact as Impact
     from adcp.types._schemas.core.account_identity_change_preview import ImpactEffect as AccountIdentityChangePreviewImpactEffect
     from adcp.types._schemas.core.account_identity_change_preview import ImpactEffect as Effect
     from adcp.types._schemas.core.account_identity_change_preview import Item as AccountIdentityChangePreviewNonblockingImpactsItem
@@ -17154,7 +16290,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.account_status_changed_webhook import AccountStatusChangedWebhook as AccountStatusChangedWebhook
     from adcp.types._schemas.core.account_status_changed_webhook import ReasonCode as AccountStatusChangedWebhookReasonCode
     from adcp.types._schemas.core.account_status_changed_webhook import Setup as AccountStatusChangedWebhookSetup
-    from adcp.types._schemas.core.account_timezone_capability import AccountSelection as AccountSelection
     from adcp.types._schemas.core.account_timezone_capability import AccountSelection as AccountTimezoneCapabilityAccountSelection
     from adcp.types._schemas.core.account_timezone_capability import AccountTimezoneCapability as AccountTimezoneCapability
     from adcp.types._schemas.core.account_timezone_capability import Mode as AccountTimezoneCapabilityMode
@@ -17195,7 +16330,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.agent_webhook_challenge import ObjModeCredentialFingerprint as DeliveryAuth
     from adcp.types._schemas.core.app_item import AppItem as AppItem
     from adcp.types._schemas.core.app_item import Platform as AppItemPlatform
-    from adcp.types._schemas.core.app_item import Platform as Platform
     from adcp.types._schemas.core.applicable_package_id import ApplicablePackageID as ApplicablePackageID
     from adcp.types._schemas.core.applicable_package_id import ApplicablePackageId as ApplicablePackageId
     from adcp.types._schemas.core.asset_group_vocabulary import AdCPAssetGroupVocabularyRegistry as AdCPAssetGroupVocabularyRegistry
@@ -17225,7 +16359,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetInstance
     from adcp.types._schemas.core.assets.asset_union import AssetVariant as AssetVariant
     from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as AssetVariantAudio
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantAudio as DisplayTagAsset3
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCatalog as AssetVariantCatalog
     from adcp.types._schemas.core.assets.asset_union import AssetVariantCss as AssetVariantCss
     from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastInline as AssetVariantDaastInline
@@ -17234,20 +16367,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastUrl as AssetVariantDaastUrl
     from adcp.types._schemas.core.assets.asset_union import AssetVariantDaastUrl as DaastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as AssetVariantHtml
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantHtml as Location8
     from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as AssetVariantImage
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as DisplayTagAsset1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Location1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as MacroBearingUrl1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as PublishedPostAsset1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as ReferenceAuthorization1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as Target1
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantImage as VerifyAgent1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as AssetVariantJavascript
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantJavascript as Location9
     from adcp.types._schemas.core.assets.asset_union import AssetVariantMarkdown as AssetVariantMarkdown
     from adcp.types._schemas.core.assets.asset_union import AssetVariantText as AssetVariantText
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantText as Location6
     from adcp.types._schemas.core.assets.asset_union import AssetVariantUrl as AssetVariantUrl
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastInline as AssetVariantVastInline
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastInline as VastAsset2
@@ -17255,12 +16378,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastUrl as AssetVariantVastUrl
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVastUrl as VastAsset1
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as AssetVariantVideo
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as DisplayTagAsset2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Jurisdiction2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Location2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as MacroBearingUrl2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as PublishedPostAsset2
-    from adcp.types._schemas.core.assets.asset_union import AssetVariantVideo as Role2
     from adcp.types._schemas.core.assets.asset_union import AssetVariantVideoBrief as AssetVariantVideoBrief
     from adcp.types._schemas.core.assets.asset_union import AssetVariantWebhook as AssetVariantWebhook
     from adcp.types._schemas.core.assets.asset_union import AssetVariantZip as AssetVariantZip
@@ -17302,7 +16419,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.display_tag_asset import InlineMarkupMacroDeclarationsItemLocation as InlineMarkupMacroDeclarationsItemLocation
     from adcp.types._schemas.core.assets.display_tag_asset import LocationField as PairedRedirectMacroDeclarationsItemLocationField
     from adcp.types._schemas.core.assets.display_tag_asset import MarkupType as InlineMarkupMarkupType
-    from adcp.types._schemas.core.assets.display_tag_asset import MarkupType as MarkupType
     from adcp.types._schemas.core.assets.display_tag_asset import PairedRedirect as DisplayTagAsset6
     from adcp.types._schemas.core.assets.display_tag_asset import PairedRedirect as PairedRedirect
     from adcp.types._schemas.core.assets.display_tag_asset import PairedRedirectMacroDeclarationsItem as PairedRedirectMacroDeclarationsItem
@@ -17324,11 +16440,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.pixel_tracker_asset import Method as PixelTrackerAssetMethod
     from adcp.types._schemas.core.assets.pixel_tracker_asset import Method as PixelTrackerMethod
     from adcp.types._schemas.core.assets.pixel_tracker_asset import PixelTrackerAsset as PixelTrackerAsset
-    from adcp.types._schemas.core.assets.published_post_asset import IdentityRef as IdentityRef
     from adcp.types._schemas.core.assets.published_post_asset import IdentityRef as PublishedPostAssetIdentityRef
     from adcp.types._schemas.core.assets.published_post_asset import PublishedPostAsset as PublishedPostAsset
     from adcp.types._schemas.core.assets.published_post_asset import ReferenceAuthorization as PublishedPostAssetReferenceAuthorization
-    from adcp.types._schemas.core.assets.published_post_asset import ReferenceAuthorization as ReferenceAuthorization
     from adcp.types._schemas.core.assets.published_post_asset import Status as PublishedPostAssetReferenceAuthorizationStatus
     from adcp.types._schemas.core.assets.text_asset import TextAsset as TextAsset
     from adcp.types._schemas.core.assets.text_asset import TextAsset as TextContent
@@ -17348,17 +16462,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.assets.vast_tracker_asset import Target as VASTTrackerAssetTarget
     from adcp.types._schemas.core.assets.vast_tracker_asset import VASTTrackerAsset as VASTTrackerAsset
     from adcp.types._schemas.core.assets.vast_tracker_asset import VASTTrackerAsset as VastTrackerAsset
-    from adcp.types._schemas.core.assets.video_asset import AudioBitDepth as AudioBitDepth
     from adcp.types._schemas.core.assets.video_asset import AudioBitDepth as VideoAssetAudioBitDepth
-    from adcp.types._schemas.core.assets.video_asset import ChromaSubsampling as ChromaSubsampling
     from adcp.types._schemas.core.assets.video_asset import ChromaSubsampling as VideoAssetChromaSubsampling
     from adcp.types._schemas.core.assets.video_asset import ColorSpace as VideoAssetColorSpace
-    from adcp.types._schemas.core.assets.video_asset import HdrFormat as HdrFormat
     from adcp.types._schemas.core.assets.video_asset import HdrFormat as VideoAssetHdrFormat
     from adcp.types._schemas.core.assets.video_asset import VideoAsset as VideoAsset
     from adcp.types._schemas.core.assets.video_asset import VideoAsset as VideoContent
     from adcp.types._schemas.core.assets.video_asset import VideoBitDepth as VideoAssetVideoBitDepth
-    from adcp.types._schemas.core.assets.video_asset import VideoBitDepth as VideoBitDepth
     from adcp.types._schemas.core.assets.video_brief_asset import VideoBriefAsset as VideoBriefAsset
     from adcp.types._schemas.core.assets.webhook_asset import Security as Security
     from adcp.types._schemas.core.assets.webhook_asset import Security as WebhookAssetSecurity
@@ -17451,7 +16561,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.attestation_capabilities import SupportedDeliveryMethodsItem as SupportedDeliveryMethod
     from adcp.types._schemas.core.attestation_evaluation import ActionBinding as AttestationEvaluationActionBinding
     from adcp.types._schemas.core.attestation_evaluation import AttestationEvaluation as AttestationEvaluation
-    from adcp.types._schemas.core.attestation_evaluation import AttestationEvaluation as AttestationEvaluation_1
     from adcp.types._schemas.core.attestation_evaluation import Outcome as AttestationEvaluationOutcome
     from adcp.types._schemas.core.attestation_issuer import AttestationAgentIssuer as AttestationAgentIssuer
     from adcp.types._schemas.core.attestation_issuer import AttestationAgentIssuer as AttestationIssuer2
@@ -17465,11 +16574,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.attestation_reference import AttestationIssuerCredentialIdLocator as Locator1
     from adcp.types._schemas.core.attestation_reference import AttestationReference as AttestationReference
     from adcp.types._schemas.core.attestation_reference import EmbeddedCredential as AttestationReferenceEmbeddedCredential
-    from adcp.types._schemas.core.attestation_reference import EmbeddedCredential as EmbeddedCredential
     from adcp.types._schemas.core.attestation_reference import Locator as AttestationReferenceLocator
-    from adcp.types._schemas.core.attestation_reference import Locator as Locator
     from adcp.types._schemas.core.attestation_reference import ValidityHint as AttestationReferenceValidityHint
-    from adcp.types._schemas.core.attestation_reference import ValidityHint as ValidityHint
     from adcp.types._schemas.core.attestation_reference import VerifyAgent as AttestationReferenceVerifyAgent
     from adcp.types._schemas.core.attestation_subject import AttestationAgentSubject as AttestationAgentSubject
     from adcp.types._schemas.core.attestation_subject import AttestationAgentSubject as AttestationSubject2
@@ -17477,8 +16583,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.attestation_subject import AttestationBrandSubject as AttestationSubject1
     from adcp.types._schemas.core.attestation_subject import AttestationResourceSubject as AttestationResourceSubject
     from adcp.types._schemas.core.attestation_subject import AttestationResourceSubject as AttestationSubject3
-    from adcp.types._schemas.core.attestation_subject import AttestationResourceSubject as CheckGovernanceRequest1
-    from adcp.types._schemas.core.attestation_subject import AttestationResourceSubject as RuntimeAttestation1
     from adcp.types._schemas.core.attestation_subject import AttestationSubject as AttestationSubject
     from adcp.types._schemas.core.attribution_window import AttributionWindow as AttributionWindow
     from adcp.types._schemas.core.audience_activation_method import AudienceActivationMethod as AudienceActivationMethod
@@ -17540,61 +16644,40 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.authorized_agent_base import AuthorizedAgentBaseFields as AuthorizedAgentBaseFields
     from adcp.types._schemas.core.bidding_policy import BiddingPolicy as BiddingPolicy
     from adcp.types._schemas.core.bidding_policy import CostPer as BiddingPolicyCostPer
-    from adcp.types._schemas.core.bidding_policy import CostPer as CostPer
     from adcp.types._schemas.core.bidding_policy import Roas as BiddingPolicyRoas
-    from adcp.types._schemas.core.bidding_policy import Roas as Roas
     from adcp.types._schemas.core.bidding_policy import RoasStrength as BiddingPolicyRoasStrength
-    from adcp.types._schemas.core.bidding_policy import RoasStrength as RoasStrength
     from adcp.types._schemas.core.bidding_policy import RoasStrength as Strength1
     from adcp.types._schemas.core.bidding_policy_capability import BiddingPolicyCapability as BiddingPolicyCapability
     from adcp.types._schemas.core.bidding_policy_capability import Item as BiddingPolicyCapabilityPolicyProfileModesItem
     from adcp.types._schemas.core.bidding_policy_capability import MaxBidWithCostPer as BiddingPolicyCapabilityMaxBidWithCostPer
-    from adcp.types._schemas.core.bidding_policy_capability import MaxBidWithCostPer as MaxBidWithCostPer
     from adcp.types._schemas.core.bidding_policy_capability import MaxBidWithRoas as BiddingPolicyCapabilityMaxBidWithRoas
-    from adcp.types._schemas.core.bidding_policy_capability import MaxBidWithRoas as MaxBidWithRoas
     from adcp.types._schemas.core.bidding_policy_capability import PolicyProfile as BiddingPolicyCapabilityPolicyProfile
-    from adcp.types._schemas.core.bidding_policy_capability import PolicyProfile as PolicyProfile
     from adcp.types._schemas.core.bidding_policy_capability import ScopeCapability as BiddingPolicyCapabilityScopeCapability
-    from adcp.types._schemas.core.bidding_policy_capability import ScopeCapability as ScopeCapability
     from adcp.types._schemas.core.brand_id import BrandID as BrandID
     from adcp.types._schemas.core.brand_key import BrandKey as BrandKey
-    from adcp.types._schemas.core.brand_ref import BrandKitOverride as BrandKitOverride
     from adcp.types._schemas.core.brand_ref import BrandKitOverride as BrandReferenceBrandKitOverride
-    from adcp.types._schemas.core.brand_ref import BrandReference as BrandRef
     from adcp.types._schemas.core.brand_ref import BrandReference as BrandReference
     from adcp.types._schemas.core.brand_ref import Colors as BrandReferenceBrandKitOverrideColors
     from adcp.types._schemas.core.brand_ref import DataSubjectContestation as BrandReferenceDataSubjectContestation
-    from adcp.types._schemas.core.brand_ref import DataSubjectContestation as DataSubjectContestation
     from adcp.types._schemas.core.brand_response_authorization_result import BrandResponseAuthorizationResult as BrandResponseAuthorizationResult
     from adcp.types._schemas.core.brand_response_authorization_result import BrandResponseAuthorizationResultReason as BrandResponseAuthorizationResultReason
     from adcp.types._schemas.core.brand_response_authorization_result import Trust as BrandResponseAuthorizationResultTrust
-    from adcp.types._schemas.core.brand_response_authorization_result import Trust as Trust
-    from adcp.types._schemas.core.brand_response_authorization_result import Trusted as BrandResponseAuthorizationResult1
     from adcp.types._schemas.core.brand_response_authorization_result import Trusted as Trusted
-    from adcp.types._schemas.core.brand_response_authorization_result import Untrusted as BrandResponseAuthorizationResult2
     from adcp.types._schemas.core.brand_response_authorization_result import Untrusted as Untrusted
     from adcp.types._schemas.core.budget_allocation import BudgetAllocation as BudgetAllocation
     from adcp.types._schemas.core.budget_allocation import BudgetAllocationFixed as BudgetAllocation1
     from adcp.types._schemas.core.budget_allocation import BudgetAllocationFixed as BudgetAllocationFixed
-    from adcp.types._schemas.core.budget_allocation import BudgetAllocationFixed as OptimizationGoal1
-    from adcp.types._schemas.core.budget_allocation import BudgetAllocationFixed as OptimizationGoal2
     from adcp.types._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as BudgetAllocation2
     from adcp.types._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as BudgetAllocationSellerOptimized
-    from adcp.types._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as OptimizationGoal3
-    from adcp.types._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as OptimizationGoal4
-    from adcp.types._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as Target3
-    from adcp.types._schemas.core.budget_allocation import BudgetAllocationSellerOptimized as Target4
     from adcp.types._schemas.core.budget_range import BudgetRange as BudgetRange
     from adcp.types._schemas.core.business_calendar import BusinessCalendar as BusinessCalendar
     from adcp.types._schemas.core.business_calendar import Item as BusinessCalendarWorkingPeriodsItem
     from adcp.types._schemas.core.business_entity import Address as BusinessEntityAddress
-    from adcp.types._schemas.core.business_entity import Bank as Bank
     from adcp.types._schemas.core.business_entity import Bank as BusinessEntityBank
     from adcp.types._schemas.core.business_entity import BusinessEntity as BusinessEntity
     from adcp.types._schemas.core.business_entity import Item as BusinessEntityContactsItem
     from adcp.types._schemas.core.business_entity import Role as BusinessEntityContactsItemRole
     from adcp.types._schemas.core.buyer_onboarding_posture import BuyerOnboardingPosture as BuyerOnboardingPosture
-    from adcp.types._schemas.core.cancellation_policy import CancellationFee as CancellationFee
     from adcp.types._schemas.core.cancellation_policy import CancellationFee as CancellationPolicyCancellationFee
     from adcp.types._schemas.core.cancellation_policy import CancellationFeeType as CancellationPolicyCancellationFeeType
     from adcp.types._schemas.core.cancellation_policy import CancellationPolicy as CancellationPolicy
@@ -17628,7 +16711,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_media_buy_action import ControlMediaBuy as CanonicalMediaBuyAction1
     from adcp.types._schemas.core.canonical_media_buy_action import ControlMediaBuyAction as CanonicalMediaBuyActionControlMediaBuyAction
     from adcp.types._schemas.core.canonical_media_buy_action import RefineProposals as CanonicalMediaBuyAction2
-    from adcp.types._schemas.core.canonical_media_buy_action import RefineProposals as CanonicalMediaBuyAction3
     from adcp.types._schemas.core.canonical_media_buy_action import RefineProposals as RefineProposals
     from adcp.types._schemas.core.canonical_media_buy_action import RefineProposalsAction as Action3
     from adcp.types._schemas.core.canonical_media_buy_action import RefineProposalsAction as CanonicalMediaBuyActionRefineProposalsAction
@@ -17641,7 +16723,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_media_buy_action_fields import Task as CanonicalMediaBuyActionFieldsTask
     from adcp.types._schemas.core.canonical_media_buy_features import CanonicalMediaBuyFeatures as CanonicalMediaBuyFeatures
     from adcp.types._schemas.core.canonical_metric_qualifier import CanonicalMetricQualifier as CanonicalMetricQualifier
-    from adcp.types._schemas.core.canonical_metric_qualifier import CanonicalMetricQualifier as Qualifier3
     from adcp.types._schemas.core.canonical_optimization_goal import CanonicalOptimizationGoal as CanonicalOptimizationGoal
     from adcp.types._schemas.core.canonical_optimization_goal import CanonicalOptimizationGoalEvent as CanonicalOptimizationGoal2
     from adcp.types._schemas.core.canonical_optimization_goal import CanonicalOptimizationGoalEvent as CanonicalOptimizationGoalEvent
@@ -17655,9 +16736,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_performance_standard import CanonicalPerformanceStandard as CanonicalPerformanceStandard
     from adcp.types._schemas.core.canonical_placement import CanonicalDoohAddress as CanonicalProductPlacementCanonicalDoohAddress
     from adcp.types._schemas.core.canonical_placement import CanonicalDoohLocation as CanonicalProductPlacementCanonicalDoohLocation
-    from adcp.types._schemas.core.canonical_placement import CanonicalDoohPlacementAttributes as CanonicalDoohPlacementAttributes
     from adcp.types._schemas.core.canonical_placement import CanonicalDoohPlacementAttributes as CanonicalProductPlacementCanonicalDoohPlacementAttributes
-    from adcp.types._schemas.core.canonical_placement import CanonicalDoohScreenResolution as CanonicalDoohScreenResolution
     from adcp.types._schemas.core.canonical_placement import CanonicalDoohScreenResolution as CanonicalProductPlacementCanonicalDoohScreenResolution
     from adcp.types._schemas.core.canonical_placement import CanonicalProductPlacement as CanonicalProductPlacement
     from adcp.types._schemas.core.canonical_placement import PublisherRef as CanonicalProductPlacement1
@@ -17675,7 +16754,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_proposal import CanonicalProposal as CanonicalProposal
     from adcp.types._schemas.core.canonical_proposal import Item as CanonicalProposalHoldsItem
     from adcp.types._schemas.core.canonical_proposal import ProposalKind as CanonicalProposalProposalKind
-    from adcp.types._schemas.core.canonical_proposal import ProposalKind as ProposalKind
     from adcp.types._schemas.core.canonical_proposal import TotalBudgetGuidance as CanonicalProposalTotalBudgetGuidance
     from adcp.types._schemas.core.canonical_proposal import TotalBudgetGuidance as RefineProposalsTotalBudgetGuidance
     from adcp.types._schemas.core.canonical_proposal import TotalBudgetGuidance as TotalBudgetGuidance
@@ -17688,9 +16766,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.canonical_reporting_commitment import CanonicalReportingCommitmentVendor as CanonicalReportingCommitmentVendor
     from adcp.types._schemas.core.canvas_constraint import CanvasConstraint as CanvasConstraint
     from adcp.types._schemas.core.canvas_constraint import Constraint as CanvasConstraintConstraint
-    from adcp.types._schemas.core.canvas_constraint import Constraint as Constraint
     from adcp.types._schemas.core.canvas_constraint import Region as CanvasConstraintRegion
-    from adcp.types._schemas.core.canvas_constraint import Region as Region
     from adcp.types._schemas.core.canvas_constraint import Unit as CanvasConstraintRegionUnit
     from adcp.types._schemas.core.capabilities_changed_webhook import CapabilitiesChangedWebhook as CapabilitiesChangedWebhook
     from adcp.types._schemas.core.capabilities_changed_webhook import CapabilitiesChangedWebhookReason as CapabilitiesChangedWebhookReason
@@ -17743,7 +16819,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.committed_metric import CommittedMetric as CommittedMetric
     from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as CommittedMetric1
     from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as CommittedMetricStandard
-    from adcp.types._schemas.core.committed_metric import CommittedMetricStandard as Qualifier1
     from adcp.types._schemas.core.committed_metric import CommittedMetricVendor as CommittedMetric2
     from adcp.types._schemas.core.committed_metric import CommittedMetricVendor as CommittedMetricVendor
     from adcp.types._schemas.core.committed_metric import Qualifier as CommittedMetricVendorQualifier
@@ -17765,16 +16840,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.creative_assets import CreativeAssets as CreativeAssets
     from adcp.types._schemas.core.creative_assignment import CreativeAssignment as CreativeAssignment
     from adcp.types._schemas.core.creative_assignment import RotationMode as CreativeAssignmentRotationMode
-    from adcp.types._schemas.core.creative_assignment import RotationMode as RotationMode
-    from adcp.types._schemas.core.creative_brief import Compliance as Compliance
     from adcp.types._schemas.core.creative_brief import Compliance as CreativeBriefCompliance
     from adcp.types._schemas.core.creative_brief import CreativeBrief as CreativeBrief
     from adcp.types._schemas.core.creative_brief import Item as CreativeBriefComplianceRequiredDisclosuresItem
     from adcp.types._schemas.core.creative_brief import Item as RequiredDisclosure
     from adcp.types._schemas.core.creative_brief import Messaging as CreativeBriefMessaging
-    from adcp.types._schemas.core.creative_brief import Messaging as Messaging
     from adcp.types._schemas.core.creative_brief import Objective as CreativeBriefObjective
-    from adcp.types._schemas.core.creative_brief import Objective as Objective
     from adcp.types._schemas.core.creative_consumption import CreativeConsumption as CreativeConsumption
     from adcp.types._schemas.core.creative_delivery_metrics import CreativeDeliveryMetrics as CreativeDeliveryMetrics
     from adcp.types._schemas.core.creative_filters import CreativeFilters as CreativeFilters
@@ -17806,7 +16877,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.creative_policy import CreativePolicy as CreativePolicy
     from adcp.types._schemas.core.creative_policy import Item as CreativePolicyAcceptedVerifiersItem
     from adcp.types._schemas.core.creative_policy import ProvenanceRequirements as CreativePolicyProvenanceRequirements
-    from adcp.types._schemas.core.creative_policy import ProvenanceRequirements as ProvenanceRequirements
     from adcp.types._schemas.core.creative_representation import CreativeRepresentation as CreativeRepresentation
     from adcp.types._schemas.core.creative_representation import Source as CreativeRepresentationSource
     from adcp.types._schemas.core.creative_representation_set import CreativeRepresentationSet as CreativeRepresentationSet
@@ -17819,20 +16889,16 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.creative_staged_update import Status as CreativeStagedUpdateStatus
     from adcp.types._schemas.core.creative_variable import CreativeVariable as CreativeVariable
     from adcp.types._schemas.core.creative_variable import VariableType as CreativeVariableVariableType
-    from adcp.types._schemas.core.creative_variable import VariableType as VariableType
     from adcp.types._schemas.core.creative_variant import CreativeVariant as CreativeVariant
     from adcp.types._schemas.core.creative_variant import GenerationContext as CreativeVariantGenerationContext
-    from adcp.types._schemas.core.creative_variant import GenerationContext as GenerationContext
     from adcp.types._schemas.core.creative_variant import GenerationContextArtifact as CreativeVariantGenerationContextArtifact
     from adcp.types._schemas.core.currency_code import CurrencyCode as CurrencyCode
     from adcp.types._schemas.core.currency_code import CurrencyCode as PricingCurrency
     from adcp.types._schemas.core.daast_tracker_constraints import DAASTTrackerConstraints as DAASTTrackerConstraints
     from adcp.types._schemas.core.daast_tracker_constraints import DAASTTrackerConstraints as DaastTrackerConstraints
     from adcp.types._schemas.core.daast_tracker_constraints import DaastEvent as DAASTTrackerConstraintsDaastEvent
-    from adcp.types._schemas.core.daast_tracker_constraints import DaastEvent as DaastEvent
     from adcp.types._schemas.core.daast_tracker_constraints import DaastOffset as DaastOffset
     from adcp.types._schemas.core.daast_tracker_constraints import DaastTarget as DAASTTrackerConstraintsDaastTarget
-    from adcp.types._schemas.core.daast_tracker_constraints import DaastTarget as DaastTarget
     from adcp.types._schemas.core.daast_tracker_constraints import DaastVersions as DaastVersions
     from adcp.types._schemas.core.data_provider_signal_selector import DataProviderSignalSelector as DataProviderSignalSelector
     from adcp.types._schemas.core.data_provider_signal_selector import DataProviderSignalSelectorAll as DataProviderSignalSelector1
@@ -17850,26 +16916,20 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.deadline_policy import DeadlinePolicy as DeadlinePolicy
     from adcp.types._schemas.core.deadline_policy import Item as DeadlinePolicyMaterialStagesItem
     from adcp.types._schemas.core.deadline_policy import Item as MaterialStage
-    from adcp.types._schemas.core.delivery_breakdown_controls import DeliveryBreakdownControls as CatalogItem
     from adcp.types._schemas.core.delivery_breakdown_controls import DeliveryBreakdownControls as DeliveryBreakdownControls
     from adcp.types._schemas.core.delivery_forecast import DeliveryForecast as DeliveryForecast
     from adcp.types._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregate as DeliveryMetricAggregate
-    from adcp.types._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateStandard as DeliveryMetricAggregate1
     from adcp.types._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateStandard as DeliveryMetricAggregateStandard
     from adcp.types._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateVendor as DeliveryMetricAggregate2
     from adcp.types._schemas.core.delivery_metric_aggregate import DeliveryMetricAggregateVendor as DeliveryMetricAggregateVendor
     from adcp.types._schemas.core.delivery_metrics import BasisMetric as DeliveryMetricsDoohMetricsBasisMetric
-    from adcp.types._schemas.core.delivery_metrics import ByActionSourceItem as ByActionSourceItem
     from adcp.types._schemas.core.delivery_metrics import ByActionSourceItem as DeliveryMetricsByActionSourceItem
-    from adcp.types._schemas.core.delivery_metrics import ByEventTypeItem as ByEventTypeItem
     from adcp.types._schemas.core.delivery_metrics import ByEventTypeItem as DeliveryMetricsByEventTypeItem
     from adcp.types._schemas.core.delivery_metrics import CirculationBasis as DeliveryMetricsPrintMetricsCirculationBasis
     from adcp.types._schemas.core.delivery_metrics import DeliveryMetrics as DeliveryMetrics
     from adcp.types._schemas.core.delivery_metrics import DoohMetrics as DeliveryMetricsDoohMetrics
     from adcp.types._schemas.core.delivery_metrics import DoohMetrics as DoohMetrics
-    from adcp.types._schemas.core.delivery_metrics import DoohMetrics as DoohMetrics1
     from adcp.types._schemas.core.delivery_metrics import EstimationBasis as DeliveryMetricsOohMetricsEstimationBasis
-    from adcp.types._schemas.core.delivery_metrics import EstimationBasis as EstimationBasis
     from adcp.types._schemas.core.delivery_metrics import IdType as DeliveryMetricsOohMetricsPanelsItemIdentifiersItemIdType
     from adcp.types._schemas.core.delivery_metrics import IdentifiersItem as DeliveryMetricsOohMetricsPanelsItemIdentifiersItem
     from adcp.types._schemas.core.delivery_metrics import ItemEventType as DeliveryMetricsOohMetricsPostingsItemEventType
@@ -17877,7 +16937,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.delivery_metrics import ObjKindPeriod as DeliveryMetricsReachWindow
     from adcp.types._schemas.core.delivery_metrics import ObjKindPeriod as ReachWindow
     from adcp.types._schemas.core.delivery_metrics import OohMetrics as DeliveryMetricsOohMetrics
-    from adcp.types._schemas.core.delivery_metrics import OohMetrics as OohMetrics
     from adcp.types._schemas.core.delivery_metrics import PanelsItem as DeliveryMetricsOohMetricsPanelsItem
     from adcp.types._schemas.core.delivery_metrics import PanelsItem as Panel
     from adcp.types._schemas.core.delivery_metrics import PostingsItem as DeliveryMetricsOohMetricsPostingsItem
@@ -17890,11 +16949,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.delivery_metrics import VenueBreakdownItem as DeliveryMetricsDoohMetricsVenueBreakdownItem
     from adcp.types._schemas.core.delivery_metrics import VenueBreakdownItem as VenueBreakdownItem
     from adcp.types._schemas.core.delivery_metrics import Viewability as DeliveryMetricsViewability
-    from adcp.types._schemas.core.delivery_metrics import Viewability as Viewability1
     from adcp.types._schemas.core.delivery_metrics import ViewedSecondsHistogramItem as DeliveryMetricsViewabilityViewedSecondsHistogramItem
-    from adcp.types._schemas.core.delivery_metrics import ViewedSecondsHistogramItem as ViewedSecondsHistogramItem
     from adcp.types._schemas.core.delivery_metrics import ViewedSecondsPercentiles as DeliveryMetricsViewabilityViewedSecondsPercentiles
-    from adcp.types._schemas.core.delivery_metrics import ViewedSecondsPercentiles as ViewedSecondsPercentiles
     from adcp.types._schemas.core.delivery_projection import DeliveryProjection as DeliveryProjection
     from adcp.types._schemas.core.delivery_provider import DeliveryProvider as DeliveryProvider
     from adcp.types._schemas.core.delivery_recipient import DeliveryRecipient as DeliveryRecipient
@@ -17951,34 +17007,25 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.destination import DestinationPlatform as PlatformDestination
     from adcp.types._schemas.core.destination_item import DestinationItem as DestinationItem
     from adcp.types._schemas.core.destination_item import DestinationType as DestinationItemDestinationType
-    from adcp.types._schemas.core.destination_item import DestinationType as DestinationType
     from adcp.types._schemas.core.destination_item import ObjLatLng as DestinationItemLocation
     from adcp.types._schemas.core.destination_item import ObjLatLng as Location
     from adcp.types._schemas.core.diagnostic_issue import DiagnosticIssue as DiagnosticIssue
     from adcp.types._schemas.core.diagnostic_issue import Severity as DiagnosticIssueSeverity
-    from adcp.types._schemas.core.diagnostic_issue import Severity as Severity
     from adcp.types._schemas.core.domain_name import DomainName as DomainName
     from adcp.types._schemas.core.dooh_inventory_summary import DOOHInventorySummary as DOOHInventorySummary
     from adcp.types._schemas.core.dooh_inventory_summary import DOOHInventorySummary as DoohInventorySummary
     from adcp.types._schemas.core.dooh_inventory_summary import DoohVenueCount as DOOHInventorySummaryDoohVenueCount
-    from adcp.types._schemas.core.downstream_connection_requirement import ConnectionType as ConnectionType
     from adcp.types._schemas.core.downstream_connection_requirement import ConnectionType as DownstreamConnectionRequirementConnectionType
     from adcp.types._schemas.core.downstream_connection_requirement import DownstreamConnectionRequirement as DownstreamConnectionRequirement
     from adcp.types._schemas.core.downstream_connection_requirement import ResourceRef as DownstreamConnectionRequirementResourceRef
-    from adcp.types._schemas.core.downstream_connection_requirement import ResourceRef as ResourceRef
     from adcp.types._schemas.core.downstream_connection_requirement import Scope as DownstreamConnectionRequirementScope
     from adcp.types._schemas.core.downstream_connection_requirement import Status as DownstreamConnectionRequirementStatus
     from adcp.types._schemas.core.duration import Duration as Duration
-    from adcp.types._schemas.core.education_item import DegreeType as DegreeType
     from adcp.types._schemas.core.education_item import DegreeType as EducationItemDegreeType
     from adcp.types._schemas.core.education_item import EducationItem as EducationItem
     from adcp.types._schemas.core.education_item import Level as EducationItemLevel
-    from adcp.types._schemas.core.education_item import Level as Level
     from adcp.types._schemas.core.education_item import Modality as EducationItemModality
-    from adcp.types._schemas.core.education_item import Modality as Modality
-    from adcp.types._schemas.core.error import BuyerReason as BuyerReason
     from adcp.types._schemas.core.error import BuyerReason as ErrorBuyerReason
-    from adcp.types._schemas.core.error import DiscriminatorItem as DiscriminatorItem
     from adcp.types._schemas.core.error import DiscriminatorItem as ErrorIssuesItemDiscriminatorItem
     from adcp.types._schemas.core.error import Error as Error
     from adcp.types._schemas.core.error import IssuesItem as ErrorIssuesItem
@@ -17991,7 +17038,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.escalation_sla import EscalationSLA as EscalationSla
     from adcp.types._schemas.core.evaluator_spec import AgentUrl as EvaluatorSpec3
     from adcp.types._schemas.core.evaluator_spec import Direction as EvaluatorSpecRankByItemDirection
-    from adcp.types._schemas.core.evaluator_spec import EvalBudget as EvalBudget
     from adcp.types._schemas.core.evaluator_spec import EvalBudget as EvaluatorSpecEvalBudget
     from adcp.types._schemas.core.evaluator_spec import EvaluatorSpec as EvaluatorSpec
     from adcp.types._schemas.core.evaluator_spec import EvaluatorSpecExemplars as EvaluatorSpec1
@@ -17999,14 +17045,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.evaluator_spec import ExemplarsExemplars as EvaluatorSpecExemplarsExemplars
     from adcp.types._schemas.core.evaluator_spec import FeatureAgent as EvaluatorSpecFeatureAgent
     from adcp.types._schemas.core.evaluator_spec import Item as EvaluatorSpecRankByItem
-    from adcp.types._schemas.core.evaluator_spec import Item as RankByItem
-    from adcp.types._schemas.core.evaluator_spec import Item as RankByItem1
-    from adcp.types._schemas.core.evaluator_spec import Item as RankByItem2
     from adcp.types._schemas.core.event import Event as Event
     from adcp.types._schemas.core.event_custom_data import EventCustomData as EventCustomData
     from adcp.types._schemas.core.event_custom_data import Item as Content
     from adcp.types._schemas.core.event_custom_data import Item as EventCustomDataContentsItem
-    from adcp.types._schemas.core.event_source_health import Detail as Detail
     from adcp.types._schemas.core.event_source_health import Detail as EventSourceHealthDetail
     from adcp.types._schemas.core.event_source_health import EventSourceHealth as EventSourceHealth
     from adcp.types._schemas.core.event_surface import Category as EventSurfaceCategory
@@ -18018,11 +17060,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeature
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureID as ExperimentalFeatureID
     from adcp.types._schemas.core.experimental_feature_id import ExperimentalFeatureId as ExperimentalFeatureId
-    from adcp.types._schemas.core.ext import ExtensionObject as Ext
     from adcp.types._schemas.core.ext import ExtensionObject as ExtensionObject
     from adcp.types._schemas.core.feature_requirement import FeatureRequirement as FeatureRequirement
     from adcp.types._schemas.core.feature_requirement import IfNotCovered as FeatureRequirementIfNotCovered
-    from adcp.types._schemas.core.feature_requirement import IfNotCovered as IfNotCovered
     from adcp.types._schemas.core.flight_item import FlightItem as FlightItem
     from adcp.types._schemas.core.flight_item import FlightItemDestination as FlightItemDestination
     from adcp.types._schemas.core.flight_item import Origin as FlightItemOrigin
@@ -18048,14 +17088,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.forecast_rate_range import ForecastRateRange as ForecastRateRange
     from adcp.types._schemas.core.forecast_vendor_metric_value import ForecastVendorMetricValue as ForecastVendorMetricValue
     from adcp.types._schemas.core.format import Accessibility as LegacyFormatAccessibility
-    from adcp.types._schemas.core.format import BaseGroupAsset as BaseGroupAsset
     from adcp.types._schemas.core.format import BaseGroupAsset as LegacyFormatBaseGroupAsset
     from adcp.types._schemas.core.format import BaseGroupAsset as UnknownGroupAsset
-    from adcp.types._schemas.core.format import BaseIndividualAsset as BaseIndividualAsset
     from adcp.types._schemas.core.format import BaseIndividualAsset as LegacyFormatBaseIndividualAsset
     from adcp.types._schemas.core.format import BaseIndividualAsset as UnknownFormatAsset
     from adcp.types._schemas.core.format import Dimensions as Dimensions
-    from adcp.types._schemas.core.format import Dimensions as Dimensions1
     from adcp.types._schemas.core.format import Dimensions as LegacyFormatRendersItemDimensions
     from adcp.types._schemas.core.format import DisclosureCapabilitiesItem as DisclosureCapability
     from adcp.types._schemas.core.format import DisclosureCapabilitiesItem as LegacyFormatDisclosureCapabilitiesItem
@@ -18197,7 +17234,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.format_option_ref import FormatOptionReference as FormatOptionReference
     from adcp.types._schemas.core.format_option_ref import ProductLocalFormatOptionReference as ProductLocalFormatOptionReference
     from adcp.types._schemas.core.format_option_ref import PublisherCatalogFormatOptionReference as FormatOptionReference1
-    from adcp.types._schemas.core.format_option_ref import PublisherCatalogFormatOptionReference as FormatOptionReference2
     from adcp.types._schemas.core.format_option_ref import PublisherCatalogFormatOptionReference as PublisherCatalogFormatOptionReference
     from adcp.types._schemas.core.format_shape_vocabulary import AdCPFormatShapeVocabularyRegistry as AdCPFormatShapeVocabularyRegistry
     from adcp.types._schemas.core.format_shape_vocabulary import AdCPFormatShapeVocabularyRegistry as AdcpFormatShapeVocabularyRegistry
@@ -18219,10 +17255,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.geo_place_catalog_capability import GeographicPlaceCatalogCapability as GeographicPlaceCatalogCapability
     from adcp.types._schemas.core.geo_place_catalog_entry import GeographicPlaceCatalogEntry as GeographicPlaceCatalogEntry
     from adcp.types._schemas.core.geo_place_catalog_entry import Status as GeographicPlaceCatalogEntryStatus
-    from adcp.types._schemas.core.geo_place_requirement import CatalogRequirement as CatalogRequirement
     from adcp.types._schemas.core.geo_place_requirement import CatalogRequirement as GeographicPlaceRequirementCatalogRequirement
     from adcp.types._schemas.core.geo_place_requirement import GeographicPlaceRequirement as GeographicPlaceRequirement
-    from adcp.types._schemas.core.geo_place_resolver import Auth as Auth
     from adcp.types._schemas.core.geo_place_resolver import Auth as GeographicPlaceResolverAuth
     from adcp.types._schemas.core.geo_place_resolver import GeographicPlaceResolver as GeographicPlaceResolver
     from adcp.types._schemas.core.geo_place_support import GeographicPlaceSystemSupport as GeographicPlaceSystemSupport
@@ -18263,14 +17297,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.indicators_changed_webhook import ChangeKind as IndicatorsChangedWebhookChangeKind
     from adcp.types._schemas.core.indicators_changed_webhook import IndicatorsChangedWebhook as IndicatorsChangedWebhook
     from adcp.types._schemas.core.indicators_changed_webhook import RelationshipKind as IndicatorsChangedWebhookRelationshipKind
-    from adcp.types._schemas.core.indicators_changed_webhook import RelationshipKind as RelationshipKind
     from adcp.types._schemas.core.industry_identifier import IndustryIdentifier as IndustryIdentifier
     from adcp.types._schemas.core.insertion_order import InsertionOrder as InsertionOrder
     from adcp.types._schemas.core.insertion_order import Terms as InsertionOrderTerms
-    from adcp.types._schemas.core.insertion_order import Terms as Terms
     from adcp.types._schemas.core.insertion_order import TermsPaymentTerms as InsertionOrderTermsPaymentTerms
     from adcp.types._schemas.core.insertion_order import TotalBudget as InsertionOrderTermsTotalBudget
-    from adcp.types._schemas.core.installment import DerivativeOf as DerivativeOf
     from adcp.types._schemas.core.installment import DerivativeOf as InstallmentDerivativeOf
     from adcp.types._schemas.core.installment import Installment as Installment
     from adcp.types._schemas.core.installment_change import Action as InstallmentChangeAction
@@ -18288,28 +17319,22 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.inventory_list_application import InventoryListApplication as InventoryListApplication
     from adcp.types._schemas.core.inventory_list_application import PropertyListApplication as InventoryListApplication1
     from adcp.types._schemas.core.inventory_list_application import PropertyListApplication as PropertyListApplication
-    from adcp.types._schemas.core.inventory_list_application import PropertyListApplication as Summary2
     from adcp.types._schemas.core.inventory_list_application import PropertyListApplicationEffect as PropertyListApplicationEffect
     from adcp.types._schemas.core.inventory_list_application import PropertyListApplicationSummary as PropertyListApplicationSummary
     from adcp.types._schemas.core.invoice_line import InvoiceLine as InvoiceLine
-    from adcp.types._schemas.core.job_item import EmploymentType as EmploymentType
     from adcp.types._schemas.core.job_item import EmploymentType as JobItemEmploymentType
-    from adcp.types._schemas.core.job_item import ExperienceLevel as ExperienceLevel
     from adcp.types._schemas.core.job_item import ExperienceLevel as JobItemExperienceLevel
     from adcp.types._schemas.core.job_item import JobItem as JobItem
     from adcp.types._schemas.core.job_item import Period as JobItemSalaryPeriod
     from adcp.types._schemas.core.job_item import Salary as JobItemSalary
-    from adcp.types._schemas.core.job_item import Salary as Salary
     from adcp.types._schemas.core.keyword_delivery_metrics import KeywordDeliveryMetrics as KeywordDeliveryMetrics
     from adcp.types._schemas.core.keyword_target import KeywordTarget as KeywordTarget
-    from adcp.types._schemas.core.keyword_target import KeywordTarget as KeywordTargetsAddItem
     from adcp.types._schemas.core.later_proposals_state import LaterProposalsState as LaterProposalsState
     from adcp.types._schemas.core.limited_series import LimitedSeries as LimitedSeries
     from adcp.types._schemas.core.live_update_policy import Item as LiveUpdatePolicyInPlaceItem
     from adcp.types._schemas.core.live_update_policy import LiveUpdatePolicy as LiveUpdatePolicy
     from adcp.types._schemas.core.live_update_policy import OnRejection as LiveUpdatePolicyInPlaceItemOnRejection
     from adcp.types._schemas.core.locale_tag import LanguageTag as LanguageTag
-    from adcp.types._schemas.core.locale_tag import LanguageTag as LocaleTag
     from adcp.types._schemas.core.localized_creative_asset import LocalizedCreativeAsset as LocalizedCreativeAsset
     from adcp.types._schemas.core.macro_bearing_url import MacroBearingURL as MacroBearingURL
     from adcp.types._schemas.core.macro_bearing_url import MacroBearingUrl as MacroBearingUrl
@@ -18330,9 +17355,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.macro_encoding import Kind as MacroEncodingKind
     from adcp.types._schemas.core.macro_encoding import MacroEncoding as MacroEncoding
     from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroProcessingCapability
-    from adcp.types._schemas.core.macro_resolution_capability import MacroProcessingCapability as MacroResolutionCapability
     from adcp.types._schemas.core.macro_resolution_capability import MappingStatus as MacroProcessingCapabilityMappingStatus
-    from adcp.types._schemas.core.macro_resolution_capability import MappingStatus as MappingStatus
     from adcp.types._schemas.core.macro_resolution_capability import Operation as MacroProcessingCapabilityOperation
     from adcp.types._schemas.core.macro_resolution_result import MacroResolutionResult as MacroResolutionResult
     from adcp.types._schemas.core.macro_resolution_result import Status as MacroResolutionResultStatus
@@ -18348,7 +17371,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.measurement_window import MeasurementWindow as MeasurementWindow
     from adcp.types._schemas.core.media_buy import MediaBuy as CoreMediaBuy
     from adcp.types._schemas.core.media_buy import MediaBuy as MediaBuy
-    from adcp.types._schemas.core.media_buy import ObjCanceledAtCanceledByReason as Cancellation1
     from adcp.types._schemas.core.media_buy import ObjCanceledAtCanceledByReason as MediaBuyCancellation
     from adcp.types._schemas.core.media_buy import ObjRecordedAtStartTimeStopTime as MediaBuyFlightHistoryItem
     from adcp.types._schemas.core.media_buy_available_action import MediaBuyAvailableAction as MediaBuyAvailableAction
@@ -18374,16 +17396,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.missing_metric import MissingMetricVendor as MissingMetricVendor
     from adcp.types._schemas.core.missing_metric import ObjScopeMetricIdQualifier as MissingMetric1
     from adcp.types._schemas.core.missing_metric import ObjScopeMetricIdQualifier as ObjScopeMetricIdQualifier
-    from adcp.types._schemas.core.negative_keyword import NegativeKeyword as KeywordTargetsRemoveItem
     from adcp.types._schemas.core.negative_keyword import NegativeKeyword as NegativeKeyword
-    from adcp.types._schemas.core.negative_keyword import NegativeKeyword as NegativeKeywordsAddItem
-    from adcp.types._schemas.core.negative_keyword import NegativeKeyword as NegativeKeywordsRemoveItem
     from adcp.types._schemas.core.notification_config import Authentication as NotificationAuthentication
     from adcp.types._schemas.core.notification_config import Authentication as NotificationConfigAuthentication
     from adcp.types._schemas.core.notification_config import Item as NotificationConfigEventTypesItem
     from adcp.types._schemas.core.notification_config import NotificationConfig as NotificationConfig
     from adcp.types._schemas.core.notification_config import ProductPayloadView as NotificationConfigProductPayloadView
-    from adcp.types._schemas.core.offering import GeoTargets as GeoTargets
     from adcp.types._schemas.core.offering import GeoTargets as OfferingGeoTargets
     from adcp.types._schemas.core.offering import Item as OfferingGeoTargetsMetrosItem
     from adcp.types._schemas.core.offering import Offering as Offering
@@ -18405,7 +17423,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.offering_asset_group import OfferingAssetGroup as OfferingAssetGroup
     from adcp.types._schemas.core.operator_identity import OperatorIdentity as OperatorIdentity
     from adcp.types._schemas.core.operator_unit import OperatorUnit as OperatorUnit
-    from adcp.types._schemas.core.opportunity_context import CloseReason as CloseReason
     from adcp.types._schemas.core.opportunity_context import CloseReason as OpportunityContextCloseReason
     from adcp.types._schemas.core.opportunity_context import Intent as OpportunityContextIntent
     from adcp.types._schemas.core.opportunity_context import LaterProposals as OpportunityContextLaterProposals
@@ -18433,13 +17450,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.optimization_goal import VendorMetricTargetCostPer as VendorMetricTargetCostPer
     from adcp.types._schemas.core.outcome_measurement import OutcomeMeasurement as OutcomeMeasurement
     from adcp.types._schemas.core.outcome_target_cost_per import OutcomeTargetCostPer as OutcomeTargetCostPer
-    from adcp.types._schemas.core.overlay import Bounds as Bounds
     from adcp.types._schemas.core.overlay import Bounds as OverlayBounds
     from adcp.types._schemas.core.overlay import Overlay as Overlay
     from adcp.types._schemas.core.overlay import Unit as OverlayBoundsUnit
     from adcp.types._schemas.core.overlay import Unit as OverlayUnit
     from adcp.types._schemas.core.overlay import Visual as OverlayVisual
-    from adcp.types._schemas.core.overlay import Visual as Visual
     from adcp.types._schemas.core.package import Cancellation as PackageCancellation
     from adcp.types._schemas.core.package import Package as LegacyPackage
     from adcp.types._schemas.core.package import Package as Package
@@ -18450,11 +17465,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.package_format_snapshot import PackageFormatSnapshotCustom as PackageFormatSnapshotCustom
     from adcp.types._schemas.core.package_format_snapshot import PackageFormatSnapshotImage as PackageFormatSnapshotImage
     from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargeting as PackageSignalTargeting
-    from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargeting as PackageSignalTargeting4
     from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargetingBinary as PackageSignalTargetingBinary
     from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargetingCategorical as PackageSignalTargetingCategorical
     from adcp.types._schemas.core.package_signal_targeting import PackageSignalTargetingNumeric as PackageSignalTargetingNumeric
-    from adcp.types._schemas.core.package_signal_targeting_group import Operator as Operator
     from adcp.types._schemas.core.package_signal_targeting_group import Operator as PackageSignalTargetingGroupOperator
     from adcp.types._schemas.core.package_signal_targeting_group import PackageSignalTargetingGroup as PackageSignalTargetingGroup
     from adcp.types._schemas.core.package_signal_targeting_groups import Operator as PackageSignalTargetingGroupsOperator
@@ -18466,7 +17479,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.performance_feedback import PerformanceFeedback as Performance
     from adcp.types._schemas.core.performance_feedback import PerformanceFeedback as PerformanceFeedback
     from adcp.types._schemas.core.performance_feedback import Status as PerformanceFeedbackStatus
-    from adcp.types._schemas.core.performance_feedback_assertion import ConfidenceInterval as ConfidenceInterval
     from adcp.types._schemas.core.performance_feedback_assertion import ConfidenceInterval as PerformanceFeedbackAssertionEvidenceConfidenceInterval
     from adcp.types._schemas.core.performance_feedback_assertion import Evidence as PerformanceFeedbackAssertionEvidence
     from adcp.types._schemas.core.performance_feedback_assertion import PerformanceFeedbackAssertion as PerformanceFeedbackAssertion
@@ -18483,9 +17495,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.placement import ProductDoohAddress as PlacementProductDoohAddress
     from adcp.types._schemas.core.placement import ProductDoohLocation as PlacementProductDoohLocation
     from adcp.types._schemas.core.placement import ProductDoohPlacementAttributes as PlacementProductDoohPlacementAttributes
-    from adcp.types._schemas.core.placement import ProductDoohPlacementAttributes as ProductDoohPlacementAttributes
     from adcp.types._schemas.core.placement import ProductDoohScreenResolution as PlacementProductDoohScreenResolution
-    from adcp.types._schemas.core.placement import ProductDoohScreenResolution as ProductDoohScreenResolution
     from adcp.types._schemas.core.placement_definition import FormatOptionId as FormatOptionId
     from adcp.types._schemas.core.placement_definition import FormatOptionId as FormatOptions
     from adcp.types._schemas.core.placement_definition import Item as PlacementDefinitionIdentifiersItem
@@ -18493,9 +17503,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.placement_definition import PublisherDoohAddress as PlacementDefinitionPublisherDoohAddress
     from adcp.types._schemas.core.placement_definition import PublisherDoohLocation as PlacementDefinitionPublisherDoohLocation
     from adcp.types._schemas.core.placement_definition import PublisherDoohPlacementAttributes as PlacementDefinitionPublisherDoohPlacementAttributes
-    from adcp.types._schemas.core.placement_definition import PublisherDoohPlacementAttributes as PublisherDoohPlacementAttributes
     from adcp.types._schemas.core.placement_definition import PublisherDoohScreenResolution as PlacementDefinitionPublisherDoohScreenResolution
-    from adcp.types._schemas.core.placement_definition import PublisherDoohScreenResolution as PublisherDoohScreenResolution
     from adcp.types._schemas.core.placement_delivery_metrics import PlacementDeliveryMetrics as PlacementDeliveryMetrics
     from adcp.types._schemas.core.placement_evidence import PlacementEvidence as PlacementEvidence
     from adcp.types._schemas.core.placement_identity import PlacementIdentity as PlacementIdentity
@@ -18503,26 +17511,18 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.placement_identity import PublisherCatalogPlacementIdentity as PublisherCatalogPlacementIdentity
     from adcp.types._schemas.core.placement_identity import SellerInlinePlacementIdentity as PlacementIdentity2
     from adcp.types._schemas.core.placement_identity import SellerInlinePlacementIdentity as SellerInlinePlacementIdentity
-    from adcp.types._schemas.core.placement_presentation import BoxDecoration as BoxDecoration
     from adcp.types._schemas.core.placement_presentation import BoxDecoration as PlacementPresentationDocumentBoxDecoration
-    from adcp.types._schemas.core.placement_presentation import Canvas as Canvas
     from adcp.types._schemas.core.placement_presentation import Canvas as PlacementPresentationDocumentCanvas
     from adcp.types._schemas.core.placement_presentation import Color as Color
-    from adcp.types._schemas.core.placement_presentation import CreativeSlot as CreativeSlot
     from adcp.types._schemas.core.placement_presentation import CreativeSlot as PlacementPresentationDocumentCreativeSlot
     from adcp.types._schemas.core.placement_presentation import CreativeSlotFit as PlacementPresentationDocumentCreativeSlotFit
-    from adcp.types._schemas.core.placement_presentation import ImageDecoration as ImageDecoration
     from adcp.types._schemas.core.placement_presentation import ImageDecoration as PlacementPresentationDocumentImageDecoration
     from adcp.types._schemas.core.placement_presentation import ImageDecorationFit as PlacementPresentationDocumentImageDecorationFit
-    from adcp.types._schemas.core.placement_presentation import ImageRef as ImageRef
     from adcp.types._schemas.core.placement_presentation import ImageRef as PlacementPresentationDocumentImageDecorationImageRef
-    from adcp.types._schemas.core.placement_presentation import Layer as Layer
     from adcp.types._schemas.core.placement_presentation import Layer as PlacementPresentationDocumentLayer
     from adcp.types._schemas.core.placement_presentation import PlacementPresentationDocument as PlacementPresentationDocument
     from adcp.types._schemas.core.placement_presentation import Rectangle as PlacementPresentationDocumentRectangle
-    from adcp.types._schemas.core.placement_presentation import Rectangle as Rectangle
     from adcp.types._schemas.core.placement_presentation import TextDecoration as PlacementPresentationDocumentTextDecoration
-    from adcp.types._schemas.core.placement_presentation import TextDecoration as TextDecoration
     from adcp.types._schemas.core.placement_property_delivery_metrics import PlacementPropertyDeliveryMetrics as PlacementPropertyDeliveryMetrics
     from adcp.types._schemas.core.placement_ref import PlacementReference as PlacementReference
     from adcp.types._schemas.core.placement_selection import PlacementSelection as PlacementSelection
@@ -18532,11 +17532,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.placement_selection import SelectedPlacements as SelectedPlacements
     from adcp.types._schemas.core.planned_delivery import Geo as PlannedDeliveryGeo
     from adcp.types._schemas.core.planned_delivery import PlannedDelivery as PlannedDelivery
-    from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionRef
     from adcp.types._schemas.core.platform_extension_ref import PlatformExtensionReference as PlatformExtensionReference
     from adcp.types._schemas.core.positive_postal_area_support import PositivePostalAreaSupport as PositivePostalAreaSupport
     from adcp.types._schemas.core.postal_area import CountrySystemValues as CountrySystemValues
-    from adcp.types._schemas.core.postal_area import CountrySystemValues as System2
     from adcp.types._schemas.core.postal_area import PostalArea as PostalArea
     from adcp.types._schemas.core.postal_area import PostalAreaAUPostcode as PostalArea117
     from adcp.types._schemas.core.postal_area import PostalAreaAUPostcode as PostalAreaAUPostcode
@@ -18564,33 +17562,23 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.postal_area_support import Item as PostalAreaSupportValueItem
     from adcp.types._schemas.core.postal_area_support import PostalAreaSupport as PostalAreaSupport
     from adcp.types._schemas.core.postal_country_system import AUPostcode as AUPostcode
-    from adcp.types._schemas.core.postal_country_system import AUPostcode as PostalCountrySystem9
     from adcp.types._schemas.core.postal_country_system import BRCep as BRCep
-    from adcp.types._schemas.core.postal_country_system import BRCep as PostalCountrySystem10
     from adcp.types._schemas.core.postal_country_system import CA as CA
     from adcp.types._schemas.core.postal_country_system import CA as PostalCountrySystem3
-    from adcp.types._schemas.core.postal_country_system import CA as PostalCountrySystem5
-    from adcp.types._schemas.core.postal_country_system import CA as PostalCountrySystem6
     from adcp.types._schemas.core.postal_country_system import CaPostalCodeSystem as PostalCountrySystemCASystem
     from adcp.types._schemas.core.postal_country_system import Country as PostalCountrySystemPlzCountry
     from adcp.types._schemas.core.postal_country_system import CountrySystem as CountrySystem
-    from adcp.types._schemas.core.postal_country_system import CountrySystem as System13
     from adcp.types._schemas.core.postal_country_system import FRCodePostal as FRCodePostal
-    from adcp.types._schemas.core.postal_country_system import FRCodePostal as PostalCountrySystem8
     from adcp.types._schemas.core.postal_country_system import GB as GB
     from adcp.types._schemas.core.postal_country_system import GB as PostalCountrySystem2
-    from adcp.types._schemas.core.postal_country_system import GB as PostalCountrySystem4
     from adcp.types._schemas.core.postal_country_system import GBPostalCodeSystem as PostalCountrySystemGBSystem
     from adcp.types._schemas.core.postal_country_system import INPin as INPin
-    from adcp.types._schemas.core.postal_country_system import INPin as System11
     from adcp.types._schemas.core.postal_country_system import Plz as Plz
-    from adcp.types._schemas.core.postal_country_system import Plz as PostalCountrySystem7
     from adcp.types._schemas.core.postal_country_system import PostalCountrySystem as PostalCountrySystem
     from adcp.types._schemas.core.postal_country_system import System as PostalCountrySystemCountrySystemSystem
     from adcp.types._schemas.core.postal_country_system import US as PostalCountrySystem1
     from adcp.types._schemas.core.postal_country_system import US as US
     from adcp.types._schemas.core.postal_country_system import USPostalCodeSystem as PostalCountrySystemUSSystem
-    from adcp.types._schemas.core.postal_country_system import ZAPostalCode as System12
     from adcp.types._schemas.core.postal_country_system import ZAPostalCode as ZAPostalCode
     from adcp.types._schemas.core.presentation_ref import PlacementPresentationReference as PlacementPresentationReference
     from adcp.types._schemas.core.preview_provider import Item as PublisherDesignatedPreviewProviderRoutesItem
@@ -18619,8 +17607,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.principal_changed_webhook import PrincipalChangedWebhookReason as PrincipalChangedWebhookReason
     from adcp.types._schemas.core.principal_declarations import AgentDeclarations as AgentDeclarations
     from adcp.types._schemas.core.principal_declarations import WebhookSigningAlgorithm as AgentDeclarationsWebhookSigningAlgorithmsItem
-    from adcp.types._schemas.core.principal_declarations import WebhookSigningAlgorithm as WebhookSigningAlgorithm
-    from adcp.types._schemas.core.principal_declarations_state import Axis as Axis
     from adcp.types._schemas.core.principal_declarations_state import Axis as PrincipalDeclarationsStateExclusionsItemAxis
     from adcp.types._schemas.core.principal_declarations_state import Item as Exclusion
     from adcp.types._schemas.core.principal_declarations_state import Item as PrincipalDeclarationsStateExclusionsItem
@@ -18630,7 +17616,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.principal_state import Item as PrincipalStateRetiredDestinationsItem
     from adcp.types._schemas.core.principal_state import Item as RetiredDestination
     from adcp.types._schemas.core.principal_state import PrincipalState as PrincipalState
-    from adcp.types._schemas.core.product import AudienceActivation as AudienceActivation
     from adcp.types._schemas.core.product import AudienceActivation as ProductAudienceActivation
     from adcp.types._schemas.core.product import CatalogMatch as ProductCatalogMatch
     from adcp.types._schemas.core.product import ConversionTracking as ProductConversionTracking
@@ -18638,9 +17623,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.product import ConversionTrackingSupportedTargetsItem as SupportedTarget5
     from adcp.types._schemas.core.product import DeliveryMeasurement as DeliveryMeasurement
     from adcp.types._schemas.core.product import DeliveryMeasurement as ProductDeliveryMeasurement
-    from adcp.types._schemas.core.product import MaterialSubmission as MaterialSubmission
     from adcp.types._schemas.core.product import MaterialSubmission as ProductMaterialSubmission
-    from adcp.types._schemas.core.product import MetricOptimization as MetricOptimization
     from adcp.types._schemas.core.product import MetricOptimization as ProductMetricOptimization
     from adcp.types._schemas.core.product import MetricOptimizationSupportedTargetsItem as ProductMetricOptimizationSupportedTargetsItem
     from adcp.types._schemas.core.product import Product as LegacyProduct
@@ -18680,7 +17663,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.product_execution_readiness import ProductExecutionReadiness as ProductExecutionReadiness
     from adcp.types._schemas.core.product_execution_requirement import CatalogExecutionRequirement as CatalogExecutionRequirement
     from adcp.types._schemas.core.product_execution_requirement import CatalogExecutionRequirement as ProductExecutionRequirement2
-    from adcp.types._schemas.core.product_execution_requirement import Connection as Connection
     from adcp.types._schemas.core.product_execution_requirement import Connection as DownstreamConnectionExecutionRequirementConnection
     from adcp.types._schemas.core.product_execution_requirement import DownstreamConnectionExecutionRequirement as DownstreamConnectionExecutionRequirement
     from adcp.types._schemas.core.product_execution_requirement import DownstreamConnectionExecutionRequirement as ProductExecutionRequirement3
@@ -18711,93 +17693,61 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.product_filters import ProductFiltersGeoProximityItemLatLngTransportModeTravelTime as ProductFiltersGeoProximityItemLatLngTransportModeTravelTime
     from adcp.types._schemas.core.product_filters import ProvidersItem as ProductFiltersTrustedMatchProvidersItem
     from adcp.types._schemas.core.product_filters import RequiredGeoTargetingItem as ProductFiltersRequiredGeoTargetingItem
-    from adcp.types._schemas.core.product_filters import RequiredGeoTargetingItem as RequiredGeoTargetingItem
     from adcp.types._schemas.core.product_filters import RequiredVendorMetricsItem as ProductFiltersRequiredVendorMetricsItem
     from adcp.types._schemas.core.product_filters import SignalTargetingItem as ProductFiltersSignalTargetingItem
-    from adcp.types._schemas.core.product_filters import SignalTargetingItem as SignalTargetingItem
-    from adcp.types._schemas.core.product_filters import SignalTargetingItem as SignalTargetingItem4
     from adcp.types._schemas.core.product_filters import SyncAudiences as AudienceActivationMethods
     from adcp.types._schemas.core.product_filters import SyncAudiences as SyncAudiences
     from adcp.types._schemas.core.product_filters import TargetingMode as ProductFiltersSignalTargetingItemTargetingMode
     from adcp.types._schemas.core.product_filters import TmpIdentityMatch as AudienceActivationMethods1
     from adcp.types._schemas.core.product_filters import TmpIdentityMatch as TmpIdentityMatch
     from adcp.types._schemas.core.product_format_declaration import AgentPlacementFormatDeclaration as AgentPlacementFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import AgentPlacementFormatDeclaration as AuthorizedAgents16
-    from adcp.types._schemas.core.product_format_declaration import AgentPlacementFormatDeclaration as PackageFormatSnapshot13
     from adcp.types._schemas.core.product_format_declaration import AgentPlacementFormatDeclaration as ProductFormatDeclaration13
-    from adcp.types._schemas.core.product_format_declaration import CoordinatedPlacementsFormatDeclaration as AuthorizedAgents18
     from adcp.types._schemas.core.product_format_declaration import CoordinatedPlacementsFormatDeclaration as CoordinatedPlacementsFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import CoordinatedPlacementsFormatDeclaration as PackageFormatSnapshot15
     from adcp.types._schemas.core.product_format_declaration import CoordinatedPlacementsFormatDeclaration as ProductFormatDeclaration15
-    from adcp.types._schemas.core.product_format_declaration import CustomFormatDeclaration as AuthorizedAgents19
     from adcp.types._schemas.core.product_format_declaration import CustomFormatDeclaration as CustomFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import CustomFormatDeclaration as PackageFormatSnapshot16
     from adcp.types._schemas.core.product_format_declaration import CustomFormatDeclaration as ProductFormatDeclaration16
-    from adcp.types._schemas.core.product_format_declaration import DAASTAudioFormatDeclaration as AuthorizedAgents12
     from adcp.types._schemas.core.product_format_declaration import DAASTAudioFormatDeclaration as DAASTAudioFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import DAASTAudioFormatDeclaration as PackageFormatSnapshot9
     from adcp.types._schemas.core.product_format_declaration import DAASTAudioFormatDeclaration as ProductFormatDeclaration9
     from adcp.types._schemas.core.product_format_declaration import DisplayTagFormatDeclaration as AuthorizedAgents6
     from adcp.types._schemas.core.product_format_declaration import DisplayTagFormatDeclaration as DisplayTagFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import DisplayTagFormatDeclaration as PackageFormatSnapshot3
     from adcp.types._schemas.core.product_format_declaration import DisplayTagFormatDeclaration as ProductFormatDeclaration3
     from adcp.types._schemas.core.product_format_declaration import HTML5FormatDeclaration as AuthorizedAgents4
     from adcp.types._schemas.core.product_format_declaration import HTML5FormatDeclaration as HTML5FormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import HTML5FormatDeclaration as PackageFormatSnapshot2
     from adcp.types._schemas.core.product_format_declaration import HTML5FormatDeclaration as ProductFormatDeclaration2
-    from adcp.types._schemas.core.product_format_declaration import HostedAudioFormatDeclaration as AuthorizedAgents10
     from adcp.types._schemas.core.product_format_declaration import HostedAudioFormatDeclaration as HostedAudioFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import HostedAudioFormatDeclaration as PackageFormatSnapshot7
     from adcp.types._schemas.core.product_format_declaration import HostedAudioFormatDeclaration as ProductFormatDeclaration7
-    from adcp.types._schemas.core.product_format_declaration import HostedVideoFormatDeclaration as AuthorizedAgents8
     from adcp.types._schemas.core.product_format_declaration import HostedVideoFormatDeclaration as HostedVideoFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import HostedVideoFormatDeclaration as PackageFormatSnapshot5
     from adcp.types._schemas.core.product_format_declaration import HostedVideoFormatDeclaration as ProductFormatDeclaration5
     from adcp.types._schemas.core.product_format_declaration import ImageCarouselFormatDeclaration as ImageCarouselFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import ImageCarouselFormatDeclaration as PackageFormatSnapshot4
     from adcp.types._schemas.core.product_format_declaration import ImageCarouselFormatDeclaration as ProductFormatDeclaration4
     from adcp.types._schemas.core.product_format_declaration import ImageFormatDeclaration as AuthorizedAgents1
     from adcp.types._schemas.core.product_format_declaration import ImageFormatDeclaration as ImageFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import ImageFormatDeclaration as PackageFormatSnapshot1
     from adcp.types._schemas.core.product_format_declaration import ImageFormatDeclaration as ProductFormatDeclaration1
     from adcp.types._schemas.core.product_format_declaration import NativeInFeedFormatDeclaration as NativeInFeedFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import NativeInFeedFormatDeclaration as PackageFormatSnapshot11
     from adcp.types._schemas.core.product_format_declaration import NativeInFeedFormatDeclaration as ProductFormatDeclaration11
     from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as Format
     from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as LegacyProductFormatDeclaration
     from adcp.types._schemas.core.product_format_declaration import ProductFormatDeclaration as ProductFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import ResponsiveCreativeFormatDeclaration as AuthorizedAgents15
-    from adcp.types._schemas.core.product_format_declaration import ResponsiveCreativeFormatDeclaration as PackageFormatSnapshot12
     from adcp.types._schemas.core.product_format_declaration import ResponsiveCreativeFormatDeclaration as ProductFormatDeclaration12
     from adcp.types._schemas.core.product_format_declaration import ResponsiveCreativeFormatDeclaration as ResponsiveCreativeFormatDeclaration
     from adcp.types._schemas.core.product_format_declaration import SellerPreference as ProductFormatDeclarationSellerPreference
     from adcp.types._schemas.core.product_format_declaration import SellerPreference as ProductFormatSellerPreference
     from adcp.types._schemas.core.product_format_declaration import SellerPreference as SellerPreference
-    from adcp.types._schemas.core.product_format_declaration import SellerRenderedStatefulDisplayFormatDeclaration as AuthorizedAgents17
-    from adcp.types._schemas.core.product_format_declaration import SellerRenderedStatefulDisplayFormatDeclaration as PackageFormatSnapshot14
     from adcp.types._schemas.core.product_format_declaration import SellerRenderedStatefulDisplayFormatDeclaration as ProductFormatDeclaration14
     from adcp.types._schemas.core.product_format_declaration import SellerRenderedStatefulDisplayFormatDeclaration as SellerRenderedStatefulDisplayFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import SponsoredPlacementFormatDeclaration as AuthorizedAgents13
-    from adcp.types._schemas.core.product_format_declaration import SponsoredPlacementFormatDeclaration as PackageFormatSnapshot10
     from adcp.types._schemas.core.product_format_declaration import SponsoredPlacementFormatDeclaration as ProductFormatDeclaration10
     from adcp.types._schemas.core.product_format_declaration import SponsoredPlacementFormatDeclaration as SponsoredPlacementFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import VASTAudioFormatDeclaration as AuthorizedAgents11
-    from adcp.types._schemas.core.product_format_declaration import VASTAudioFormatDeclaration as PackageFormatSnapshot8
     from adcp.types._schemas.core.product_format_declaration import VASTAudioFormatDeclaration as ProductFormatDeclaration8
     from adcp.types._schemas.core.product_format_declaration import VASTAudioFormatDeclaration as VASTAudioFormatDeclaration
-    from adcp.types._schemas.core.product_format_declaration import VASTVideoFormatDeclaration as AuthorizedAgents9
-    from adcp.types._schemas.core.product_format_declaration import VASTVideoFormatDeclaration as PackageFormatSnapshot6
     from adcp.types._schemas.core.product_format_declaration import VASTVideoFormatDeclaration as ProductFormatDeclaration6
     from adcp.types._schemas.core.product_format_declaration import VASTVideoFormatDeclaration as VASTVideoFormatDeclaration
     from adcp.types._schemas.core.product_identity import Item as ProductIdentityMatchKeysItem
     from adcp.types._schemas.core.product_identity import ProductIdentity as ProductIdentity
-    from adcp.types._schemas.core.product_offer_filters import AvailabilityHorizon as AvailabilityHorizon
     from adcp.types._schemas.core.product_offer_filters import AvailabilityHorizon as ProductOfferFiltersAvailabilityHorizon
     from adcp.types._schemas.core.product_offer_filters import ProductOfferFilters as ProductOfferFilters
     from adcp.types._schemas.core.product_offer_filters import RequiredPerformanceStandardsItem as ProductOfferFiltersRequiredPerformanceStandardsItem
     from adcp.types._schemas.core.product_offer_filters import RequiredPerformanceStandardsItem as RequiredPerformanceStandard
     from adcp.types._schemas.core.product_offer_filters import RequiredVendorMetricsItem as ProductOfferFiltersRequiredVendorMetricsItem
-    from adcp.types._schemas.core.product_signal_targeting_option import ActivationStatus as ActivationStatus
     from adcp.types._schemas.core.product_signal_targeting_option import ActivationStatus as ProductSignalTargetingOptionActivationStatus
     from adcp.types._schemas.core.product_signal_targeting_option import Item as AllowedTargetingMode
     from adcp.types._schemas.core.product_signal_targeting_option import Item as ProductSignalTargetingOptionAllowedTargetingModesItem
@@ -18818,38 +17768,31 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.protocol_envelope import ProtocolEnvelope as ProtocolEnvelope
     from adcp.types._schemas.core.provenance import AiTool as AiTool
     from adcp.types._schemas.core.provenance import AiTool as ProvenanceAiTool
-    from adcp.types._schemas.core.provenance import C2pa as C2pa
     from adcp.types._schemas.core.provenance import C2pa as ProvenanceC2pa
     from adcp.types._schemas.core.provenance import DeclaredBy as DeclaredBy
     from adcp.types._schemas.core.provenance import DeclaredBy as ProvenanceDeclaredBy
     from adcp.types._schemas.core.provenance import Disclosure as ProvenanceDisclosure
-    from adcp.types._schemas.core.provenance import EmbeddedProvenanceItem as EmbeddedProvenanceItem
     from adcp.types._schemas.core.provenance import EmbeddedProvenanceItem as ProvenanceEmbeddedProvenanceItem
     from adcp.types._schemas.core.provenance import EmbeddedProvenanceItemVerifyAgent as ProvenanceEmbeddedProvenanceItemVerifyAgent
     from adcp.types._schemas.core.provenance import HumanOversight as ProvenanceHumanOversight
     from adcp.types._schemas.core.provenance import JurisdictionsItem as ProvenanceDisclosureJurisdictionsItem
     from adcp.types._schemas.core.provenance import Provenance as Provenance
     from adcp.types._schemas.core.provenance import RenderGuidance as ProvenanceDisclosureJurisdictionsItemRenderGuidance
-    from adcp.types._schemas.core.provenance import RenderGuidance as RenderGuidance
     from adcp.types._schemas.core.provenance import Result as ProvenanceVerificationItemResult
     from adcp.types._schemas.core.provenance import Role as ProvenanceDeclaredByRole
     from adcp.types._schemas.core.provenance import VerificationItem as ProvenanceVerificationItem
-    from adcp.types._schemas.core.provenance import VerificationItem as VerificationItem
     from adcp.types._schemas.core.provenance import WatermarksItem as ProvenanceWatermarksItem
     from adcp.types._schemas.core.provenance import WatermarksItem as Watermark
     from adcp.types._schemas.core.provenance import WatermarksItemVerifyAgent as ProvenanceWatermarksItemVerifyAgent
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelector as PublisherProperties
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelector as PublisherPropertySelector
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorAll as PublisherPropertiesAll
-    from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorAll as PublisherPropertiesInternal
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorAll as PublisherPropertySelector1
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorAll as PublisherPropertySelectorAll
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorById as PublisherPropertiesById
-    from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorById as PublisherPropertiesByIdInternal
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorById as PublisherPropertySelector2
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorById as PublisherPropertySelectorById
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorByTag as PublisherPropertiesByTag
-    from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorByTag as PublisherPropertiesByTagInternal
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorByTag as PublisherPropertySelector3
     from adcp.types._schemas.core.publisher_property_selector import PublisherPropertySelectorByTag as PublisherPropertySelectorByTag
     from adcp.types._schemas.core.push_notification_config import Authentication as CreateMediaBuyAuthentication
@@ -18857,9 +17800,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.push_notification_config import Authentication as PushNotificationConfigAuthentication
     from adcp.types._schemas.core.push_notification_config import Authentication as ReportingWebhookAuthentication
     from adcp.types._schemas.core.push_notification_config import PushNotificationConfig as PushNotificationConfig
-    from adcp.types._schemas.core.push_notification_config import Token as Token
     from adcp.types._schemas.core.real_estate_item import Area as RealEstateItemArea
-    from adcp.types._schemas.core.real_estate_item import ListingType as ListingType
     from adcp.types._schemas.core.real_estate_item import ListingType as RealEstateItemListingType
     from adcp.types._schemas.core.real_estate_item import RealEstateItem as RealEstateItem
     from adcp.types._schemas.core.real_estate_item import RealEstateItemPropertyType as RealEstateItemPropertyType
@@ -18870,105 +17811,66 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reference_renderer import ReferenceRenderer as ReferenceRenderer
     from adcp.types._schemas.core.reference_renderer import ReferenceRendererProvenance as ReferenceRendererProvenance
     from adcp.types._schemas.core.registry_event import AgentComplianceChangedAgent as AgentComplianceChangedAgent
-    from adcp.types._schemas.core.registry_event import AgentComplianceChangedAgent as RegistryEvent13
     from adcp.types._schemas.core.registry_event import AgentDiscoveredAgent as AgentDiscoveredAgent
-    from adcp.types._schemas.core.registry_event import AgentDiscoveredAgent as Payload10
-    from adcp.types._schemas.core.registry_event import AgentDiscoveredAgent as RegistryEvent10
     from adcp.types._schemas.core.registry_event import AgentDiscoveredAgentPayload as RegistryEventAgentDiscoveredAgentPayload
-    from adcp.types._schemas.core.registry_event import AgentProfilePayload as AgentProfilePayload
     from adcp.types._schemas.core.registry_event import AgentProfilePayload as RegistryEventAgentProfilePayload
     from adcp.types._schemas.core.registry_event import AgentProfilePayloadType as RegistryEventAgentProfilePayloadType
     from adcp.types._schemas.core.registry_event import AgentProfileUpdatedAgent as AgentProfileUpdatedAgent
-    from adcp.types._schemas.core.registry_event import AgentProfileUpdatedAgent as RegistryEvent12
     from adcp.types._schemas.core.registry_event import AgentProfileUpdatedAgentPayload as Payload6
     from adcp.types._schemas.core.registry_event import AgentProfileUpdatedAgentPayload as RegistryEventAgentProfileUpdatedAgentPayload
     from adcp.types._schemas.core.registry_event import AgentRemovedAgent as AgentRemovedAgent
-    from adcp.types._schemas.core.registry_event import AgentRemovedAgent as Payload11
-    from adcp.types._schemas.core.registry_event import AgentRemovedAgent as RegistryEvent11
     from adcp.types._schemas.core.registry_event import AgentRemovedAgentPayload as Payload5
     from adcp.types._schemas.core.registry_event import AgentRemovedAgentPayload as RegistryEventAgentRemovedAgentPayload
     from adcp.types._schemas.core.registry_event import AgentVerificationEarnedAgent as AgentVerificationEarnedAgent
-    from adcp.types._schemas.core.registry_event import AgentVerificationEarnedAgent as RegistryEvent14
     from adcp.types._schemas.core.registry_event import AgentVerificationEarnedAgentPayload as Payload8
     from adcp.types._schemas.core.registry_event import AgentVerificationEarnedAgentPayload as RegistryEventAgentVerificationEarnedAgentPayload
     from adcp.types._schemas.core.registry_event import AgentVerificationLostAgent as AgentVerificationLostAgent
-    from adcp.types._schemas.core.registry_event import AgentVerificationLostAgent as RegistryEvent15
     from adcp.types._schemas.core.registry_event import AgentVerificationLostAgentPayload as Payload9
     from adcp.types._schemas.core.registry_event import AgentVerificationLostAgentPayload as RegistryEventAgentVerificationLostAgentPayload
     from adcp.types._schemas.core.registry_event import AuthorizationGrantedAuthorization as AuthorizationGrantedAuthorization
-    from adcp.types._schemas.core.registry_event import AuthorizationGrantedAuthorization as RegistryEvent18
     from adcp.types._schemas.core.registry_event import AuthorizationModifiedAuthorization as AuthorizationModifiedAuthorization
-    from adcp.types._schemas.core.registry_event import AuthorizationModifiedAuthorization as RegistryEvent20
-    from adcp.types._schemas.core.registry_event import AuthorizationPayload as AuthorizationPayload
-    from adcp.types._schemas.core.registry_event import AuthorizationPayload as Payload12
-    from adcp.types._schemas.core.registry_event import AuthorizationPayload as Payload13
-    from adcp.types._schemas.core.registry_event import AuthorizationPayload as Payload14
     from adcp.types._schemas.core.registry_event import AuthorizationPayload as RegistryEventAuthorizationPayload
     from adcp.types._schemas.core.registry_event import AuthorizationRevokedAuthorization as AuthorizationRevokedAuthorization
-    from adcp.types._schemas.core.registry_event import AuthorizationRevokedAuthorization as RegistryEvent19
     from adcp.types._schemas.core.registry_event import AuthorizationType as AdagentsAuthorizationType
-    from adcp.types._schemas.core.registry_event import AuthorizationType as AuthorizationType
     from adcp.types._schemas.core.registry_event import AuthorizationType as RegistryEventAuthorizationPayloadAuthorizationType
     from adcp.types._schemas.core.registry_event import ChangedFields as ChangedFields
-    from adcp.types._schemas.core.registry_event import Classification as Classification
     from adcp.types._schemas.core.registry_event import Classification as RegistryEventClassification
     from adcp.types._schemas.core.registry_event import CollectionCreatedCollection as CollectionCreatedCollection
-    from adcp.types._schemas.core.registry_event import CollectionCreatedCollection as RegistryEvent6
     from adcp.types._schemas.core.registry_event import CollectionCreatedCollectionPayload as RegistryEventCollectionCreatedCollectionPayload
-    from adcp.types._schemas.core.registry_event import CollectionIdentifier as CollectionIdentifier
     from adcp.types._schemas.core.registry_event import CollectionIdentifier as RegistryEventCollectionIdentifier
     from adcp.types._schemas.core.registry_event import CollectionMergedCollection as CollectionMergedCollection
-    from adcp.types._schemas.core.registry_event import CollectionMergedCollection as RegistryEvent8
     from adcp.types._schemas.core.registry_event import CollectionMergedCollectionPayload as RegistryEventCollectionMergedCollectionPayload
-    from adcp.types._schemas.core.registry_event import CollectionPayload as CollectionPayload
     from adcp.types._schemas.core.registry_event import CollectionPayload as RegistryEventCollectionPayload
     from adcp.types._schemas.core.registry_event import CollectionRemovedCollection as CollectionRemovedCollection
-    from adcp.types._schemas.core.registry_event import CollectionRemovedCollection as RegistryEvent9
     from adcp.types._schemas.core.registry_event import CollectionRemovedCollectionPayload as RegistryEventCollectionRemovedCollectionPayload
     from adcp.types._schemas.core.registry_event import CollectionUpdatedCollection as CollectionUpdatedCollection
-    from adcp.types._schemas.core.registry_event import CollectionUpdatedCollection as RegistryEvent7
     from adcp.types._schemas.core.registry_event import CollectionUpdatedCollectionPayload as RegistryEventCollectionUpdatedCollectionPayload
-    from adcp.types._schemas.core.registry_event import CompliancePayload as CompliancePayload
-    from adcp.types._schemas.core.registry_event import CompliancePayload as Payload7
     from adcp.types._schemas.core.registry_event import CompliancePayload as RegistryEventCompliancePayload
     from adcp.types._schemas.core.registry_event import ComplianceStatus as ComplianceStatus
     from adcp.types._schemas.core.registry_event import ComplianceStatus as RegistryEventComplianceStatus
     from adcp.types._schemas.core.registry_event import Countries as Countries
     from adcp.types._schemas.core.registry_event import EntityType as RegistryEventEntityType
     from adcp.types._schemas.core.registry_event import Evidence as RegistryEventAuthorizationPayloadEvidence
-    from adcp.types._schemas.core.registry_event import GradingProfile as GradingProfile
     from adcp.types._schemas.core.registry_event import GradingProfile as RegistryEventAgentVerificationEarnedAgentPayloadGradingProfile
-    from adcp.types._schemas.core.registry_event import GradingProfile as VerificationTokenGradingProfile
     from adcp.types._schemas.core.registry_event import Item as RegistryEventCompliancePayloadStoryboardsItem
     from adcp.types._schemas.core.registry_event import Item as Storyboard
     from adcp.types._schemas.core.registry_event import PropertyCreatedProperty as PropertyCreatedProperty
-    from adcp.types._schemas.core.registry_event import PropertyCreatedProperty as RegistryEvent1
     from adcp.types._schemas.core.registry_event import PropertyCreatedPropertyPayload as RegistryEventPropertyCreatedPropertyPayload
-    from adcp.types._schemas.core.registry_event import PropertyMergedProperty as Payload3
     from adcp.types._schemas.core.registry_event import PropertyMergedProperty as PropertyMergedProperty
-    from adcp.types._schemas.core.registry_event import PropertyMergedProperty as RegistryEvent3
     from adcp.types._schemas.core.registry_event import PropertyMergedPropertyPayload as RegistryEventPropertyMergedPropertyPayload
-    from adcp.types._schemas.core.registry_event import PropertyPayload as PropertyPayload
     from adcp.types._schemas.core.registry_event import PropertyPayload as RegistryEventPropertyPayload
     from adcp.types._schemas.core.registry_event import PropertyReactivatedProperty as PropertyReactivatedProperty
-    from adcp.types._schemas.core.registry_event import PropertyReactivatedProperty as RegistryEvent5
     from adcp.types._schemas.core.registry_event import PropertyReactivatedPropertyPayload as Payload2
     from adcp.types._schemas.core.registry_event import PropertyReactivatedPropertyPayload as RegistryEventPropertyReactivatedPropertyPayload
     from adcp.types._schemas.core.registry_event import PropertySource as PropertySource
     from adcp.types._schemas.core.registry_event import PropertySource as RegistryEventPropertySource
-    from adcp.types._schemas.core.registry_event import PropertyStaleProperty as Payload4
     from adcp.types._schemas.core.registry_event import PropertyStaleProperty as PropertyStaleProperty
-    from adcp.types._schemas.core.registry_event import PropertyStaleProperty as RegistryEvent4
     from adcp.types._schemas.core.registry_event import PropertyStalePropertyPayload as Payload1
     from adcp.types._schemas.core.registry_event import PropertyStalePropertyPayload as RegistryEventPropertyStalePropertyPayload
     from adcp.types._schemas.core.registry_event import PropertyUpdatedProperty as PropertyUpdatedProperty
-    from adcp.types._schemas.core.registry_event import PropertyUpdatedProperty as RegistryEvent2
     from adcp.types._schemas.core.registry_event import PropertyUpdatedPropertyPayload as RegistryEventPropertyUpdatedPropertyPayload
     from adcp.types._schemas.core.registry_event import PublisherAdagentsChangedPublisher as PublisherAdagentsChangedPublisher
-    from adcp.types._schemas.core.registry_event import PublisherAdagentsChangedPublisher as RegistryEvent17
     from adcp.types._schemas.core.registry_event import PublisherAdagentsDiscoveredPublisher as PublisherAdagentsDiscoveredPublisher
-    from adcp.types._schemas.core.registry_event import PublisherAdagentsDiscoveredPublisher as RegistryEvent16
-    from adcp.types._schemas.core.registry_event import PublisherAdagentsPayload as PublisherAdagentsPayload
     from adcp.types._schemas.core.registry_event import PublisherAdagentsPayload as RegistryEventPublisherAdagentsPayload
     from adcp.types._schemas.core.registry_event import RegistryEvent as RegistryEvent
     from adcp.types._schemas.core.registry_event import RegistryEventEventType as RegistryEventEventType
@@ -18978,7 +17880,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.registry_event import StringArray as StringArray
     from adcp.types._schemas.core.registry_event import Value as RegistryEventCompliancePayloadTracksValue
     from adcp.types._schemas.core.registry_event import Value as Tracks
-    from adcp.types._schemas.core.registry_feed_response import Freshness as Freshness
     from adcp.types._schemas.core.registry_feed_response import Freshness as RegistryFeedResponseFreshness
     from adcp.types._schemas.core.registry_feed_response import RegistryFeedResponse as FeedPage
     from adcp.types._schemas.core.registry_feed_response import RegistryFeedResponse as RegistryFeedResponse
@@ -18989,7 +17890,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_adjustment_receipt import Status as ReportingAdjustmentReceiptStatus
     from adcp.types._schemas.core.reporting_canonical_content_digest import ReportingCanonicalContentDigest as ReportingCanonicalContentDigest
     from adcp.types._schemas.core.reporting_canonicalization_contract import EmptyReportGoldenVector as EmptyReportGoldenVector
-    from adcp.types._schemas.core.reporting_canonicalization_contract import GoldenVectors as GoldenVectors
     from adcp.types._schemas.core.reporting_canonicalization_contract import GoldenVectors as ReportingCanonicalizationContractGoldenVectors
     from adcp.types._schemas.core.reporting_canonicalization_contract import Item as AdditionalItem
     from adcp.types._schemas.core.reporting_canonicalization_contract import Item as ReportingCanonicalizationContractGoldenVectorsAdditionalItem
@@ -19027,7 +17927,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_dataset_share_destination import ProvisionRecipient as ProvisionRecipient
     from adcp.types._schemas.core.reporting_dataset_share_destination import ProvisionRecipient as ReportingDatasetShareDestination2
     from adcp.types._schemas.core.reporting_dataset_share_destination import Recipient as ProvisionRecipientRecipient
-    from adcp.types._schemas.core.reporting_dataset_share_destination import Recipient as Recipient
     from adcp.types._schemas.core.reporting_dataset_share_destination import ReportingDatasetShareDestination as ReportingDatasetShareDestination
     from adcp.types._schemas.core.reporting_dataset_share_destination import ReportingDatasetShareDestinationExisting as ReportingDatasetShareDestination1
     from adcp.types._schemas.core.reporting_dataset_share_destination import ReportingDatasetShareDestinationExisting as ReportingDatasetShareDestinationExisting
@@ -19040,12 +17939,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_delivery_config import AuthoritativeParty as AuthoritativeParty
     from adcp.types._schemas.core.reporting_delivery_config import AuthoritativeParty as ReportingAuthoritativeParty
     from adcp.types._schemas.core.reporting_delivery_config import AuthoritativeParty as ReportingDeliveryConfigurationAuthoritativeParty
-    from adcp.types._schemas.core.reporting_delivery_config import CoverageRequirement as CoverageRequirement
     from adcp.types._schemas.core.reporting_delivery_config import CoverageRequirement as ReportingDeliveryConfigurationCoverageRequirement
     from adcp.types._schemas.core.reporting_delivery_config import ReportingDeliveryConfiguration as ReportingDeliveryConfiguration
     from adcp.types._schemas.core.reporting_delivery_config import Scope as ReportingDeliveryConfigurationScope
     from adcp.types._schemas.core.reporting_delivery_config_state import Action as ReportingDeliveryConfigurationStateSetupAction
-    from adcp.types._schemas.core.reporting_delivery_config_state import ReportingDeliveryConfigLifecycleState as ReportingDeliveryConfigLifecycleState
     from adcp.types._schemas.core.reporting_delivery_config_state import ReportingDeliveryConfigLifecycleState as ReportingDeliveryConfigurationStateReportingDeliveryConfigLifecycleState
     from adcp.types._schemas.core.reporting_delivery_config_state import ReportingDeliveryConfigurationState as ReportingDeliveryConfigurationState
     from adcp.types._schemas.core.reporting_delivery_config_state import Setup as ReportingDeliveryConfigurationStateSetup
@@ -19056,25 +17953,19 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_delivery_method import ReportingDeliveryMethodFileTransfer as ReportingDeliveryMethod1
     from adcp.types._schemas.core.reporting_delivery_method import ReportingDeliveryMethodFileTransfer as ReportingDeliveryMethodFileTransfer
     from adcp.types._schemas.core.reporting_delivery_method import ReportingOrchestration as ReportingDeliveryMethodReportingOrchestration
-    from adcp.types._schemas.core.reporting_delivery_method import ReportingOrchestration as ReportingOrchestration
     from adcp.types._schemas.core.reporting_delivery_method import WarehouseMaterialization as ReportingDeliveryMethod3
     from adcp.types._schemas.core.reporting_delivery_method import WarehouseMaterialization as WarehouseMaterialization
     from adcp.types._schemas.core.reporting_delivery_offering import Item as DestinationMode
     from adcp.types._schemas.core.reporting_delivery_offering import Item as ReportingDeliveryOfferingMethodDestinationModesItem
     from adcp.types._schemas.core.reporting_delivery_offering import Method as ReportingDeliveryOfferingMethod
     from adcp.types._schemas.core.reporting_delivery_offering import MethodProvider as ProducerIdentityProvider
-    from adcp.types._schemas.core.reporting_delivery_offering import ProducerIdentity as ProducerIdentity
     from adcp.types._schemas.core.reporting_delivery_offering import ProducerIdentity as ReportingDeliveryOfferingMethodProducerIdentity
     from adcp.types._schemas.core.reporting_delivery_offering import ReportingDeliveryOffering as ReportingDeliveryOffering
     from adcp.types._schemas.core.reporting_delivery_offering import ReportingDeliveryPattern as ReportingDeliveryOfferingReportingDeliveryPattern
-    from adcp.types._schemas.core.reporting_delivery_offering import ReportingDeliveryPattern as ReportingDeliveryPattern
     from adcp.types._schemas.core.reporting_delivery_offering import ReportingFeedPurpose as ReportingDeliveryOfferingReportingFeedPurpose
-    from adcp.types._schemas.core.reporting_delivery_offering import ReportingFeedPurpose as ReportingFeedPurpose
     from adcp.types._schemas.core.reporting_delivery_offering import ReportingProfile as ReportingDeliveryOfferingReportingProfile
-    from adcp.types._schemas.core.reporting_delivery_offering import ReportingProfile as ReportingProfile
     from adcp.types._schemas.core.reporting_delivery_offering_id import ReportingDeliveryOfferingID as ReportingDeliveryOfferingID
     from adcp.types._schemas.core.reporting_delivery_offering_id import ReportingDeliveryOfferingId as ReportingDeliveryOfferingId
-    from adcp.types._schemas.core.reporting_delivery_ready_webhook import Readiness as Readiness
     from adcp.types._schemas.core.reporting_delivery_ready_webhook import Readiness as ReportingDeliveryReadyWebhookReadiness
     from adcp.types._schemas.core.reporting_delivery_ready_webhook import ReportingDeliveryReadyWebhook as ReportingDeliveryReadyWebhook
     from adcp.types._schemas.core.reporting_dimension_systems import ReportingDimensionSystems as ReportingDimensionSystems
@@ -19087,57 +17978,43 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_materialization import ReportingMaterialization as ReportingMaterialization
     from adcp.types._schemas.core.reporting_materialization import Status as ReportingMaterializationStatus
     from adcp.types._schemas.core.reporting_native_version_ref import ReportingNativeVersionReference as ReportingNativeVersionReference
-    from adcp.types._schemas.core.reporting_obligation import ProductionStatus as ProductionStatus
     from adcp.types._schemas.core.reporting_obligation import ProductionStatus as ReportingObligationProductionStatus
-    from adcp.types._schemas.core.reporting_obligation import ReconciliationStatus as ReconciliationStatus
     from adcp.types._schemas.core.reporting_obligation import ReconciliationStatus as ReportingObligationReconciliationStatus
     from adcp.types._schemas.core.reporting_obligation import ReportingObligation as ReportingObligation
     from adcp.types._schemas.core.reporting_receipt import ReportingReceipt as ReportingReceipt
     from adcp.types._schemas.core.reporting_receipt import Status as ReportingReceiptStatus
     from adcp.types._schemas.core.reporting_reconciliation_mode import ReportingReconciliationMode as ReportingReconciliationMode
-    from adcp.types._schemas.core.reporting_reliability_statistics import Basis as Basis
     from adcp.types._schemas.core.reporting_reliability_statistics import Basis as ReportingReliabilityStatisticsEvidenceBasis
     from adcp.types._schemas.core.reporting_reliability_statistics import Evidence as ReportingReliabilityStatisticsEvidence
     from adcp.types._schemas.core.reporting_reliability_statistics import Item as AdjustmentMagnitudeItem
     from adcp.types._schemas.core.reporting_reliability_statistics import Item as ReportingReliabilityStatisticsAdjustmentMagnitudeItem
-    from adcp.types._schemas.core.reporting_reliability_statistics import LatencyPercentiles as LatencyPercentiles
     from adcp.types._schemas.core.reporting_reliability_statistics import LatencyPercentiles as ReportingReliabilityStatisticsLatencyPercentiles
     from adcp.types._schemas.core.reporting_reliability_statistics import ReportingReliabilityStatistics as ReportingReliabilityStatistics
-    from adcp.types._schemas.core.reporting_report_definition import Aggregation as Aggregation
     from adcp.types._schemas.core.reporting_report_definition import Aggregation as ReportingReportDefinitionMetricsItemAggregation
-    from adcp.types._schemas.core.reporting_report_definition import Calendar as Calendar
     from adcp.types._schemas.core.reporting_report_definition import Calendar as ReportingReportDefinitionCalendar
     from adcp.types._schemas.core.reporting_report_definition import ContractVersion as ReportingReportDefinitionContractVersion
     from adcp.types._schemas.core.reporting_report_definition import ContractualCutoff as ContractualCutoff
     from adcp.types._schemas.core.reporting_report_definition import ContractualCutoff as FinalityPolicies1
     from adcp.types._schemas.core.reporting_report_definition import FinalityPoliciesItem as ReportingReportDefinitionFinalityPoliciesItem
     from adcp.types._schemas.core.reporting_report_definition import MetricsItem as ReportingReportDefinitionMetricsItem
-    from adcp.types._schemas.core.reporting_report_definition import ReportCalendarTimezoneBasis as ReportCalendarTimezoneBasis
     from adcp.types._schemas.core.reporting_report_definition import ReportCalendarTimezoneBasis as ReportingReportDefinitionReportCalendarTimezoneBasis
     from adcp.types._schemas.core.reporting_report_definition import ReportingReportDefinition as ReportingReportDefinition
     from adcp.types._schemas.core.reporting_report_definition import RestatementPolicy as ReportingReportDefinitionRestatementPolicy
-    from adcp.types._schemas.core.reporting_report_definition import RestatementPolicy as RestatementPolicy
     from adcp.types._schemas.core.reporting_report_definition import Source as ReportingReportDefinitionSource
     from adcp.types._schemas.core.reporting_report_definition import SourceFinal as FinalityPolicies
     from adcp.types._schemas.core.reporting_report_definition import SourceFinal as SourceFinal
     from adcp.types._schemas.core.reporting_report_definition import Stabilized as FinalityPolicies2
     from adcp.types._schemas.core.reporting_report_definition import Stabilized as Stabilized
-    from adcp.types._schemas.core.reporting_resource import Immutability as Immutability
     from adcp.types._schemas.core.reporting_resource import Immutability as ReportingResourceImmutability
     from adcp.types._schemas.core.reporting_resource import Kind as ReportingResourceKind
     from adcp.types._schemas.core.reporting_resource import ReportingReaderCompatibilityItem as ReportingReaderCompatibilityItem
     from adcp.types._schemas.core.reporting_resource import ReportingResource as ReportingResource
-    from adcp.types._schemas.core.reporting_revision import DataThroughPrecision as DataThroughPrecision
     from adcp.types._schemas.core.reporting_revision import DataThroughPrecision as ReportingRevisionDataThroughPrecision
-    from adcp.types._schemas.core.reporting_revision import FinalityBasis as FinalityBasis
     from adcp.types._schemas.core.reporting_revision import FinalityBasis as ReportingRevisionFinalityBasis
     from adcp.types._schemas.core.reporting_revision import ReportingRevision as ReportingRevision
     from adcp.types._schemas.core.reporting_schedule import ReportingSchedule as ReportingSchedule
-    from adcp.types._schemas.core.reporting_schedule import ReportingScheduleAlignment as ReportingScheduleAlignment
     from adcp.types._schemas.core.reporting_schedule import ReportingScheduleAlignment as ReportingScheduleReportingScheduleAlignment
-    from adcp.types._schemas.core.reporting_schedule_offering import PeriodAnchorPolicy as PeriodAnchorPolicy
     from adcp.types._schemas.core.reporting_schedule_offering import PeriodAnchorPolicy as ReportingScheduleOfferingPeriodAnchorPolicy
-    from adcp.types._schemas.core.reporting_schedule_offering import PeriodTimezonePolicy as PeriodTimezonePolicy
     from adcp.types._schemas.core.reporting_schedule_offering import PeriodTimezonePolicy as ReportingScheduleOfferingPeriodTimezonePolicy
     from adcp.types._schemas.core.reporting_schedule_offering import ReportingScheduleOffering as ReportingScheduleOffering
     from adcp.types._schemas.core.reporting_status_changed_webhook import ReportingStatusChangedWebhook as ReportingStatusChangedWebhook
@@ -19150,9 +18027,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_status_issue import RecommendedAction as ReportingStatusIssueRecommendedAction
     from adcp.types._schemas.core.reporting_status_issue import ReportingStatusIssue as ReportingStatusIssue
     from adcp.types._schemas.core.reporting_status_issue import ReportingStatusSeverity as ReportingStatusIssueReportingStatusSeverity
-    from adcp.types._schemas.core.reporting_status_issue import ReportingStatusSeverity as ReportingStatusSeverity
     from adcp.types._schemas.core.reporting_status_issue import ResponsibleParty as ReportingStatusIssueResponsibleParty
-    from adcp.types._schemas.core.reporting_status_issue import ResponsibleParty as ResponsibleParty
     from adcp.types._schemas.core.reporting_subscription import Item as ReportingSubscriptionDestinationOverridesItem
     from adcp.types._schemas.core.reporting_subscription import ReportingSubscription as ReportingSubscription
     from adcp.types._schemas.core.reporting_subscription import ReportingSubscriptionDestination as ReportingSubscriptionDestination
@@ -19175,9 +18050,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_subscription_state import ReportingSubscriptionUnauthorizedAccount as ReportingSubscriptionStateReportingSubscriptionUnauthorizedAccount
     from adcp.types._schemas.core.reporting_subscription_state import State as ReportingSubscriptionStateState
     from adcp.types._schemas.core.reporting_verification import Item as ReportingVerificationPhysicalChecksumsItem
-    from adcp.types._schemas.core.reporting_verification import NativeCommitEvidence as NativeCommitEvidence
     from adcp.types._schemas.core.reporting_verification import NativeCommitEvidence as ReportingVerificationNativeCommitEvidence
-    from adcp.types._schemas.core.reporting_verification import ObservedThrough as ObservedThrough
     from adcp.types._schemas.core.reporting_verification import ObservedThrough as ReportingVerificationNativeCommitEvidenceObservedThrough
     from adcp.types._schemas.core.reporting_verification import ReportingVerification as ReportingVerification
     from adcp.types._schemas.core.reporting_verification import SHA256PhysicalChecksum as PhysicalChecksums
@@ -19185,10 +18058,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.reporting_verification import SHA512PhysicalChecksum as PhysicalChecksums1
     from adcp.types._schemas.core.reporting_verification import SHA512PhysicalChecksum as SHA512PhysicalChecksum
     from adcp.types._schemas.core.reporting_verification import VerificationPath as ReportingVerificationVerificationPath
-    from adcp.types._schemas.core.reporting_verification import VerificationPath as VerificationPath
     from adcp.types._schemas.core.reporting_verification_profile import ReportingVerificationProfile as ReportingVerificationProfile
     from adcp.types._schemas.core.reporting_verification_profile_set import ReportingVerificationProfileSet as ReportingVerificationProfileSet
-    from adcp.types._schemas.core.reporting_verification_profile_set import ReportingVerificationProfileSet as Tasks
     from adcp.types._schemas.core.reporting_webhook import ReportingWebhook as ReportingWebhook
     from adcp.types._schemas.core.reporting_webhook import ReportingWebhookReportingFrequency as ReportingWebhookReportingFrequency
     from adcp.types._schemas.core.reporting_write_destination import ProvisionBinding as ProvisionBinding
@@ -19232,7 +18103,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.asset_requirements import VAST as VAST
     from adcp.types._schemas.core.requirements.audio_asset_requirements import AudioAssetRequirements as AudioAssetRequirements
     from adcp.types._schemas.core.requirements.audio_asset_requirements import Item as AudioAssetRequirementsFormatsItem
-    from adcp.types._schemas.core.requirements.catalog_field_binding import AssetPoolBinding as AssetPoolBinding
     from adcp.types._schemas.core.requirements.catalog_field_binding import AssetPoolBinding as CatalogFieldBindingAssetPoolBinding
     from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogFieldBinding as CatalogFieldBinding
     from adcp.types._schemas.core.requirements.catalog_field_binding import CatalogFieldBindingAssetPool as CatalogFieldBindingAssetPool
@@ -19244,7 +18114,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.catalog_field_binding import ItemAssetPool as ItemAssetPool
     from adcp.types._schemas.core.requirements.catalog_field_binding import ItemScalar as ItemScalar
     from adcp.types._schemas.core.requirements.catalog_field_binding import ScalarBinding as CatalogFieldBindingScalarBinding
-    from adcp.types._schemas.core.requirements.catalog_field_binding import ScalarBinding as ScalarBinding
     from adcp.types._schemas.core.requirements.catalog_requirements import CatalogRequirements as CatalogRequirements
     from adcp.types._schemas.core.requirements.css_asset_requirements import CSSAssetRequirements as CSSAssetRequirements
     from adcp.types._schemas.core.requirements.css_asset_requirements import CSSAssetRequirements as CssAssetRequirements
@@ -19253,8 +18122,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.html_asset_requirements import HTMLAssetRequirements as HTMLAssetRequirements
     from adcp.types._schemas.core.requirements.html_asset_requirements import HTMLAssetRequirements as HtmlAssetRequirements
     from adcp.types._schemas.core.requirements.html_asset_requirements import Sandbox as HTMLAssetRequirementsSandbox
-    from adcp.types._schemas.core.requirements.html_asset_requirements import Sandbox as Sandbox
-    from adcp.types._schemas.core.requirements.image_asset_requirements import Bleed as Bleed
     from adcp.types._schemas.core.requirements.image_asset_requirements import Bleed as ImageAssetRequirementsBleed
     from adcp.types._schemas.core.requirements.image_asset_requirements import BottomLeftRightTop as Bleed1
     from adcp.types._schemas.core.requirements.image_asset_requirements import BottomLeftRightTop as BottomLeftRightTop
@@ -19281,30 +18148,23 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.requirements.webhook_asset_requirements import WebhookAssetRequirements as WebhookAssetRequirements
     from adcp.types._schemas.core.response import ProtocolResponse as ProtocolResponse
     from adcp.types._schemas.core.response_collection import ResponseCollection as ResponseCollection
-    from adcp.types._schemas.core.response_payload_jws_envelope import ResponsePayload as ResponsePayload
     from adcp.types._schemas.core.response_payload_jws_envelope import ResponsePayload as ResponsePayloadJWSEnvelopeResponsePayload
     from adcp.types._schemas.core.response_payload_jws_envelope import ResponsePayloadJWSEnvelope as ResponsePayloadJWSEnvelope
     from adcp.types._schemas.core.response_payload_jws_envelope import ResponsePayloadJWSEnvelope as ResponsePayloadJwsEnvelope
     from adcp.types._schemas.core.response_payload_jws_envelope import Task as ResponsePayloadJWSEnvelopeResponsePayloadTask
     from adcp.types._schemas.core.rights_attestation_evaluation import ActionBinding as RightsAttestationEvaluationEvaluationActionBinding
     from adcp.types._schemas.core.rights_attestation_evaluation import Evaluation as RightsAttestationEvaluationEvaluation
-    from adcp.types._schemas.core.rights_attestation_evaluation import Reference as Reference
     from adcp.types._schemas.core.rights_attestation_evaluation import Reference as RightsAttestationEvaluationReference
     from adcp.types._schemas.core.rights_attestation_evaluation import RightsAttestationEvaluation as RightsAttestationEvaluation
-    from adcp.types._schemas.core.rights_constraint import ApprovalStatus as ApprovalStatus
     from adcp.types._schemas.core.rights_constraint import ApprovalStatus as RightsConstraintApprovalStatus
     from adcp.types._schemas.core.rights_constraint import Disclosure as RightsConstraintDisclosure
-    from adcp.types._schemas.core.rights_constraint import GrantStatus as GrantStatus
     from adcp.types._schemas.core.rights_constraint import GrantStatus as RightsConstraintGrantStatus
     from adcp.types._schemas.core.rights_constraint import Item as RightsConstraintAttestationRefsItem
     from adcp.types._schemas.core.rights_constraint import ObjTypeResourceType as RightsConstraintAttestationRefsItemSubject
-    from adcp.types._schemas.core.rights_constraint import RightsAgent as RightsAgent
     from adcp.types._schemas.core.rights_constraint import RightsAgent as RightsConstraintRightsAgent
     from adcp.types._schemas.core.rights_constraint import RightsConstraint as RightsConstraint
     from adcp.types._schemas.core.seller_agent_ref import SellerAgentReference as SellerAgentReference
-    from adcp.types._schemas.core.signal_coverage_forecast import BucketCompleteness as BucketCompleteness
     from adcp.types._schemas.core.signal_coverage_forecast import BucketCompleteness as SignalCoverageForecastBucketCompleteness
-    from adcp.types._schemas.core.signal_coverage_forecast import BucketSemantics as BucketSemantics
     from adcp.types._schemas.core.signal_coverage_forecast import BucketSemantics as SignalCoverageForecastBucketSemantics
     from adcp.types._schemas.core.signal_coverage_forecast import Item as Point
     from adcp.types._schemas.core.signal_coverage_forecast import Item as SignalCoverageForecastPointsItem
@@ -19312,10 +18172,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.signal_coverage_forecast import Metrics as SignalCoverageForecastPointsItemMetrics
     from adcp.types._schemas.core.signal_coverage_forecast import Scope as SignalCoverageForecastScope
     from adcp.types._schemas.core.signal_coverage_forecast import SignalCoverageForecast as SignalCoverageForecast
-    from adcp.types._schemas.core.signal_definition import AiActRiskClass as AiActRiskClass
     from adcp.types._schemas.core.signal_definition import AiActRiskClass as SignalDefinitionModelingAiActRiskClass
     from adcp.types._schemas.core.signal_definition import Art9Basis as SignalDefinitionArt9Basis
-    from adcp.types._schemas.core.signal_definition import AudienceScope as AudienceScope
     from adcp.types._schemas.core.signal_definition import AudienceScope as SignalDefinitionAudienceScope
     from adcp.types._schemas.core.signal_definition import ChannelsItem as Channel
     from adcp.types._schemas.core.signal_definition import ChannelsItem as SignalDefinitionDataSubjectRightsChannelsItem
@@ -19330,13 +18188,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.signal_definition import Methodology as SignalDefinitionMethodology
     from adcp.types._schemas.core.signal_definition import Modeling as SignalDefinitionModeling
     from adcp.types._schemas.core.signal_definition import ObjIdPathModifiers as SignalDefinitionTaxonomyValuesItem
-    from adcp.types._schemas.core.signal_definition import ObjIdPathModifiers as Value
     from adcp.types._schemas.core.signal_definition import ObjTypeProviderSigned as SeedSource
     from adcp.types._schemas.core.signal_definition import ObjTypeProviderSigned as SignalDefinitionModelingSeedSource
     from adcp.types._schemas.core.signal_definition import Onboarder as SignalDefinitionOnboarder
-    from adcp.types._schemas.core.signal_definition import ParentMatchBehavior as ParentMatchBehavior
     from adcp.types._schemas.core.signal_definition import ParentMatchBehavior as SignalDefinitionTaxonomyParentMatchBehavior
-    from adcp.types._schemas.core.signal_definition import PreOnboardingPrecisionLevel as PreOnboardingPrecisionLevel
     from adcp.types._schemas.core.signal_definition import PreOnboardingPrecisionLevel as SignalDefinitionOnboarderPreOnboardingPrecisionLevel
     from adcp.types._schemas.core.signal_definition import Range as SignalDefinitionRange
     from adcp.types._schemas.core.signal_definition import RefreshCadence as SignalDefinitionRefreshCadence
@@ -19393,28 +18248,19 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.signal_selection_group_rule import SignalSelectionGroupRule as SignalSelectionGroupRule
     from adcp.types._schemas.core.signal_selection_group_rule import TargetingMode as SignalSelectionGroupRuleTargetingMode
     from adcp.types._schemas.core.signal_targeting import SignalTargeting as SignalTargeting
-    from adcp.types._schemas.core.signal_targeting import SignalTargetingBinary as SignalCondition1
     from adcp.types._schemas.core.signal_targeting import SignalTargetingBinary as SignalTargeting1
     from adcp.types._schemas.core.signal_targeting import SignalTargetingBinary as SignalTargetingBinary
-    from adcp.types._schemas.core.signal_targeting import SignalTargetingBinary as SignalTargetingItem2
-    from adcp.types._schemas.core.signal_targeting import SignalTargetingCategorical as SignalCondition2
     from adcp.types._schemas.core.signal_targeting import SignalTargetingCategorical as SignalTargeting2
     from adcp.types._schemas.core.signal_targeting import SignalTargetingCategorical as SignalTargetingCategorical
-    from adcp.types._schemas.core.signal_targeting import SignalTargetingCategorical as SignalTargetingItem3
-    from adcp.types._schemas.core.signal_targeting import SignalTargetingNumeric as SignalCondition3
     from adcp.types._schemas.core.signal_targeting import SignalTargetingNumeric as SignalTargeting3
     from adcp.types._schemas.core.signal_targeting import SignalTargetingNumeric as SignalTargetingNumeric
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpression as SignalTargetingExpression
-    from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionBinary as PackageSignalTargeting1
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionBinary as SignalTargetingExpression1
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionBinary as SignalTargetingExpressionBinary
-    from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionCategorical as PackageSignalTargeting2
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionCategorical as SignalTargetingExpression2
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionCategorical as SignalTargetingExpressionCategorical
-    from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionNumeric as PackageSignalTargeting3
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionNumeric as SignalTargetingExpression3
     from adcp.types._schemas.core.signal_targeting_expression import SignalTargetingExpressionNumeric as SignalTargetingExpressionNumeric
-    from adcp.types._schemas.core.signal_targeting_rules import ResolutionModel as ResolutionModel
     from adcp.types._schemas.core.signal_targeting_rules import ResolutionModel as SignalTargetingRulesResolutionModel
     from adcp.types._schemas.core.signal_targeting_rules import SignalTargetingRules as SignalTargetingRules
     from adcp.types._schemas.core.sla_window import SLAWindow as SLAWindow
@@ -19469,7 +18315,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.targeting_modification import ReplaceTargetingValue as ReplaceTargetingValue
     from adcp.types._schemas.core.targeting_modification import ReplaceTargetingValue as TargetingModification1
     from adcp.types._schemas.core.targeting_modification import Selector as RemoveTargetingSetValuesSelector
-    from adcp.types._schemas.core.targeting_modification import Selector as Selector
     from adcp.types._schemas.core.targeting_modification import TargetingModification as TargetingModification
     from adcp.types._schemas.core.targeting_overlay_requirements import BrowserRequirement as BrowserRequirement
     from adcp.types._schemas.core.targeting_overlay_requirements import BrowserRequirementFamilies as BrowserRequirement1
@@ -19493,7 +18338,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.targeting_overlay_support import CollectionListsSupport as CollectionListsSupport
     from adcp.types._schemas.core.targeting_overlay_support import CountrySupport as CountrySupport
     from adcp.types._schemas.core.targeting_overlay_support import DaypartSupport as DaypartSupport
-    from adcp.types._schemas.core.targeting_overlay_support import IanaTimezones as IanaTimezones
     from adcp.types._schemas.core.targeting_overlay_support import KeywordSupport as KeywordSupport
     from adcp.types._schemas.core.targeting_overlay_support import KeywordSupportSupportedMatchTypes as KeywordSupport1
     from adcp.types._schemas.core.targeting_overlay_support import KeywordSupportSupportedMatchTypes as KeywordSupportSupportedMatchTypes
@@ -19503,9 +18347,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.targeting_overlay_support import MetroSupport as MetroSupport
     from adcp.types._schemas.core.targeting_overlay_support import MetroSupportSystems as MetroSupport1
     from adcp.types._schemas.core.targeting_overlay_support import MetroSupportSystems as MetroSupportSystems
-    from adcp.types._schemas.core.targeting_overlay_support import PlaceCatalogSupport as PlaceCatalogSupport
     from adcp.types._schemas.core.targeting_overlay_support import PlaceCatalogSupport as TargetingOverlaySupportPlaceCatalogSupport
-    from adcp.types._schemas.core.targeting_overlay_support import PlaceSupport as PlaceSupport
     from adcp.types._schemas.core.targeting_overlay_support import PlaceSupport as TargetingOverlaySupportPlaceSupport
     from adcp.types._schemas.core.targeting_overlay_support import Supported as Supported
     from adcp.types._schemas.core.targeting_overlay_support import TargetingOverlaySupport as TargetingOverlaySupport
@@ -19549,23 +18391,19 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.tracker_execution_contract import TrackerExecutionContract as TrackerExecutionContract
     from adcp.types._schemas.core.tracker_execution_selector import PixelTrackerImg as PixelTrackerImg
     from adcp.types._schemas.core.tracker_execution_selector import PixelTrackerImg as TrackerExecutionSelector1
-    from adcp.types._schemas.core.tracker_execution_selector import PixelTrackerImg as TrackerExecutionSelector2
     from adcp.types._schemas.core.tracker_execution_selector import TrackerExecutionSelector as TrackerExecutionSelector
     from adcp.types._schemas.core.tracker_execution_selector import TrackerExecutionSelectorDaastTracker as TrackerExecutionSelectorDaastTracker
-    from adcp.types._schemas.core.tracker_execution_selector import TrackerExecutionSelectorVastTracker as TrackerExecutionSelector3
     from adcp.types._schemas.core.tracker_execution_selector import TrackerExecutionSelectorVastTracker as TrackerExecutionSelectorVastTracker
     from adcp.types._schemas.core.transformer import BrandAgent as TransformerVoiceSynthesisRefItemBrandAgent
     from adcp.types._schemas.core.transformer import Multiplicity as TransformerMultiplicity
     from adcp.types._schemas.core.transformer import Transformer as Transformer
     from adcp.types._schemas.core.transformer import VariantDimensionsItem as TransformerMultiplicityVariantDimensionsItem
     from adcp.types._schemas.core.transformer import VoiceSynthesisRefItem as TransformerVoiceSynthesisRefItem
-    from adcp.types._schemas.core.transformer import VoiceSynthesisRefItem as VoiceSynthesisRefItem
     from adcp.types._schemas.core.transformer_param import Item as Option
     from adcp.types._schemas.core.transformer_param import Item as TransformerParamOptionsItem
     from adcp.types._schemas.core.transformer_param import TransformerParam as TransformerParam
     from adcp.types._schemas.core.transformer_param import TransformerParamType as TransformerParamType
     from adcp.types._schemas.core.transformer_param import ValueSource as TransformerParamValueSource
-    from adcp.types._schemas.core.transformer_param import ValueSource as ValueSource
     from adcp.types._schemas.core.truncation_sentinel import Truncation as FieldTruncation
     from adcp.types._schemas.core.truncation_sentinel import Truncation as TruncationSentinelTruncation
     from adcp.types._schemas.core.truncation_sentinel import TruncationSentinel as TruncationSentinel
@@ -19575,19 +18413,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.vast_tracker_constraints import VASTTrackerConstraints as VASTTrackerConstraints
     from adcp.types._schemas.core.vast_tracker_constraints import VASTTrackerConstraints as VastTrackerConstraints
     from adcp.types._schemas.core.vast_tracker_constraints import VastEvent as VASTTrackerConstraintsVastEvent
-    from adcp.types._schemas.core.vast_tracker_constraints import VastEvent as VastEvent
     from adcp.types._schemas.core.vast_tracker_constraints import VastOffset as VastOffset
     from adcp.types._schemas.core.vast_tracker_constraints import VastTarget as VASTTrackerConstraintsVastTarget
-    from adcp.types._schemas.core.vast_tracker_constraints import VastTarget as VastTarget
     from adcp.types._schemas.core.vast_tracker_constraints import VastVersions as VastVersions
-    from adcp.types._schemas.core.vehicle_item import BodyStyle as BodyStyle
     from adcp.types._schemas.core.vehicle_item import BodyStyle as VehicleItemBodyStyle
     from adcp.types._schemas.core.vehicle_item import Condition as VehicleItemCondition
-    from adcp.types._schemas.core.vehicle_item import FuelType as FuelType
     from adcp.types._schemas.core.vehicle_item import FuelType as VehicleItemFuelType
-    from adcp.types._schemas.core.vehicle_item import Mileage as Mileage
     from adcp.types._schemas.core.vehicle_item import Mileage as VehicleItemMileage
-    from adcp.types._schemas.core.vehicle_item import Transmission as Transmission
     from adcp.types._schemas.core.vehicle_item import Transmission as VehicleItemTransmission
     from adcp.types._schemas.core.vehicle_item import Unit as VehicleItemMileageUnit
     from adcp.types._schemas.core.vehicle_item import Unit as VehicleUnit
@@ -19610,7 +18442,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.vendor_pricing_option import PercentOfMedia as PercentOfMediaVendorPricingOption
     from adcp.types._schemas.core.vendor_pricing_option import PercentOfMedia as VendorPricingOption2
     from adcp.types._schemas.core.vendor_pricing_option import VendorPricingOption as VendorPricingOption
-    from adcp.types._schemas.core.vendor_pricing_option import VendorPricingOption as VendorPricingOption6
     from adcp.types._schemas.core.vendor_pricing_option import VendorPricingOptionCpm as CpmVendorPricingOption
     from adcp.types._schemas.core.vendor_pricing_option import VendorPricingOptionCpm as VendorPricingOption1
     from adcp.types._schemas.core.vendor_pricing_option import VendorPricingOptionCpm as VendorPricingOptionCpm
@@ -19634,9 +18465,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.webhook_activity_record import WebhookActivityRecord as WebhookActivityRecord
     from adcp.types._schemas.core.webhook_challenge import WebhookChallenge as WebhookChallenge
     from adcp.types._schemas.core.webhook_challenge_response import WebhookChallengeResponse as WebhookChallengeResponse
-    from adcp.types._schemas.core.wholesale_feed_event import AffectedEntityType as AffectedEntityType
     from adcp.types._schemas.core.wholesale_feed_event import AffectedEntityType as WholesaleFeedEventWholesaleFeedBulkChangeFeedPayloadAffectedEntityType
-    from adcp.types._schemas.core.wholesale_feed_event import AppliesTo as AppliesTo
     from adcp.types._schemas.core.wholesale_feed_event import AppliesTo as WholesaleFeedEventAppliesTo
     from adcp.types._schemas.core.wholesale_feed_event import AppliesToAccount as AppliesTo2
     from adcp.types._schemas.core.wholesale_feed_event import AppliesToAccount as AppliesToAccount
@@ -19649,47 +18478,36 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.wholesale_feed_event import CollectionCatalogBulkChangeFeedPayloadRecommendation as WholesaleFeedEventCollectionCatalogBulkChangeFeedPayloadRecommendation
     from adcp.types._schemas.core.wholesale_feed_event import EntityType as WholesaleFeedEventEntityType
     from adcp.types._schemas.core.wholesale_feed_event import ProductCreatedProduct as ProductCreatedProduct
-    from adcp.types._schemas.core.wholesale_feed_event import ProductCreatedProduct as WholesaleFeedEvent1
     from adcp.types._schemas.core.wholesale_feed_event import ProductCreatedProductPayload as Payload17
     from adcp.types._schemas.core.wholesale_feed_event import ProductCreatedProductPayload as WholesaleFeedEventProductCreatedProductPayload
     from adcp.types._schemas.core.wholesale_feed_event import ProductPricedProduct as ProductPricedProduct
-    from adcp.types._schemas.core.wholesale_feed_event import ProductPricedProduct as WholesaleFeedEvent3
     from adcp.types._schemas.core.wholesale_feed_event import ProductPricedProductPayload as Payload
     from adcp.types._schemas.core.wholesale_feed_event import ProductPricedProductPayload as WholesaleFeedEventProductPricedProductPayload
     from adcp.types._schemas.core.wholesale_feed_event import ProductRemovedProduct as ProductRemovedProduct
-    from adcp.types._schemas.core.wholesale_feed_event import ProductRemovedProduct as WholesaleFeedEvent4
     from adcp.types._schemas.core.wholesale_feed_event import ProductRemovedProductPayload as Payload20
     from adcp.types._schemas.core.wholesale_feed_event import ProductRemovedProductPayload as WholesaleFeedEventProductRemovedProductPayload
     from adcp.types._schemas.core.wholesale_feed_event import ProductUpdatedProduct as ProductUpdatedProduct
-    from adcp.types._schemas.core.wholesale_feed_event import ProductUpdatedProduct as WholesaleFeedEvent2
     from adcp.types._schemas.core.wholesale_feed_event import ProductUpdatedProductPayload as Payload18
     from adcp.types._schemas.core.wholesale_feed_event import ProductUpdatedProductPayload as WholesaleFeedEventProductUpdatedProductPayload
     from adcp.types._schemas.core.wholesale_feed_event import Public as AppliesTo1
     from adcp.types._schemas.core.wholesale_feed_event import Public as Public
-    from adcp.types._schemas.core.wholesale_feed_event import RemovalReason as RemovalReason
     from adcp.types._schemas.core.wholesale_feed_event import RemovalReason as WholesaleFeedEventRemovalReason
     from adcp.types._schemas.core.wholesale_feed_event import Signal as Signal
     from adcp.types._schemas.core.wholesale_feed_event import Signal as WholesaleFeedEventSignal
     from adcp.types._schemas.core.wholesale_feed_event import Signal as WholesaleFeedSignal
     from adcp.types._schemas.core.wholesale_feed_event import SignalCreatedSignal as SignalCreatedSignal
-    from adcp.types._schemas.core.wholesale_feed_event import SignalCreatedSignal as WholesaleFeedEvent5
     from adcp.types._schemas.core.wholesale_feed_event import SignalCreatedSignalPayload as Payload21
     from adcp.types._schemas.core.wholesale_feed_event import SignalCreatedSignalPayload as WholesaleFeedEventSignalCreatedSignalPayload
     from adcp.types._schemas.core.wholesale_feed_event import SignalPricedSignal as SignalPricedSignal
-    from adcp.types._schemas.core.wholesale_feed_event import SignalPricedSignal as WholesaleFeedEvent7
     from adcp.types._schemas.core.wholesale_feed_event import SignalPricedSignalPayload as Payload23
     from adcp.types._schemas.core.wholesale_feed_event import SignalPricedSignalPayload as WholesaleFeedEventSignalPricedSignalPayload
     from adcp.types._schemas.core.wholesale_feed_event import SignalRemovedSignal as SignalRemovedSignal
-    from adcp.types._schemas.core.wholesale_feed_event import SignalRemovedSignal as WholesaleFeedEvent8
     from adcp.types._schemas.core.wholesale_feed_event import SignalRemovedSignalPayload as Payload24
     from adcp.types._schemas.core.wholesale_feed_event import SignalRemovedSignalPayload as WholesaleFeedEventSignalRemovedSignalPayload
     from adcp.types._schemas.core.wholesale_feed_event import SignalUpdatedSignal as SignalUpdatedSignal
-    from adcp.types._schemas.core.wholesale_feed_event import SignalUpdatedSignal as WholesaleFeedEvent6
     from adcp.types._schemas.core.wholesale_feed_event import SignalUpdatedSignalPayload as Payload22
     from adcp.types._schemas.core.wholesale_feed_event import SignalUpdatedSignalPayload as WholesaleFeedEventSignalUpdatedSignalPayload
     from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeed as WholesaleFeedBulkChangeFeed
-    from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeed as WholesaleFeedEvent9
-    from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeedPayload as Payload25
     from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeedPayload as WholesaleFeedEventWholesaleFeedBulkChangeFeedPayload
     from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedBulkChangeFeedPayloadRecommendation as WholesaleFeedEventWholesaleFeedBulkChangeFeedPayloadRecommendation
     from adcp.types._schemas.core.wholesale_feed_event import WholesaleFeedEvent as WholesaleFeedEvent
@@ -19726,7 +18544,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative import video_brief as video_brief
     from adcp.types._schemas.creative.asset_types.index import AdCPAssetTypeRegistry as AdCPAssetTypeRegistry
     from adcp.types._schemas.creative.asset_types.index import AdCPAssetTypeRegistry as AdcpAssetTypeRegistry
-    from adcp.types._schemas.creative.audit_observation import ClaimedValue as ClaimedValue
     from adcp.types._schemas.creative.audit_observation import ClaimedValue as CreativeAuditObservationDetailsClaimedValue
     from adcp.types._schemas.creative.audit_observation import Code as CreativeAuditObservationCode
     from adcp.types._schemas.creative.audit_observation import CreativeAuditObservation as CreativeAuditObservation
@@ -19743,7 +18560,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.creative_staged_update_changed_webhook import Outcome as CreativeStagedUpdateChangedWebhookOutcome
     from adcp.types._schemas.creative.creative_status_changed_webhook import CreativeStatusChangedWebhook as CreativeStatusChangedWebhook
     from adcp.types._schemas.creative.creative_status_changed_webhook import From as CreativeStatusChangedWebhookTransitionFrom
-    from adcp.types._schemas.creative.creative_status_changed_webhook import From as From
     from adcp.types._schemas.creative.creative_status_changed_webhook import Transition as CreativeStatusChangedWebhookTransition
     from adcp.types._schemas.creative.get_creative_delivery_request import GetCreativeDeliveryRequest as GetCreativeDeliveryByBuyerRefRequest
     from adcp.types._schemas.creative.get_creative_delivery_request import GetCreativeDeliveryRequest as GetCreativeDeliveryByCreativeRequest
@@ -19772,7 +18588,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.list_creative_formats_response import Item as CreativeAgent
     from adcp.types._schemas.creative.list_creative_formats_response import Item as ListCreativeFormatsResponseCreativeAgentCreativeAgentsItem
     from adcp.types._schemas.creative.list_creative_formats_response import ListCreativeFormatsResponseCreativeAgent as ListCreativeFormatsResponseCreativeAgent
-    from adcp.types._schemas.creative.list_creatives_request import AssignmentProjection as AssignmentProjection
     from adcp.types._schemas.creative.list_creatives_request import AssignmentProjection as ListCreativesRequestAssignmentProjection
     from adcp.types._schemas.creative.list_creatives_request import Item as ListCreativesRequestFieldsItem
     from adcp.types._schemas.creative.list_creatives_request import ListCreativesRequest as LegacyListCreativesRequest
@@ -19799,10 +18614,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.list_creatives_response import ListedCreativeCanonicalFormatKind as ListedCreativeCanonicalFormatKind
     from adcp.types._schemas.creative.list_creatives_response import ListedCreativeNamedFormatReference as ListedCreativeNamedFormatReference
     from adcp.types._schemas.creative.list_creatives_response import LocalizationUnavailable as ListCreativesResponseCreativesItemLocalizationUnavailable
-    from adcp.types._schemas.creative.list_creatives_response import LocalizationUnavailable as LocalizationUnavailable
     from adcp.types._schemas.creative.list_creatives_response import ObjType as ListCreativesResponseCreativesItemAssignmentsAssignedPackagesItemIndicatorsItem
     from adcp.types._schemas.creative.list_creatives_response import Purge as ListCreativesResponseCreativesItemPurge
-    from adcp.types._schemas.creative.list_creatives_response import Purge as Purge
     from adcp.types._schemas.creative.list_creatives_response import QuerySummary as ListCreativesResponseQuerySummary
     from adcp.types._schemas.creative.list_creatives_response import Snapshot as ListCreativesResponseCreativesItemSnapshot
     from adcp.types._schemas.creative.list_creatives_response import Snapshot as Snapshot
@@ -19820,7 +18633,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.preview_creative_request import PreviewCreativeRequest as LegacyPreviewCreativeRequest
     from adcp.types._schemas.creative.preview_creative_request import PreviewCreativeRequest as PreviewCreativeRequest
     from adcp.types._schemas.creative.preview_creative_request import RequestType as PreviewCreativeRequestRequestType
-    from adcp.types._schemas.creative.preview_creative_request import RequestType as RequestType
     from adcp.types._schemas.creative.preview_creative_response import PreviewBatchResultError as PreviewBatchResultError
     from adcp.types._schemas.creative.preview_creative_response import PreviewBatchResultSuccess as PreviewBatchResultSuccess
     from adcp.types._schemas.creative.preview_creative_response import PreviewCreativeBatchResponse as LegacyPreviewCreativeBatchResponse
@@ -19906,7 +18718,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.creative.validate_input_request import ValidateInputRequest as ValidateInputRequest
     from adcp.types._schemas.creative.validate_input_response import ValidateInputResponse as ValidateInputResponse
     from adcp.types._schemas.creative.validate_input_result import Kind as ValidateInputResultTargetKind
-    from adcp.types._schemas.creative.validate_input_result import ResultKind as ResultKind
     from adcp.types._schemas.creative.validate_input_result import ResultKind as ValidateInputResultResultKind
     from adcp.types._schemas.creative.validate_input_result import Target as ValidateInputResultTarget
     from adcp.types._schemas.creative.validate_input_result import ValidateInputResult as ValidateInputResult
@@ -20144,7 +18955,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.browser_family import BrowserFamily as BrowserFamily
     from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2PAWatermarkAction
     from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2PaWatermarkAction
-    from adcp.types._schemas.enums.c2pa_watermark_action import C2PAWatermarkAction as C2paWatermarkAction
     from adcp.types._schemas.enums.canceled_by import CanceledBy as CanceledBy
     from adcp.types._schemas.enums.canonical_media_buy_action import CanonicalMediaBuyActionName as CanonicalMediaBuyActionName
     from adcp.types._schemas.enums.canonical_media_buy_action_mode import CanonicalMediaBuyActionMode as CanonicalMediaBuyActionMode
@@ -20191,7 +19001,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.delivery_projection_basis import DeliveryProjectionBasis as DeliveryProjectionBasis
     from adcp.types._schemas.enums.delivery_projection_end_state import DeliveryProjectionEndState as DeliveryProjectionEndState
     from adcp.types._schemas.enums.delivery_recipient_cloud import DeliveryRecipientCloud as DeliveryRecipientCloud
-    from adcp.types._schemas.enums.delivery_recipient_cloud import DeliveryRecipientCloud as ReportingCloud
     from adcp.types._schemas.enums.delivery_status import DeliveryStatus as DeliveryStatus
     from adcp.types._schemas.enums.delivery_type import DeliveryType as DeliveryType
     from adcp.types._schemas.enums.demographic_system import DemographicSystem as DemographicSystem
@@ -20256,13 +19065,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.lift_dimension import LiftDimension as LiftDimension
     from adcp.types._schemas.enums.live_update_serving_mode import LiveUpdateServingMode as LiveUpdateServingMode
     from adcp.types._schemas.enums.logo_slot import LogoSlot as LogoSlot
-    from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialect
     from adcp.types._schemas.enums.macro_dialect import MacroDialectFamily as MacroDialectFamily
     from adcp.types._schemas.enums.macro_mapping_status import MacroMappingStatus as MacroMappingStatus
     from adcp.types._schemas.enums.macro_processing_operation import MacroProcessingOperation as MacroProcessingOperation
     from adcp.types._schemas.enums.macro_resolution_reason import MacroResolutionReason as MacroResolutionReason
     from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroProcessingActor
-    from adcp.types._schemas.enums.macro_resolver import MacroProcessingActor as MacroResolver
     from adcp.types._schemas.enums.macro_value_context import MacroValueContext as MacroValueContext
     from adcp.types._schemas.enums.makegood_remedy import MakegoodRemedy as MakegoodRemedy
     from adcp.types._schemas.enums.markdown_flavor import MarkdownFlavor as MarkdownFlavor
@@ -20297,6 +19104,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.enums.pixel_tracking_event import PixelTrackingEvent as PixelTrackerEvent
     from adcp.types._schemas.enums.pixel_tracking_event import PixelTrackingEvent as PixelTrackingEvent
     from adcp.types._schemas.enums.policy_category import PolicyCategory as PolicyCategory
+    from adcp.types._schemas.enums.policy_enforcement import PolicyEnforcementLevel as PolicyEnforcement
     from adcp.types._schemas.enums.policy_enforcement import PolicyEnforcementLevel as PolicyEnforcementLevel
     from adcp.types._schemas.enums.postal_system import PostalCodeSystem as PostalCodeSystem
     from adcp.types._schemas.enums.preview_output_format import PreviewOutputFormat as OutputFormat
@@ -20428,21 +19236,14 @@ if TYPE_CHECKING:
     from adcp.types._schemas.error_details.rate_limited import RateLimitedDetails as RateLimitedDetails
     from adcp.types._schemas.error_details.rate_limited import Scope as RateLimitedDetailsScope
     from adcp.types._schemas.error_details.requote_required import RequoteRequiredDetails as RequoteRequiredDetails
-    from adcp.types._schemas.error_details.stale_response import OriginalError as OriginalError
     from adcp.types._schemas.error_details.stale_response import OriginalError as StaleResponseDetailsOriginalError
-    from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponse
     from adcp.types._schemas.error_details.stale_response import StaleResponseDetails as StaleResponseDetails
     from adcp.types._schemas.error_details.stale_response import Upstream as StaleResponseDetailsUpstream
-    from adcp.types._schemas.error_details.stale_response import Upstream as Upstream
     from adcp.types._schemas.error_details.unsupported_refinement_dimension import UnsupportedRefinementDimensionDetails as UnsupportedRefinementDimensionDetails
     from adcp.types._schemas.error_details.unsupported_targeting_dimension import UnsupportedTargetingDimensionDetails as UnsupportedTargetingDimensionDetails
     from adcp.types._schemas.error_details.vast_version_mismatch import AssetOutsideAcceptedVersionIntersection as AssetOutsideAcceptedVersionIntersection
-    from adcp.types._schemas.error_details.vast_version_mismatch import AssetOutsideAcceptedVersionIntersection as VastVersionMismatchDetails1
-    from adcp.types._schemas.error_details.vast_version_mismatch import DocumentRole as DocumentRole
     from adcp.types._schemas.error_details.vast_version_mismatch import DocumentRole as VASTVersionMismatchDetailsDocumentRole
     from adcp.types._schemas.error_details.vast_version_mismatch import InspectedDocumentVersionMismatch as InspectedDocumentVersionMismatch
-    from adcp.types._schemas.error_details.vast_version_mismatch import InspectedDocumentVersionMismatch as VastVersionMismatchDetails2
-    from adcp.types._schemas.error_details.vast_version_mismatch import MismatchReason as MismatchReason
     from adcp.types._schemas.error_details.vast_version_mismatch import MismatchReason as VASTVersionMismatchDetailsMismatchReason
     from adcp.types._schemas.error_details.vast_version_mismatch import SupportedVersionsCompatibilityDetails as SupportedVersionsCompatibilityDetails
     from adcp.types._schemas.error_details.vast_version_mismatch import SupportedVersionsCompatibilityDetails as VastVersionMismatchDetails3
@@ -20483,16 +19284,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.formats.canonical._base import Item as CanonicalFormatBaseSlotsItem
     from adcp.types._schemas.formats.canonical._base import Item as Slot
     from adcp.types._schemas.formats.canonical._base import ReferenceMutability as CanonicalFormatBaseReferenceMutability
-    from adcp.types._schemas.formats.canonical._base import ReferenceMutability as ReferenceMutability
     from adcp.types._schemas.formats.canonical.agent_placement import CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as CanonicalFormatAgentPlacement
     from adcp.types._schemas.formats.canonical.agent_placement import CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement
     from adcp.types._schemas.formats.canonical.agent_placement import CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as CanonicalFormatAgentPlacementAiSurfaceSponsoredPlacement
-    from adcp.types._schemas.formats.canonical.agent_placement import CanonicalFormatAgentPlacementAISurfaceSponsoredPlacement as Params12
     from adcp.types._schemas.formats.canonical.agent_placement import OutputModality as CanonicalFormatAgentPlacementAISurfaceSponsoredPlacementOutputModality
-    from adcp.types._schemas.formats.canonical.agent_placement import OutputModality as OutputModality
     from adcp.types._schemas.formats.canonical.audio_daast import CanonicalFormatDAASTAudio as CanonicalFormatDAASTAudio
     from adcp.types._schemas.formats.canonical.audio_daast import CanonicalFormatDAASTAudio as CanonicalFormatDaastAudio
-    from adcp.types._schemas.formats.canonical.audio_daast import CanonicalFormatDAASTAudio as Params8
     from adcp.types._schemas.formats.canonical.audio_hosted import AssetSource as AssetSource
     from adcp.types._schemas.formats.canonical.audio_hosted import AssetSource as CanonicalAssetSource
     from adcp.types._schemas.formats.canonical.audio_hosted import AssetSource as CanonicalFormatHostedAudioAssetSource
@@ -20501,7 +19298,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.formats.canonical.audio_hosted import AudioCodecsItem as CanonicalFormatHostedAudioAudioCodecsItem
     from adcp.types._schemas.formats.canonical.audio_hosted import BuyerAssetAcceptance as CanonicalFormatHostedAudioBuyerAssetAcceptance
     from adcp.types._schemas.formats.canonical.audio_hosted import CanonicalFormatHostedAudio as CanonicalFormatHostedAudio
-    from adcp.types._schemas.formats.canonical.audio_hosted import CanonicalFormatHostedAudio as Params7
     from adcp.types._schemas.formats.canonical.audio_vast import CanonicalFormatVASTAudio as CanonicalFormatVASTAudio
     from adcp.types._schemas.formats.canonical.audio_vast import CanonicalFormatVASTAudio as CanonicalFormatVastAudio
     from adcp.types._schemas.formats.canonical.coordinated_placements import AgentPlacement as Components12
@@ -20521,14 +19317,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.formats.canonical.coordinated_placements import ResponsiveCreative as Components11
     from adcp.types._schemas.formats.canonical.coordinated_placements import SellerRenderedStatefulDisplay as Components13
     from adcp.types._schemas.formats.canonical.coordinated_placements import ServingPolicy as CanonicalFormatCoordinatedPlacementsComponentsItemServingPolicy
-    from adcp.types._schemas.formats.canonical.coordinated_placements import ServingPolicy as ServingPolicy
     from adcp.types._schemas.formats.canonical.coordinated_placements import SharedSlotsItem as CanonicalFormatCoordinatedPlacementsSharedSlotsItem
     from adcp.types._schemas.formats.canonical.coordinated_placements import SharedSlotsItem as SharedSlot
     from adcp.types._schemas.formats.canonical.coordinated_placements import SponsoredPlacement as Components9
     from adcp.types._schemas.formats.canonical.coordinated_placements import VideoHosted as Components5
     from adcp.types._schemas.formats.canonical.coordinated_placements import VideoVast as Components6
     from adcp.types._schemas.formats.canonical.display_tag import CanonicalFormatDisplayTag as CanonicalFormatDisplayTag
-    from adcp.types._schemas.formats.canonical.display_tag import CanonicalFormatDisplayTag as Params3
     from adcp.types._schemas.formats.canonical.display_tag import SizesItem as CanonicalFormatDisplayTagSizesItem
     from adcp.types._schemas.formats.canonical.display_tag import SupportedDeliveryTypesItem as CanonicalFormatDisplayTagSupportedDeliveryTypesItem
     from adcp.types._schemas.formats.canonical.display_tag import SupportedDeliveryTypesItem as SupportedDeliveryType
@@ -20536,41 +19330,30 @@ if TYPE_CHECKING:
     from adcp.types._schemas.formats.canonical.display_tag import SupportedTagTypesItem as SupportedTagType
     from adcp.types._schemas.formats.canonical.html5 import CanonicalFormatHTML5Banner as CanonicalFormatHTML5Banner
     from adcp.types._schemas.formats.canonical.html5 import CanonicalFormatHTML5Banner as CanonicalFormatHtml5Banner
-    from adcp.types._schemas.formats.canonical.html5 import CanonicalFormatHTML5Banner as Params2
     from adcp.types._schemas.formats.canonical.html5 import MraidVersion as CanonicalFormatHTML5BannerMraidVersion
-    from adcp.types._schemas.formats.canonical.html5 import MraidVersion as MraidVersion
     from adcp.types._schemas.formats.canonical.html5 import SizesItem as CanonicalFormatHTML5BannerSizesItem
     from adcp.types._schemas.formats.canonical.image import BuyerAssetAcceptance as CanonicalFormatImageBuyerAssetAcceptance
     from adcp.types._schemas.formats.canonical.image import CanonicalFormatImage as CanonicalFormatImage
     from adcp.types._schemas.formats.canonical.image import ImageFormatsItem as CanonicalFormatImageImageFormatsItem
     from adcp.types._schemas.formats.canonical.image import MotionLevel as CanonicalFormatImageMotionLevel
-    from adcp.types._schemas.formats.canonical.image import MotionLevel as MotionLevel
     from adcp.types._schemas.formats.canonical.image import SizesItem as CanonicalFormatImageSizesItem
     from adcp.types._schemas.formats.canonical.image_carousel import AllowedCardMediaAssetTypesItem as AllowedCardAssetTypesItem
     from adcp.types._schemas.formats.canonical.image_carousel import AllowedCardMediaAssetTypesItem as AllowedCardMediaAssetType
     from adcp.types._schemas.formats.canonical.image_carousel import CanonicalFormatImageCarousel as CanonicalFormatImageCarousel
-    from adcp.types._schemas.formats.canonical.image_carousel import CanonicalFormatImageCarousel as Params4
     from adcp.types._schemas.formats.canonical.image_carousel import CardImageSizesItem as CanonicalFormatImageCarouselCardImageSizesItem
     from adcp.types._schemas.formats.canonical.native_in_feed import AssetSource as CanonicalFormatNativeInFeedAssetSource
     from adcp.types._schemas.formats.canonical.native_in_feed import BuyerAssetAcceptance as CanonicalFormatNativeInFeedBuyerAssetAcceptance
     from adcp.types._schemas.formats.canonical.native_in_feed import CanonicalFormatNativeInFeed as CanonicalFormatNativeInFeed
-    from adcp.types._schemas.formats.canonical.native_in_feed import CanonicalFormatNativeInFeed as Params10
     from adcp.types._schemas.formats.canonical.native_in_feed import FocusBehavior as CanonicalFormatNativeInFeedFocusBehavior
-    from adcp.types._schemas.formats.canonical.native_in_feed import FocusBehavior as FocusBehavior
     from adcp.types._schemas.formats.canonical.native_in_feed import IconSize as CanonicalFormatNativeInFeedIconSize
-    from adcp.types._schemas.formats.canonical.native_in_feed import IconSize as IconSize
     from adcp.types._schemas.formats.canonical.native_in_feed import ImageFormatsItem as CanonicalFormatNativeInFeedImageFormatsItem
     from adcp.types._schemas.formats.canonical.native_in_feed import MainImageSizesItem as CanonicalFormatNativeInFeedMainImageSizesItem
     from adcp.types._schemas.formats.canonical.native_in_feed import MenuPlacement as CanonicalFormatNativeInFeedMenuPlacement
-    from adcp.types._schemas.formats.canonical.native_in_feed import MenuPlacement as MenuPlacement
     from adcp.types._schemas.formats.canonical.responsive_creative import CanonicalFormatResponsiveCreative as CanonicalFormatResponsiveCreative
-    from adcp.types._schemas.formats.canonical.responsive_creative import CanonicalFormatResponsiveCreative as Params11
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Anchoring as Anchoring
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Anchoring as CanonicalFormatSellerRenderedStatefulDisplayStatesItemAnchoring
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import BreakpointsItem as Breakpoint
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import BreakpointsItem as CanonicalFormatSellerRenderedStatefulDisplayStatesItemBreakpointsItem
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import CanonicalFormatSellerRenderedStatefulDisplay as CanonicalFormatSellerRenderedStatefulDisplay
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import CanonicalFormatSellerRenderedStatefulDisplay as Params13
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ContainersItem as CanonicalFormatSellerRenderedStatefulDisplayContainersItem
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Direction as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemDirection
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import InViewTimer as InViewTimer
@@ -20578,47 +19361,33 @@ if TYPE_CHECKING:
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ItemTransitionMode as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemTransitionMode
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ItemTransitionMode as TransitionMode9
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import MediaEvent as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemMediaEvent
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import MediaEvent as MediaEvent
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import MediaEventTrigger as MediaEventTrigger
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Motion as CanonicalFormatSellerRenderedStatefulDisplayStatesItemMotion
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Motion as Motion
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Reveal as CanonicalFormatSellerRenderedStatefulDisplayReveal
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Reveal as Reveal
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ScrollProgressScrollScrollLinked as ScrollProgressScrollScrollLinked
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ScrollReference as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemScrollReference
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ScrollReference as ScrollReference
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import ScrollThresholdScroll as ScrollThresholdScroll
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import StatesItem as CanonicalFormatSellerRenderedStatefulDisplayStatesItem
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import StatesItem as State
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import SupplyMode as CanonicalFormatSellerRenderedStatefulDisplaySupplyMode
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import SupplyMode as SupplyMode
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Timer as Timer
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import TimerTransitionMode as TimerTransitionMode
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import TransitionsItem as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItem
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Trigger as CanonicalFormatSellerRenderedStatefulDisplayTransitionsItemTrigger
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import Trigger as Trigger
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import UserAction as UserAction
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import UserControls as CanonicalFormatSellerRenderedStatefulDisplayUserControls
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import UserControls as UserControls
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import VideoPlayback as CanonicalFormatSellerRenderedStatefulDisplayVideoPlayback
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import VideoPlayback as VideoPlayback
     from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import WidthMode as CanonicalFormatSellerRenderedStatefulDisplayStatesItemBreakpointsItemWidthMode
-    from adcp.types._schemas.formats.canonical.seller_rendered_stateful_display import WidthMode as WidthMode
     from adcp.types._schemas.formats.canonical.sponsored_placement import CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven as CanonicalFormatSponsoredPlacement
     from adcp.types._schemas.formats.canonical.sponsored_placement import CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven as CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven
-    from adcp.types._schemas.formats.canonical.sponsored_placement import CanonicalFormatSponsoredPlacementRetailMediaCatalogDriven as Params9
     from adcp.types._schemas.formats.canonical.sponsored_placement import FanoutMode as CanonicalFormatSponsoredPlacementRetailMediaCatalogDrivenFanoutMode
-    from adcp.types._schemas.formats.canonical.sponsored_placement import FanoutMode as FanoutMode
     from adcp.types._schemas.formats.canonical.sponsored_placement import ItemProductionModel as CanonicalFormatSponsoredPlacementRetailMediaCatalogDrivenItemProductionModel
-    from adcp.types._schemas.formats.canonical.sponsored_placement import ItemProductionModel as ItemProductionModel
     from adcp.types._schemas.formats.canonical.sponsored_placement import SupportedIdTypesItem as CanonicalFormatSponsoredPlacementRetailMediaCatalogDrivenSupportedIdTypesItem
     from adcp.types._schemas.formats.canonical.sponsored_placement import SupportedIdTypesItem as SupportedIdType
     from adcp.types._schemas.formats.canonical.video_hosted import AudioCodecsItem as CanonicalFormatHostedVideoAudioCodecsItem
     from adcp.types._schemas.formats.canonical.video_hosted import BuyerAssetAcceptance as CanonicalFormatHostedVideoBuyerAssetAcceptance
     from adcp.types._schemas.formats.canonical.video_hosted import CanonicalFormatHostedVideo as CanonicalFormatHostedVideo
-    from adcp.types._schemas.formats.canonical.video_hosted import CanonicalFormatHostedVideo as Params5
     from adcp.types._schemas.formats.canonical.video_hosted import Captions as CanonicalFormatHostedVideoCaptions
-    from adcp.types._schemas.formats.canonical.video_hosted import Captions as Captions
     from adcp.types._schemas.formats.canonical.video_hosted import ContainersItem as CanonicalFormatHostedVideoContainersItem
     from adcp.types._schemas.formats.canonical.video_hosted import Loudness as CanonicalFormatHostedVideoLoudness
     from adcp.types._schemas.formats.canonical.video_hosted import Orientation as CanonicalFormatHostedVideoOrientation
@@ -20626,11 +19395,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.formats.canonical.video_hosted import VideoCodecsItem as CanonicalFormatHostedVideoVideoCodecsItem
     from adcp.types._schemas.formats.canonical.video_vast import CanonicalFormatVASTVideo as CanonicalFormatVASTVideo
     from adcp.types._schemas.formats.canonical.video_vast import CanonicalFormatVASTVideo as CanonicalFormatVastVideo
-    from adcp.types._schemas.formats.canonical.video_vast import CanonicalFormatVASTVideo as Params6
     from adcp.types._schemas.formats.canonical.video_vast import CreativeType as CanonicalFormatVASTVideoCreativeType
-    from adcp.types._schemas.formats.canonical.video_vast import CreativeType as CreativeType
     from adcp.types._schemas.formats.canonical.video_vast import VpaidVersion as CanonicalFormatVASTVideoVpaidVersion
-    from adcp.types._schemas.formats.canonical.video_vast import VpaidVersion as VpaidVersion
     from adcp.types._schemas.governance import accepted_governance_agents as accepted_governance_agents
     from adcp.types._schemas.governance import policy_entry as policy_entry
     from adcp.types._schemas.governance.accepted_governance_agents import AcceptedGovernanceAgents as AcceptedGovernanceAgents
@@ -20642,22 +19408,16 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.attribute_definition import Item as AttributeDefinitionRegulatoryBasisItem
     from adcp.types._schemas.governance.attribute_definition import Item as RegulatoryBasi
     from adcp.types._schemas.governance.audience_constraints import AudienceConstraints as AudienceConstraints
-    from adcp.types._schemas.governance.check_governance_request import AudienceDistribution as AudienceDistribution
-    from adcp.types._schemas.governance.check_governance_request import AudienceDistribution as AudienceDistribution1
     from adcp.types._schemas.governance.check_governance_request import AudienceDistribution as CheckGovernanceRequestDeliveryMetricsAudienceDistribution
     from adcp.types._schemas.governance.check_governance_request import Baseline as CheckGovernanceRequestDeliveryMetricsAudienceDistributionBaseline
     from adcp.types._schemas.governance.check_governance_request import CheckGovernanceRequest as CheckGovernanceRequest
-    from adcp.types._schemas.governance.check_governance_request import CheckGovernanceRequest as CheckGovernanceRequest2
-    from adcp.types._schemas.governance.check_governance_request import CheckGovernanceRequest as CheckGovernanceRequest3
     from adcp.types._schemas.governance.check_governance_request import CheckGovernanceRequestDeliveryMetrics as CheckGovernanceRequestDeliveryMetrics
-    from adcp.types._schemas.governance.check_governance_request import CheckGovernanceRequestDeliveryMetrics as DeliveryMetrics2
     from adcp.types._schemas.governance.check_governance_request import DeliveryMetricsPacing as CheckGovernanceRequestDeliveryMetricsPacing
     from adcp.types._schemas.governance.check_governance_request import ExecutionCommitment as CheckGovernanceRequestExecutionCommitment
     from adcp.types._schemas.governance.check_governance_request import Item as CheckGovernanceRequestRuntimeAttestationsItem
     from adcp.types._schemas.governance.check_governance_request import ProposedCommitment as CheckGovernanceRequestProposedCommitment
     from adcp.types._schemas.governance.check_governance_request import Subject as CheckGovernanceRequestRuntimeAttestationsItemSubject
     from adcp.types._schemas.governance.check_governance_response import ActionBinding as CheckGovernanceResponseRuntimeAttestationEvaluationsItemActionBinding
-    from adcp.types._schemas.governance.check_governance_response import CanonicalPayload as CanonicalPayload
     from adcp.types._schemas.governance.check_governance_response import CanonicalPayload as CheckGovernanceResponseDeliveryStatementCanonicalPayload
     from adcp.types._schemas.governance.check_governance_response import CheckGovernanceResponse as CheckGovernanceResponse
     from adcp.types._schemas.governance.check_governance_response import CheckType as CheckGovernanceResponseCheckType
@@ -20675,12 +19435,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Budget as GetPlanAuditLogsResponsePlansItemBudget
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Delivery as GetPlanAuditLogsResponsePlansItemEntriesItemDelivery
     from adcp.types._schemas.governance.get_plan_audit_logs_response import DeliveryReconciliationStatus as ItemDeliveryReconciliationStatus
-    from adcp.types._schemas.governance.get_plan_audit_logs_response import DriftMetrics as DriftMetrics
     from adcp.types._schemas.governance.get_plan_audit_logs_response import DriftMetrics as GetPlanAuditLogsResponsePlansItemSummaryDriftMetrics
     from adcp.types._schemas.governance.get_plan_audit_logs_response import EntriesItem as Entry
     from adcp.types._schemas.governance.get_plan_audit_logs_response import EntriesItem as GetPlanAuditLogsResponsePlansItemEntriesItem
     from adcp.types._schemas.governance.get_plan_audit_logs_response import EntriesItemDeliveryPeriodState as GetPlanAuditLogsResponsePlansItemEntriesItemDeliveryPeriodState
-    from adcp.types._schemas.governance.get_plan_audit_logs_response import EscalationRateTrend as EscalationRateTrend
     from adcp.types._schemas.governance.get_plan_audit_logs_response import EscalationRateTrend as GetPlanAuditLogsResponsePlansItemSummaryDriftMetricsEscalationRateTrend
     from adcp.types._schemas.governance.get_plan_audit_logs_response import EscalationsItem as Escalation
     from adcp.types._schemas.governance.get_plan_audit_logs_response import EscalationsItem as GetPlanAuditLogsResponsePlansItemSummaryEscalationsItem
@@ -20698,10 +19456,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.get_plan_audit_logs_response import RuntimeAttestationsItem as RuntimeAttestation
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Source as GetPlanAuditLogsResponsePlansItemEntriesItemDeliverySource
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Statuses as GetPlanAuditLogsResponsePlansItemSummaryStatuses
-    from adcp.types._schemas.governance.get_plan_audit_logs_response import Statuses as Statuses
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Summary as GetPlanAuditLogsResponsePlansItemSummary
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Thresholds as GetPlanAuditLogsResponsePlansItemSummaryDriftMetricsThresholds
-    from adcp.types._schemas.governance.get_plan_audit_logs_response import Thresholds as Thresholds
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Value as ChannelAllocation
     from adcp.types._schemas.governance.get_plan_audit_logs_response import Value as GetPlanAuditLogsResponsePlansItemChannelAllocationValue
     from adcp.types._schemas.governance.policy_category_definition import FacetsItem as Facet
@@ -20709,16 +19465,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.policy_category_definition import PolicyCategoryDefinition as PolicyCategoryDefinition
     from adcp.types._schemas.governance.policy_category_definition import RegulatoryFrameworksItem as PolicyCategoryDefinitionRegulatoryFrameworksItem
     from adcp.types._schemas.governance.policy_category_definition import RegulatoryFrameworksItem as RegulatoryFramework
-    from adcp.types._schemas.governance.policy_entry import Exemplar as Exemplar
     from adcp.types._schemas.governance.policy_entry import Exemplar as PolicyEntryExemplar
     from adcp.types._schemas.governance.policy_entry import Exemplars as PolicyEntryExemplars
-    from adcp.types._schemas.governance.policy_entry import Issuer as Issuer
     from adcp.types._schemas.governance.policy_entry import Issuer as PolicyEntryIssuer
     from adcp.types._schemas.governance.policy_entry import PolicyEntry as PolicyEntry
     from adcp.types._schemas.governance.policy_entry import Source as PolicyEntrySource
     from adcp.types._schemas.governance.policy_ref import PolicyReference as PolicyReference
     from adcp.types._schemas.governance.report_plan_adjustment_request import Action as ReportPlanAdjustmentRequestAction
-    from adcp.types._schemas.governance.report_plan_adjustment_request import Decision as Decision
     from adcp.types._schemas.governance.report_plan_adjustment_request import Decision as ReportPlanAdjustmentRequestDecision
     from adcp.types._schemas.governance.report_plan_adjustment_request import Evidence as ReportPlanAdjustmentRequestEvidence
     from adcp.types._schemas.governance.report_plan_adjustment_request import ReportPlanAdjustmentRequest as ReportPlanAdjustmentRequest
@@ -20728,11 +19481,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.report_plan_outcome_request import Item as ReportPlanOutcomeRequestSellerResponsePackagesItem
     from adcp.types._schemas.governance.report_plan_outcome_request import ReportPlanOutcomeRequest as ReportPlanOutcomeRequest
     from adcp.types._schemas.governance.report_plan_outcome_request import SellerResponse as ReportPlanOutcomeRequestSellerResponse
-    from adcp.types._schemas.governance.report_plan_outcome_request import SellerResponse as SellerResponse
-    from adcp.types._schemas.governance.report_plan_outcome_response import DeliveryPeriodState as DeliveryPeriodState
     from adcp.types._schemas.governance.report_plan_outcome_response import DeliveryPeriodState as ReportPlanOutcomeResponseDeliveryPeriodState
     from adcp.types._schemas.governance.report_plan_outcome_response import Item as ReportPlanOutcomeResponseFindingsItem
-    from adcp.types._schemas.governance.report_plan_outcome_response import OutcomeState as OutcomeState
     from adcp.types._schemas.governance.report_plan_outcome_response import OutcomeState as ReportPlanOutcomeResponseOutcomeState
     from adcp.types._schemas.governance.report_plan_outcome_response import PlanSummary as ReportPlanOutcomeResponsePlanSummary
     from adcp.types._schemas.governance.report_plan_outcome_response import ReportPlanOutcomeResponse as ReportPlanOutcomeResponse
@@ -20741,15 +19491,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.reported_outcome_error import BoundedValue as BoundedValue
     from adcp.types._schemas.governance.reported_outcome_error import BoundedValueLevel2 as BoundedValueLevel2
     from adcp.types._schemas.governance.reported_outcome_error import BoundedValueLevel3 as BoundedValueLevel3
-    from adcp.types._schemas.governance.reported_outcome_error import ClassificationSource as ClassificationSource
     from adcp.types._schemas.governance.reported_outcome_error import ClassificationSource as ReportedOutcomeErrorClassificationSource
     from adcp.types._schemas.governance.reported_outcome_error import ReportedOutcomeError as ReportedOutcomeError
     from adcp.types._schemas.governance.sync_plans_request import AllocationsValue as Allocations
     from adcp.types._schemas.governance.sync_plans_request import AllocationsValue as SyncPlansRequestPlansItemBudgetAllocationsValue
     from adcp.types._schemas.governance.sync_plans_request import Budget as SyncPlansRequestPlansItemBudget
-    from adcp.types._schemas.governance.sync_plans_request import BudgetLimit as BudgetLimit
     from adcp.types._schemas.governance.sync_plans_request import BudgetLimit as SyncPlansRequestPlansItemDelegationsItemBudgetLimit
-    from adcp.types._schemas.governance.sync_plans_request import Channels as Channels
     from adcp.types._schemas.governance.sync_plans_request import Channels as SyncPlansRequestPlansItemChannels
     from adcp.types._schemas.governance.sync_plans_request import DelegationsItem as Delegation
     from adcp.types._schemas.governance.sync_plans_request import DelegationsItem as SyncPlansRequestPlansItemDelegationsItem
@@ -20763,7 +19510,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.governance.sync_plans_request import ReallocationUnlimited as ReallocationUnlimited
     from adcp.types._schemas.governance.sync_plans_request import SyncPlansRequest as SyncPlansRequest
     from adcp.types._schemas.governance.sync_plans_request import TotalBudgetCap as SyncPlansRequestPlansItemPortfolioTotalBudgetCap
-    from adcp.types._schemas.governance.sync_plans_request import TotalBudgetCap as TotalBudgetCap
     from adcp.types._schemas.governance.sync_plans_response import CategoriesItem as SyncPlansResponsePlansItemCategoriesItem
     from adcp.types._schemas.governance.sync_plans_response import CategoriesItemStatus as Status51
     from adcp.types._schemas.governance.sync_plans_response import CategoriesItemStatus as SyncPlansResponsePlansItemCategoriesItemStatus
@@ -20927,7 +19673,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.acceptance_policy_requirement import TransparencyReporting as TransparencyReporting
     from adcp.types._schemas.media_buy.acceptance_policy_rule import AcceptancePolicyRule as AcceptancePolicyRule
     from adcp.types._schemas.media_buy.acceptance_policy_rule import Disposition as AcceptancePolicyRuleDisposition
-    from adcp.types._schemas.media_buy.acceptance_policy_rule import Disposition as Disposition
     from adcp.types._schemas.media_buy.acceptance_policy_rule import Item as AcceptancePolicyRuleAppliesToItem
     from adcp.types._schemas.media_buy.acceptance_policy_rule import Item as AppliesToEnum
     from adcp.types._schemas.media_buy.build_creative_async_response_input_required import BuildCreativeInputRequired as BuildCreativeInputRequired
@@ -20939,13 +19684,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.build_creative_request import BuildCreativeRequest as LegacyBuildCreativeRequest
     from adcp.types._schemas.media_buy.build_creative_request import Categorical as Categorical
     from adcp.types._schemas.media_buy.build_creative_request import Dimension as BuildCreativeRequestVariantAxisDimension
-    from adcp.types._schemas.media_buy.build_creative_request import Dimension as Dimension
     from adcp.types._schemas.media_buy.build_creative_request import Item as BuildCreativeRequestSignalConditionsItem
-    from adcp.types._schemas.media_buy.build_creative_request import Item as SignalCondition4
     from adcp.types._schemas.media_buy.build_creative_request import Mode as BuildCreativeRequestMode
     from adcp.types._schemas.media_buy.build_creative_request import Numeric as Numeric
     from adcp.types._schemas.media_buy.build_creative_request import VariantAxis as BuildCreativeRequestVariantAxis
-    from adcp.types._schemas.media_buy.build_creative_request import VariantAxis as VariantAxis
     from adcp.types._schemas.media_buy.build_creative_response import Basis as BuildCreativeEstimateEstimateBasis
     from adcp.types._schemas.media_buy.build_creative_response import BudgetStatus as BuildCreativeVariantSuccessBudgetStatus
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeError as BuildCreativeError
@@ -20977,23 +19719,17 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItem as Preview2
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput as BuildCreativeSuccessPreviewPreviewsItemInput
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput as Input
-    from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput as Input10
-    from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeSuccessPreviewPreviewsItemInput as PreviewInput
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeVariantSuccess as BuildCreativeResponse4
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeVariantSuccess as BuildCreativeVariantSuccess
     from adcp.types._schemas.media_buy.build_creative_response import BuildCreativeVariantSuccess as LegacyBuildCreativeResponse4
     from adcp.types._schemas.media_buy.build_creative_response import CatalogItemRef as BuildCreativeVariantSuccessCreativesItemCatalogItemRef
-    from adcp.types._schemas.media_buy.build_creative_response import CatalogItemRef as CatalogItemRef
     from adcp.types._schemas.media_buy.build_creative_response import CreativesItem as BuildCreativeCreative
     from adcp.types._schemas.media_buy.build_creative_response import CreativesItem as BuildCreativeVariantSuccessCreativesItem
     from adcp.types._schemas.media_buy.build_creative_response import Estimate as BuildCreativeEstimateEstimate
     from adcp.types._schemas.media_buy.build_creative_response import Eval as BuildCreativeVariantSuccessCreativesItemVariantsItemEval
-    from adcp.types._schemas.media_buy.build_creative_response import Eval as Eval
     from adcp.types._schemas.media_buy.build_creative_response import KeepMode as BuildCreativeVariantSuccessKeepModeApplied
-    from adcp.types._schemas.media_buy.build_creative_response import KeepMode as KeepMode
     from adcp.types._schemas.media_buy.build_creative_response import PerLeafItem as BuildCreativeEstimateEstimatePerLeafItem
     from adcp.types._schemas.media_buy.build_creative_response import PerLeafItem as PerLeaf
-    from adcp.types._schemas.media_buy.build_creative_response import VariantsItem as BuildCreativeVariant
     from adcp.types._schemas.media_buy.build_creative_response import VariantsItem as BuildCreativeVariantSuccessCreativesItemVariantsItem
     from adcp.types._schemas.media_buy.buy_products_async_response_input_required import BuyProductsInputRequired as BuyProductsInputRequired
     from adcp.types._schemas.media_buy.buy_products_async_response_submitted import BuyProductsSubmitted as BuyProductsSubmitted
@@ -21013,13 +19749,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.change_term_constraints import FlightChangeConstraints as FlightChangeConstraints
     from adcp.types._schemas.media_buy.change_term_constraints import FlightChangeConstraints as MediaBuyChangeTermConstraints2
     from adcp.types._schemas.media_buy.change_term_constraints import MediaBuyChangeTermConstraints as MediaBuyChangeTermConstraints
-    from adcp.types._schemas.media_buy.change_term_constraints import Money as Fee
     from adcp.types._schemas.media_buy.change_term_constraints import Money as MediaBuyChangeTermConstraintsMoney
-    from adcp.types._schemas.media_buy.change_term_constraints import Money as Money
     from adcp.types._schemas.media_buy.change_term_constraints import PackageCountConstraints as MediaBuyChangeTermConstraints3
     from adcp.types._schemas.media_buy.change_term_constraints import PackageCountConstraints as PackageCountChangeConstraints
     from adcp.types._schemas.media_buy.change_term_constraints import PackageCountConstraints as PackageCountConstraints
-    from adcp.types._schemas.media_buy.commercial_terms import CancellationTerms as CancellationTerms
     from adcp.types._schemas.media_buy.commercial_terms import CancellationTerms as CommercialTermsCancellationTerms
     from adcp.types._schemas.media_buy.commercial_terms import CommercialTerms as CommercialTerms
     from adcp.types._schemas.media_buy.commercial_terms import PurchasesItem as CommercialTermsPurchasesItem
@@ -21041,16 +19774,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.create_media_buy_async_response_input_required import CreateMediaBuyInputRequiredReason as CreateMediaBuyInputRequiredReason
     from adcp.types._schemas.media_buy.create_media_buy_async_response_submitted import CreateMediaBuySubmitted as CreateMediaBuySubmitted
     from adcp.types._schemas.media_buy.create_media_buy_async_response_working import CreateMediaBuyWorking as CreateMediaBuyWorking
-    from adcp.types._schemas.media_buy.create_media_buy_request import ArtifactWebhook as ArtifactWebhook
     from adcp.types._schemas.media_buy.create_media_buy_request import ArtifactWebhook as CreateMediaBuyRequestArtifactWebhook
-    from adcp.types._schemas.media_buy.create_media_buy_request import BatchFrequency as BatchFrequency
     from adcp.types._schemas.media_buy.create_media_buy_request import BatchFrequency as CreateMediaBuyRequestArtifactWebhookBatchFrequency
     from adcp.types._schemas.media_buy.create_media_buy_request import CommittedProposalExecution as CommittedProposalExecution
     from adcp.types._schemas.media_buy.create_media_buy_request import CommittedProposalExecutionOpportunity as CommittedProposalExecutionOpportunity
     from adcp.types._schemas.media_buy.create_media_buy_request import CreateMediaBuyRequest as CreateMediaBuyRequest
     from adcp.types._schemas.media_buy.create_media_buy_request import CreateMediaBuyRequest as LegacyCreateMediaBuyRequest
     from adcp.types._schemas.media_buy.create_media_buy_request import DeliveryMode as CreateMediaBuyRequestArtifactWebhookDeliveryMode
-    from adcp.types._schemas.media_buy.create_media_buy_request import DeliveryMode as DeliveryMode
     from adcp.types._schemas.media_buy.create_media_buy_request import ExplicitPackagesWithFixedAllocation as ExplicitPackagesWithFixedAllocation
     from adcp.types._schemas.media_buy.create_media_buy_request import ExplicitPackagesWithFixedAllocationOpportunity as ExplicitPackagesWithSellerOptimizedAllocationOpportunity
     from adcp.types._schemas.media_buy.create_media_buy_request import ExplicitPackagesWithSellerOptimizedAllocation as ExplicitPackagesWithSellerOptimizedAllocation
@@ -21079,42 +19809,31 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.decline_proposals_request import DeclineProposalsRequest as DeclineProposalsRequest
     from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponse as DeclineProposalsResponse
     from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseCompleted as DeclineProposalsResponse1
-    from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseCompleted as DeclineProposalsResponse2
     from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseCompleted as DeclineProposalsResponseCompleted
-    from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseCompleted as Results2
     from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseResultsItemUnable as DeclineProposalsResponseResultsItemUnable
     from adcp.types._schemas.media_buy.decline_proposals_response import DeclineProposalsResponseSubmitted as DeclineProposalsResponseSubmitted
     from adcp.types._schemas.media_buy.decline_proposals_response import Declined as Declined
     from adcp.types._schemas.media_buy.decline_proposals_response import Item as DeclineProposalsResponseResultsItem
     from adcp.types._schemas.media_buy.decline_proposals_response import Outcome as DeclineProposalsResponseResultsItemOutcome
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Audience as GetMediaBuyDeliveryRequestReportingDimensionsAudience
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Demographic as Demographic
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Demographic as GetMediaBuyDeliveryRequestReportingDimensionsDemographic
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Geo as GetMediaBuyDeliveryRequestReportingDimensionsGeo
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import GetMediaBuyDeliveryRequest as GetMediaBuyDeliveryRequest
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import ReportingDimensions as GetMediaBuyDeliveryRequestReportingDimensions
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_request import ReportingDimensions as ReportingDimensions
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import ReportingDimensionsDevicePlatform as GetMediaBuyDeliveryRequestReportingDimensionsDevicePlatform
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import ReportingDimensionsDeviceType as GetMediaBuyDeliveryRequestReportingDimensionsDeviceType
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import ReportingDimensionsPlacement as GetMediaBuyDeliveryRequestReportingDimensionsPlacement
     from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Spot as GetMediaBuyDeliveryRequestReportingDimensionsSpot
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_request import Spot as Spot
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import AggregatedTotals as AggregatedTotals
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import AggregatedTotals as GetMediaBuyDeliveryResponseAggregatedTotals
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import BreakPosition as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemBySpotItemBreakPosition
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByAudienceItem as ByAudienceItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByAudienceItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemByAudienceItem
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByDemographicItem as ByDemographicItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByDemographicItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemByDemographicItem
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByDevicePlatformItem as ByDevicePlatformItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByDevicePlatformItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemByDevicePlatformItem
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByDeviceTypeItem as ByDeviceTypeItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByDeviceTypeItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemByDeviceTypeItem
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByFormatItem as ByFormatItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByFormatItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemByFormatItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByPackageItemDailyBreakdownItem as DailyBreakdownItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ByPackageItemDailyBreakdownItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemDailyBreakdownItem
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import BySpotItem as BySpotItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import BySpotItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItemBySpotItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import GetMediaBuyDeliveryResponse as GetMediaBuyDeliveryResponse
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import GetMediaBuyDeliveryResponse as LegacyGetMediaBuyDeliveryResponse
@@ -21124,7 +19843,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import MediaBuyDeliveriesItemByPackageItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemByPackageItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import MediaBuyDeliveriesItemDailyBreakdownItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemDailyBreakdownItem
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ReportingRevisionBinding as GetMediaBuyDeliveryResponseReportingRevisionBinding
-    from adcp.types._schemas.media_buy.get_media_buy_delivery_response import ReportingRevisionBinding as ReportingRevisionBinding
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import Totals as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemTotals
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import Totals as Totals
     from adcp.types._schemas.media_buy.get_media_buy_delivery_response import WindowsItem as GetMediaBuyDeliveryResponseMediaBuyDeliveriesItemWindowsItem
@@ -21188,7 +19906,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_products_response import ExcludedByValue as GetProductsResponseFilterDiagnosticsExcludedByValue
     from adcp.types._schemas.media_buy.get_products_response import ExtensionsValue as Extensions
     from adcp.types._schemas.media_buy.get_products_response import ExtensionsValue as GetProductsResponseExtensionsValue
-    from adcp.types._schemas.media_buy.get_products_response import FilterDiagnostics as FilterDiagnostics
     from adcp.types._schemas.media_buy.get_products_response import FilterDiagnostics as GetProductsResponseFilterDiagnostics
     from adcp.types._schemas.media_buy.get_products_response import GetProductsFailed as GetProductsFailed
     from adcp.types._schemas.media_buy.get_products_response import GetProductsInFlight as GetProductsInFlight
@@ -21211,11 +19928,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.get_products_response import RequestStatus as RequestStatus
     from adcp.types._schemas.media_buy.get_products_response import Scope as GetProductsResponseIncompleteItemScope
     from adcp.types._schemas.media_buy.get_products_response import Semantics as GetProductsResponseFilterDiagnosticsSemantics
-    from adcp.types._schemas.media_buy.get_products_response import Semantics as Semantics
     from adcp.types._schemas.media_buy.get_products_targeting_resolution import ProductDiscoveryTargetingResolution as ProductDiscoveryTargetingResolution
     from adcp.types._schemas.media_buy.get_reporting_status_request import GetReportingStatusRequest as GetReportingStatusRequest
     from adcp.types._schemas.media_buy.get_reporting_status_request import ReportingStatusView as GetReportingStatusRequestReportingStatusView
-    from adcp.types._schemas.media_buy.get_reporting_status_request import ReportingStatusView as ReportingStatusView
     from adcp.types._schemas.media_buy.get_reporting_status_response import AdcpError as UnavailableLookupAdcpError
     from adcp.types._schemas.media_buy.get_reporting_status_response import DeliveryConfigGenerationsItem as DeliveryConfigGeneration
     from adcp.types._schemas.media_buy.get_reporting_status_response import DeliveryConfigGenerationsItem as SuccessfulLookupScopeDeliveryConfigGenerationsItem
@@ -21248,7 +19963,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.list_creative_formats_response import Source as ListCreativeFormatsResponseSource
     from adcp.types._schemas.media_buy.list_products_request import ListProductsRequest as ListProductsRequest
     from adcp.types._schemas.media_buy.list_products_response import ExecutionReadiness as ListProductsResponseExecutionReadiness
-    from adcp.types._schemas.media_buy.list_products_response import Item as IncompleteItem3
     from adcp.types._schemas.media_buy.list_products_response import Item as ListProductsResponseIncompleteItem
     from adcp.types._schemas.media_buy.list_products_response import ListProductsResponse as ListProductsResponse
     from adcp.types._schemas.media_buy.list_products_response import ListProductsResponseListed as ListProductsResponseListed
@@ -21294,7 +20008,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.media_buy_delivery_webhook_result import Status as MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemStatus
     from adcp.types._schemas.media_buy.media_buy_delivery_webhook_result import Status as Status
     from adcp.types._schemas.media_buy.media_buy_delivery_webhook_result import Totals as MediaBuyDeliveryWebhookResultMediaBuyDeliveriesItemTotals
-    from adcp.types._schemas.media_buy.outcome_target import Goal as Goal
     from adcp.types._schemas.media_buy.outcome_target import Goal as OutcomeTargetGoal
     from adcp.types._schemas.media_buy.outcome_target import GoalEvent as Goal1
     from adcp.types._schemas.media_buy.outcome_target import GoalEvent as GoalEvent
@@ -21305,14 +20018,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.package_request import Item as PackageRequestCommittedMetricsItem
     from adcp.types._schemas.media_buy.package_request import PackageRequest as LegacyPackageRequest
     from adcp.types._schemas.media_buy.package_request import PackageRequest as PackageRequest
-    from adcp.types._schemas.media_buy.package_request import PackageRequest as PublicPackageRequest
     from adcp.types._schemas.media_buy.package_request import Standard as CommittedMetrics1
     from adcp.types._schemas.media_buy.package_request import Standard as Standard
     from adcp.types._schemas.media_buy.package_request import Vendor as CommittedMetrics2
     from adcp.types._schemas.media_buy.package_request import Vendor as Vendor
     from adcp.types._schemas.media_buy.package_update import PackageUpdate as LegacyPackageUpdate
     from adcp.types._schemas.media_buy.package_update import PackageUpdate as PackageUpdate
-    from adcp.types._schemas.media_buy.package_update import PackageUpdate as PublicPackageUpdate
     from adcp.types._schemas.media_buy.product_discovery_criteria import ProductDiscoveryCriteria as ProductDiscoveryCriteria
     from adcp.types._schemas.media_buy.product_fields import Item as ProductResponseField
     from adcp.types._schemas.media_buy.product_fields import Item as ProductResponseFieldsItem
@@ -21355,29 +20066,17 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.proposal_refinement import Ask as Ask
     from adcp.types._schemas.media_buy.proposal_refinement import Cancellation as Cancellation
     from adcp.types._schemas.media_buy.proposal_refinement import ChangeKind as ProposalRefinementChangeKind
-    from adcp.types._schemas.media_buy.proposal_refinement import Cpm as Cpm
     from adcp.types._schemas.media_buy.proposal_refinement import Cpm as ProposalRefinementConstraintsCpm
     from adcp.types._schemas.media_buy.proposal_refinement import Criteria as Criteria
     from adcp.types._schemas.media_buy.proposal_refinement import ExtendHold as ExtendHold
     from adcp.types._schemas.media_buy.proposal_refinement import Finalize as Finalize
     from adcp.types._schemas.media_buy.proposal_refinement import Flight as ProposalRefinementConstraintsFlight
-    from adcp.types._schemas.media_buy.proposal_refinement import Impressions as Impressions
     from adcp.types._schemas.media_buy.proposal_refinement import Impressions as ProposalRefinementConstraintsImpressions
     from adcp.types._schemas.media_buy.proposal_refinement import InstallmentChanges as InstallmentChanges
     from adcp.types._schemas.media_buy.proposal_refinement import ProductChanges as ProductChanges
     from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinement as ProposalRefinement
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinement as ProposalRefinement2
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinement as ProposalRefinement9
     from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementAlternatives as Alternatives
     from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementAlternatives as ProposalRefinementAlternatives
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints1
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints2
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints3
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints4
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints5
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints6
-    from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as Constraints7
     from adcp.types._schemas.media_buy.proposal_refinement import ProposalRefinementConstraints as ProposalRefinementConstraints
     from adcp.types._schemas.media_buy.proposal_refinement import RemoveMediaBuyFrequencyCap as RemoveMediaBuyFrequencyCap
     from adcp.types._schemas.media_buy.proposal_refinement import Revise as Revise
@@ -21405,8 +20104,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponse as RefineProposalsResponse
     from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseCompleted as RefineProposalsResponseCompleted
     from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseResultsItemUnable as RefineProposalsResponseResultsItemUnable
-    from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseSubmitted as Proposal2
-    from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseSubmitted as RefineProposalsResponse2
     from adcp.types._schemas.media_buy.refine_proposals_response import RefineProposalsResponseSubmitted as RefineProposalsResponseSubmitted
     from adcp.types._schemas.media_buy.refine_proposals_response import ResultsItem as RefineProposalsResponseResultsItem
     from adcp.types._schemas.media_buy.refine_proposals_response import Revised as Revised
@@ -21424,9 +20121,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.request_proposals_request import RequestProposalsRequest as RequestProposalsRequest
     from adcp.types._schemas.media_buy.request_proposals_request import RequestProposalsRequestAccount as RequestProposalsRequestAccount
     from adcp.types._schemas.media_buy.request_proposals_request import RequestProposalsRequestBrand as RequestProposalsRequestBrand
-    from adcp.types._schemas.media_buy.request_proposals_response import IncompleteItem as IncompleteItem5
-    from adcp.types._schemas.media_buy.request_proposals_response import IncompleteItem as IncompleteItem6
-    from adcp.types._schemas.media_buy.request_proposals_response import IncompleteItem as IncompleteItem7
     from adcp.types._schemas.media_buy.request_proposals_response import IncompleteItem as RequestProposalsResponseIncompleteItem
     from adcp.types._schemas.media_buy.request_proposals_response import LegacyCreate as LegacyCreate
     from adcp.types._schemas.media_buy.request_proposals_response import ListedPurchaseAccount as ListedPurchaseAccount
@@ -21435,23 +20129,13 @@ if TYPE_CHECKING:
     from adcp.types._schemas.media_buy.request_proposals_response import LossesItem as RequestProposalsResponsePurchaseContinuationLegacyCreateLossesItem
     from adcp.types._schemas.media_buy.request_proposals_response import Outcome as RequestProposalsResponseOutcome
     from adcp.types._schemas.media_buy.request_proposals_response import ProductsAvailableCompleted as ProductsAvailableCompleted
-    from adcp.types._schemas.media_buy.request_proposals_response import ProductsAvailableCompleted as PurchaseContinuation2
-    from adcp.types._schemas.media_buy.request_proposals_response import ProductsAvailableCompleted as RequestProposalsResponse2
     from adcp.types._schemas.media_buy.request_proposals_response import ProposalsItem as RequestProposalsResponseProposalsItem
     from adcp.types._schemas.media_buy.request_proposals_response import ProposedCompleted as ProposedCompleted
-    from adcp.types._schemas.media_buy.request_proposals_response import ProposedCompleted as PurchaseContinuation1
-    from adcp.types._schemas.media_buy.request_proposals_response import ProposedCompleted as RequestProposalsResponse1
     from adcp.types._schemas.media_buy.request_proposals_response import PurchaseContinuation as RequestProposalsResponsePurchaseContinuation
-    from adcp.types._schemas.media_buy.request_proposals_response import RejectedCompleted as PurchaseContinuation3
     from adcp.types._schemas.media_buy.request_proposals_response import RejectedCompleted as RejectedCompleted
-    from adcp.types._schemas.media_buy.request_proposals_response import RejectedCompleted as RequestProposalsResponse3
     from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponse as RequestProposalsResponse
-    from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseSubmitted as PurchaseContinuation4
-    from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseSubmitted as RequestProposalsResponse4
     from adcp.types._schemas.media_buy.request_proposals_response import RequestProposalsResponseSubmitted as RequestProposalsResponseSubmitted
     from adcp.types._schemas.media_buy.request_proposals_response import SourceAdcpVersion as RequestProposalsResponsePurchaseContinuationLegacyCreateSourceAdcpVersion
-    from adcp.types._schemas.media_buy.request_proposals_response import SourceAdcpVersion as SourceAdcpVersion
-    from adcp.types._schemas.media_buy.sync_audiences_request import AudienceType as AudienceType
     from adcp.types._schemas.media_buy.sync_audiences_request import AudienceType as SyncAudiencesRequestAudiencesItemAudienceType
     from adcp.types._schemas.media_buy.sync_audiences_request import Item as Audience
     from adcp.types._schemas.media_buy.sync_audiences_request import Item as SyncAudiencesAudience
@@ -21631,7 +20315,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.property.property_feature_definition import Coverage as PropertyFeatureDefinitionCoverage
     from adcp.types._schemas.property.property_feature_definition import PropertyFeatureDefinition as PropertyFeatureDefinition
     from adcp.types._schemas.property.property_feature_definition import PropertyFeatureDefinitionType as PropertyFeatureDefinitionType
-    from adcp.types._schemas.property.property_feature_result import CoverageStatus as CoverageStatus
     from adcp.types._schemas.property.property_feature_result import CoverageStatus as PropertyFeatureResultCoverageStatus
     from adcp.types._schemas.property.property_feature_result import PropertyFeatureResult as PropertyFeatureResult
     from adcp.types._schemas.property.property_feature_value import PropertyFeatureValue as PropertyFeatureValue
@@ -21642,14 +20325,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.property.update_property_list_request import UpdatePropertyListRequest as UpdatePropertyListRequest
     from adcp.types._schemas.property.update_property_list_response import UpdatePropertyListResponse as UpdatePropertyListResponse
     from adcp.types._schemas.property.validate_property_delivery_request import ValidatePropertyDeliveryRequest as ValidatePropertyDeliveryRequest
-    from adcp.types._schemas.property.validate_property_delivery_response import Aggregate as Aggregate
     from adcp.types._schemas.property.validate_property_delivery_response import Aggregate as ValidatePropertyDeliveryResponseAggregate
-    from adcp.types._schemas.property.validate_property_delivery_response import AuthorizationSummary as AuthorizationSummary
     from adcp.types._schemas.property.validate_property_delivery_response import AuthorizationSummary as ValidatePropertyDeliveryResponseAuthorizationSummary
     from adcp.types._schemas.property.validate_property_delivery_response import Summary as ValidatePropertyDeliveryResponseSummary
     from adcp.types._schemas.property.validate_property_delivery_response import ValidatePropertyDeliveryResponse as ValidatePropertyDeliveryResponse
     from adcp.types._schemas.property.validation_result import Item as ValidationResultFeaturesItem
-    from adcp.types._schemas.property.validation_result import Requirement as Requirement
     from adcp.types._schemas.property.validation_result import Requirement as ValidationResultFeaturesItemRequirement
     from adcp.types._schemas.property.validation_result import Status as ValidationResultStatus
     from adcp.types._schemas.property.validation_result import ValidationResult as ValidationResult
@@ -21671,7 +20351,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AcceptProposal as AcceptProposal
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AcceptProposal as Tasks4
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AcceptancePolicyDiscovery as AcceptancePolicyDiscovery
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import AcceptancePolicyDiscovery as BundledAcceptancePolicyDiscovery
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AcceptancePolicyDiscovery as GetAdCPCapabilitiesResponseMediaBuyAcceptancePolicyDiscovery
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountChangeFeedSupported as AccountChangeFeedSupported
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AccountChangeFeedUnsupported as AccountChangeFeedUnsupported
@@ -21703,9 +20382,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import AudienceTargeting as GetAdCPCapabilitiesResponseMediaBuyAudienceTargeting
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Brand as Brand
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Brand as GetAdCPCapabilitiesResponseBrand
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import BudgetCapping as BudgetCapping
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import BudgetCapping as GetAdCPCapabilitiesResponseMediaBuyBudgetCapping
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import BudgetCappingTimezoneBasis as BudgetCappingTimezoneBasis
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import BudgetCappingTimezoneBasis as GetAdCPCapabilitiesResponseBudgetCappingTimezoneBasis
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import BuildCreative as BuildCreative
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import BuildCreative as Tasks6
@@ -21715,13 +20392,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChangeNotificationsSupported as Notifications
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChangeNotificationsSupportedEventTypesItem as CapabilityChangeNotificationsSupportedEventTypesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChangeNotificationsUnsupported as CapabilityChangeNotificationsUnsupported
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChanges as CapabilityChanges
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChanges as GetAdCPCapabilitiesResponseAdcpCapabilityChanges
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityChangesNotifications as GetAdCPCapabilitiesResponseAdcpCapabilityChangesNotifications
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityReportingDeliveryMethod as CapabilityReportingDeliveryMethod
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CapabilityReportingDeliveryMethod as GetAdCPCapabilitiesResponseCapabilityReportingDeliveryMethod
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeFeed as AccountManagementCapabilitiesChangeFeed
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeFeed as ChangeFeed
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ChangeableAttributesItem as AccountRequestsSupportedChangeableAttributesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComplianceTesting as ComplianceTesting
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ComplianceTesting as GetAdCPCapabilitiesResponseComplianceTesting
@@ -21732,14 +20406,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ControlMediaBuy as Tasks5
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ConversionTracking as ConversionTracking
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ConversionTracking as GetAdCPCapabilitiesResponseMediaBuyConversionTracking
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import CoversContentDigest as CoversContentDigest
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CoversContentDigest as GetAdCPCapabilitiesResponseRequestSigningCoversContentDigest
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreateMediaBuy as CreateMediaBuy
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreateMediaBuy as Tasks1
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreateMediaBuyModesItem as CreateMediaBuyModesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Creative as CapabilitiesCreative
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Creative as GetAdCPCapabilitiesResponseCreative
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreativeApprovalMode as CreativeApprovalMode
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreativeApprovalMode as GetAdCPCapabilitiesResponseMediaBuyCreativeApprovalMode
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreativeFeaturesItem as GetAdCPCapabilitiesResponseGovernanceCreativeFeaturesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import CreativeSpecs as CreativeSpecs
@@ -21751,7 +20423,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Execution as Execution
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Execution as GetAdCPCapabilitiesResponseMediaBuyExecution
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ExtensionsSupportedItem as ExtensionsSupportedItem
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import FrequencyCapping as FrequencyCapping
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import FrequencyCapping as GetAdCPCapabilitiesResponseMediaBuyFrequencyCapping
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Gender as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingDemographicsGender
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GeoMetros as GeoMetros
@@ -21766,7 +20437,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Governance as GetAdCPCapabilitiesResponseGovernance
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Governance as Governance
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import GovernanceEnforcement as GetAdCPCapabilitiesResponseAdcpGovernanceEnforcement
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import GovernanceEnforcement as GovernanceEnforcement
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import HoldSemantics as GetAdCPCapabilitiesResponseMediaBuyProposalRefinementHoldSemantics
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Idempotency as GetAdCPCapabilitiesResponseAdcpIdempotency
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Idempotency as Idempotency
@@ -21775,7 +20445,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdempotencyUnsupported as IdempotencyUnsupported
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Identity as GetAdCPCapabilitiesResponseIdentity
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as AccountManagementCapabilitiesIdentityUpdates
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import IdentityUpdates as IdentityUpdates
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Implementation as GetAdCPCapabilitiesResponseAdcpImplementation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Implementation as Implementation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ItemPattern as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItemPattern
@@ -21790,13 +20459,11 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import LifecycleToolsItem as LifecycleTool
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import LiveUpdates as GetAdCPCapabilitiesResponseCreativeLiveUpdates
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Localization as GetAdCPCapabilitiesResponseCreativeLocalization
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import Localization as Localization
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import MatchingLatencyHours as GetAdCPCapabilitiesResponseMediaBuyAudienceTargetingMatchingLatencyHours
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import MatchingLatencyHours as MatchingLatencyHours
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Measurement as GetAdCPCapabilitiesResponseMeasurement
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Measurement as Measurement
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import MeasurementGateway as GetAdCPCapabilitiesResponseMeasurementGateway
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import MeasurementGateway as MeasurementGateway
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import MediaBuyAudienceEvidence as GetAdCPCapabilitiesResponseMediaBuyAudienceEvidence
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import MediaBuyContentStandards as CapabilitiesContentStandards
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import MediaBuyContentStandards as GetAdCPCapabilitiesResponseMediaBuyContentStandards
@@ -21809,7 +20476,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import NegativeKeywords as GetAdCPCapabilitiesResponseMediaBuyExecutionTargetingNegativeKeywords
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import NegativeKeywords as NegativeKeywords
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Oauth as GetAdCPCapabilitiesResponseOauth
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import Oauth as Oauth
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OpenOpportunities as GetAdCPCapabilitiesResponseMediaBuyOpenOpportunities
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OpenOpportunities as OpenOpportunities
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import OperationSourcesItem as GetAdCPCapabilitiesResponseRequestSigningOperationSourcesItem
@@ -21821,7 +20487,6 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Preview as GetAdCPCapabilitiesResponseCreativePreview
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Preview as Preview
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Principal as GetAdCPCapabilitiesResponseAdcpPrincipal
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import Principal as Principal
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Profile as GetAdCPCapabilitiesResponseWebhookSigningProfile
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ProfilesItem as GetAdCPCapabilitiesResponseRequestSigningProfilesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import PropagationSurfacesItem as GetAdCPCapabilitiesResponseMediaBuyPropagationSurfacesItem
@@ -21833,28 +20498,22 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ProtocolTransportType as GetAdCPCapabilitiesResponseSponsoredIntelligenceEndpointPreferred
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ProtocolTransportType as Type6
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RegistrationTask as CapabilityChangeNotificationsSupportedRegistrationTask
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import RegistrationTask as RegistrationTask
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RelationshipNotifications as GetAdCPCapabilitiesResponseMediaBuyRelationshipNotifications
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import RelationshipNotifications as RelationshipNotifications
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RelationshipNotificationsEventTypesItem as GetAdCPCapabilitiesResponseMediaBuyRelationshipNotificationsEventTypesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ReportingDestinationOfferingsItem as GetAdCPCapabilitiesResponseAdcpPrincipalReportingDestinationOfferingsItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import ReportingDestinationOfferingsItem as ReportingDestinationOffering
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RepresentationResolution as GetAdCPCapabilitiesResponseCreativeRepresentationResolution
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import RepresentationResolution as RepresentationResolution
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RequestSigning as GetAdCPCapabilitiesResponseRequestSigning
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RequestSigning as RequestSigning
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Requests as AccountManagementCapabilitiesRequests
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RightsAttestations as GetAdCPCapabilitiesResponseMediaBuyRightsAttestations
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import RightsAttestations as RightsAttestations
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RightsAttestationsRequirement as GetAdCPCapabilitiesResponseMediaBuyRightsAttestationsRequirement
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RoutesItem as CapabilitiesPreviewRoute
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RoutesItem as GetAdCPCapabilitiesResponseCreativePreviewRoutesItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import RuntimeAttestations as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestations
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import RuntimeAttestations as RuntimeAttestations
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SdksItem as GetAdCPCapabilitiesResponseAdcpImplementationSdksItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SdksItem as Sdk
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalActivation as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestationsSignalActivation
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalActivation as SignalActivation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalActivationRequirement as GetAdCPCapabilitiesResponseGovernanceRuntimeAttestationsSignalActivationRequirement
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import Signals as GetAdCPCapabilitiesResponseSignals
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import SignalsFeatures as Features
@@ -21892,13 +20551,10 @@ if TYPE_CHECKING:
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import UpdateRights as UpdateRights
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import VariantDimensionsItem as GetAdCPCapabilitiesResponseCreativeMultiplicityVariantDimensionsItem
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import VastValidation as GetAdCPCapabilitiesResponseMediaBuyExecutionCreativeSpecsVastValidation
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import VastValidation as VastValidation
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import WebhookSigning as GetAdCPCapabilitiesResponseWebhookSigning
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import WebhookSigning as WebhookSigning
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import WholesaleFeedVersioning as GetAdCPCapabilitiesResponseWholesaleFeedVersioning
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import WholesaleFeedVersioning as WholesaleFeedVersioning
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import WholesaleFeedWebhooks as GetAdCPCapabilitiesResponseWholesaleFeedWebhooks
-    from adcp.types._schemas.protocol.get_adcp_capabilities_response import WholesaleFeedWebhooks as WholesaleFeedWebhooks
     from adcp.types._schemas.protocol.get_adcp_capabilities_response import WholesaleFeedWebhooksEventTypesItem as GetAdCPCapabilitiesResponseWholesaleFeedWebhooksEventTypesItem
     from adcp.types._schemas.protocol.get_principal_request import GetPrincipalRequest as GetPrincipalRequest
     from adcp.types._schemas.protocol.get_principal_request import ReportingSubscriptionPage as GetPrincipalRequestReportingSubscriptionPage
@@ -22037,28 +20693,22 @@ if TYPE_CHECKING:
     from adcp.types._schemas.sponsored_intelligence.si_get_offering_response import SIGetOfferingResponseOffering as SIGetOfferingResponseOffering
     from adcp.types._schemas.sponsored_intelligence.si_identity import Item as ConsentScopeEnum
     from adcp.types._schemas.sponsored_intelligence.si_identity import Item as SIIdentityConsentScopeItem
-    from adcp.types._schemas.sponsored_intelligence.si_identity import PrivacyPolicyAcknowledged as PrivacyPolicyAcknowledged
     from adcp.types._schemas.sponsored_intelligence.si_identity import PrivacyPolicyAcknowledged as SIIdentityPrivacyPolicyAcknowledged
     from adcp.types._schemas.sponsored_intelligence.si_identity import SIIdentity as SIIdentity
     from adcp.types._schemas.sponsored_intelligence.si_identity import SIIdentity as SiIdentity
     from adcp.types._schemas.sponsored_intelligence.si_identity import ShippingAddress as SIIdentityUserShippingAddress
-    from adcp.types._schemas.sponsored_intelligence.si_identity import ShippingAddress as ShippingAddress
     from adcp.types._schemas.sponsored_intelligence.si_identity import User as SIIdentityUser
-    from adcp.types._schemas.sponsored_intelligence.si_identity import User as User
     from adcp.types._schemas.sponsored_intelligence.si_initiate_session_request import SIInitiateSessionRequest as SIInitiateSessionRequest
     from adcp.types._schemas.sponsored_intelligence.si_initiate_session_request import SIInitiateSessionRequest as SiInitiateSessionRequest
     from adcp.types._schemas.sponsored_intelligence.si_initiate_session_response import Response as SIInitiateSessionResponseResponse
     from adcp.types._schemas.sponsored_intelligence.si_initiate_session_response import SIInitiateSessionResponse as SIInitiateSessionResponse
     from adcp.types._schemas.sponsored_intelligence.si_initiate_session_response import SIInitiateSessionResponse as SiInitiateSessionResponse
-    from adcp.types._schemas.sponsored_intelligence.si_send_message_request import ActionResponse as ActionResponse
     from adcp.types._schemas.sponsored_intelligence.si_send_message_request import ActionResponse as SISendMessageRequestActionResponse
     from adcp.types._schemas.sponsored_intelligence.si_send_message_request import SISendMessageRequest as SISendMessageRequest
     from adcp.types._schemas.sponsored_intelligence.si_send_message_request import SISendMessageRequest as SiSendActionResponseRequest
     from adcp.types._schemas.sponsored_intelligence.si_send_message_request import SISendMessageRequest as SiSendMessageRequest
     from adcp.types._schemas.sponsored_intelligence.si_send_message_request import SISendMessageRequest as SiSendTextMessageRequest
-    from adcp.types._schemas.sponsored_intelligence.si_send_message_response import ContextForCheckout as ContextForCheckout
     from adcp.types._schemas.sponsored_intelligence.si_send_message_response import ContextForCheckout as SISendMessageResponseHandoffContextForCheckout
-    from adcp.types._schemas.sponsored_intelligence.si_send_message_response import Handoff as Handoff
     from adcp.types._schemas.sponsored_intelligence.si_send_message_response import Handoff as SISendMessageResponseHandoff
     from adcp.types._schemas.sponsored_intelligence.si_send_message_response import HandoffType as SISendMessageResponseHandoffType
     from adcp.types._schemas.sponsored_intelligence.si_send_message_response import Intent as SISendMessageResponseHandoffIntent
@@ -22068,24 +20718,18 @@ if TYPE_CHECKING:
     from adcp.types._schemas.sponsored_intelligence.si_send_message_response import SISendMessageResponse as SiSendMessageResponse
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import DeclaredBy as SISponsoredContextDeclaredBy
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import DeclaredBy as SiSponsoredContextDeclaredBy
-    from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import DisclosureObligation as DisclosureObligation
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import DisclosureObligation as SISponsoredContextDisclosureObligation
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import Item as SISponsoredContextDisclosureObligationJurisdictionsItem
-    from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import PayingPrincipal as PayingPrincipal
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import PayingPrincipal as SISponsoredContextPayingPrincipal
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import PayingPrincipalAccount as SISponsoredContextPayingPrincipalAccount
-    from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import Proximity as Proximity
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import Proximity as SISponsoredContextDisclosureObligationProximity
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import Role as SISponsoredContextDeclaredByRole
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import SISponsoredContext as SISponsoredContext
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import SISponsoredContext as SiSponsoredContext
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import Timing as SISponsoredContextDisclosureObligationTiming
-    from adcp.types._schemas.sponsored_intelligence.si_sponsored_context import Timing as Timing
-    from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import DisclosureCommitment as DisclosureCommitment
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import DisclosureCommitment as SISponsoredContextReceiptHostReceiptDisclosureCommitment
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import DisclosureCommitmentStatus as SISponsoredContextReceiptHostReceiptDisclosureCommitmentStatus
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import DisclosureCommitmentStatus as Status46
-    from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import HostReceipt as HostReceipt
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import HostReceipt as SISponsoredContextReceiptHostReceipt
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import HostReceiptStatus as SISponsoredContextReceiptHostReceiptStatus
     from adcp.types._schemas.sponsored_intelligence.si_sponsored_context_receipt import SISponsoredContextReceipt as SISponsoredContextReceipt
@@ -22095,13 +20739,9 @@ if TYPE_CHECKING:
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import SITerminateSessionRequest as SiTerminateSessionRequest
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import SITerminateSessionRequestReason as SITerminateSessionRequestReason
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import TerminationContext as SITerminateSessionRequestTerminationContext
-    from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import TerminationContext as TerminationContext
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import TransactionIntent as SITerminateSessionRequestTerminationContextTransactionIntent
-    from adcp.types._schemas.sponsored_intelligence.si_terminate_session_request import TransactionIntent as TransactionIntent
-    from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import AcpHandoff as AcpHandoff
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import AcpHandoff as SITerminateSessionResponseAcpHandoff
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import Action as SITerminateSessionResponseFollowUpAction
-    from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import FollowUp as FollowUp
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import FollowUp as SITerminateSessionResponseFollowUp
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import SITerminateSessionResponse as SITerminateSessionResponse
     from adcp.types._schemas.sponsored_intelligence.si_terminate_session_response import SITerminateSessionResponse as SiTerminateSessionResponse
@@ -22138,14 +20778,12 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trusted_match.available_package import AvailablePackage as AvailablePackage
     from adcp.types._schemas.trusted_match.context_match_request import ContextMatchRequest as ContextMatchRequest
     from adcp.types._schemas.trusted_match.context_match_request import ContextSignals as ContextMatchRequestContextSignals
-    from adcp.types._schemas.trusted_match.context_match_request import ContextSignals as ContextSignals
     from adcp.types._schemas.trusted_match.context_match_request import Geo as ContextMatchRequestGeo
     from adcp.types._schemas.trusted_match.context_match_request import Item as ArtifactRef
     from adcp.types._schemas.trusted_match.context_match_request import Item as ContextMatchRequestArtifactRefsItem
     from adcp.types._schemas.trusted_match.context_match_request import ItemType as ContextMatchRequestArtifactRefsItemType
     from adcp.types._schemas.trusted_match.context_match_request import Metro as ContextMatchRequestGeoMetro
     from adcp.types._schemas.trusted_match.context_match_request import Sentiment as ContextMatchRequestContextSignalsSentiment
-    from adcp.types._schemas.trusted_match.context_match_request import Sentiment as Sentiment
     from adcp.types._schemas.trusted_match.context_match_response import ContextMatchResponseRouterPublisher as ContextMatchResponse
     from adcp.types._schemas.trusted_match.context_match_response import ContextMatchResponseRouterPublisher as ContextMatchResponseRouterPublisher
     from adcp.types._schemas.trusted_match.context_match_response import ContextMatchResponseRouterPublisherTargetingKvs as ContextMatchResponseRouterPublisherTargetingKvs
@@ -22157,9 +20795,7 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trusted_match.error import Code as TMPErrorCode
     from adcp.types._schemas.trusted_match.error import TMPError as TMPError
     from adcp.types._schemas.trusted_match.error import TMPError as TmpError
-    from adcp.types._schemas.trusted_match.identity_match_request import Attestation as Attestation
     from adcp.types._schemas.trusted_match.identity_match_request import Attestation as IdentityMatchRequestIdentitiesItemAttestation
-    from adcp.types._schemas.trusted_match.identity_match_request import Consent as Consent
     from adcp.types._schemas.trusted_match.identity_match_request import Consent as IdentityMatchRequestConsent
     from adcp.types._schemas.trusted_match.identity_match_request import IdentitiesItem as Identity
     from adcp.types._schemas.trusted_match.identity_match_request import IdentitiesItem as IdentityMatchRequestIdentitiesItem
@@ -22167,21 +20803,18 @@ if TYPE_CHECKING:
     from adcp.types._schemas.trusted_match.identity_match_request import SealedCredentialsItem as IdentityMatchRequestSealedCredentialsItem
     from adcp.types._schemas.trusted_match.identity_match_request import SealedCredentialsItem as SealedCredential
     from adcp.types._schemas.trusted_match.identity_match_request import VerificationLevel as IdentityMatchRequestIdentitiesItemAttestationVerificationLevel
-    from adcp.types._schemas.trusted_match.identity_match_request import VerificationLevel as VerificationLevel
     from adcp.types._schemas.trusted_match.identity_match_response import IdentityMatchResponseRouterPublisher as IdentityMatchResponse
     from adcp.types._schemas.trusted_match.identity_match_response import IdentityMatchResponseRouterPublisher as IdentityMatchResponseRouterPublisher
     from adcp.types._schemas.trusted_match.identity_match_response import Value as IdentityMatchResponseRouterPublisherTmpxProvidersValue
     from adcp.types._schemas.trusted_match.identity_match_response import Value as TmpxProviders
     from adcp.types._schemas.trusted_match.offer import Offer as Offer
     from adcp.types._schemas.trusted_match.offer import Offer as TmpOffer
-    from adcp.types._schemas.trusted_match.offer_price import Model as Model
     from adcp.types._schemas.trusted_match.offer_price import Model as OfferPriceModel
     from adcp.types._schemas.trusted_match.offer_price import OfferPrice as OfferPrice
     from adcp.types._schemas.trusted_match.provider_context_match_response import ContextMatchResponseProviderRouter as ContextMatchResponseProviderRouter
     from adcp.types._schemas.trusted_match.provider_context_match_response import ContextMatchResponseProviderRouterTargetingKvs as ContextMatchResponseProviderRouterTargetingKvs
     from adcp.types._schemas.trusted_match.provider_context_match_response import Signals as ContextMatchResponseProviderRouterSignals
     from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as IdentityMatchResponseProviderRouter
-    from adcp.types._schemas.trusted_match.provider_identity_match_response import IdentityMatchResponseProviderRouter as ProviderIdentityMatchResponse
     from adcp.types._schemas.trusted_match.provider_registration import ContextMatch as ContextMatch
     from adcp.types._schemas.trusted_match.provider_registration import ContextMatch as TmpProviderRegistration1
     from adcp.types._schemas.trusted_match.provider_registration import IdentityMatch as IdentityMatch
@@ -22216,7 +20849,6 @@ if TYPE_CHECKING:
     from adcp.types.base import AdcpResponse as AdcpResponse
     from adcp.types.base import MessageFormatter as MessageFormatter
     from adcp.types.base import NoExplicitNull as NoExplicitNull
-    from adcp.types.base import PydanticUndefined as PydanticUndefined
     from adcp.types.base import RegistryBaseModel as RegistryBaseModel
     from adcp.types.base import SchemaInt as SchemaInt
     from adcp.types.base import WireUrl as WireUrl
@@ -22233,7 +20865,6 @@ if TYPE_CHECKING:
     from adcp.types.brand import LocalizedStringList as LocalizedStringList
     from adcp.types.brand import LocalizedStringListEntry as LocalizedStringListEntry
     from adcp.types.brand import LogoId as LogoId
-    from adcp.types.constraints import T as T
     from adcp.types.envelopes import FailedResponse as FailedResponse
     from adcp.types.error_narrowing import narrow_union_errors as narrow_union_errors
     from adcp.types.media_buy_status_helpers import MEDIA_BUY_LEGACY_STATUS_VALUES as MEDIA_BUY_LEGACY_STATUS_VALUES
@@ -22286,18 +20917,13 @@ if TYPE_CHECKING:
     from adcp.types.registry import CommunityMirrorDeleteResponse as CommunityMirrorDeleteResponse
     from adcp.types.registry import CommunityMirrorGetResponse as CommunityMirrorGetResponse
     from adcp.types.registry import CommunityMirrorListResponse as CommunityMirrorListResponse
-    from adcp.types.registry import CommunityMirrorPublishCollectionsRequest as AdcpAgentsAuthorization25
     from adcp.types.registry import CommunityMirrorPublishCollectionsRequest as CommunityMirrorPublishCollectionsRequest
     from adcp.types.registry import CommunityMirrorPublishError as CommunityMirrorPublishError
-    from adcp.types.registry import CommunityMirrorPublishFormatsRequest as AdcpAgentsAuthorization22
     from adcp.types.registry import CommunityMirrorPublishFormatsRequest as CommunityMirrorPublishFormatsRequest
-    from adcp.types.registry import CommunityMirrorPublishPlacementsRequest as AdcpAgentsAuthorization24
     from adcp.types.registry import CommunityMirrorPublishPlacementsRequest as CommunityMirrorPublishPlacementsRequest
-    from adcp.types.registry import CommunityMirrorPublishPropertiesRequest as AdcpAgentsAuthorization23
     from adcp.types.registry import CommunityMirrorPublishPropertiesRequest as CommunityMirrorPublishPropertiesRequest
     from adcp.types.registry import CommunityMirrorPublishRequest as CommunityMirrorPublishRequest
     from adcp.types.registry import CommunityMirrorPublishResponse as CommunityMirrorPublishResponse
-    from adcp.types.registry import CommunityMirrorPublishSignalsRequest as AdcpAgentsAuthorization26
     from adcp.types.registry import CommunityMirrorPublishSignalsRequest as CommunityMirrorPublishSignalsRequest
     from adcp.types.registry import CommunityMirrorSummary as CommunityMirrorSummary
     from adcp.types.registry import CompanySearchResult as CompanySearchResult
@@ -22334,7 +20960,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import OrganizationCompanyType as OrganizationCompanyType
     from adcp.types.registry import OrganizationRevenueTier as OrganizationRevenueTier
     from adcp.types.registry import OutboundRequest as OutboundRequest
-    from adcp.types.registry import PolicyEnforcement as PolicyEnforcement
     from adcp.types.registry import PolicyExemplarFail as PolicyExemplarFail
     from adcp.types.registry import PolicyExemplarPass as PolicyExemplarPass
     from adcp.types.registry import PolicyReviewStatus as PolicyReviewStatus
@@ -22373,30 +20998,6 @@ if TYPE_CHECKING:
     from adcp.types.registry import VerifiedByAao as VerifiedByAao
     from adcp.types.registry import VerifiedSpecialism as VerifiedSpecialism
     from adcp.types.variants import SchemaVariant as SchemaVariant
-    from adcp.validation.schema_loader import get_named_validator as get_named_validator
-    from collections.abc import Iterator as Iterator
-    from datetime import datetime as datetime
-    from enum import IntEnum as IntEnum
-    from functools import cache as cache
-    from pathlib import Path as Path
-    from pydantic._internal._mock_val_ser import MockValSer as MockValSer
-    from pydantic._internal._mock_val_ser import set_model_mocks as set_model_mocks
-    from pydantic.annotated_handlers import GetJsonSchemaHandler as GetJsonSchemaHandler
-    from pydantic.functional_serializers import model_serializer as model_serializer
-    from pydantic.functional_validators import BeforeValidator as BeforeValidator
-    from pydantic.functional_validators import model_validator as model_validator
-    from pydantic.networks import EmailStr as EmailStr
-    from pydantic.types import Discriminator as Discriminator
-    from pydantic.types import Tag as Tag
-    from pydantic_core._pydantic_core import PydanticSerializationError as PydanticSerializationError
-    from pydantic_core._pydantic_core import SchemaSerializer as SchemaSerializer
-    from pydantic_core._pydantic_core import SchemaValidator as SchemaValidator
-    from pydantic_core.core_schema import SerializationInfo as SerializationInfo
-    from pydantic_core.core_schema import SerializerFunctionWrapHandler as SerializerFunctionWrapHandler
-    from pydantic_core.core_schema import ValidatorFunctionWrapHandler as ValidatorFunctionWrapHandler
-    from typing import Generic as Generic
-    from typing import Union as CoreSchema
-    from typing_extensions import TypeForm as TypeForm
 
 #: **A VENDORED WORD WHOSE CORE-SCHEMA SUBJECT IS EMITTED UNDER A DIFFERENT SPELLING**, with
 #: the evidence for every row beside it in ``codegen.facade.RENAMED_COUNTERPARTS``.  Written

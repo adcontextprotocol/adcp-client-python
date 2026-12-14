@@ -115,7 +115,6 @@ import ast
 import importlib
 import pathlib
 import pkgutil
-import sys
 from collections.abc import Iterable
 from pathlib import Path
 from types import ModuleType
@@ -306,16 +305,6 @@ def layers() -> tuple[str, ...]:
     return tuple(layer.module for layer in _lookup.CONSULTED)
 
 
-def flat_layers() -> frozenset[str]:
-    """The layers a word must NOT be routed to where anything else binds the same object.
-
-    Each one imports every domain aggregator, so a table entry naming one of them is the
-    4.4 s this generator exists to remove.  They are still RANKED rather than refused -- a
-    type alias declared nowhere else is genuinely theirs, and a slow answer is better than
-    no answer -- and :func:`owners` reports every word that lands here.
-    """
-    return frozenset(layers())
-
 #: Returned by ``getattr`` where an attribute is absent, so a binding whose value is
 #: ``None`` is distinguished from no binding at all.
 MISS = object()
@@ -496,169 +485,179 @@ def _literal_all(path: Path, producer: str, *, required: bool = True) -> list[st
     raise ValueError(f"{path} states no literal __all__, and {producer} is what writes it")
 
 
+def resolution_rows(namespace: str) -> dict[str, tuple[str, str]]:
+    """``identifier -> (module, attribute)`` for ``namespace``, from THE RESOLUTION's table.
+
+    **THE TABLE IS THE ONE DECIDER AND EVERY WRITER OF A COMPATIBILITY IDENTIFIER READS IT
+    HERE** (``docs/plan/architecture.md`` §10a; ``docs/plan/alias-layer.md`` "The
+    renderers").  ``survey/identifier-resolution.tsv`` carries one row per public
+    ``(namespace, identifier)`` over the compat namespaces, and a renderer takes the row's
+    ``(module, attribute)`` as the whole of its answer -- it formats, it never decides.
+
+    Three refusals, each a build failure and never a fallback:
+
+    * **no table** -- the resolution step has not run on this tree, so nothing may render;
+    * **a stale table** -- the recorded ``emitted-tree-digest`` is not the committed
+      tree's, which means the emission moved without a re-resolution.  This is the gate
+      CLAUDE.md records as genuinely missing: six days of silent drift between a table and
+      the emission it described;
+    * **a duplicated key** -- two rows for one identifier is two deciders again, which is
+      the disease the table exists to end.
+
+    The parse and the digest are ``survey.resolution``'s own (:func:`survey.resolution.parse`,
+    :func:`survey.resolution.tree_digest`), so this reader and the CI gate
+    (``tests/test_identifier_resolution_is_total.py``) cannot drift apart on what the
+    artifact says.
+    """
+    from survey import resolution
+
+    if not resolution.TABLE.exists():
+        raise ValueError(
+            f"{resolution.TABLE} does not exist, so no compatibility identifier is decided "
+            "and nothing may be rendered; run `python -m survey resolution --write` after "
+            "the joins (docs/plan/architecture.md §10a)"
+        )
+    table = resolution.parse(resolution.TABLE.read_text())
+    recorded = table.meta.get("emitted-tree-digest", "")
+    current = f"sha256:{resolution.tree_digest()}"
+    if recorded != current:
+        raise ValueError(
+            f"survey/identifier-resolution.tsv was decided against "
+            f"{recorded or '(no digest recorded)'} and the committed tree is {current} -- "
+            "the emission moved without a re-resolution, so rendering from it would bind "
+            "words against a tree the decisions never saw. Re-run `python -m survey "
+            "resolution --write`, review the diff as verdict transitions, then re-run this "
+            "renderer"
+        )
+    out: dict[str, tuple[str, str]] = {}
+    doubled: list[str] = []
+    for row in table.rows:
+        if row.namespace != namespace:
+            continue
+        if row.identifier in out:
+            doubled.append(row.identifier)
+        out[row.identifier] = (row.module, row.attribute)
+    if doubled:
+        raise ValueError(
+            f"{len(doubled)} identifier(s) of {namespace} carry two resolution rows, so two "
+            f"answers exist for one public word: {doubled[:10]}"
+        )
+    return out
+
+
 def owners() -> Table:
-    """Every word the facade resolves, with the ONE module that owns what it names.
+    """Every advertised word of the flat surface, RENDERED from the resolution table.
 
-    **THE CHAIN IS ASKED AND NEVER RE-IMPLEMENTED, which is :func:`words`' arrangement and
-    matters more here.**  ``adcp.types._searched`` is the nine-consult lookup
-    :func:`adcp.types.__getattr__` falls back to, and it is what this function resolves
-    every word through -- not ``getattr`` on the package, which would consult the COMMITTED
-    table first.  A table that confirmed itself is the one failure this generator must not
-    have: a wrong row would survive every regeneration and nothing downstream would say so.
+    **THE TABLE DECIDES AND THIS FUNCTION FORMATS** (``docs/plan/architecture.md`` §10a;
+    ``docs/plan/alias-layer.md``).  Each ``adcp.types`` row of
+    ``survey/identifier-resolution.tsv`` states the ONE ``(module, attribute)`` its
+    identifier delivers, and ``_OWNED``/``_SPELLED`` are those rows re-shaped and nothing
+    else.  The chain-walk, the reverse index over every module's namespace, the
+    export/size cost model and its tie-breaks -- the parts of the old derivation that were
+    DECISION -- are deleted: two classes contending for one word is the resolution's
+    question, answered with a verdict in the table, and a renderer that re-ranked the
+    offers would be a second decider.
 
-    **AND ITS ABSENCE IS A REFUSAL AND NOT A FALLBACK TO ``getattr``, WHICH IS MEASURED.**
-    A facade that predates the table has no ``_searched``, and ``getattr`` on such a file
-    looks like the chain and is not: the IMPORT SYSTEM binds a submodule as an attribute of
-    its package, so ``getattr`` answers for a word the package has already imported and
-    ``__getattr__`` is never reached.  :func:`_realised` imports the whole tree one line
-    above, which is precisely what makes every public submodule's word answer that way.
-    Measured on the bootstrap run of 2026-11-19: **13 words took the import system's answer
-    instead of the chain's** -- ``account`` became ``adcp.types.account`` where the chain
-    says ``adcp.types._schemas.core.account``, because ``legacy_names`` binds that word to
-    the document module -- and the 13 rows would have been a cold-process behaviour change
-    with nothing to say so.  So the generator refuses to write a table it cannot derive from
-    the chain, and the repair is to emit the facade from a template that carries
-    :func:`adcp.types._searched`.
+    Forbidden here, by the design: tie-breaks of any kind, consulting the live package to
+    pick an owner, and writing a word the table does not carry.  Three refusals enforce
+    it, each naming its identifiers:
 
-    **THE OWNING MODULE IS WHERE THE OBJECT WAS DEFINED, read off the object itself.**  For
-    4,946 of the 6,007 words that is ``value.__module__`` and ``value.__name__`` -- the
-    emitted class in its own document module, ``core/product.json`` ->
-    ``adcp.types._schemas.core.product.Product`` -- and the round-trip is CHECKED rather
-    than trusted: the module is imported and the attribute compared by identity, so a class
-    whose ``__module__`` lies is not written as a row.
+    * **an advertised word with no row** -- ``published()`` and the table must be the same
+      surface in both directions, or a writer would drop or invent a public word silently
+      (the measured 2026-12-13 shape: 31 ``AuthorizedAgents<N>`` words left ``__all__``
+      with nothing reporting it);
+    * **a row this tree cannot honour** -- the row's module does not import or does not
+      bind the attribute.  Nothing is written, because a stale table is a resolution
+      question and not a formatting one;
+    * **a missing or stale table**, refused by :func:`resolution_rows` before any row is
+      read.
 
-    Three kinds of word cannot answer that way, and each is read differently:
+    **TWO READINGS STAY OUTSIDE THE TABLE, AND EACH IS NAMED RATHER THAN SMUGGLED:**
 
-    * **a word that names a MODULE of ours.**  ``legacy_names`` binds 885 of upstream's
-      snake_case module spellings -- ``adcp.types.accept_proposal_request`` IS the module
-      ``adcp.types._schemas.media_buy.accept_proposal_request`` -- so the row is the dotted
-      path and the lookup is the import, with no attribute at all.  Twenty-four of them
-      name a module whose leaf is spelled otherwise (``get_principal_request`` resolves to
-      ``...protocol.get_adcp_capabilities_response``), which is why the path is written out
-      and not composed from the word.
-    * **a type ALIAS, which has no module of its own.**  ``Annotated[...]`` reports
-      ``typing`` and ``X | Y`` reports ``types``, and neither module binds the object.  What
-      declares it is the module whose body holds the assignment, and that is found by a
-      REVERSE INDEX over every module of the package: the object's ``id`` against the
-      ``(module, attribute)`` pairs that bind it.
-    * **DATA**, where the reverse index would be unsound.  ``False``, ``0``, ``()`` and a
-      short string are shared objects, so an ``id`` match says nothing about declaration --
-      it would route ``TYPE_CHECKING`` to whichever emitted module happens to bind some
-      other flag to ``False``, and a later edit to THAT module would silently change this
-      word.  So a non-type value is matched only where the attribute is spelled the SAME as
-      the word, which is a declaration and not a coincidence.
-
-    **A WORD WITH NO ANSWER IS REFUSED AND REPORTED, never guessed.**  ``refused`` is the
-    finding the task asks for; the word stays out of the table and the chain answers it as
-    before, so a refusal costs the first access and loses nothing.
+    * **``names_a_module``** -- a word that delivers a MODULE of ours, never a class.
+      Thirty-nine of them ARE the domain path (``core``, ``enums``), which the resolution
+      is forbidden to touch (§10a: the domain namespaces are the compiler's own output),
+      and the rest are upstream's snake_case module spellings, none of them advertised and
+      none of them a class contest -- a module word has exactly one possible subject.
+      They are read off the chain's own ``ModuleType`` answers, exactly as before.
+    * **``publisher_routed``** -- which rendered rows the chain cannot reach, asked of
+      ``_searched`` so ``tests/test_one_name_one_module.py`` knows which rows may disagree
+      with the chain BY DESIGN.  The chain's answer binds nothing here: the target is the
+      row's whichever way the classification falls.
     """
     facade = importlib.import_module(PACKAGE)
     resolve = getattr(facade, "_searched", None)
     if resolve is None:
         raise ValueError(
-            f"{PACKAGE} carries no _searched, so the lookup chain cannot be asked where a "
-            "word lives and `getattr` would answer for 13 of them with the import system's "
-            "own binding instead; emit the facade from a template that carries it"
+            f"{PACKAGE} carries no _searched, so the lookup chain cannot be asked which "
+            "words it reaches (the publisher-routed classification) and `getattr` would "
+            "answer with the import system's own binding instead; emit the facade from a "
+            "template that carries it"
         )
-    realised = _realised()
-    index, by_name, size, exports = _reverse(realised)
-
-    # word -> the PUBLISHER module that advertises it, for a word the chain cannot reach.
-    # Built from the same enumeration ``published`` concatenates, so the router and the
-    # advertisement range over one set.
-    by_publisher: dict[str, ModuleType] = {}
-    for relative, _ in producers(pathlib.Path(facade.__file__).parent):
-        module = f"{PACKAGE}." + relative.removesuffix(".py").replace("/", ".")
+    rows = resolution_rows(PACKAGE)
+    advertised = set(published(pathlib.Path(facade.__file__).parent))
+    missing = sorted(advertised - rows.keys())
+    orphaned = sorted(rows.keys() - advertised)
+    if missing or orphaned:
+        raise ValueError(
+            f"the facade would advertise {len(missing)} word(s) with no resolution row and "
+            f"the table carries {len(orphaned)} row(s) for nothing this surface advertises "
+            f"-- a missing row is a build failure, never a guess and never a fallback "
+            f"(missing: {missing[:10]}; orphaned: {orphaned[:10]}). The table is derived "
+            "from the surface, so after a change that moves a producer's `__all__` re-run "
+            "`python -m survey resolution --write` and review the diff as transitions, "
+            "then re-run this renderer"
+        )
+    owned: dict[str, list[str]] = {}
+    spelled: dict[str, str] = {}
+    publisher_routed: set[str] = set()
+    unhonoured: list[str] = []
+    for word in sorted(rows):
+        module, attr = rows[word]
         try:
             held = importlib.import_module(module)
-            words = getattr(held, "__all__", ()) or ()
-        except ImportError:
+            value = getattr(held, attr, MISS)
+        except Exception as raised:  # noqa: BLE001 - the refusal names the row, whatever raised
+            unhonoured.append(f"{word} -> {module}.{attr} ({type(raised).__name__}: {raised})")
             continue
-        for word in words:
-            by_publisher.setdefault(word, held)
-    owned: dict[str, list[str]] = {}
-    publisher_routed: set[str] = set()
-    spelled: dict[str, str] = {}
+        if value is MISS:
+            unhonoured.append(f"{word} -> {module}.{attr} (the module does not bind the attribute)")
+            continue
+        owned.setdefault(module, []).append(word)
+        if attr != word:
+            spelled[word] = attr
+        # The classification and never the target: a row the chain cannot reach is served
+        # by its row alone, and the gate that grades rows against the chain has to know
+        # which ones that is true of BY DESIGN.  An ImportError is a stale layer's and
+        # says nothing about this row -- the binding above has already been verified.
+        try:
+            resolve(word)
+        except AttributeError:
+            publisher_routed.add(word)
+        except ImportError:
+            pass
+    if unhonoured:
+        raise ValueError(
+            f"{len(unhonoured)} resolution row(s) cannot be honoured on this tree and "
+            f"nothing is written -- a row whose target its module does not bind is a stale "
+            f"table, not a formatting question: {unhonoured[:10]}. Re-run `python -m survey "
+            "resolution --write` against the committed tree, then this renderer"
+        )
     names_a_module: dict[str, str] = {}
-    refused: dict[str, str] = {}
     for name in _candidates(facade):
+        if name in rows:
+            continue
         try:
             value = resolve(name)
-        except AttributeError:
-            # **UNLESS A PUBLISHER ADVERTISES IT, in which case the row IS the repair** (the
-            # owner's directive of 2026-11-22).  ``_restored.py`` used to derive the flat
-            # spelling of ``registry``, ``projections``, ``variants``, ``error_narrowing``,
-            # ``_wire`` and ``media_buy_status_helpers`` at runtime; with it deleted the
-            # chain has no consult for them, so ``_searched`` misses and 30 advertised words
-            # -- ``AccountResponse``, ``AdcpRequest``, ``FailedResponse`` -- resolved
-            # nowhere. The module's own ``__all__`` names the word and the module binds it,
-            # so this is a reading of two declarations and not a guess, and ``__getattr__``
-            # reads this table BEFORE the chain.
-            publisher = by_publisher.get(name)
-            if publisher is not None:
-                publisher_routed.add(name)
-            if publisher is None:
-                # Not a word of this surface at all: a layer advertises it and no consult
-                # answers.  ``tests/test_public_api_accountability.py`` is where an
-                # advertised word that does not resolve is graded.
-                continue
-            value = getattr(publisher, name, MISS)
-            if value is MISS:
-                refused[name] = f"{publisher.__name__} advertises it and does not bind it"
-                continue
-        except ImportError as raised:
-            # **A CONSULT THAT RAISES IS ONE WORD'S REFUSAL AND NOT THE RUN'S** (the
-            # owner's directive of 2026-11-22; measured the same day).  ``_searched``
-            # imports each layer as it reaches it, so a layer left stale by another
-            # producer takes every word whose chain reaches it -- and it took the whole
-            # generator with it, twice: ``legacy_names`` naming four ``<Root>2`` words the
-            # fresh adapter table refuses, then ``compat`` naming ``adcp.types.brand``'s
-            # ``ClaimEntry``, which a fresh emission does not bind.  Both times the file
-            # that would have PUBLISHED the repaired surface was the one that could not be
-            # written, which is the worst available order of events.  So the word is
-            # refused by name with the raise as its reason, the other 4,269 are routed,
-            # and ``main`` prints every one of them.
-            refused[name] = f"{type(raised).__name__}: {raised}"
+        except (AttributeError, ImportError):
             continue
         if isinstance(value, ModuleType):
             names_a_module[name] = value.__name__
-            continue
-        where = _defined(value)
-        if where is None:
-            offers = index.get(id(value)) or by_name.get((name, id(value)))
-            if not offers:
-                kind = type(value).__name__
-                refused[name] = (
-                    f"a {kind} that no module of {PACKAGE} binds under a name of its own; "
-                    f"its __module__ is {getattr(value, '__module__', None)!r}"
-                )
-                continue
-            # **THE MODULE THAT EXPORTS THE WORD BEATS THE SMALLER ONE.**  Size cannot
-            # separate a definer from a consumer -- the two candidates for `CurrencyCode`
-            # both bind 18 names -- so without this the choice is alphabetical and the
-            # facade records a provenance that a schema edit moves. `__all__` is also the
-            # rule `no_implicit_reexport` applies, so this is what makes the written import
-            # one a type checker accepts.
-            rank, module, attr = min(
-                offers,
-                key=lambda o: (
-                    o[0],
-                    o[2] != name,
-                    o[2] not in exports.get(o[1], frozenset()),
-                    size[o[1]],
-                    o,
-                ),
-            )
-            where = (module, attr)
-        module, attr = where
-        owned.setdefault(module, []).append(name)
-        if attr != name:
-            spelled[name] = attr
     return Table(
         owned={module: tuple(sorted(found)) for module, found in sorted(owned.items())},
         spelled=dict(sorted(spelled.items())),
         names_a_module=dict(sorted(names_a_module.items())),
-        refused=dict(sorted(refused.items())),
+        refused={},
         publisher_routed=frozenset(publisher_routed),
     )
 
@@ -729,139 +728,6 @@ def _candidates(facade: ModuleType) -> list[str]:
     )
     refused = set(_lookup.NOT_ROUTED)
     return sorted({name for name in offered if name not in refused and not name.startswith("__")})
-
-
-def _defined(value: object) -> tuple[str, str] | None:
-    """The module ``value`` says it was defined in and the name it is bound to there.
-
-    ``None`` where the object does not say, or says something the module does not confirm:
-    the attribute is compared by IDENTITY, so a re-export, a renamed alias and a lying
-    ``__module__`` all fall through to the reverse index rather than becoming a row that
-    resolves to another object.
-    """
-    module = getattr(value, "__module__", None)
-    attr = getattr(value, "__name__", None)
-    if not isinstance(module, str) or not isinstance(attr, str):
-        return None
-    held = sys.modules.get(module)
-    if held is None:
-        try:
-            held = importlib.import_module(module)
-        except ImportError:
-            return None
-    return (module, attr) if getattr(held, attr, MISS) is value else None
-
-
-def _realised() -> dict[str, ModuleType]:
-    """Every module of the package, imported, so the reverse index is over all of them.
-
-    **WALKED AND NOT TAKEN OFF ``sys.modules``, which is what makes the table
-    deterministic.**  A reading of ``sys.modules`` would carry whatever the resolution order
-    happened to import, so two runs over the same tree could write different rows for a
-    word two modules bind.  The walk imports the package's own tree and nothing else:
-    ``adcp.core`` is added because the SDK's 21 hand-written words are served from it, and
-    no other module of ``adcp`` is a consult of the chain.
-    """
-    package = importlib.import_module(PACKAGE)
-    for found in pkgutil.walk_packages(package.__path__, prefix=f"{PACKAGE}."):
-        try:
-            importlib.import_module(found.name)
-        except ImportError:
-            # A module of the tree that does not import is a defect of the EMISSION and is
-            # graded there (``tests_emit/``).  Here it is a module the index cannot read,
-            # and the words it would have owned are refused by name below -- which is a
-            # finding a reader can act on, where a raise would lose every other row.
-            continue
-    return {
-        name: held
-        for name, held in sorted(sys.modules.items())
-        # ``isinstance`` and not ``is not None``: a sentinel entry under a module's name is
-        # not a module and has no namespace to index, and the check that says so is the one
-        # the type checker can read.
-        if isinstance(held, ModuleType) and (name == "adcp.core" or name.startswith(f"{PACKAGE}."))
-    }
-
-
-def _reverse(
-    realised: dict[str, ModuleType],
-) -> tuple[
-    dict[int, list[tuple[int, str, str]]],
-    dict[tuple[str, int], list[tuple[int, str, str]]],
-    dict[str, int],
-    dict[str, frozenset[str]],
-]:
-    """The two indexes a word with no ``__module__`` is looked up in, each module's size, and
-    what each module EXPORTS.
-
-    ``index`` is keyed on the object's ``id`` alone and is restricted to TYPE-LIKE values --
-    a class, or something ``typing``/``types`` built, which is what a type alias is.  A
-    shared immutable (``False``, ``0``, ``()``) is kept out of it on purpose:
-    :func:`owners` says why, and ``by_name`` -- keyed on the attribute AND the object -- is
-    where such a value is answered, because an attribute spelled like the word is a
-    declaration while an ``id`` match is not.
-
-    ``size`` is how many names each module binds, which is the tie-break between two modules
-    that both declare one alias: the smaller namespace is the cheaper import, and it is a
-    measurement rather than a preference about paths.
-
-    ``exports`` is each module's ``__all__``, and it is the tie-break that has to come FIRST,
-    because size cannot tell a definer from a consumer. ``CurrencyCode`` is defined at
-    ``_schemas/core/currency_code.py``; ``_schemas/core/account_candidate.py`` imports it to
-    type one field; both are rank 1, and both bind exactly 18 names -- so the choice fell to
-    alphabetical order and the consumer won. The emitted modules already carry the answer,
-    and it is the same rule mypy applies: ``currency_code.__all__`` is ``['CurrencyCode']``
-    and ``account_candidate.__all__`` is ``['AccountCandidate']``. Measured 2026-12-12, the
-    facade wrote 168 imports mypy refuses under ``no_implicit_reexport``, every one of them a
-    name taken from a module that only consumes it.
-    """
-    index: dict[int, list[tuple[int, str, str]]] = {}
-    by_name: dict[tuple[str, int], list[tuple[int, str, str]]] = {}
-    size: dict[str, int] = {}
-    exports: dict[str, frozenset[str]] = {}
-    shared = (bool, int, float, str, bytes, tuple, frozenset, type(None))
-    # Asked once rather than per module: :func:`flat_layers` reads the chain, which is an
-    # import, and the answer is the same for all 1,437 of them.
-    flat = flat_layers()
-    for module, held in realised.items():
-        bound = vars(held)
-        size[module] = len(bound)
-        declared = bound.get("__all__")
-        exports[module] = frozenset(
-            word for word in declared if isinstance(word, str)
-        ) if isinstance(declared, (list, tuple)) else frozenset()
-        where = _rank(module, held, flat)
-        for attr, value in sorted(bound.items()):
-            by_name.setdefault((attr, id(value)), []).append((where, module, attr))
-            typelike = isinstance(value, type) or type(value).__module__ in (
-                "typing",
-                "types",
-                "typing_extensions",
-            )
-            if typelike and not isinstance(value, shared):
-                index.setdefault(id(value), []).append((where, module, attr))
-    return index, by_name, size, exports
-
-
-def _rank(module: str, held: ModuleType, flat: frozenset[str]) -> int:
-    """How good an owner ``module`` is for a word, lowest first.
-
-    The order is §1's own architecture read as a cost: a DOCUMENT module is one document's
-    classes and imports what their annotations name (rank 1); a hand-written leaf is itself
-    (rank 2); a PACKAGE or a domain aggregator is every document under it (rank 3); and a
-    flat layer is the whole surface, which is the cost this table exists to remove (rank 4).
-
-    ``flat`` is :func:`flat_layers`' answer, handed in because it is now derived from the
-    live chain rather than being a module constant -- so it is one import per run and not
-    one per module ranked.
-    """
-    if module in flat:
-        return 4
-    package = hasattr(held, "__path__")
-    if module.startswith(f"{PACKAGE}._schemas.") and not package:
-        return 1
-    if package or module.startswith(f"{PACKAGE}._surface"):
-        return 3
-    return 2
 
 
 def literal(names: Iterable[str]) -> str:
@@ -1148,9 +1014,11 @@ def module(names: Iterable[str], table: Table) -> str:
 #: ``docs/adapter-surface-pipeline.md`` is the runbook and
 #: ``scripts/regenerate_facade.py``'s docstring is the one-line form of it.
 PIPELINE = (
-    "emit the tree, then `survey/adapter_surface.py --write`, then "
+    "emit the tree, then the joins, then `python -m survey resolution --write`, then "
+    "`survey/adapter_surface.py --write`, then "
     "`python -m survey emit_legacy_names`, then `scripts/regenerate_facade.py` "
-    "(docs/adapter-surface-pipeline.md)"
+    "(docs/adapter-surface-pipeline.md; the resolution step is "
+    "docs/plan/architecture.md §10a)"
 )
 
 

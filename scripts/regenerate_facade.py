@@ -9,6 +9,14 @@ package rather than of the bundle. Most of what it reads is ``survey/``'s output
 than the compiler's, so the facade is a function of the package and not of the schemas,
 and re-deriving it does not need a compile.
 
+**WHAT DECIDES EVERY BINDING IS ``survey/identifier-resolution.tsv``** (THE RESOLUTION,
+``docs/plan/architecture.md`` §10a). ``facade.owners`` renders that table's
+``adcp.types`` rows and refuses -- nothing written, the identifiers named -- an
+advertised word with no row, a row whose target this tree does not bind, and a table
+whose recorded emitted-tree digest is not the committed tree's. So this script runs
+AFTER ``python -m survey resolution --write`` in the regeneration order, and a refusal
+here is the resolution being stale, never a formatting fault.
+
 **WHAT IT DOES NOT OWN IS THE LOOKUP.** The consult chain is
 ``src/adcp/types/_lookup.py``, a hand-written module that is type-checked and linted like
 any other; this script rewrites the literals and the shim around them and never that

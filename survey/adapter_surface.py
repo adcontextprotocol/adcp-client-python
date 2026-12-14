@@ -3894,6 +3894,52 @@ COMPAT_ROOTS = frozenset(
     }
 )
 
+#: **THE MODULES THE RESOLUTION GOVERNS, by the namespace key its table carries**
+#: (``docs/plan/architecture.md`` §10a; ``docs/plan/alias-layer.md`` "The renderers").
+#: ``survey/identifier-resolution.tsv`` holds one row per public ``(namespace,
+#: identifier)`` over exactly these namespaces, and :func:`write_modules` RENDERS those
+#: rows -- the import's target comes from the row and never from the join, and an
+#: identifier the writer would bind with no row is a raise naming it, never a fallback.
+#: The flat namespace's rows are keyed ``adcp.types._adapter`` because ``_adapter.py`` is
+#: the module that binds them.
+#:
+#: A module path absent here (``_generated``, ``capabilities``, the delegating
+#: namespaces) has no namespace in the committed table, so its bindings stay the join's
+#: own rendering -- a recorded residue of the design, not a decision smuggled back in.
+RESOLUTION_RENDERED: dict[str, str] = {
+    "adcp.types": "adcp.types._adapter",
+    "adcp.types.aliases": "adcp.types.aliases",
+    "adcp.types.legacy": "adcp.types.legacy",
+    "adcp.types.experimental_identity": "adcp.types.experimental_identity",
+}
+
+
+def _resolution_governs(out: Path) -> bool:
+    """Is ``out`` the COMMITTED surface -- the one tree the resolution table describes?
+
+    The table's rows are statements about ``src/adcp/types``; a gate handing
+    :func:`write_modules` a ``tmp_path`` tree of forged rows is proving the ownership and
+    confinement clauses, and the table carries no row for a forged identifier to render.
+    So the row requirement binds exactly where the decided surface is being written, which
+    is also the only tree a consumer imports.
+    """
+    committed = Path(__file__).resolve().parents[1] / "src" / "adcp" / "types"
+    return out.resolve() == committed
+
+
+@functools.cache
+def _decided_rows(namespace: str) -> dict[str, tuple[str, str]]:
+    """The resolution table's rows for ``namespace``, read once per run.
+
+    ``codegen.facade.resolution_rows`` is the one reader every renderer shares; it refuses
+    a missing table, a duplicated key and a table whose recorded emitted-tree digest is
+    not the committed tree's -- so by the time a row reaches this writer, the table is
+    known to describe the tree being written beside.
+    """
+    from codegen.facade import resolution_rows
+
+    return resolution_rows(namespace)
+
 
 def _public_pairs(row: dict) -> list:
     """The ``[module, word]`` pairs a row's ``public`` column holds, parsed and not split.
@@ -4280,6 +4326,12 @@ def write_modules(
         if held is not None:
             refused_paths[module] = f"{target.name}: {held}"
             continue
+        # **THE ROWS THIS MODULE RENDERS, where the resolution governs it** (§10a).  For a
+        # governed module the join below still decides WHICH identifiers are candidates and
+        # which are refused with a reason, but every BINDING's target is the row's -- the
+        # writer formats, it never decides -- and a candidate with no row raises by name.
+        resolved_ns = RESOLUTION_RENDERED.get(module) if _resolution_governs(out) else None
+        decided = _decided_rows(resolved_ns) if resolved_ns is not None else None
         statements: list[str] = []
         unions: list[str] = []
         names: list[str] = []
@@ -4333,10 +4385,7 @@ def write_modules(
                 tuple(p) if p else tuple(k.rsplit(".", 1))
                 for p, k in zip(row["public"], row["target"])
             ]
-            if len(paths) == 1:
-                mod, word = paths[0]
-                statements.append(f"from {mod} import {word} as {row['name']}")
-            elif row.get("method") == "enum":
+            if len(paths) > 1 and row.get("method") == "enum":
                 # **AND NEVER FOR AN ENUMERATION**, the second half of the clause below and
                 # the one `adcp-client-python-69mi` is about.  Refused HERE as well as at the
                 # key, because this is the line that wrote the type: a union of arms has
@@ -4349,6 +4398,62 @@ def write_modules(
                     f"enumeration and the subject is {len(paths)} of ours"
                 )
                 continue
+            if decided is not None:
+                # **THE ROW IS THE BINDING.**  For a module the resolution governs, the
+                # target comes from `survey/identifier-resolution.tsv` and never from the
+                # join -- and a candidate with NO row is a raise naming it, so a missing
+                # row is a build failure rather than a silent rebinding (the measured
+                # 2026-12-13 shape: 31 `AuthorizedAgents<N>` words left the surface with
+                # nothing reporting it).
+                answer = decided.get(row["name"])
+                if answer is None:
+                    raise ValueError(
+                        f"REFUSED: {module} would bind {row['name']!r} and "
+                        f"survey/identifier-resolution.tsv carries no "
+                        f"({resolved_ns}, {row['name']}) row -- a writer handed no row "
+                        "writes nothing. Run `python -m survey resolution --write` after "
+                        "the joins, review the diff as verdict transitions, then re-run "
+                        "this writer"
+                    )
+                if answer == (resolved_ns, row["name"]):
+                    # The row says the module DECLARES the identifier itself, which is the
+                    # union-alias shape: the arms are the join's, the declaration is here,
+                    # and the object delivered is the one the row states -- this module's
+                    # own binding.
+                    if len(paths) == 1:
+                        raise ValueError(
+                            f"REFUSED: the resolution row for ({resolved_ns}, "
+                            f"{row['name']}) says the module declares the identifier "
+                            "itself and the join offers one import -- the table and the "
+                            "join disagree about the identifier's shape; re-run "
+                            "`python -m survey resolution --write`"
+                        )
+                    for i, (mod, word) in enumerate(paths):
+                        statements.append(f"from {mod} import {word} as _arm{i}_{row['name']}")
+                    arms = " | ".join(f"_arm{i}_{row['name']}" for i in range(len(paths)))
+                    unions.append(f"{row['name']} = {arms}")
+                else:
+                    if len(paths) > 1:
+                        raise ValueError(
+                            f"REFUSED: the resolution row for ({resolved_ns}, "
+                            f"{row['name']}) names one import and the join offers "
+                            f"{len(paths)} arms -- the table and the join disagree about "
+                            "the identifier's shape; re-run `python -m survey resolution "
+                            "--write`"
+                        )
+                    mod, word = answer
+                    if not target_resolves(f"{mod}.{word}"):
+                        raise ValueError(
+                            f"REFUSED: the resolution row for ({resolved_ns}, "
+                            f"{row['name']}) names {mod}.{word} and this tree does not "
+                            "bind it -- a row whose target its module does not bind is a "
+                            "stale table; re-run `python -m survey resolution --write` "
+                            "against the committed tree"
+                        )
+                    statements.append(f"from {mod} import {word} as {row['name']}")
+            elif len(paths) == 1:
+                mod, word = paths[0]
+                statements.append(f"from {mod} import {word} as {row['name']}")
             else:
                 # **A UNION ALIAS IS STILL A NAME.**  The arms are imported under private
                 # words and joined, so nothing is declared and every arm is the object the
@@ -4367,6 +4472,21 @@ def write_modules(
                 if word not in names:
                     statements.append(f"from adcp.types.envelopes import {word} as {word}")
                     names.append(word)
+        if decided is not None:
+            # **EVERY ROW RENDERS OR THE RUN STOPS, which is the other direction of the
+            # invariant.**  A row the loop above never bound means a screen declined an
+            # identifier the resolution decided -- the silent-drop shape, now a raise with
+            # the identifiers named instead of a word absent from `__all__` with nothing
+            # reporting it.
+            unrendered = sorted(set(decided) - set(names))
+            if unrendered:
+                raise ValueError(
+                    f"REFUSED: {len(unrendered)} resolution row(s) for {resolved_ns} were "
+                    f"not rendered into {target.name} -- the join no longer binds them or "
+                    f"a screen declined them, so the table and the join disagree: "
+                    f"{unrendered[:10]}. Run `python -m survey resolution --write` after "
+                    "the joins and review the diff as verdict transitions"
+                )
         # **A MODULE WITH NO NAME TO SERVE IS NOT CREATED, and one that already exists is
         # still rewritten.**  Both halves measured.  A refusal-only module buys exactly one
         # thing -- the import that fails says WHY -- and `from <module> import X` fails

@@ -42,6 +42,17 @@ emitted tree.  So this module repairs a stale stub and cannot notice a MISSING o
 mirror module the machinery newly imports still surfaces as ``mypy``'s
 ``import-not-found``, which is the 111-error shape ``80b76ae93`` was about.  Stated as a
 limit rather than left to be rediscovered.
+
+**WHERE THIS WRITER STANDS TO THE RESOLUTION** (``docs/plan/architecture.md`` §10a).
+Every stub here describes a DOMAIN mirror -- ``adcp.types.domains.<domain>.<document>``
+-- and the domain namespaces are deliberately NOT in
+``survey/identifier-resolution.tsv``: the emitted tree is a function of the bundle, and
+the resolution may not touch it, which is the boundary that keeps the byte-compare gate
+honest.  So this writer renders from the private module and owes the table exactly one
+thing, the ORDER: it runs after ``python -m survey resolution --write`` in the
+regeneration, and :func:`run` refuses a tree whose committed table carries another
+emission's digest -- a stale table means the resolution step was skipped, and writing
+anything past it would ship a pipeline whose decisions describe a tree nobody has.
 """
 
 from __future__ import annotations
@@ -193,6 +204,35 @@ class Report:
         }
 
 
+def _refuse_a_stale_resolution() -> None:
+    """Refuse to render when the committed resolution table is not this tree's.
+
+    The module docstring says why: the stubs are the LAST renderer in the regeneration
+    order, so a digest mismatch here means ``python -m survey resolution --write`` never
+    ran after the emission moved -- the one ordering fault a per-stub derivation cannot
+    see, because stub content is a function of the private module alone.  The parse and
+    the digest are ``survey.resolution``'s own, so this gate and the CI gate
+    (``tests/test_identifier_resolution_is_total.py``) read one artifact one way.
+    """
+    from survey import resolution
+
+    if not resolution.TABLE.exists():
+        raise ValueError(
+            f"{resolution.TABLE} does not exist -- the resolution step has not run, and "
+            "the stubs are the renderer AFTER it in the order. Run `python -m survey "
+            "resolution --write` first (docs/plan/architecture.md §10a)"
+        )
+    recorded = resolution.parse(resolution.TABLE.read_text()).meta.get("emitted-tree-digest", "")
+    current = f"sha256:{resolution.tree_digest()}"
+    if recorded != current:
+        raise ValueError(
+            f"survey/identifier-resolution.tsv was decided against "
+            f"{recorded or '(no digest recorded)'} and the committed tree is {current} -- "
+            "the emission moved without a re-resolution, so the pipeline is out of order. "
+            "Run `python -m survey resolution --write`, then the renderers, then this one"
+        )
+
+
 def run(*, check: bool) -> Report:
     """Write (or, under ``check``, only compare) every stub, and report what moved.
 
@@ -200,6 +240,7 @@ def run(*, check: bool) -> Report:
     stub is a non-zero exit in the same change that moved an emitted name rather than a
     red clause three runs later.
     """
+    _refuse_a_stale_resolution()
     stubs = population()
     changed: dict[str, dict[str, list[str]]] = {}
     unbound: dict[str, list[str]] = {}

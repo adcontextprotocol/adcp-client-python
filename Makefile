@@ -563,7 +563,7 @@ regenerate: ## THE WHOLE REBUILD: emit the tree, rebuild the naming layer IN ORD
 	@$(PYTHON) -m codegen --bundle "$$(cat test-results/.regenerate-bundle)" 	    --tree src/adcp/types/_schemas --package src/adcp/types 	    $$(tr '\n' ' ' < test-results/.regenerate-population)
 	@echo "=== 2/4 the domain compositions, BEFORE the join"
 	@PYTHONPATH=.:src $(PYTHON) -m codegen.mirror.compositions
-	@echo "=== 3/4 the naming layer: the join, the legacy names, the facade, the stubs"
+	@echo "=== 3/4 the naming layer: the joins, the resolution, then the renderers"
 	@# **THE JOIN NEEDS FOUR DUMPS AND ONLY ONE IS OWED PER RUN.**
 	@# `docs/adapter-surface-pipeline.md`'s own table: `up-961.sig.json` and
 	@# `up-1021.sig.json` are functions of two commits in this repository's history and
@@ -578,6 +578,24 @@ regenerate: ## THE WHOLE REBUILD: emit the tree, rebuild the naming layer IN ORD
 	@# the prior join applies the whole BUILD to the 3.2 bundle, and a whole-file replacement
 	@# authored against a 3.3 document cannot apply to a 3.2 one -- `patch._authored_against`
 	@# refuses it by digest, which is the refusal working and not an obstacle.
+	@PYTHONPATH=.:src $(PYTHON) survey/adapter_surface.py 	    --ours test-results/join/regen-our.json --upstream test-results/join/up.sig.json 	    --ours-was test-results/join/int-our-was.json 	    --patch-sets-was patches/8525 patches/8735 patches/ejmg patches/renders-untitled-branch 	    --table survey/adapter-surface-9.6.1.tsv 	    --union-table survey/adapter-surface-10.2.1.tsv
+	@# **THE RESOLUTION RUNS AFTER THE JOINS AND BEFORE EVERY RENDERER** (architecture
+	@# §10a; docs/plan/alias-layer.md).  The 9.6.1 join above produced its TABLE only;
+	@# the resolution reads both join tables plus the live surface and rewrites
+	@# survey/identifier-resolution.tsv, and every writer below renders rows from it --
+	@# the adapter writer, emit_legacy_names, the facade, the stubs each REFUSE an
+	@# identifier with no row, a row this tree does not bind, and a table whose recorded
+	@# emitted-tree digest is not the committed tree's.
+	@#
+	@# NOT SELF-CONSISTENT IN ONE PASS AFTER A SURFACE-MOVING TREE CHANGE: the table's
+	@# value column is derived from the LIVE surface, so the first run after such a
+	@# change refuses in a renderer with the identifiers named; re-run this step and the
+	@# renderers once the producers' lists have settled.  The refusal is the signal --
+	@# a missing row is a build failure, never a silent rebinding.
+	@PYTHONPATH=.:src $(PYTHON) -m survey resolution --write
+	@# The render pass: the same join inputs (deterministic, the table rewrite is a
+	@# byte-for-byte no-op), now with --write so the modules are rendered FROM the rows
+	@# the resolution just decided.
 	@PYTHONPATH=.:src $(PYTHON) survey/adapter_surface.py 	    --ours test-results/join/regen-our.json --upstream test-results/join/up.sig.json 	    --ours-was test-results/join/int-our-was.json 	    --patch-sets-was patches/8525 patches/8735 patches/ejmg patches/renders-untitled-branch 	    --table survey/adapter-surface-9.6.1.tsv 	    --union-table survey/adapter-surface-10.2.1.tsv 	    --write src/adcp/types
 	@PYTHONPATH=.:src $(PYTHON) -m survey emit_legacy_names
 	@PYTHONPATH=.:src $(PYTHON) scripts/regenerate_facade.py

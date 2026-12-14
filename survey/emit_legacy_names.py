@@ -4,6 +4,16 @@ Reads ``survey/name-table-9.6.1.json`` -- ``survey/name_table.py``'s output, eve
 resolved by one of its nine rules -- and emits a re-export for each. It decides nothing and
 holds no rule; the table is the decision and this is the rendering.
 
+**AND THE TARGET OF EVERY STATEMENT IS A ROW OF ``survey/identifier-resolution.tsv``**
+(THE RESOLUTION, ``docs/plan/architecture.md`` §10a).  The name table decides WHICH of
+upstream's words are candidates and which are declined with a reason; which object each
+emitted word DELIVERS is the resolution's ``adcp.types.legacy_names`` row, read through
+``codegen.facade.resolution_rows`` -- the one reader every renderer shares, which also
+refuses a missing table, a duplicated key and a table whose recorded emitted-tree digest
+is not the committed tree's.  A word this writer would bind with NO row is a raise naming
+it, and a row this writer does not render is the same raise from the other direction --
+never a dropped line, which is the silent shape the 2026-12-13 incident measured.
+
 **N OF THEIR NAMES POINT AT ONE OF OURS, AND THAT IS THE WHOLE SHAPE.** Upstream's tree holds
 3,226 classes and ours 2,500 because they emit per POSITION and we emit per SUBJECT, so a
 subject reached from sixteen positions has sixteen of their names and one of ours. Every one of
@@ -92,6 +102,28 @@ def _is_module(module: str, symbol: str) -> bool:
     return rel.with_suffix(".py").exists() or (rel / "__init__.py").exists()
 
 
+def _row_target_binds(module: str, symbol: str) -> bool:
+    """Does the resolution row's ``module`` bind ``symbol``?
+
+    Asked by TEXT first (:func:`_bound_in` / :func:`_is_module`), for the screens' own
+    reason: a broken package is exactly when the question has to be answerable.  The text
+    reading cannot answer for every row, and a miss there is not a refusal yet: a row may
+    legitimately end OUTSIDE the tree (upstream published ``Path``, ``Union``, ``Tag``
+    and ``Discriminator`` -- stdlib and pydantic words their generated namespace leaked)
+    or at a hand-written module the tree reader does not range over
+    (``adcp.validation.schema_loader``), so the import system is the second reading and
+    the only authority on what such a module binds.
+    """
+    if symbol in _bound_in(module) or _is_module(module, symbol):
+        return True
+    import importlib
+
+    try:
+        return hasattr(importlib.import_module(module), symbol)
+    except ImportError:
+        return False
+
+
 @functools.cache
 def _bound_in(module: str) -> frozenset[str]:
     """What ``module``'s own source binds, read off its TEXT and cached.
@@ -102,68 +134,15 @@ def _bound_in(module: str) -> frozenset[str]:
     return frozenset(read_our_tree.names_of(module))
 
 
-@functools.cache
-def _chain() -> dict[tuple[str, str], tuple[str, str] | None]:
-    """``(module, name)`` -> where that module says it GOT the name, or ``None`` if it
-    declares it.
-
-    ``read_our_tree.bindings`` already separates the two: a ``class`` or an assignment
-    carries no origin, and a ``from X import Y as Z`` carries ``(X, Y)``. One pass over that
-    list is the whole index, so this adds no second reading of the tree.
-    """
-    return {(b.module, b.name): b.points_at for b in read_our_tree.bindings()}
-
-
-def _definer(module: str, symbol: str) -> tuple[str, str]:
-    """The module that DECLARES ``symbol``, followed from ``module``'s own import statement.
-
-    **IDENTITY IS PRESERVED AND NOT GUESSED.**  Each hop is what the module itself says --
-    ``from .currency_code import CurrencyCode`` -- so the object this arrives at is the
-    object the target named. A name declared in several modules is therefore not a hazard:
-    the walk never chooses between them, it follows one statement at a time.
-
-    Why redirect at all: a target naming a module that only CONSUMES the word emits an
-    import ``no_implicit_reexport`` refuses, and 106 of the 111 such errors left after
-    abb1e0723 are this module's. ``_schemas/core/account_candidate.py`` imports
-    ``CurrencyCode`` to type one field, and a row pointing there is a true statement about
-    identity and a false one about provenance.
-
-    Stops where the chain leaves our tree (a pydantic name), where a hop is unknown, and at
-    a bound depth, returning the last in-tree position -- so a cycle or a dangling row
-    returns what it was given rather than raising.
-    """
-    chain = _chain()
-    at = (module, symbol)
-    for _ in range(8):
-        origin = chain.get(at, MISSING)
-        if origin is MISSING or origin is None:
-            break
-        # **THE CHAIN MAY END AT THE LIBRARY, AND THAT IS THE TRUTHFUL ANSWER.** Upstream
-        # published `Path`, `Union`, `Tag` and `Discriminator` -- stdlib and pydantic words
-        # their generated namespace leaked -- so this table binds them, and
-        # `adcp.types._base` is only where ours imports them too. `from pydantic import
-        # Discriminator as Discriminator` is what a type checker accepts; naming a module of
-        # ours that merely imported it is refused.
-        #
-        # SAFE ONLY BECAUSE EVERY RECORDED ORIGIN IS ABSOLUTE. `read_our_tree` used to
-        # keep `ast.ImportFrom.module`, the bare tail of a relative import, and following
-        # one wrote `from brand import KellerType` -- 27 of them, after which
-        # `adcp.types.legacy_names` stopped importing while the surface gate still read
-        # 4,988 words and 0 raising, because the facade skips a publisher that raises
-        # (adcp-client-python-rq1e). So the check is importing the publisher, not asking the
-        # surface.
-        at = origin
-        if origin not in chain:
-            break
-    return at
-
-
-#: Distinguishes "this module declares the name" (``None``) from "the index has never heard
-#: of the pair", which a bare ``.get`` collapses into one answer and walks past.
-MISSING = object()
-
-
 def main() -> int:
+    #: **THE RESOLUTION'S ROWS FOR THIS NAMESPACE, loaded before anything is rendered**
+    #: (§10a).  The shared reader refuses a missing table, a duplicated key and a stale
+    #: emitted-tree digest, so a raise here is the pipeline out of order -- run
+    #: `python -m survey resolution --write` after the joins -- and never this writer's.
+    from codegen.facade import resolution_rows
+
+    decided = resolution_rows("adcp.types.legacy_names")
+
     table = json.loads(TABLE.read_text())
     #: **THE ASSERTED BINDINGS, OVERLAID BEFORE ANYTHING IS RENDERED**
     #: (``survey/name_table.ASSERTED``, ``adcp-client-python-8wd8``).  This module still
@@ -291,14 +270,30 @@ def main() -> int:
         if symbol not in _bound_in(module) and not _is_module(module, symbol):
             unbound_target.extend(by_target[target])
             continue
-        # **THE WORD IS IMPORTED FROM THE MODULE THAT DECLARES IT.**  The preceding screens
-        # have confirmed the target binds the symbol; this follows the target's own import
-        # statement to where the symbol is DECLARED, which is the same object and a
-        # provenance a type checker accepts. A target that already declares it is unmoved.
-        where, spelled = _definer(module, symbol)
-        if where == "adcp.types.legacy_names":
-            where, spelled = module, symbol
         for name in sorted(set(by_target[target])):
+            # **THE ROW IS THE BINDING** (§10a).  The name table decided this word is a
+            # candidate; WHERE it points is the resolution's row, and a candidate with no
+            # row is a build failure with the word named -- never a guess, never the
+            # join's own target.  (The definer walk that used to pick the declaring module
+            # is deleted with the decision: the row already states it.)
+            answer = decided.get(name)
+            if answer is None:
+                raise ValueError(
+                    f"REFUSED: legacy_names would bind {name!r} and "
+                    "survey/identifier-resolution.tsv carries no "
+                    f"(adcp.types.legacy_names, {name}) row -- a writer handed no row "
+                    "writes nothing. Run `python -m survey resolution --write` after the "
+                    "joins, review the diff as verdict transitions, then re-run this "
+                    "writer"
+                )
+            where, spelled = answer
+            if not _row_target_binds(where, spelled):
+                raise ValueError(
+                    f"REFUSED: the resolution row for (adcp.types.legacy_names, {name}) "
+                    f"names {where}.{spelled} and that module does not bind it -- a row "
+                    "whose target its module does not bind is a stale table; re-run "
+                    "`python -m survey resolution --write` against the committed tree"
+                )
             stmt = f"from {where} import {spelled} as {name}"
             # The casing of a name is UPSTREAM'S and is not ours to correct: they publish
             # lowercase words for classes and mixed-case words for constants, and an alias
@@ -326,6 +321,20 @@ def main() -> int:
                 ) + f"  {name}: the subject this word now denotes (name_table.ASSERTED)"
             imports.append(stmt)
             bound.append(name)
+
+    # **EVERY ROW RENDERS OR NOTHING IS WRITTEN, which is the invariant's other
+    # direction.**  A row the loop above never bound means a screen declined a word the
+    # resolution decided -- the silent-drop shape -- and a raise with the words named is
+    # the repair, before a byte reaches disk.
+    unrendered = sorted(set(decided) - set(bound))
+    if unrendered:
+        raise ValueError(
+            f"REFUSED: {len(unrendered)} resolution row(s) for adcp.types.legacy_names "
+            f"were not rendered -- the name table no longer carries them or a screen "
+            f"declined them, so the two tables disagree: {unrendered[:10]}. Run "
+            "`python -m survey resolution --write` after the joins and review the diff "
+            "as verdict transitions"
+        )
 
     lines = [DOC, "", "from __future__ import annotations", ""]
     lines += sorted(imports)
