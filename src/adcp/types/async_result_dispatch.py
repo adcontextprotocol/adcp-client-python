@@ -22,10 +22,20 @@ the envelope's own statement of what the task was rather than by the shape of
 the payload. Structural selection stays as the fallback, logged on the ``adcp.webhooks``
 logger, in two cases: the envelope names no ``task_type`` the union carries a
 branch for (INFO, :data:`ASYNC_RESULT_DISPATCH_FALLBACK`), or it names one
-whose branches all refuse the result (WARNING,
-:data:`ASYNC_RESULT_TASK_MISMATCH`). The second is a sender contradicting its
-own ``task_type``. What the fix removes is the *silence*: the wrong class used
-to be handed to the application with nothing said.
+whose branches all refuse the result (:data:`ASYNC_RESULT_TASK_MISMATCH`). The
+second is a sender contradicting its own ``task_type``. What the fix removes is
+the *silence*: the wrong class used to be handed to the application with nothing
+said.
+
+**THE MISMATCH IS A DELIVERY'S, SO ITS LEVEL FOLLOWS HOW THE PAYLOAD ARRIVED.**
+Nothing in ``core/mcp-webhook-payload.json`` ties ``result`` to ``task_type`` --
+it states no ``if``, no ``then`` and no ``dependencies`` -- so a payload pairing
+one task's ``task_type`` with another's result is admitted, and anything drawing
+the two independently produces them in quantity. A record that says "chase the
+sender" has no sender when the caller assembled both halves, so it is WARNING
+where pydantic parsed wire text (``info.mode`` is ``json``) and DEBUG for a
+mapping handed to ``model_validate``, which is where the per-branch reasons
+already are.
 
 **WHAT THE FALLBACK ANSWERS IS THE UNION'S OWN ACCEPTED SET, AND THAT IS NOT
 ALWAYS A MODEL.** This module once promised that a delivery is never failed
@@ -83,8 +93,8 @@ logger = logging.getLogger("adcp.webhooks")
 #: selecting a branch of ``core/async-response-data.json`` structurally.
 ASYNC_RESULT_DISPATCH_FALLBACK: Final = "webhook.async_result_dispatch_fallback"
 
-#: Structured ``adcp_event`` value logged at WARNING when the envelope named a
-#: task the union does carry branches for and the result validated against
+#: Structured ``adcp_event`` value for the case where the envelope named a task
+#: the union does carry branches for and the result validated against
 #: none of them. The sender's result contradicts its own ``task_type``: the
 #: SDK falls back to structural selection so the delivery is still processed,
 #: but the model it lands on then belongs to some other task's shape, and the
@@ -395,7 +405,23 @@ def dispatch_async_result(
         # task, how badly" and the count answers it; the per-branch reasons answer "why",
         # which is a debugging question and is one level away under the same event name.
         branches = len(async_result_branches(task_type)) if isinstance(task_type, str) else 0
-        logger.warning(
+        # **A MISMATCH IS A DELIVERY'S AND NEVER A CONSTRUCTION'S, which is what decides the
+        # level.**  This record says "chase the sender", and there is no sender when the
+        # caller built both halves: `strict_validate`, a witness the emission suite draws,
+        # and a test handing a dict to `model_validate` all reach here having contradicted
+        # nothing.  `core/mcp-webhook-payload.json` states no `if`, no `then` and no
+        # `dependencies`, so nothing in the document ties `result` to `task_type` -- a
+        # payload pairing one task's `task_type` with another's result is admitted, and a
+        # generator drawing the two independently produces them by the thousand.  Warning
+        # on each one fills a build log with a sender that does not exist.
+        #
+        # `info.mode` is `json` only when pydantic parsed wire text, which is what a
+        # delivery is, and `python` for a mapping a caller assembled.  So a peer
+        # contradicting its own `task_type` still warns; a construction says it at DEBUG,
+        # where the per-branch reasons already are.
+        delivered = getattr(info, "mode", "python") == "json"
+        logger.log(
+            logging.WARNING if delivered else logging.DEBUG,
             "async webhook result does not match its task_type %r; dispatched "
             "structurally instead: all %d branches refused it, with %d reasons "
             "(enable DEBUG on this logger for them)",

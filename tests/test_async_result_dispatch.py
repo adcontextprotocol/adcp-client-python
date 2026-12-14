@@ -31,6 +31,7 @@ the adcp repo.
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -210,9 +211,15 @@ def test_a_result_that_contradicts_its_task_type_is_typed_structurally_and_warne
     with pytest.raises(ValidationError):
         AdcpAsyncResponseData.model_validate(truncated)
 
+    # `model_validate_json` and not `model_validate`: the mismatch record is a DELIVERY's,
+    # so the dispatch raises it at WARNING only where pydantic parsed wire text. A mapping
+    # a caller assembled contradicted nothing -- it says the same thing at DEBUG -- and
+    # this clause is about a sender, so it hands over the bytes a sender would send.
     with caplog.at_level(logging.WARNING, logger="adcp.webhooks"):
         with pytest.raises(ValidationError) as refused:
-            McpWebhookPayload.model_validate(_envelope("create_media_buy", truncated))
+            McpWebhookPayload.model_validate_json(
+                json.dumps(_envelope("create_media_buy", truncated))
+            )
     # The refusal names the branch structure selected and why its document
     # refuses the payload, so an operator chasing the sender has the reason.
     assert "core/async-response-data.json" in str(refused.value)
