@@ -142,6 +142,41 @@ premise did**, which is the hazard worth taking from this: a ruling quoted with 
 example outlives the example, and the next reader applies the conclusion to a document that
 no longer matches. Check the pinned bundle before invoking this paragraph.
 
+## **NEVER RUN A SUITE BY HAND — `make` IS THE ONLY WAY TO RUN QUALITY IN THIS PROJECT**
+
+**`pytest` IS NOT HOW YOU MEASURE THIS REPOSITORY. NOT ONCE, NOT "JUST THIS FILE", NOT TO CHECK
+SOMETHING QUICKLY.** The targets exist, they keep their runs, and they print the answer:
+
+| ask | command |
+|---|---|
+| the three suite figures, from the kept runs | `make suites` |
+| every kept run, oldest first, **with the delta** | `make suites-history` |
+| run harness + emission + SDK, keep the runs, print the table | `make suites-run` |
+| the whole rebuild: emit, the naming layer in order, then the three suites | `make regenerate` |
+| the local gate: lint, every type-check contract, tests, generated-code validation | `make ci-local` |
+
+**`make suites-run` IS LABELLED "THE ONE COMMAND" IN THE MAKEFILE ITSELF.** It stamps the run with the
+commit and a `-dirty` marker, writes a record per suite into `test-results/runs/`, and prints the table.
+`make suites` then answers from those records without running anything, and `make suites-history` shows
+the progression across every run that was ever kept.
+
+**A BARE `pytest` PRODUCES A NUMBER AND DESTROYS THE RECORD.** It writes no run record, so `make suites`
+cannot see it, `make suites-history` cannot place it, and the next reader cannot tell which commit or
+which bundle it measured. Then the figure has to be re-derived by grepping a log tail, which is how a
+session spends hours assembling by hand the table a target already prints — measured over one session:
+four full hand-run passes, each 24 minutes, each reported from `tail` and `grep -c`, producing exactly
+the three numbers `make suites` prints from disk in a second.
+
+**IT IS ALSO HOW A FIGURE GOES STALE WITHOUT ANYONE NOTICING.** A hand-run SDK pass taken before three
+commits landed was quoted as current for the rest of the session, because nothing in a text file records
+what it was a function of. The run record does: the stamp carries the commit and the dirty flag, which is
+the whole reason the target writes one.
+
+**SO THE ORDER IS: `make suites-run` TO MEASURE, `make suites` TO READ, `make suites-history` TO COMPARE.**
+If you find yourself typing `python -m pytest`, you have left the tooling and the result does not count.
+A single node id while debugging one failure is the one exception, and it is not a measurement — it is a
+probe, and it never goes in a report.
+
 ## NEVER INSPECT THIS CODEBASE WITH AN AD-HOC SCRIPT — CALL AN INSTRUMENT
 
 **`python -m survey` IS THE INDEX AND ITS FIRST LINE IS THE RULE:** *"40 instruments. Call
