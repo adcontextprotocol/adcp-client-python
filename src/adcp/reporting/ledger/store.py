@@ -2236,20 +2236,6 @@ class InMemoryReportingLedgerStore:
                 return None
             if walk.account_id != caller.account_id or walk.consumer_id != caller.consumer_id:
                 return None
-            sequence = max(
-                (
-                    sequence
-                    for sequence, account, _, _, _ in self._changes
-                    if account == caller.account_id
-                    and self._change_owners[sequence] == caller.consumer_id
-                ),
-                default=0,
-            )
-            if sequence != walk.source_sequence:
-                raise LedgerConflictError(
-                    "CURSOR_SNAPSHOT_MISMATCH",
-                    "this cursor belongs to a changed ledger snapshot; restart the walk",
-                )
             records = walk.records[offset : offset + limit]
             page_walk = ReportingStatusWalk(
                 walk.walk_id,
