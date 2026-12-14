@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -306,7 +306,22 @@ def test_preview_round_trips():
     )
     assert account.agent_onboarding.sandbox.mode == "open"
     assert BuyerOnboardingPosture(mode="open").mode is AgentOnboardingMode.open
-    assert GrantAbsentDetails().model_dump() == {"scope": "agent", "reason": "grant_absent"}
+    # ``reason`` is SUPPLIED, because the document gives the caller the choice.
+    # ``error-details/agent-permission-denied.json`` requires ``['scope', 'reason']`` and
+    # states ``reason`` as a TWO-member enum, ``['sandbox_only', 'grant_absent']`` --
+    # ``scope`` is a ``const`` and so defaults itself, which is why only ``reason`` is
+    # missing from a bare construction. Defaulting it too would be CLAUDE.md §2's
+    # collapsed disjunction: the class would pick one of the caller's two options and a
+    # developer who set nothing would put a reason on the wire they never chose.
+    #
+    # ``GrantAbsentDetails`` is an ALIAS of ``AgentPermissionDeniedDetails``, not a class
+    # of its own -- upstream split the subject by pinning ``reason`` per class, and the
+    # document does not. So the word still resolves and the pin it used to carry is the
+    # caller's to state.
+    assert GrantAbsentDetails(reason="grant_absent").model_dump() == {
+        "scope": "agent",
+        "reason": "grant_absent",
+    }
     validate_trust_record(
         TrustRecord.model_validate(SIGNER_RECORD).model_dump(mode="json", exclude_none=True),
         operator_domain="platform.com",
@@ -372,11 +387,11 @@ def test_revocation_retains_compromise_and_earliest_date():
     withdrawn = RevocationList.from_dict(base)
     withdrawn.retain(newer)
     assert withdrawn.is_revoked("kid")
-    assert withdrawn.revocation_details["kid"].exposes(datetime(2026, 10, 11, tzinfo=timezone.utc))
+    assert withdrawn.revocation_details["kid"].exposes(datetime(2026, 10, 11, tzinfo=UTC))
     assert not withdrawn.revocation_details["kid"].exposes(
-        datetime(2026, 10, 10, tzinfo=timezone.utc)
+        datetime(2026, 10, 10, tzinfo=UTC)
     )
-    assert RevocationDetails(reason="keyCompromise").exposes(datetime.now(timezone.utc))
+    assert RevocationDetails(reason="keyCompromise").exposes(datetime.now(UTC))
 
 
 async def test_grants_checked_before_account_upsert_and_existing_account_calls():
