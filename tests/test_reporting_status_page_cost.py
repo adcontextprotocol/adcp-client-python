@@ -27,7 +27,12 @@ from adcp.reporting.ledger import (
 )
 from adcp.reporting.ledger import status_projection as projection_module
 from adcp.reporting.ledger.consumer_status import consumer_mismatch_issue_key
-from adcp.reporting.ledger.models import ReportingAdjustmentRecord
+from adcp.reporting.ledger.models import (
+    ConsumerStatusRecord,
+    ReportingAdjustmentRecord,
+    ReportingConfiguration,
+)
+from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
 from tests.test_reporting_ledger import (
     ACCOUNT,
     CALLER,
@@ -306,6 +311,93 @@ async def _ledger_with_statuses(obligations: int) -> InMemoryReportingLedgerStor
     )
     assert {item["result"] for item in result["results"]} == {"recorded"}
     return store
+
+
+def _large_account_snapshot() -> ReportingStatusSnapshot:
+    configurations = []
+    obligations = []
+    revisions = []
+    statuses = []
+    changes = []
+    sequence = 0
+    for configuration_number in range(347):
+        configuration = _configuration(
+            delivery_config_id=f"config_{configuration_number:03d}",
+            media_buy_ids=(f"mb_{configuration_number:03d}",),
+        )
+        configurations.append(configuration)
+        for period_number in range(1, 9):
+            obligation = _obligation(
+                configuration,
+                ordinal=period_number,
+                reporting_obligation_id=f"obligation_{configuration_number}_{period_number}",
+            )
+            revision, _ = _revision(
+                obligation,
+                reporting_revision_id=f"revision_{configuration_number}_{period_number}",
+            )
+            obligations.append(obligation)
+            revisions.append(revision)
+            sequence += 1
+            changes.append((sequence, "obligation", obligation.reporting_obligation_id, "buyer_1"))
+            sequence += 1
+            changes.append((sequence, "revision", revision.reporting_revision_id, "buyer_1"))
+            if len(statuses) < 412:
+                status = ConsumerStatusRecord(
+                    reporting_status_id=f"status_{configuration_number}_{period_number}",
+                    account_id=ACCOUNT,
+                    consumer_id="buyer_1",
+                    delivery_config_id=configuration.delivery_config_id,
+                    delivery_config_version=configuration.delivery_config_version,
+                    report_definition_id=configuration.report_definition_id,
+                    period_start=obligation.period.start,
+                    period_end=obligation.period.end,
+                    period_source_timezone=obligation.period.source_timezone,
+                    consumer_status="received",
+                    status_as_of=obligation.period.expected_at,
+                    recorded_at=obligation.period.expected_at,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                    reporting_revision_id=revision.reporting_revision_id,
+                    observed_revision_content_sha256=revision.revision_content_sha256,
+                )
+                statuses.append(status)
+                sequence += 1
+                changes.append((sequence, "consumer_status", status.reporting_status_id, "buyer_1"))
+    return ReportingStatusSnapshot(
+        ACCOUNT,
+        datetime(2026, 9, 2, 12, tzinfo=timezone.utc),
+        tuple(configurations),
+        tuple(obligations),
+        tuple(revisions),
+        tuple(statuses),
+        changes=tuple(changes),
+    )
+
+
+def test_large_account_periods_render_scales_with_ledger(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = _large_account_snapshot()
+    generation_key = ReportingConfiguration.generation_key.fget
+    assert generation_key is not None
+    lookups = 0
+
+    def counted_generation_key(configuration: ReportingConfiguration) -> Any:
+        nonlocal lookups
+        lookups += 1
+        return generation_key(configuration)
+
+    handler = ReportingStatusHandler(None, consumer_status_enabled=True)
+    with monkeypatch.context() as patch:
+        patch.setattr(ReportingConfiguration, "generation_key", property(counted_generation_key))
+        page = handler.render_snapshot({"view": "periods"}, caller=CALLER, snapshot=snapshot)
+
+    assert page["pagination"]["total_count"] == 5964
+    assert len(snapshot.statuses) == 412
+    assert hashlib.sha256(json.dumps(page, sort_keys=True).encode()).hexdigest() == (
+        "edeae7540593457a565df2c2b0d7d1eea24c143b878ab939a44669d61c54b5e9"
+    )
+    assert lookups < 20_000
 
 
 async def _second_page_work(obligations: int, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:

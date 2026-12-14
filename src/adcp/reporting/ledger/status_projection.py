@@ -758,15 +758,18 @@ def project_obligation_status_scopes(
     """Project obligation wire health from an existing account projection."""
     index = value.snapshot._index
     issue_scopes = dict(value.snapshot.issue_scopes)
+    configurations_by_generation: dict[
+        ReportingConfigurationGenerationKey, list[ReportingConfiguration]
+    ] = {}
+    for configuration in result.configurations:
+        configurations_by_generation.setdefault(configuration.generation_key, []).append(
+            configuration
+        )
     scoped = {}
     for item in result.obligations:
         obligation_id = item.obligation.reporting_obligation_id
         scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
-        configurations = tuple(
-            configuration
-            for configuration in result.configurations
-            if configuration.generation_key == item.obligation.generation_key
-        )
+        configurations = tuple(configurations_by_generation.get(item.obligation.generation_key, ()))
         issues = _sorted_issues(
             (
                 *item.projection.issues,
