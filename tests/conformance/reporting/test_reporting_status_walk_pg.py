@@ -13,7 +13,6 @@ import pytest
 
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
-    LedgerConflictError,
     ReportingStatusHandler,
 )
 from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkRecord
@@ -332,7 +331,7 @@ async def test_a_missing_postgres_walk_record_rebuilds_from_the_unchanged_ledger
     assert sum(len(second.get(key, ())) for key in ("periods", "revisions")) == 1
 
 
-async def test_a_postgres_walk_rejects_an_intervening_ledger_write() -> None:
+async def test_a_postgres_walk_keeps_its_snapshot_after_an_intervening_ledger_write() -> None:
     async with isolated_reporting_pool(autocommit=True) as pool:
         await migrate(pool)
         postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
@@ -340,14 +339,29 @@ async def test_a_postgres_walk_rejects_an_intervening_ledger_write() -> None:
         handler = ReportingStatusHandler(postgres, page_size=1)
         first = await handler.handle({"view": "periods"}, caller=CALLER)
         await postgres.commit_obligation(_obligation(_configuration(), ordinal=3))
-
-        with pytest.raises(LedgerConflictError) as error:
-            await handler.handle(
-                {"view": "periods", "pagination": {"cursor": first["pagination"]["cursor"]}},
-                caller=CALLER,
+        pages = [first]
+        while pages[-1]["pagination"]["has_more"]:
+            pages.append(
+                await handler.handle(
+                    {
+                        "view": "periods",
+                        "pagination": {"cursor": pages[-1]["pagination"]["cursor"]},
+                    },
+                    caller=CALLER,
+                )
             )
+        current = await ReportingStatusHandler(postgres).handle({"view": "periods"}, caller=CALLER)
 
-    assert error.value.code == "CURSOR_SNAPSHOT_MISMATCH"
+    assert len(pages) == 4
+    assert all(page["ledger_snapshot_id"] == first["ledger_snapshot_id"] for page in pages)
+    assert all(page["ledger_as_of"] == first["ledger_as_of"] for page in pages)
+    assert all(page["pagination"]["total_count"] == 4 for page in pages)
+    assert "rpo_3" not in {
+        period["reporting_obligation_id"] for page in pages for period in page["periods"]
+    }
+    assert current["ledger_snapshot_id"] != first["ledger_snapshot_id"]
+    assert current["pagination"]["total_count"] == 5
+    assert "rpo_3" in {period["reporting_obligation_id"] for period in current["periods"]}
 
 
 @pytest.mark.slow
