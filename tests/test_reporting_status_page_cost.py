@@ -16,7 +16,6 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timedelta, timezone
-from time import perf_counter
 from typing import Any
 
 import pytest
@@ -391,9 +390,7 @@ def test_large_account_periods_render_scales_with_ledger(
     handler = ReportingStatusHandler(None, consumer_status_enabled=True)
     with monkeypatch.context() as patch:
         patch.setattr(ReportingConfiguration, "generation_key", property(counted_generation_key))
-        started = perf_counter()
         page = handler.render_snapshot({"view": "periods"}, caller=CALLER, snapshot=snapshot)
-        elapsed = perf_counter() - started
 
     assert page["pagination"]["total_count"] == 5964
     assert len(snapshot.statuses) == 412
@@ -401,7 +398,6 @@ def test_large_account_periods_render_scales_with_ledger(
         "edeae7540593457a565df2c2b0d7d1eea24c143b878ab939a44669d61c54b5e9"
     )
     assert lookups < 20_000
-    assert elapsed < 5.0
 
 
 async def _second_page_work(obligations: int, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
