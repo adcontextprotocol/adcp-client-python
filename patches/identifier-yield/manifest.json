@@ -1,0 +1,107 @@
+{
+  "issue": "UNFILED",
+  "issue_state": "unfiled",
+  "against": "adcontextprotocol/adcp schemas bundle 3.3, as the sets before it in codegen/patch.BUILD leave it (every pointer verified on the patched bundle this tree was emitted from)",
+  "summary": "Title the eleven untitled nodes whose key-derived class names are identifiers upstream publishes for OTHER subjects. Each of these nodes states no `title`, so section 4's step 1 has nothing to rank and the emitted class is named from its property key, its required set, or its $ref -- and in every one of these eleven cases the word that falls out (`Action`, `AuthorizedAgents`, `ByPackageItem`, `Components`, `Creative`, `HistoryItem`, `Identity`, `Logo`, `Method`, `PublisherProperties`, `Results`) is a word upstream's published surface binds to a different subject of ours. The resolution table (survey/identifier-resolution.tsv) records each as OWED-WINS-EMITTED-YIELDS: the owed identifier keeps the flat word, the emitted class is reachable only at its domain path, and the row's `pending` column names this set as the discharge. One annotation per node; no document is added, no site becomes a reference, and no accepted set moves, so `survey/patch_acceptance` must read 0 verdict changes per entry -- that is each entry's green proof. Every title is chosen from the node's own description or its siblings' form, never an ordinal, and every pascal-cased value was checked against the emitted class names, both releases' published type words, codegen/published.json and the advertised flat surface: ten are unclaimed, and the eleventh (`Decline Proposals Response Completed`) deliberately states, at the same node, the word the tree already derives for that node, so the branch's name becomes the document's own statement instead of a derivation. Applying this set discharges the eleven yields: each class takes its document-stated name, the collision ceases to exist, the rows leave the table, and the gate's pinned SHADOWED set shrinks to empty.",
+  "additions": [
+    {
+      "document": "a2ui/user-action.json",
+      "pointer": "/properties/action",
+      "keyword": "title",
+      "value": "Triggered Action",
+      "names": "the emitted class currently named `Action`, which shadows upstream's `Action` (our CreativeAction, the creative-action enumeration)",
+      "defect": "untitled inline object whose description is 'The action that was triggered' (properties: name, context) -- the subject is named in prose and by no keyword, so the emitted name falls to the key `action`, a word upstream publishes for the creative-action enumeration",
+      "ask": "UNFILED: state the title at the node so the class carries a word of its own; the value is the description's own phrase"
+    },
+    {
+      "document": "adagents.json",
+      "pointer": "/oneOf/1/allOf/0/anyOf/0",
+      "keyword": "title",
+      "value": "Sales Authorization Present",
+      "names": "the emitted guard-arm class currently named `AuthorizedAgents`, which shadows upstream's `AuthorizedAgents` (our AuthorizedAgentsItem, the authorized-agents list entry)",
+      "defect": "untitled anyOf arm asserting `authorized_agents` is non-empty -- the node's own $comment says 'A file MUST carry either sales authorization or catalog content... Each arm asserts non-emptiness directly', and this is the sales-authorization arm beside the formats/properties/placements/collections/signals catalog arms; untitled, the name falls to the one property key the arm constrains",
+      "ask": "UNFILED: title each guard arm from the content it asserts; this entry states the sales-authorization arm's"
+    },
+    {
+      "document": "media-buy/media-buy-delivery-webhook-result.json",
+      "pointer": "/properties/media_buy_deliveries/items/properties/by_package/items",
+      "keyword": "title",
+      "value": "Webhook Package Delivery Metrics",
+      "names": "the emitted class currently named `ByPackageItem`, which shadows upstream's `ByPackageItem` (our MediaBuyDeliveriesItemByPackageItem, the get-media-buy-delivery-response per-package row)",
+      "defect": "untitled allOf of core/delivery-metrics.json with package fields (package_id, pacing_index, pricing_model, rate, currency), under a property whose description is 'Metrics broken down by package.' -- untitled, the name falls to the key chain and collides with the response document's same-shaped row",
+      "ask": "UNFILED: state the title at the webhook result's per-package row so the two documents' rows carry distinct words"
+    },
+    {
+      "document": "sponsored-intelligence/si-capabilities.json",
+      "pointer": "/properties/components",
+      "keyword": "title",
+      "value": "Supported Visual Components",
+      "names": "the emitted class currently named `Components`, which shadows upstream's `Components` (our FormatOptionRef at formats/canonical/coordinated_placements.json#/properties/components/items/anyOf/0)",
+      "defect": "untitled inline object whose description is 'Visual components supported' (properties: standard, extensions) -- the subject is named in prose and by no keyword, so the emitted name falls to the key `components`",
+      "ask": "UNFILED: state the title at the node; the value is the description's own phrase"
+    },
+    {
+      "document": "protocol/get-adcp-capabilities-response.json",
+      "pointer": "/properties/creative",
+      "keyword": "title",
+      "value": "Creative Protocol Capabilities",
+      "names": "the emitted class currently named `Creative`, which shadows upstream's `Creative` (our CreativesItem, the list-creatives-response entry)",
+      "defect": "untitled inline object whose description begins 'Creative protocol capabilities.' -- the sibling `account` already carries the patched title 'Account Management Capabilities' (patches/capabilities-account-title), so this follows the document's own established form; untitled, the name falls to the key `creative`",
+      "ask": "UNFILED: state the title at the node, in the form the `account` sibling already carries"
+    },
+    {
+      "document": "media-buy/get-media-buys-response.json",
+      "pointer": "/properties/media_buys/items/properties/history/items",
+      "keyword": "title",
+      "value": "Media Buy History Entry",
+      "names": "the emitted class currently named `HistoryItem`, which shadows upstream's `HistoryItem` (our ObjTimestampTypeData at core/tasks-get-response.json#/properties/history/items)",
+      "defect": "untitled inline object (revision, timestamp, actor, origin, action, summary, package_id, ext) under a property whose description says 'Revision history entries... Each entry represents a state change or update to the media buy' -- untitled, the name falls to the key chain and collides with the tasks response's history entry",
+      "ask": "UNFILED: state the title at the node; 'entry' is the description's own word for one item"
+    },
+    {
+      "document": "protocol/get-adcp-capabilities-response.json",
+      "pointer": "/properties/identity",
+      "keyword": "title",
+      "value": "Operator Identity Posture",
+      "names": "the emitted class currently named `Identity`, which shadows upstream's `Identity` (our IdentitiesItem, the trusted-match identity-match-request entry)",
+      "defect": "untitled inline object whose description begins 'Operator identity posture -- trust-root pointer (`brand_json_url`) plus key-scoping and compromise-response controls' -- the subject is named in the description's first three words and by no keyword, so the emitted name falls to the key `identity`",
+      "ask": "UNFILED: state the title at the node; the value is the description's own opening phrase"
+    },
+    {
+      "document": "brand.json",
+      "pointer": "/definitions/logo",
+      "keyword": "title",
+      "value": "Brand Logo Asset",
+      "names": "the emitted class currently named `Logo`, which shadows upstream's `Logo` (our LogosItem, the get-brand-identity-response logos entry)",
+      "defect": "untitled definition whose description is 'Brand logo asset with structured fields for orientation, background compatibility, and variant type' -- the subject is named in the description's first three words and by no keyword, so the emitted name falls to the definition key `logo`",
+      "ask": "UNFILED: state the title at the definition; the value is the description's own opening phrase"
+    },
+    {
+      "document": "core/reporting-delivery-offering.json",
+      "pointer": "/properties/method",
+      "keyword": "title",
+      "value": "Managed Delivery Method",
+      "names": "the emitted class currently named `Method`, which shadows upstream's `Method` (our HTTPMethod enumeration)",
+      "defect": "untitled inline object whose description begins 'Managed delivery method for this offering.' -- the subject is named in the description's first three words and by no keyword, so the emitted name falls to the key `method`, a word upstream publishes for the HTTP method enumeration",
+      "ask": "UNFILED: state the title at the node; the value is the description's own opening phrase"
+    },
+    {
+      "document": "adagents.json",
+      "pointer": "/oneOf/1/properties/authorized_agents/items/oneOf/3",
+      "keyword": "title",
+      "value": "Publisher Properties Authorization",
+      "names": "the emitted branch class currently named `PublisherProperties`, which shadows upstream's `PublisherProperties` (our PublisherPropertySelector, core/publisher-property-selector.json)",
+      "defect": "untitled oneOf arm of the authorized-agent entry, distinguished from its siblings (property_ids, property_tags, properties, signal_ids, signal_tags) by its `publisher_properties` selector array -- untitled, the name falls to the distinguishing key and collides with the selector document's own word",
+      "ask": "UNFILED: title each authorization arm from how it scopes the grant; this entry states the publisher-properties arm's"
+    },
+    {
+      "document": "media-buy/decline-proposals-response.json",
+      "pointer": "/anyOf/0",
+      "keyword": "title",
+      "value": "Decline Proposals Response Completed",
+      "names": "the emitted conjunction class at core/async-response-data.json#/anyOf/9 (branch 0) currently named `Results`, which shadows upstream's `Results` (our GetMediaBuyDeliveryResponse)",
+      "defect": "untitled completed branch ({status: completed, required: [results], not: {required: [task_id]}}) -- the union envelope core/async-response-data.json titles the branch position (`DeclineProposalsResponse`) but the branch INSIDE the referenced document states no title, so the envelope-conjunction class's name falls to the branch's required key `results`. DELIBERATE ALIGNMENT: the tree already derives `DeclineProposalsResponseCompleted` for this same node, so the value states at the node the word the tree already uses -- the same subject, now the document's own statement, matching the sibling form 9302 established (`GetProductsResponseSubmitted`)",
+      "ask": "UNFILED: state the completed branch's title, as the submitted sibling's referenced document (core/compact-task-submitted.json) already states its own"
+    }
+  ]
+}

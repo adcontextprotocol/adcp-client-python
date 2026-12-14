@@ -5,11 +5,14 @@
 
 **WHAT THIS IS.**  ``.drafts/design-one-identifier-resolution.md`` §1.2 places one step --
 THE RESOLUTION -- between the joins and every module writer, and this instrument is that
-step built as a MEASUREMENT first (§5 step 1): the value column is LIFTED from the live
-surface, so the table states what is, with every claim and the verdict that explains it
-attached.  The writers do not render from it yet; the gate
-(``tests/test_identifier_resolution_is_total.py``) holds the table and the surface to each
-other per row, by identity and by verdict TRANSITION, never by a count.
+step with the arbitration ON (§5 step 4): **for a contested identifier the value column is
+the PRECEDENCE applied to the claims, never a reading of the current surface.**  A keyed
+OWED claim names its target out of the join tables and that target is the row's value; the
+lift of the live surface remains only where the claims and the surface are the same
+statement (the uncontested rows, where the one claimant's binding IS the standing binding)
+and for the two carve-outs named below.  The writers render rows and refuse without one;
+the gate (``tests/test_identifier_resolution_is_total.py``) holds the table and the
+surface to each other per row, by identity and by verdict TRANSITION, never by a count.
 
 **ONE ROW PER (namespace, identifier)** over exactly the compat namespaces (§2.1):
 ``adcp.types`` (the flat root -- the contested one), and the five rendered modules
@@ -27,14 +30,31 @@ and the vendored ``adcp.types.registry``.
 APPLIES it, it does not invent it:**
 
 * an OWED upstream identifier wins; the emitted name yields -- verdict
-  ``OWED-WINS-EMITTED-YIELDS``, and the ``pending`` column records the title patch owed at
-  the emitted class's own document;
-* a MINTED alias that collides is dropped; nothing is owed it -- ``MINTED-DROPPED``;
+  ``OWED-WINS-EMITTED-YIELDS``.  **The value is the OWED target** (the keyed join target
+  where one exists, the compiler's own export binding where the claim is upstream's
+  module-scoped word), so the identifier resolves to upstream's subject NOW and the
+  emitted class stays reachable at its domain path -- the design brief's option (a), chosen
+  because it leaves no consumer worse off than the surface they have today.  The
+  ``pending`` column records the discharge: the title owed at the emitted class's own
+  node, stated by ``patches/identifier-yield`` so the yield is dischargeable rather than
+  permanent;
+* a MINTED alias that collides is dropped; nothing is owed it -- ``MINTED-DROPPED``.
+  Minted means NOBODY states the word: not the join tables, not ``published.json``, and
+  not the compiler's own export surface -- a word ``_flat`` exports is the emission's
+  (claim kind 3, EMITTED-EXPORT), never a facade mint, which is why ``Location`` and
+  ``Payload`` are coincidences and not drops.  Measured population today: ZERO;
 * two emitted names colliding take the document's next-nearest word, never an ordinal --
   ``NEXT-NEAREST-WORD`` (no live row carries it today: every such collision is already
   either spelled apart by the speller or refused into ``_flat.__adcp_ambiguous__``);
 * both upstream releases binding one identifier to DIFFERENT subjects is reported as
-  ``ESCALATED`` -- no precedence resolves it (§7 of the design);
+  ``ESCALATED`` -- no precedence resolves it (§7 of the design).  **Carve-out, stated
+  rather than smuggled: an ESCALATED row keeps the STANDING binding as its value.**  The
+  design wants the word unbound, but every writer REFUSES a row it cannot honour -- a raise
+  naming the row, never a skip -- and the escalated words are advertised by the frozen
+  emitted surface (``_flat.__all__``) or demanded by the join, so a target-less row is a
+  build failure on every tree including this one.  The row records the contest, the pin
+  in the gate stops a new one arriving silently, and the binding moves only when §7 is
+  ruled;
 * an unexported emitted class sharing its ``__name__`` with a word another subject
   legitimately holds is ``INNER-COINCIDENCE`` -- recorded so the gate can tell a
   coincidence from a theft, never silently;
@@ -43,6 +63,13 @@ APPLIES it, it does not invent it:**
   §2.2 states the rule (rank 6) without naming a verdict token for it; this spelling is
   that gap filled, and it is declared here rather than folded into ``UNCONTESTED`` so the
   contest stays visible.
+
+**DECIDED AGAINST THE CLAIMS, VERIFIED AGAINST THE SURFACE.**  Every keyed OWED claim's
+target is resolved and compared BY IDENTITY with what the surface serves; the report names
+every row where the decision would move a binding and every claim target this tree cannot
+resolve.  Measured at the turn-on (2026-12-14): 1,130 keyed flat words, every one agreeing
+with the standing surface, 0 moved -- so enabling the arbitration changed no binding, which
+is what §5's "surface-identical by construction" demanded of the step before it.
 
 **EVIDENCE OUTLIVES THE LAYERS.**  Each row's evidence names a document and pointer a
 later reader can re-derive from the bundle -- never a previous run's output, which is
@@ -123,14 +150,27 @@ UPSTREAM_PATH = {
 #: but does not bind a subject.
 BOUND_VERDICTS_PREFIX = "BOUND"
 
-#: ``pending`` overrides where the design names the discharge more precisely than the
-#: generic "title patch owed" sentence.  §6.1: the colliding title was OURS, so no
-#: upstream issue is owed -- the repair is re-titling our own patch.
+#: The patch set that states every owed title, so a ``pending`` names a discharge a reader
+#: can open rather than a sentence.  One entry per ``OWED-WINS-EMITTED-YIELDS`` row;
+#: ``tests/test_the_facade_does_not_shadow_an_emitted_class.py`` holds the two to each other.
+YIELD_PATCHES = "patches/identifier-yield"
+
+#: ``pending`` overrides where the emitted class's own node is NOT the node that needs the
+#: title.  ``Results`` is the one case: the class at ``core/async-response-data.json#/anyOf/9``
+#: (branch 0) is the CONJUNCTION of the envelope with the completed branch of
+#: ``media-buy/decline-proposals-response.json`` -- the bundle titles ``anyOf/9`` itself
+#: (``DeclineProposalsResponse``), and the word fell through because the branch INSIDE the
+#: referenced document states none.  The title belongs at the untitled branch, where
+#: ``patches/identifier-yield`` states it.
 PENDING_OVERRIDES = {
     (
         "adcp.types",
-        "GetProductsSubmittedResponse",
-    ): "patches/9302 re-title owed at media-buy/get-products-response.json#/oneOf/4",
+        "Results",
+    ): (
+        f"{YIELD_PATCHES}: title owed at media-buy/decline-proposals-response.json#/anyOf/0 "
+        "(the untitled completed branch; the emitted class at "
+        "core/async-response-data.json#/anyOf/9 is its conjunction with the envelope)"
+    ),
 }
 
 COLUMNS = (
@@ -177,6 +217,10 @@ class Row:
 class Resolution:
     meta: dict[str, str]
     rows: list[Row] = field(default_factory=list)
+    #: The decider's own evidence, derivation-only (``parse`` leaves it empty): how many
+    #: keyed claims were applied, which rows the decision MOVED off the standing surface,
+    #: and which claim targets this tree could not resolve.  Report material, never TSV.
+    stats: dict[str, list[str]] = field(default_factory=dict)
 
     def by_key(self) -> dict[tuple[str, str], Row]:
         return {row.key(): row for row in self.rows}
@@ -371,10 +415,47 @@ def _escalated(
     return None
 
 
-def derive() -> Resolution:
-    """The whole table, derived from the claim sources and the LIVE surface.
+def _owed_target(
+    tables: dict[str, dict[tuple[str, str], dict[str, str]]],
+    identifier: str,
+) -> tuple[str, str] | None:
+    """The ONE ``(module, attribute)`` the keyed OWED claims name for a flat word, or None.
 
-    Pure: writes nothing, so the gate can call it beside the committed artifact.
+    The claim's own column and never the surface: each release's join row at
+    ``(adcp.types, identifier)`` states a ``target`` -- a list literal of dotted paths --
+    and a single-path target is a rank-3 claim with an address.  Both releases naming the
+    same address is the ordinary case; different addresses is :func:`_escalated`'s subject
+    and answers None here; a multi-path target is a union alias, DECLARED by the rendered
+    module rather than imported, so it carries no single address for the flat value either.
+    """
+    picks: set[str] = set()
+    for table in tables.values():
+        row = table.get(("adcp.types", identifier))
+        if row is None or not row["verdict"].startswith(BOUND_VERDICTS_PREFIX):
+            continue
+        try:
+            targets = ast.literal_eval(row["target"]) if row.get("target") else []
+        except (ValueError, SyntaxError):
+            continue
+        if isinstance(targets, (list, tuple)) and len(targets) == 1 and targets[0]:
+            picks.add(str(targets[0]))
+    if len(picks) != 1:
+        return None
+    module, _, attribute = picks.pop().rpartition(".")
+    return (module, attribute) if module and attribute else None
+
+
+def derive() -> Resolution:
+    """The whole table: claims gathered, the precedence APPLIED, the surface verified.
+
+    Pure: writes nothing, so the gate can call it beside the committed artifact.  The
+    value column's provenance, rule by rule: a keyed OWED claim's own target (rank 3,
+    resolved and compared by identity with the standing binding -- a disagreement MOVES
+    the row and is reported); the compiler's export binding where the claim is
+    EMITTED-EXPORT; the standing binding for the two carve-outs the module docstring
+    states (ESCALATED, and a MINTED-DROPPED word the frozen export surface still
+    advertises) and for the uncontested residue, where the one claimant's binding IS the
+    standing binding.
     """
     import adcp.types._lookup as lookup
     import adcp.types._surface._flat as flat
@@ -400,6 +481,12 @@ def derive() -> Resolution:
     }
 
     rows: list[Row] = []
+    #: The decider's evidence (``Resolution.stats``): how many keyed claims the surface
+    #: already honours, which rows applying them would MOVE, and which claim targets this
+    #: tree cannot resolve.  At the 2026-12-14 turn-on: 1,130 / none / none.
+    agreed = 0
+    moved_by_claim: list[str] = []
+    unresolvable: list[str] = []
     for namespace in NAMESPACES:
         ns_module = importlib.import_module(namespace)
         advertised = list(getattr(ns_module, "__all__"))
@@ -456,11 +543,24 @@ def derive() -> Resolution:
             # what creates a flat obligation (``name_conflicts.upstream_words``'s own
             # reading, over both releases).  A ``published.json`` bind is DOCUMENT-scoped
             # -- it feeds the in-tree aliases, not the flat word -- so it is recorded as a
-            # PUBLISHED-DOC claim above and ranks nothing here: ``Location`` and
-            # ``Payload`` are bound by documents upstream AND minted by our facade at the
-            # flat root, and bucket (iii) is about the flat root.
+            # PUBLISHED-DOC claim above and ranks nothing here.
             published_anywhere = any(identifier in words for words in upstream_any.values())
-            if is_alias and not published_anywhere:
+            # **MINTED means NOBODY states the word**: no join row, no upstream type word,
+            # and -- the reading the first table got wrong -- NOT the compiler's own export
+            # surface either.  A word ``_flat`` advertises is the EMISSION's (claim kind 3;
+            # ``Location`` and ``Payload`` are in-tree aliases ``_flat`` consolidates, with
+            # ``published.json`` stating both at the document module), so serving it is not
+            # a facade mint and rank 4 has nothing to drop.
+            minted = (
+                is_alias
+                and not published_anywhere
+                and namespace == "adcp.types"
+                and identifier not in flat_exports
+                and identifier not in flat_ambiguous
+                and identifier not in sdk
+                and identifier not in registry_words
+            )
+            if minted:
                 claims.append("MINTED@facade-alias")
 
             if not claims:
@@ -473,6 +573,11 @@ def derive() -> Resolution:
                 verdict = "ESCALATED"
                 claims.append(f"SUBJECT-9.6.1={conflict[0]}")
                 claims.append(f"SUBJECT-10.2.1={conflict[1]}")
+                pending = (
+                    "§7 decision 1 owed: the releases name different subjects; the "
+                    "standing binding is kept because every writer refuses a row it "
+                    "cannot honour (a raise naming the row, never a skip)"
+                )
             elif namespace != "adcp.types":
                 verdict = "UNCONTESTED"
             elif inner and not any(cls is served for cls, _ in named):
@@ -482,16 +587,22 @@ def derive() -> Resolution:
                 # coincidence, never a yield: nothing was renamed and no patch is owed.
                 if served_name == identifier:
                     verdict = "INNER-COINCIDENCE"
-                elif is_alias and not published_anywhere:
+                elif minted:
                     # rank 4: a minted alias on an emitted name is DROPPED, whatever the
-                    # owner count -- nobody published the word, so nothing is owed it
+                    # owner count -- nobody published the word, so nothing is owed it.
+                    # Population today: ZERO.  Were one to arrive, its value keeps the
+                    # standing binding (a writer refuses a target-less row) and this
+                    # verdict is the instruction to withdraw the alias at its source.
                     verdict = "MINTED-DROPPED"
-                    pending = "drop owed: nobody published the word and an emitted class owns it"
+                    pending = (
+                        "drop owed: nobody published the word and an emitted class owns "
+                        "it; withdraw the alias at its producer"
+                    )
                 elif len(named) == 1 and (owed or published_anywhere):
                     verdict = "OWED-WINS-EMITTED-YIELDS"
                     pending = PENDING_OVERRIDES.get(
                         (namespace, identifier),
-                        f"title patch owed at {named[0][1]}",
+                        f"{YIELD_PATCHES}: title owed at {named[0][1]}",
                     )
                 else:
                     verdict = "INNER-COINCIDENCE"
@@ -504,6 +615,39 @@ def derive() -> Resolution:
             else:
                 verdict = "UNCONTESTED"
 
+            # -- the value: the precedence's answer, verified against the surface --------
+            # Rank 3 has an ADDRESS of its own: the keyed join target.  It is resolved and
+            # compared by IDENTITY with the standing binding; agreement keeps the lift's
+            # defining-module shape (the same object, the facade's own address form), and a
+            # disagreement MOVES the row to the claim's address -- reported, because a
+            # public word changing meaning is the one thing this table exists to make loud.
+            if namespace == "adcp.types" and verdict != "ESCALATED":
+                claim_addr = _owed_target(tables, identifier)
+                if claim_addr is not None:
+                    try:
+                        decided = getattr(
+                            importlib.import_module(claim_addr[0]), claim_addr[1], None
+                        )
+                    except Exception:  # noqa: BLE001 - an unresolvable claim is reported, not fatal
+                        decided = None
+                    if decided is None:
+                        unresolvable.append(f"{identifier} -> {claim_addr[0]}.{claim_addr[1]}")
+                    elif decided is served:
+                        agreed += 1
+                    else:
+                        moved_by_claim.append(
+                            f"{identifier}: {module}.{attribute} -> {claim_addr[0]}.{claim_addr[1]}"
+                        )
+                        module, attribute = claim_addr
+                        served = decided
+
+            evidence = _evidence(served, module, module_doc)
+            if verdict == "OWED-WINS-EMITTED-YIELDS":
+                # Evidence that outlives the layers: the OWED word's winning object plus
+                # the node that yielded, each a document a reader can re-derive.
+                yielded = f"the emitted class at {named[0][1]} yields"
+                evidence = f"{evidence}; {yielded}" if evidence else yielded
+
             rows.append(
                 Row(
                     namespace=namespace,
@@ -512,11 +656,19 @@ def derive() -> Resolution:
                     attribute=attribute,
                     claims="; ".join(claims),
                     verdict=verdict,
-                    evidence=_evidence(served, module, module_doc),
+                    evidence=evidence,
                     pending=pending,
                 )
             )
-    return Resolution(meta=meta, rows=rows)
+    return Resolution(
+        meta=meta,
+        rows=rows,
+        stats={
+            "keyed-claims-agreeing-with-the-surface": [str(agreed)],
+            "rows-the-claims-move": moved_by_claim,
+            "claim-targets-this-tree-cannot-resolve": unresolvable,
+        },
+    )
 
 
 # -------------------------------------------------------------------------- serialisation
@@ -604,6 +756,14 @@ def report(resolution: Resolution, moved: dict[str, list[str]] | None) -> str:
                 f"\t-> {row.module}.{row.attribute}"
                 + (f"\t[pending: {row.pending}]" if row.pending else "")
             )
+    if resolution.stats:
+        lines += ["", "the decider's own evidence (claims applied, surface verified):"]
+        for key, entries in resolution.stats.items():
+            if key == "keyed-claims-agreeing-with-the-surface":
+                lines.append(f"  {key}: {entries[0] if entries else 0}")
+            else:
+                lines.append(f"  {key}: {len(entries)}")
+                lines += [f"    {entry}" for entry in entries[:50]]
     if moved is None:
         lines += ["", "no committed table to diff against (first run)"]
     else:
