@@ -68,7 +68,7 @@ async def test_exact_catalog_scope_preserves_full_contract_and_excludes_overload
                 .read_text()
             )
         )
-    assert len(expected) == 808 and len(PROVISIONAL_REQUIRED_OBJECTS) == 27
+    assert len(expected) == 809 and len(PROVISIONAL_REQUIRED_OBJECTS) == 27
     async with isolated_reporting_pool(autocommit=autocommit) as pool:
         await PgReportingReceiptStore(pool=pool).create_schema()
         async with pool.connection() as connection:
