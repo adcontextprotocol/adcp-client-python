@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.4.2](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.1...v10.4.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **reporting:** render large status periods without repeated configuration scans ([#2086](https://github.com/adcontextprotocol/adcp-client-python/issues/2086)) ([1f9ff0d](https://github.com/adcontextprotocol/adcp-client-python/commit/1f9ff0d13bef85225d7d82db4a271ea6758cd6a9))
+
 ## [10.4.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.0...v10.4.1) (2026-12-13)
 
 
