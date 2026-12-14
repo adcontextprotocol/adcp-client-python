@@ -191,12 +191,9 @@ def test_release_publish_gates_both_packages_on_a_working_companion() -> None:
 def test_storage_distribution_pins_one_adcp_major() -> None:
     """The storage distribution's adcp range is one major, floored at its contract.
 
-    The floor is the minimum adcp release of the storage contract the package
-    implements (``adcp_reporting_storage.contract``): on next that is
-    10.4.1 for materialized status walks (contract 5). A floor
-    below the contract lets an adcp of another contract install beside the
-    storage and fail every reporting turn, as 10.0.0b4 did beside 0.2.0b0
-    (#1763). The ceiling stays the next major (see RELEASING.md).
+    The release PR pins the floor to the first adcp release of the storage
+    contract. The companion publish gate rejects a mismatched pair; the ceiling
+    stays the next major (see RELEASING.md).
     """
     pyproject = (STORAGE / "pyproject.toml").read_text()
     if (ROOT / "release-please-config.next.json").exists():
