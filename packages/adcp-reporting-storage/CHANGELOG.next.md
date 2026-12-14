@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0-beta.24](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.23...adcp-reporting-storage-v0.2.0-beta.24) (2026-12-14)
+
+
+### Bug Fixes
+
+* **storage:** keep reporting status walks stable across ledger commits ([#2093](https://github.com/adcontextprotocol/adcp-client-python/issues/2093)) ([52b8685](https://github.com/adcontextprotocol/adcp-client-python/commit/52b868521304a71c868ad6aba05a134edb8349cf))
+
 ## [0.2.0-beta.23](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.22...adcp-reporting-storage-v0.2.0-beta.23) (2026-12-14)
 
 
