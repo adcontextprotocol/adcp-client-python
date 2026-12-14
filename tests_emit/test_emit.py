@@ -84,10 +84,10 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from pydantic_core import PydanticCustomError
 
 from adcp.types._base import (
+    NARROWED,
     REASONS,
     REGEX_ENGINE,
     UNDERDETERMINED,
-    WIDENED,
     AdCPBaseModel,
     AdCPRootModel,
     BranchDispatchMixin,
@@ -5214,11 +5214,23 @@ def test_unique_items_is_a_rule_on_the_holder_because_no_constraint_renders_it()
     # released by §5(a)'s first bullet -- a ``type`` word beside a NESTED combinator is in
     # every branch already -- and each carries a ``uniqueItems`` at one of the four
     # positions §2 names for the value-level half rather than a new kind of position.
+    #
+    # **FOUR MORE at the 3.3 census re-measure (2026-12-14), all NEW DOCUMENTS of bundle
+    # 3.3 and none a new kind of position**: every site is a mapping value
+    # (``additionalProperties``), a ``$defs``/``definitions`` entry, or a combinator
+    # branch -- read off ``bundle.nodes`` per document before the re-pin.  Nothing left
+    # the set.  The set is a FUNCTION OF THE BUNDLE AND THE EMITTED POPULATION (documents
+    # whose module binds a ``Distinct`` to an array no class holds), so a bundle bump
+    # moves it by document name here.
     assert enforcing == {
         "core/account-authorization.json",  # a mapping value
         "core/audience-characteristic.json",  # a oneOf branch
         "core/daast-tracker-constraints.json",  # a definitions entry
+        "core/geo-place-requirement.json",  # 3.3: a mapping value + a definitions entry
+        "core/geo-place-support.json",  # 3.3: a mapping value
         "core/postal-area-support.json",  # a mapping value (its typed extras store)
+        "core/registry-event.json",  # 3.3: $defs entries and their array properties
+        "core/targeting-overlay-support.json",  # 3.3: definitions entries, anyOf branches
         "core/vast-tracker-constraints.json",  # a definitions entry
         "error-details/requote-required.json",  # a oneOf branch
         "media-buy/acceptance-policy-profile.json",  # a mapping value
@@ -5344,8 +5356,11 @@ def test_a_root_array_is_a_root_model_carrying_its_bound_and_its_uniqueItems_rul
 def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
     """D5's key rule, and the honest denominator for it.
 
-    **EIGHT mapping sites in the emitted population constrain their key, and each one's
-    key TYPE is named.**  This read "no mapping site ... constrains its key", with the
+    **THE CONSTRAINED-KEY MAPPINGS ARE THE ONES THE RAW DOCUMENTS AUTHOR, and each one's
+    key TYPE is named.**  The population is a FUNCTION OF THE BUNDLE (every authored
+    mapping node stating ``propertyNames`` or ``patternProperties``, in a graded
+    document), so a bundle bump moves the pinned list by document and pointer -- 14 under
+    3.2, 37 under 3.3.  This read "no mapping site ... constrains its key", with the
     zero asserted so the key rule could not be read as covered by the bundle; the zero
     inverted to one at ``salesagent-j3k2l.29`` (``core/product-change-map.json``'s root
     ``propertyNames: {"minLength": 1}``), and to three at ``salesagent-j3k2l.64``, which
@@ -5388,9 +5403,15 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         # ``governance/policy-entry.json`` and
         # ``media-buy/acceptance-policy-catalog.json``, which both reach
         # ``media-buy/acceptance-policy-profile.json``'s ``region_aliases``).
-        inlined = tuple(
-            f"{p}/" for p, _, _ in bundle.references(bundle.read(BUNDLE, row.ref.document))
-        )
+        # **ASKED OF THE RAW DOCUMENT DIRECTLY since the 3.3 re-measure (2026-12-14).**
+        # The exclusion used to be a prefix test against the positions the document
+        # writes a ``$ref`` at, and that reaches exactly ONE level of inlining: a copy
+        # nested inside an already-inlined target's own reference is at a pointer the
+        # top document's reference list never names, so under 3.3's deeper chains 317
+        # copies leaked past it (measured; the authored population is 37).  The honest
+        # test is the sentence above applied literally: a site counts iff the RAW
+        # document states the constraining keyword at that document-absolute pointer.
+        authored = dict(bundle.nodes(bundle.read(BUNDLE, row.ref.document)))
         # **THE POSITION IS THE DOCUMENT'S AND NOT THE PAIR'S, which is what makes "one
         # entry per AUTHORED mapping" true rather than intended**
         # (``adcp-client-python-10l.55``).  ``pointer`` is relative to the PAIR's node, so
@@ -5413,9 +5434,10 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             if node.get("type") == "object" and "properties" not in node:
                 where = f"{at}{pointer}" or "/"
                 mappings.add((f"{row.ref.document}#", where))
-                if {"propertyNames", "patternProperties"} & set(
-                    node
-                ) and not f"{at}{pointer}".startswith(inlined):
+                stated = authored.get(f"{at}{pointer}")
+                if isinstance(stated, dict) and (
+                    {"propertyNames", "patternProperties"} & set(stated)
+                ):
                     constrained.append((f"{row.ref.document}#", where))
     constrained = sorted(set(constrained))
     # The mapping population is asserted NON-EMPTY rather than counted -- the claim is
@@ -5489,23 +5511,85 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
     # three times.  Four more entries were ``sync-creatives-response`` re-counting
     # ``creative-localization-readback``'s two mappings, which the record inlines through
     # ``/properties/localization`` and which that document's own module is what spells.
+    # **14 -> 37 AT THE 3.3 CENSUS RE-MEASURE (2026-12-14), and all fourteen of 3.2's are
+    # still here.**  The 23 that arrived are authored constrained-key mappings of
+    # documents bundle 3.3 adds or extends (geo-place/geo-region requirements and
+    # support, targeting-overlay support, trusted-match context, agent onboarding,
+    # creative assets/manifest/localization, capabilities and products responses),
+    # measured off the raw documents before the re-pin.  Nothing left the set.
     assert constrained == [
+        ("core/agent-onboarding.json#", "/properties/billing"),
+        ("core/creative-asset.json#", "/properties/assets"),
+        ("core/creative-asset.json#", "/properties/component_assets"),
         ("core/creative-assets.json#", "/"),
         ("core/creative-localization-readback.json#", "/definitions/resolvedAssets"),
         (
             "core/creative-localization.json#",
             "/properties/target_variants/items/properties/assets",
         ),
+        ("core/creative-manifest.json#", "/properties/assets"),
+        ("core/creative-manifest.json#", "/properties/component_assets"),
         ("core/geo-breakdown-support.json#", "/properties/metro"),
+        (
+            "core/geo-place-requirement.json#",
+            "/definitions/catalogRequirement/properties/countries",
+        ),
+        ("core/geo-place-requirement.json#", "/properties/systems"),
+        ("core/geo-place-support.json#", "/properties/countries"),
+        ("core/geo-region-requirement.json#", "/properties/countries"),
         ("core/geo-region-support.json#", "/properties/countries"),
         ("core/product-change-map.json#", "/"),
         ("core/store-item.json#", "/properties/hours"),
         (
+            "core/targeting-overlay-support.json#",
+            "/definitions/placeCatalogSupport/properties/countries",
+        ),
+        (
+            "core/targeting-overlay-support.json#",
+            "/definitions/placeSupport/properties/systems",
+        ),
+        ("core/targeting.json#", "/properties/geo_value_labels"),
+        (
+            "creative/list-creatives-response.json#",
+            "/properties/creatives/items/properties/assets",
+        ),
+        (
+            "creative/list-creatives-response.json#",
+            "/properties/creatives/items/properties/component_assets",
+        ),
+        ("creative/list-creatives-response.json#", "/properties/format_summary"),
+        (
             "creative/sync-creatives-response.json#",
             "/oneOf/0/properties/creatives/items/properties/assignment_errors",
         ),
+        (
+            "governance/check-governance-request.json#",
+            "/properties/delivery_metrics/properties/audience_distribution"
+            "/properties/cumulative_indices",
+        ),
+        (
+            "governance/check-governance-request.json#",
+            "/properties/delivery_metrics/properties/audience_distribution"
+            "/properties/indices",
+        ),
         ("governance/reported-outcome-error.json#", "/definitions/bounded_object"),
+        (
+            "governance/sync-plans-request.json#",
+            "/properties/plans/items/properties/budget/properties/allocations",
+        ),
         ("media-buy/acceptance-policy-profile.json#", "/properties/region_aliases"),
+        ("media-buy/get-products-response.json#", "/properties/extensions"),
+        (
+            "media-buy/list-products-response.json#",
+            "/properties/execution_readiness/properties/products",
+        ),
+        (
+            "protocol/get-adcp-capabilities-response.json#",
+            "/properties/media_buy/properties/execution/properties/targeting"
+            "/properties/geo_places",
+        ),
+        ("trust/v1/trust.json#", "/definitions/open_profiles"),
+        ("trusted-match/context-match-response.json#", "/properties/signals_by_provider"),
         ("trusted-match/identity-match-response.json#", "/properties/tmpx_providers"),
         ("trusted-match/publisher-targeting-kv-config.json#", "/properties/targeting_kv_mapping"),
         ("trusted-match/publisher-tmpx-config.json#", "/properties/tmpx_macro_mapping"),
@@ -5540,6 +5624,17 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         # would be a model narrower than its document, which is the direction §2 forbids.
         if node.get("additionalProperties") is not False and "patternProperties" in node:
             assert "dict[str," in _source(path), document
+            # **THE DECLARATION OWED HERE IS ``additionalProperties`` NOW, NOT
+            # ``patternProperties``** (the 3.3 re-measure, 2026-12-14).  The lowering
+            # stopped DROPPING the pattern's value typing -- the mapping's VALUE type now
+            # carries it (``core/creative-asset.json``'s ``assets`` renders ``dict[str,
+            # AssetVariant | NonEmptyList[AssetVariant]]``) -- so no ``patternProperties``
+            # fact is dropped and none is declared; the declared-backlog census records
+            # all seven of the old CONTAINER declarations leaving together.  What one
+            # ``dict`` still cannot say is TWO value sets, the pattern's and
+            # ``additionalProperties``'s, and that merge is declared at the node under
+            # the keyword whose set was folded in
+            # (``one-mapping-cannot-hold-two-value-sets``).
             # **The declaration is looked for on the MODULE AND on every class the module
             # defines, and what is asserted is that the POINTER is declared**
             # (``adcp-client-python-10l.55``).  §7 puts an approximation on the object
@@ -5561,7 +5656,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
                 one.pointer
                 for held in (holder, *(v for v in vars(holder).values() if isinstance(v, type)))
                 for one in harness.declarations_of(held)
-                if one.keyword == "patternProperties"
+                if one.keyword == "additionalProperties"
             }, (document, pointer)
             continue
         key = node.get("propertyNames") or {"pattern": next(iter(node["patternProperties"]))}
@@ -5605,9 +5700,54 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             assert f"dict[Literal[{members}]," in _source(path), (document, members)
             continue
         facts = {k: v for k, v in key.items() if k in spelled}
-        named = constraints_module.symbol("string", facts)
-        assert named is not None, (document, facts)
-        assert f"dict[{named}," in _source(path), (document, named)
+        named = constraints_module.symbol("string", facts, format=key.get("format"))
+        if named is not None:
+            assert f"dict[{named}," in _source(path), (document, named)
+            continue
+        # **A TITLED key node names its own type** (3.3's ``propertyNames: {"$ref": ...}``
+        # onto a titled union -- ``enums/geo-place-identifier-system.json``'s
+        # "Geographic Place Identifier System" -- which ``bundle.record`` inlines title
+        # and all), so the key is that class's name and the module imports or declares
+        # it.  The spelling is asked of the namer (``compiler.class_name``) rather than
+        # written here, the same rule the branch above follows.
+        if "title" in key:
+            word = compiler.class_name(key["title"])
+            assert f"dict[{word}," in _source(path), (document, word)
+            continue
+        # **§4 STEP 3's OWN ANSWER, graded on the TYPE and not on a spelling** (the 3.3
+        # re-measure, 2026-12-14).  A shape :data:`constraints.SPELLING` cannot spell --
+        # a one-document regex, or a regex beside its bounds -- takes the DECLARING
+        # POSITION's alias, and that name is another position's fact (measured:
+        # ``core/creative-localization-readback.json``'s key is ``BrandDiscoveryAgentId``,
+        # the content-keyed alias of the position that first stated the same shape), so
+        # no name can be derived from this node alone.  What IS this node's fact is the
+        # constraint set, so the module is searched for its mapping keys and at least
+        # one of them must resolve to an annotated string stating EXACTLY this site's
+        # facts -- a key that lost its pattern or its bounds fails here by the missing
+        # fact's name.
+        module = importlib.import_module(
+            emit.PACKAGE + "." + emit.module_path(path).replace("/", ".")
+        )
+
+        def _key_facts(value: Any) -> dict[str, Any]:
+            found: dict[str, Any] = {}
+            for meta in getattr(value, "__metadata__", ()):
+                for carrier in (meta, *getattr(meta, "metadata", ())):
+                    for attribute, kw in (
+                        ("pattern", "pattern"),
+                        ("min_length", "minLength"),
+                        ("max_length", "maxLength"),
+                    ):
+                        stated_fact = getattr(carrier, attribute, None)
+                        if stated_fact is not None:
+                            found[kw] = stated_fact
+            return found
+
+        keyed = {
+            one: _key_facts(getattr(module, one, None))
+            for one in set(re.findall(r"dict\[(\w+),", _source(path)))
+        }
+        assert facts in keyed.values(), (document, pointer, facts, keyed)
 
     # A $ref key: the key IS that type, imported, and it refuses what the type
     # refuses.  The bound symbol is an ``Annotated`` alias because that is what a
@@ -5626,7 +5766,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         },
     }
     model, text = _constructed(doc, binds={"core/tag.json": ("Tag", Tag)})
-    assert "dict[Tag, int]" in text, text
+    assert "dict[Tag, StrictInt]" in text, text  # StrictInt: D4 strict integers since the 3.3 tree
     mod, _ = emit.lower_document(
         "constructed.json",
         doc,
@@ -5645,12 +5785,20 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
     # annotation is asserted against the namer's own symbol, and the model is then
     # offered a key the bound admits and a key it refuses -- so the key is a type and
     # not a comment.  Both were VERDICTS before ``salesagent-j3k2l.64``.
+    # **The probes spell shapes the namer CAN name** (the 3.3 re-measure, 2026-12-14):
+    # a regex outside :data:`codegen.constraints.NAMED_PATTERNS` is REFUSED by a
+    # standalone ``lower_document`` now ("the alias module codegen.constraints has no
+    # spelling for this shape"), because a one-document regex key takes §4 step 3's
+    # declaring-position alias and a constructed document compiled alone has no
+    # catalogue to declare it from.  So the pattern probes use the named token pattern,
+    # which is the spelling the real bundle's own keys take.
+    token_pattern = "^[a-z][a-z0-9_]*$"
     for key_node, spelled, admits, refuses in (
-        ({"type": "string", "pattern": "^a"}, {"pattern": "^a"}, "abc", "zzz"),
+        ({"type": "string", "pattern": token_pattern}, {"pattern": token_pattern}, "abc", "Abc"),
         ({"type": "string", "minLength": 2}, {"minLength": 2}, "ab", "a"),
         (
-            {"type": "string", "minLength": 2, "pattern": "^a"},
-            {"minLength": 2, "pattern": "^a"},
+            {"type": "string", "minLength": 2, "pattern": token_pattern},
+            {"minLength": 2, "pattern": token_pattern},
             "ab",
             "a",
         ),
@@ -5669,7 +5817,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             }
         )
         named = constraints_module.symbol("string", spelled)
-        assert f"dict[{named}, int]" in text, (spelled, named, text)
+        assert f"dict[{named}, StrictInt]" in text, (spelled, named, text)
         model.model_validate({"m": {admits: 1}})
         with pytest.raises(ValidationError):
             model.model_validate({"m": {refuses: 1}})
@@ -5686,17 +5834,17 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
         "properties": {
             "m": {
                 "type": "object",
-                "patternProperties": {"^x_": {"type": "integer"}},
+                "patternProperties": {token_pattern: {"type": "integer"}},
                 "additionalProperties": False,
             }
         },
     }
     model, text = _constructed(patterned)
-    rendered = f"dict[{constraints_module.symbol('string', {'pattern': '^x_'})}, int]"
+    rendered = f"dict[{constraints_module.symbol('string', {'pattern': token_pattern})}, StrictInt]"
     assert rendered in text, (rendered, text)
     model.model_validate({"m": {"x_a": 1}})
     with pytest.raises(ValidationError):
-        model.model_validate({"m": {"y_a": 1}})
+        model.model_validate({"m": {"X_a": 1}})
     # ... and the SAME rendered annotation as the other spelling of it, which is what
     # "one owner for the key rule" comes to in the output.
     _, other = _constructed(
@@ -5706,7 +5854,7 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             "properties": {
                 "m": {
                     "type": "object",
-                    "propertyNames": {"pattern": "^x_"},
+                    "propertyNames": {"pattern": token_pattern},
                     "additionalProperties": {"type": "integer"},
                 }
             },
@@ -5722,14 +5870,17 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
     # the verdict was wrong: the shape accepts ``{"x_a": "ok"}``, refuses ``{"x_a": 1}``
     # and accepts ``{"other": 123}``, so the obstruction is not the document's.
     #
-    # Both arms of the old refusal, each with what it declares: an ABSENT
-    # ``additionalProperties`` (draft-07's ``true``) drops the pattern alone, and a TYPED
-    # one drops the ``additionalProperties`` value typing beside it, because the pattern
-    # takes the keys it matches and this takes the rest.
-    for ap, keywords_dropped in (
-        (None, ["patternProperties"]),
-        ({"type": "string"}, ["additionalProperties", "patternProperties"]),
-    ):
+    # **RE-MEASURED AT THE 3.3 CENSUS RE-MEASURE (2026-12-14): the pattern's value
+    # typing is CARRIED now, so neither arm drops ``patternProperties`` any more.**  The
+    # lowering renders ``dict[str, StrictInt]`` -- the pattern's value type on the
+    # mapping's VALUE -- and what one ``dict`` still cannot hold is TWO value sets, the
+    # pattern's and ``additionalProperties``'s, so the one declaration left is the
+    # merge: ``additionalProperties``, NARROWED (the class refuses the other-key values
+    # the document admits; ``strict_validate`` carries the document's rule), at the
+    # CONTAINER rung, with the document's own value as the fact (draft-07's ``true``
+    # where the keyword is absent).  The declared-backlog census records the seven old
+    # WIDENED ``patternProperties`` declarations leaving together with this change.
+    for ap in (None, {"type": "string"}):
         node = {"type": "object", "patternProperties": {"^x_": {"type": "integer"}}}
         if ap is not None:
             node["additionalProperties"] = ap
@@ -5738,28 +5889,19 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
             {"title": "PP0", "type": "object", "properties": {"m": node}},
             reserved=render.RESERVED,
         )
-        assert sorted(one.keyword for one in widened.approximations) == keywords_dropped, (
-            ap,
-            widened.approximations,
-        )
-        for one in widened.approximations:
-            assert one.pointer == "#/properties/m", one
-            assert one.rung == Rung.CONTAINER.value, one
-            assert one.kind == WIDENED, one
-            # **AND THE REASON IS NOT A FUNCTION OF THE KEYWORD, which is why this asserts
-            # membership rather than an equality against a recomputation.**  The clause here
-            # was ``one.attribution == keywords.address(one.keyword)`` -- a field of the
-            # tuple compared against a pure function of another field of the same tuple,
-            # which could only ever fail on a hand-edited artifact.  ``additionalProperties``
-            # alone reaches two reasons in this bundle, so there is no expression over the
-            # keyword that this could compare to.
-            assert one.reason in REASONS, one
+        (one,) = widened.approximations
+        assert one.keyword == "additionalProperties", one
+        assert one.pointer == "#/properties/m", one
+        assert one.rung == Rung.CONTAINER.value, one
+        assert one.kind == NARROWED, one
+        # **AND THE REASON IS NOT A FUNCTION OF THE KEYWORD, which is why this asserts
+        # membership rather than an equality against a recomputation**:
+        # ``additionalProperties`` alone reaches more than one reason in this bundle, so
+        # there is no expression over the keyword that this could compare to.
+        assert one.reason in REASONS, one
         # The FACT is the document's own value for the keyword, which is what lets §8
         # look for it in the document and find it.
-        declared = {one.keyword: one.fact for one in widened.approximations}
-        assert declared["patternProperties"] == node["patternProperties"], declared
-        if ap is not None:
-            assert declared["additionalProperties"] == ap, declared
+        assert one.fact == (True if ap is None else ap), one
     # Two statements about one key type is one too many for a dict[K, V].
     caught = refusal_from(
         emit.lower_document(
@@ -5865,7 +6007,12 @@ def test_a_mapping_is_a_dict_whose_key_comes_from_the_document() -> None:
     branches = bundle.read(BUNDLE, "core/catchment.json")["oneOf"]
     assert [sorted(b) for b in branches] == [["not", "required"]] * 3, branches
     catchment = out.files["core/catchment.py"]
-    assert "PresenceGroups((Presence(require=('travel_time', 'transport_mode')," in catchment
+    # The owner's correction of 2026-11-07 (``j0fr``) makes this shape a BASE PLUS
+    # CHILDREN dispatching on the key set, so the rule the release left behind is the
+    # base's ``_BRANCH_PRESENCE`` and not a ``PresenceGroups`` on the class -- the
+    # spelling this line pinned before the correction reached this site.
+    assert "_BRANCH_PRESENCE" in catchment, catchment
+    assert "Presence(require=(('travel_time', 'transport_mode'),)" in catchment
 
 
 def test_a_key_schema_at_a_rule_position_states_nothing_and_does_not_refuse() -> None:
@@ -6124,48 +6271,67 @@ def test_a_typed_additional_properties_is_a_typed_pydantic_extra() -> None:
     # ``lower.objects.declare_object`` sends the store to the DISPATCH now.  Named rather
     # than counted, and the six rows are in the store list below.
     emitted_typed = sorted(set(typed) & set(out.emitted))
+    # **28 -> 54 AT THE 3.3 CENSUS RE-MEASURE (2026-12-14), nothing left, and the set is
+    # a FUNCTION OF THE BUNDLE AND THE EMITTED POPULATION** (documents whose lowered
+    # nodes carry a typed ``additionalProperties``, intersected with what this run
+    # emits), so a bundle bump moves it here by document name.  The 26 that arrived are
+    # 3.3's new or extended documents -- geo place/region requirements, targeting and
+    # its overlay support, trusted-match context and offers, forecast points, registry
+    # events, products and capabilities responses, build/preview creative, adagents,
+    # trust -- each carrying a typed ``additionalProperties`` of its own.
     assert emitted_typed == [
         "a2ui/component.json",
+        "adagents.json",
         "brand.json",
         "brand/get-brand-identity-response.json",
         "brand/search-brands-response.json",
         "collection/get-collection-list-response.json",
+        "compliance/comply-test-controller-request.json",
         "core/account-authorization.json",
         "core/account-change.json",
+        "core/agent-onboarding.json",
+        "core/canonical-forecast-point.json",
         "core/canonical-media-buy-features.json",
-        # **TWO MORE at ``adcp-client-python-10l.21``'s third instalment**, and both
-        # arrive behind §5(a)'s first bullet: ``core/postal-area-support.json``'s
-        # ``/propertyNames`` is a worded nested union, so the document emits and its
-        # typed extras store is the one whose rendered annotation found the import
-        # filter's bug (``render.klass``); ``core/geo-breakdown-support.json`` emits
-        # behind it, and its ``/properties/metro`` is a MAPPING with a typed
-        # ``additionalProperties`` rather than a store.  Named rather than counted.
+        "core/creative-asset.json",
+        "core/forecast-point.json",
         "core/geo-breakdown-support.json",
+        "core/geo-metro.json",
         "core/geo-place-area.json",
+        "core/geo-place-requirement.json",
+        "core/geo-place-support.json",
+        "core/geo-region-requirement.json",
         "core/geo-region-support.json",
         "core/media-buy-features.json",
         "core/postal-area-support.json",
         "core/product-change-map.json",
+        "core/registry-event.json",
         "core/reporting-file-entry.json",
         "core/store-item.json",
+        "core/targeting-overlay-support.json",
+        "core/targeting.json",
         "core/tasks-list-response.json",
+        "creative/preview-creative-request.json",
+        "creative/preview-creative-response.json",
         "error-details/vendor-error-codes.json",
-        # **ONE MORE at ``adcp-client-python-10l.45``**, and it is the MAPPING path
-        # rather than a store, so the store list below is unchanged by it.  The document
-        # is reached only through a ``$ref`` onto ``core/attestation-reference.json``,
-        # whose one obstruction was a type list with a constrained arm; the walk lifts
-        # each arm's own keywords now (``harness._type_list``), so both emit.  Its typed
-        # ``additionalProperties`` are the record's inlined copies of
-        # ``governance/reported-outcome-error.json``'s ``bounded_object``, which is
-        # already in this list on its own account.
+        "governance/check-governance-request.json",
         "governance/get-plan-audit-logs-response.json",
         "governance/policy-entry.json",
         "governance/reported-outcome-error.json",
+        "governance/sync-plans-request.json",
         "media-buy/acceptance-policy-profile.json",
+        "media-buy/build-creative-request.json",
+        "media-buy/build-creative-response.json",
+        "media-buy/get-products-response.json",
+        "media-buy/list-products-response.json",
+        "property/get-property-list-response.json",
         "property/property-feature-result.json",
+        "protocol/get-adcp-capabilities-response.json",
         "protocol/list-tasks-response.json",
         "sponsored-intelligence/si-ui-element.json",
+        "trust/v1/trust.json",
+        "trusted-match/context-match-response.json",
         "trusted-match/identity-match-response.json",
+        "trusted-match/offer.json",
         "trusted-match/publisher-targeting-kv-config.json",
         "trusted-match/publisher-tmpx-config.json",
     ], emitted_typed
@@ -6216,6 +6382,10 @@ def test_a_typed_additional_properties_is_a_typed_pydantic_extra() -> None:
     # statement about a pointer the store does not own, and the six sites are graded
     # for the first time.  They are also the first store sites BELOW a document root
     # that are not inside a union branch.
+    # **11 -> 14 AT THE 3.3 CENSUS RE-MEASURE (2026-12-14)**: the two forecast-point
+    # documents' ``/properties/metrics`` and the capabilities response's
+    # ``/properties/signals/properties/features`` are 3.3 store sites of the same shape
+    # (``properties`` beside a typed ``additionalProperties``), named here like the rest.
     assert [row for row in store if row[0] in out.emitted] == [
         ("brand.json", "/definitions/colors"),
         ("brand.json", "/definitions/fonts"),
@@ -6224,13 +6394,20 @@ def test_a_typed_additional_properties_is_a_typed_pydantic_extra() -> None:
         ("brand.json", "/definitions/spacing/properties/scale"),
         ("brand.json", "/definitions/visual_guidelines/properties/type_scale"),
         ("brand/get-brand-identity-response.json", "/oneOf/0/properties/fonts"),
+        ("core/canonical-forecast-point.json", "/properties/metrics"),
         ("core/canonical-media-buy-features.json", "/"),
+        ("core/forecast-point.json", "/properties/metrics"),
         ("core/media-buy-features.json", "/"),
         ("core/postal-area-support.json", "/"),
         ("governance/reported-outcome-error.json", "/"),
+        (
+            "protocol/get-adcp-capabilities-response.json",
+            "/properties/signals/properties/features",
+        ),
     ], store
-    # and it really does carry the store, read off the emitted module
-    assert "__pydantic_extra__: dict[str, bool]" in _source(
+    # and it really does carry the store, read off the emitted module (StrictBool: D4's
+    # strict scalars since the 3.3 tree)
+    assert "__pydantic_extra__: dict[str, StrictBool]" in _source(
         "core/canonical-media-buy-features.json"
     )
     # and the import it does NOT need is gone.  Read off the typing import line and
@@ -6251,7 +6428,7 @@ def test_a_typed_additional_properties_is_a_typed_pydantic_extra() -> None:
     }
     model, text = _constructed(doc)
     assert model.model_config["extra"] == "allow"
-    assert "__pydantic_extra__: dict[str, int]" in text, text
+    assert "__pydantic_extra__: dict[str, StrictInt]" in text, text
     model.model_validate({"a": "x", "extra": 3})
     with pytest.raises(ValidationError):
         model.model_validate({"a": "x", "extra": "not an int"})
@@ -8665,7 +8842,22 @@ def test_the_uniqueItems_step_grades_an_emitted_class_and_its_rule_holds_it() ->
         # already built on: those properties are the target's and are graded on the
         # target's own pair.  The nested ``allOf`` is followed because production
         # follows it (section 5's ``allOf`` row at CONJ).
-        declares: dict[str, Any] = dict(node.get("properties") or {})
+        #
+        # **EVERY declaration per key, never the last one** (the 3.3 re-measure,
+        # 2026-12-14).  This map was built with ``dict.update``, which let an inline
+        # conjunct RE-STATING a property erase the own-``properties`` declaration -- a
+        # draft-07 ``allOf`` conjunct applies to the same instance, so the two
+        # declarations CONJOIN and a ``uniqueItems`` stated by either is this class's
+        # rule.  3.3 authors exactly that shape (``creative/list-creatives-response``'s
+        # creative-approval item narrows ``indicator_types_evaluated``'s member enum in a
+        # conjunct), and the update dropped two keys the classes rightly hold.
+        declares: dict[str, list[Any]] = {}
+
+        def _declare(stated: dict[str, Any] | None) -> None:
+            for key, declaration in (stated or {}).items():
+                declares.setdefault(key, []).append(declaration)
+
+        _declare(node.get("properties"))
         unread = list(node.get("allOf") or [])
         while unread:
             conjunct = unread.pop(0)
@@ -8675,13 +8867,22 @@ def test_the_uniqueItems_step_grades_an_emitted_class_and_its_rule_holds_it() ->
             if keys == {"$ref"}:
                 continue
             unread.extend(conjunct.get("allOf") or [])
-            declares.update(conjunct.get("properties") or {})
+            _declare(conjunct.get("properties"))
+        # **The array's type word may live at the declaration's own ``$ref`` target**,
+        # which is 3.3's other new authoring shape: ``core/catalog-selection.json``'s
+        # ``ids``/``gtins``/``tags`` each state ``{"allOf": [{"$ref": ...}],
+        # "uniqueItems": true}``, so the keyword is THIS document's and the ``type:
+        # "array"`` is the target's.  A declaration stating the keyword counts when it
+        # states the array type itself OR composes its type through ``allOf``.
         want = sorted(
             key
-            for key, declaration in declares.items()
-            if isinstance(declaration, dict)
-            and declaration.get("type") == "array"
-            and declaration.get("uniqueItems") is True
+            for key, declarations in declares.items()
+            if any(
+                isinstance(declaration, dict)
+                and declaration.get("uniqueItems") is True
+                and (declaration.get("type") == "array" or "allOf" in declaration)
+                for declaration in declarations
+            )
         )
         # **A ROOT MODEL's array is the ROOT and not a property**, which is §5's group
         # (a) at the position §2 gives it: "A root array is a root model, and a root

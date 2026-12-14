@@ -1068,12 +1068,23 @@ def test_enum_metadata_is_an_annotation_of_the_bundle_and_the_cost_is_named() ->
         for _, n in bundle.nodes(bundle.read(BUNDLE, d))
         if "enumMetadata" in n
     )
+    # **4 -> 10 AT THE 3.3 CENSUS RE-MEASURE (2026-12-14), and the set is a FUNCTION OF
+    # THE BUNDLE** (every portable document with an ``enumMetadata`` node anywhere), so a
+    # bundle bump moves it here by document name.  The six that arrived are 3.3's, and
+    # four of them carry the keyword at a NESTED position rather than at an enum root --
+    # which is the shape the fourth entry already had.
     assert carriers == [
+        "content-standards/get-media-buy-artifacts-response.json",  # a branch's property
         # Not an enum root, and so the document this row's own set could not reach.
         "core/media-buy-available-action-id.json",
+        "core/registry-event.json",  # a $defs mapping value
+        "core/signal-definition-enrichment.json",  # a property's items
+        "core/signal-definition.json",  # a property's items
+        "enums/binary-verdict.json",
         "enums/error-code.json",
         "enums/media-buy-valid-action.json",
         "enums/request-signing-error-code.json",
+        "error-details/rate-limited.json",  # a property
     ], carriers
     assert keywords.cell("enumMetadata", Position.ROOT).effect is keywords.Effect.NOTHING
     assert keywords.grid_of("enumMetadata") == keywords.ADMITTED
@@ -1087,6 +1098,7 @@ def test_enum_metadata_is_an_annotation_of_the_bundle_and_the_cost_is_named() ->
     # to it explicitly.
     enum_rooted = [d for d in carriers if populations.is_enum_root(bundle.read(BUNDLE, d))]
     assert claimed("enum-rooted carriers of enumMetadata", enum_rooted) == {
+        "enums/binary-verdict.json",  # 3.3's fourth enum-rooted carrier
         "enums/error-code.json",
         "enums/media-buy-valid-action.json",
         "enums/request-signing-error-code.json",
@@ -1142,22 +1154,53 @@ def test_enum_metadata_is_an_annotation_of_the_bundle_and_the_cost_is_named() ->
     # is a measurement and goes stale like one, while the assertion beside it stays
     # green. A set reddens when a member arrives; a count of three does not.
     #
-    # Split by HOW each one refuses, because the two halves are different facts: four
-    # carry the keyword at their own root, and three carry a ``$ref`` to one that does.
-    direct = sorted([*enum_rooted, "core/media-buy-available-action-id.json"])
+    # Split by HOW each one refuses, because the two halves are different facts.
+    #
+    # **THE PRICE IS 31 REFUSALS PLUS 2 CLOSURE DROPS AT THE 3.3 RE-MEASURE
+    # (2026-12-14), and every carrier refuses DIRECTLY now** -- 3.3 states the keyword at
+    # nested positions as well as at enum roots, and the screen refuses the document at
+    # whichever position states it, so ``direct`` is the carrier set itself and no longer
+    # the enum roots plus one.  21 more documents ``$ref`` a carrier and go with it.  And
+    # two documents -- ``core/installment.json`` and ``core/outcome-measurement.json`` --
+    # stop EMITTING without refusing: they are reached only through documents that now
+    # refuse, so the run's ``$ref`` closure no longer includes them at all.  That is a
+    # third way to pay, measured here so the arithmetic below stays an identity.
+    direct = carriers
     cascaded = [
+        "adagents.json",
+        "compliance/comply-test-controller-request.json",
+        "compliance/task-completion-data.json",
+        "content-standards/calibrate-content-response.json",
+        "content-standards/validate-content-delivery-response.json",
+        "core/async-response-data.json",
+        "core/async-response-refs/media-buy/get-products-async-response-input-required.json",
+        "core/mcp-webhook-payload.json",
         "core/media-buy-available-action.json",
         "core/product-allowed-action.json",
+        "core/product.json",
+        "core/registry-feed-response.json",
+        "core/wholesale-feed-event.json",
+        "core/wholesale-feed-webhook.json",
         "error-details/action-not-allowed.json",
+        "media-buy/create-media-buy-response.json",
+        "media-buy/get-media-buys-response.json",
+        "media-buy/get-products-async-response-input-required.json",
+        "media-buy/get-products-response.json",
+        "media-buy/update-media-buy-response.json",
+        "signals/get-signals-response.json",
     ]
+    unreached = ["core/installment.json", "core/outcome-measurement.json"]
     priced = sorted([*direct, *cascaded])
     assert sorted(set(refusing.refusals) - set(out.refusals)) == priced, priced
-    # The price is the PRICED SET and the arithmetic is derived from it: every document
-    # in it stops emitting, and nothing else does.
-    assert sorted(set(out.emitted) - set(refusing.emitted)) == priced, priced
-    assert len(refusing.emitted) == len(out.emitted) - len(priced), len(refusing.emitted)
+    # The price is the PRICED SET plus the two the closure drops, and the arithmetic is
+    # derived from it: every document in it stops emitting, and nothing else does.
+    stopped = sorted([*priced, *unreached])
+    assert sorted(set(out.emitted) - set(refusing.emitted)) == stopped, stopped
+    assert len(refusing.emitted) == len(out.emitted) - len(stopped), len(refusing.emitted)
     for document in direct:
         assert refusing.refusals[document]["keyword"] == "enumMetadata", document
+    for document in enum_rooted:
+        # an enum ROOT refuses at its own root; a nested carrier names its own position
         assert refusing.refusals[document]["pointer"] == "/", document
     for document in cascaded:
         row = refusing.refusals[document]

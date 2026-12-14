@@ -95,11 +95,12 @@ ROOT_POPULATIONS = (
     populations.is_container_root,
 )
 
-#: A FLOOR over THIS step's 599-document population, which is NOT the whole-bundle
-#: figure: a count is evidence for its own population and the two have been confused.
-#: Direction: an emitting row only adds.  History, each move a row landing: 425, 566,
-#: 592 (.28), 607 (.21).
-EMITTED_OVER_THIS_POPULATION_FLOOR = 607
+#: A FLOOR over THIS step's own population (643 documents under bundle 3.3), which is
+#: NOT the whole-bundle figure: a count is evidence for its own population and the two
+#: have been confused.  Direction: an emitting row only adds.  History, each move a row
+#: or a bundle landing: 425, 566, 592 (.28), 607 (.21), 1074 (the 3.3 pin, 2026-12-14 --
+#: the population itself grew 599 -> 643 and its closure with it).
+EMITTED_OVER_THIS_POPULATION_FLOOR = 1074
 
 REPO = Path(__file__).resolve().parents[1]
 #: **The bundle a run reads, taken from the ONE declaration of it**
@@ -442,102 +443,64 @@ def test_the_rows_delta_is_reported_with_its_denominator() -> None:
     # that says each row's growth is the composing half growing rather than a new KIND
     # of document arriving.  It held at .28, at .29 and at .21, every time as the four
     # names and not as the difference of two counts.
+    # **22 -> 42 AT THE 3.3 CENSUS RE-MEASURE (2026-12-14), and the set is a FUNCTION
+    # OF THE BUNDLE AND THE ROW'S OWN PERTURBATION** -- the documents the row rescues
+    # from a refusal that do not themselves compose at their root, each one refused in
+    # ``without`` only because its reference chain passes through a root-composing
+    # document.  The 26 that arrived are 3.3's new or extended documents reached through
+    # such chains (onboarding tiers and postures, delivery forecasts, signal targeting
+    # groups, product purchase and execution readiness, property lists, trusted-match
+    # offers and packages, trust acknowledgements, the adcp extension).  Six left --
+    # ``core/assets/url-asset.json``, ``core/forecast-point-dimensions.json``,
+    # ``core/hotel-item.json``, ``core/job-item.json``, ``core/offering-asset-group.json``,
+    # ``core/real-estate-item.json`` -- and NO COVERAGE LEFT WITH THEM: measured before
+    # the re-pin, each of the six is outside this population's ``$ref`` closure under
+    # 3.3 (in neither run's refusals nor this run's emitted set) and every one still
+    # EMITS over the whole portable population, so the subject moved out of this
+    # denominator rather than out of the tree.
     assert sorted(cleared - set(composing())) == [
-        # **NINE MORE at ``adcp-client-python-10l.21``'s SEVENTH instalment, and every
-        # one is a RELEASE of exactly ``core/assets/url-asset.json``'s kind.**  That row
-        # writes the composition at ``items`` and lets the base's ``$ref`` survive it as
-        # a conjunct, so ``core/assets/vast-asset.json`` and
-        # ``core/assets/daast-asset.json`` emit -- and the element class they declare has
-        # ``core/macro-declaration.json`` for a base, which composes at ITS own root.  So
-        # with the root ``allOf`` arm stubbed out that target refuses and the chain takes
-        # all of them with it.  ``core/offering-asset-group.json`` is the first hop and
-        # the eight ``*-item.json`` documents reach it through ``/properties/assets/items``.
-        # None of them composes at its own root, so none is in ``composing()``, and each
-        # is named here so this row's credit stays separate from the release.
-        # The list is SORTED, so the nine sit at their own places below and are not in a
-        # block of their own: ``core/app-item.json`` here, then
-        # ``core/destination-item.json`` through ``core/vehicle-item.json``.
+        "core/agent-onboarding-tier.json",
         "core/app-item.json",
-        # **ONE MORE at ``adcp-client-python-10l.21``'s FIFTH instalment, and it is a
-        # RELEASE of the same kind.**  ``core/assets/url-asset.json`` composes nothing at
-        # its own root -- its ``allOf`` is at
-        # ``/properties/macro_declarations/items`` -- so it is not in ``composing()``.
-        # Its own blocker was that conjunct's restatement of ``location``, which §5's
-        # ``properties`` row at CONJ composes per key now, and what it still needs is
-        # THIS row: its conjunct references ``core/macro-declaration.json``, which
-        # composes at ITS root, so with the root ``allOf`` arm stubbed out the target
-        # refuses and the chain takes this document with it.  Named here so this row's own
-        # credit stays separate from the release.
-        "core/assets/url-asset.json",
-        # **TWO MORE at ``adcp-client-python-10l.21``'s third instalment, and both are
-        # RELEASES of the same kind -- 12 - 227 is still the composing half growing.**
-        # Neither composes at its own root.
-        # ``core/canonical-audience-evidence-selection.json`` was chained behind
-        # ``content-standards/artifact.json``, whose worded nested union §5(a)'s first
-        # bullet answers, and ``core/principal-state.json`` behind
-        # ``core/agent-notification-config.json``, whose ``not`` beside a conjoined type
-        # is now a ``NotValue`` on the value's own annotated type.  Each then still needs
-        # THIS row, because with the root ``allOf`` arm stubbed out its other target
-        # refuses.  Named here so this row's own credit stays separate from the release.
+        "core/buyer-onboarding-posture.json",
         "core/canonical-audience-evidence-selection.json",
+        "core/canonical-delivery-forecast.json",
         "core/catalog.json",
+        "core/creative-representation-set.json",
+        "core/delivery-forecast.json",
         "core/destination-item.json",
         "core/education-item.json",
         "core/flight-item.json",
-        # **One more since ``adcp-client-python-10l.20``, and it is a RELEASE of the same
-        # kind.**  ``core/forecast-point-dimensions.json`` is a root ARRAY and composes
-        # nothing at its own root, so it is not in ``composing()``.  Its own blocker was
-        # ``uniqueItems`` at ``/`` -- §5's group (a), which step 9 answers with the root
-        # model's rule tuple -- and once that cleared, what it still needs is THIS row:
-        # its element references a composing document, so with the root ``allOf`` arm
-        # stubbed out it chains and refuses.  Named here rather than counted, which keeps
-        # this row's own credit separate from the release step 9 handed it.
-        "core/forecast-point-dimensions.json",
-        "core/hotel-item.json",
-        "core/job-item.json",
-        # Two more since ``salesagent-j3k2l.43``, and both are RELEASED rather than
-        # claimed: neither composes at its own root, so neither is in ``composing()``;
-        # each one's only blocker was a ``$ref`` into a document whose conjunct that row
-        # lowered.  ``core/media-buy-support-requirements.json`` chains to
-        # ``core/media-buy-frequency-cap-requirement.json`` and
-        # ``core/package-targeting-resolution.json`` chains two hops to
-        # ``core/demographic-targeting-intent.json``.  They belong in this list for the
-        # reason the four below do -- the row cleared them without claiming them -- and
-        # they are named here so the row's own credit stays separate from the release.
         "core/media-buy-support-requirements.json",
-        # **One more at ``adcp-client-python-onq``, and a RELEASE for the same reason.**
-        # ``core/media-buy-support.json`` states ``dependencies``, ``minProperties`` and
-        # ``not`` at its root and composes nothing, so it is not in ``composing()``.  Its
-        # only blocker was a chain: ``/properties/frequency_cap_constraints`` references
-        # ``core/media-buy-frequency-cap-support.json``, which composes
-        # ``core/frequency-cap-constraints.json``, which references
-        # ``core/frequency-cap-impression-constraints.json`` -- one of the six documents
-        # §5's "A union of presence-only branches that also forbid" releases.  With the
-        # ``PresenceGroups`` rule that chain emits, and with the root ``allOf`` arm
-        # stubbed out the middle hop refuses, which is what puts this document here.
         "core/media-buy-support.json",
-        "core/offering-asset-group.json",
+        "core/package-signal-targeting-group.json",
+        "core/package-signal-targeting-groups.json",
         "core/package-targeting-resolution.json",
         "core/principal-state.json",
-        "core/real-estate-item.json",
+        "core/product-allocation.json",
+        "core/product-execution-readiness.json",
+        "core/registry-feed-response.json",
         "core/reporting-delivery-ready-webhook.json",
-        # **TWO MORE at ``adcp-client-python-10l.21``'s second instalment, and both are
-        # RELEASES of the same kind.**  Neither composes at its own root.
-        # ``core/requirements/daast-asset-requirements.json`` references
-        # ``core/daast-tracker-constraints.json``, whose ``*_versions`` entry carried the
-        # ``uniqueItems`` §5(b) now DECLARES rather than refusing -- so the chain
-        # released; and each then still needs THIS row, because with the root ``allOf``
-        # arm stubbed out its other target refuses.  Named here, so this row's own
-        # credit stays separate from the release.  ``media-buy/acceptance-policy-catalog
-        # .json`` is the second and the same shape, through
-        # ``media-buy/acceptance-policy-profile.json``'s ``region_aliases``.
-        # ``formats/canonical/audio_daast.json`` is NOT here: it emits either way, so the
-        # row did not clear it.
+        "core/representation-destination.json",
+        "core/requirements/catalog-requirements.json",
         "core/requirements/daast-asset-requirements.json",
+        "core/requirements/offering-asset-constraint.json",
+        "core/tracker-execution-contract.json",
         "core/vehicle-item.json",
+        "creative/validate-input-request.json",
+        "error-details/action-not-allowed.json",
         "error-details/authorization-required.json",
         "error-details/macro-resolution-failed.json",
+        "extensions/adcp.json",
         "media-buy/acceptance-policy-catalog.json",
+        "media-buy/get-products-targeting-resolution.json",
+        "media-buy/product-purchase-input.json",
+        "media-buy/product-purchase.json",
+        "property/delivery-record.json",
+        "property/property-list-filters.json",
+        "property/property-list.json",
+        "trust/v1/trust-acknowledgements.json",
+        "trusted-match/available-package.json",
+        "trusted-match/offer.json",
     ], sorted(cleared - set(composing()))
     # Every document of the population is accounted for by name, pointer and keyword.
     assert set(pop) <= set(with_row.emitted) | set(with_row.refusals)

@@ -424,9 +424,17 @@ def test_the_bundles_ref_branch_roots_are_claimed_by_name_and_wait_on_their_targ
         if any(kw in bundle.read(BUNDLE, document) for kw in lower_union.ROOT_CONJUNCTS)
     }
     partitions(roots, planned=roots - before_the_branches, refused_at_the_root=before_the_branches)
+    # **NINE -> EIGHT AT THE 3.3 CENSUS RE-MEASURE (2026-12-14):
+    # ``core/assets/asset-union.json`` LEFT THE POPULATION AND NO COVERAGE LEFT WITH
+    # IT.**  Bundle 3.3 rewrites that document's branches -- each one now states its own
+    # ``asset_type`` ``const`` discriminator with ``properties``/``required`` beside an
+    # ``allOf`` conjunct onto the asset schema, so no branch is a bare ``$ref`` any more
+    # and the document is an ordinary discriminated union.  Measured before the re-pin:
+    # the document still EMITS, as ``AssetVariant`` with a dispatching base
+    # (``BranchDispatchMixin``).  The subject moved out of this row's population, not out
+    # of the tree.
     assert sorted(roots - before_the_branches) == [
         "compliance/task-completion-data.json",
-        "core/assets/asset-union.json",
         "core/async-response-data.json",
         # The two ``patches/8525`` adds to this population, by rewriting ``/anyOf/1`` from
         # a ``pattern``ed URI string to a bare ``$ref`` on ``core/https-url.json``.

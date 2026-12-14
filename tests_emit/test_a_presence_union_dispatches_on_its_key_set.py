@@ -9,8 +9,8 @@ case takes the base-plus-children answer every other union takes.
 
 **WHAT THIS FILE GRADES, and it is three claims and not one.**
 
-1. The POPULATION is the parser's and is non-empty on both sides: the 8 nodes a base plus
-   children expresses carry the hierarchy and no ``PresenceGroups``, and the 3 it cannot
+1. The POPULATION is the parser's and is non-empty on both sides: the nodes a base plus
+   children expresses carry the hierarchy and no ``PresenceGroups``, and the ones it cannot
    express carry the rule and no children.  **Asserted non-empty FIRST**, because a
    partition over an empty set passes every clause below while saying nothing -- which is
    the vacuity ``tests_emit/test_no_positional_name_is_public.py`` is built around and the
@@ -53,8 +53,9 @@ from codegen.schema import parse
 #: its own path can come to range over a different bundle from the compile it reads.
 BUNDLE = fresh.BUNDLE
 
-#: A value the DOCUMENT admits for each name a clause of the 8 ranges over, plus the root's
-#: own required keys.  **Hand-written, and that is the point**: these are the key sets the
+#: A value the DOCUMENT admits for each name a clause of the expressible rows ranges
+#: over, plus the root's own required keys.  **Hand-written, and that is the point**:
+#: these are the key sets the
 #: owner's correction is about, and a drawn corpus would hide which set is which.  Every
 #: one is checked against the document itself in :func:`test_reading_1_holds_at_every_key_set`
 #: -- a filler the document refuses shows up there as a node with no admitted probe, which
@@ -66,10 +67,19 @@ _GEOMETRY = {"type": "Polygon", "coordinates": [[[0.0, 0.0], [0.0, 1.0], [1.0, 1
 _FORMAT_ID = {"agent_url": _AGENT, "id": "display_300x250"}
 
 #: ``(module, symbol, the document's pointer, fillers, the root's own required keys)``, one
-#: row per node of the 8.  The pointer is asserted against the class's own
+#: row per node the parser claims.  The pointer is asserted against the class's own
 #: ``__adcp_schema__`` below, so a row naming a node the compiler did not emit there fails
 #: rather than grading another class.
-THE_EIGHT: tuple[tuple[str, str, str, str, dict[str, Any], dict[str, Any]], ...] = (
+#:
+#: **RENAMED FROM ``THE_EIGHT`` AND NOW HOLDS NINE** (2026-12-14, the 3.3 census
+#: re-measure).  Bundle 3.3 adds ``core/daypart-target.json``, whose root ``oneOf`` is two
+#: presence-only branches with a forbid half -- whole-hour ``start_hour``/``end_hour`` XOR
+#: minute-resolution ``start_time``/``end_time`` -- and the tree already emits it as
+#: ``DaypartTarget`` plus two branch children, so the row records a node the compiler
+#: handles rather than granting one.  A count in an identifier cannot follow the
+#: behaviour, which is the same staleness ``test_nested_union_sibling.py`` renamed
+#: ``THE_NINE`` for.
+THE_EXPRESSIBLE: tuple[tuple[str, str, str, str, dict[str, Any], dict[str, Any]], ...] = (
     (
         "adcp.types._schemas.core.catchment",
         "Catchment",
@@ -94,6 +104,14 @@ THE_EIGHT: tuple[tuple[str, str, str, str, dict[str, Any], dict[str, Any]], ...]
         "#",
         {"format_id": _FORMAT_ID, "format_kind": "image"},
         {"assets": {}},
+    ),
+    (
+        "adcp.types._schemas.core.daypart_target",
+        "DaypartTarget",
+        "core/daypart-target.json",
+        "#",
+        {"start_hour": 6, "end_hour": 10, "start_time": "19:30", "end_time": "23:00"},
+        {"days": ["monday"]},
     ),
     (
         "adcp.types._schemas.core.frequency_cap_impression_constraints",
@@ -183,14 +201,19 @@ def _clauses_in_the_bundle() -> dict[tuple[str, str], tuple[Any, ...]]:
     return out
 
 
-def test_the_parser_claims_eight_of_eleven_and_the_other_three_keep_the_rule() -> None:
+def test_the_parser_claims_the_expressible_nodes_and_the_rest_keep_the_rule() -> None:
     """The POPULATION, off the parser, with both halves non-empty.
 
-    11 presence-only ``oneOf`` nodes state a forbid half; ``presence_branches`` claims 8 of
-    them and declines 3.  **Both sides are asserted non-empty and the two are asserted
-    DISJOINT and EXHAUSTIVE** (``nodeset.partitions``), because a condition that silently
-    claimed everything and one that silently claimed nothing both read green against a
-    one-sided assertion.
+    The presence-only ``oneOf`` nodes stating a forbid half partition into the ones
+    ``presence_branches`` claims (:data:`THE_EXPRESSIBLE`, one row each) and the ones it
+    declines (:data:`THE_THREE`).  The population is a FUNCTION OF THE BUNDLE -- derived by
+    ``_clauses_in_the_bundle`` off ``parse.presence_clause`` -- and the two literals are the
+    measured rows, so a bundle bump that adds such a node reddens here with the document
+    named (3.3 added ``core/daypart-target.json`` this way; the clause was called
+    ``test_the_parser_claims_eight_of_eleven...`` while the split was 8/3).  **Both sides
+    are asserted non-empty and the two are asserted DISJOINT and EXHAUSTIVE**
+    (``nodeset.partitions``), because a condition that silently claimed everything and one
+    that silently claimed nothing both read green against a one-sided assertion.
     """
     found = _clauses_in_the_bundle()
     graded = claimed("presence-only oneOf nodes with a forbid half", found)
@@ -203,7 +226,7 @@ def test_the_parser_claims_eight_of_eleven_and_the_other_three_keep_the_rule() -
         is not None
     }
     partitions(set(graded), expressible=expressible, a_rule=set(graded) - expressible)
-    assert {d for d, _ in expressible} == {row[2] for row in THE_EIGHT}, sorted(expressible)
+    assert {d for d, _ in expressible} == {row[2] for row in THE_EXPRESSIBLE}, sorted(expressible)
     assert {d for d, _ in set(graded) - expressible} == set(THE_THREE), sorted(graded)
     assert {p for _, p in set(graded) - expressible} == {THE_THREES_POINTER}
 
@@ -248,8 +271,8 @@ def test_a_node_no_hierarchy_expresses_keeps_its_presence_rule(
 
 @pytest.mark.parametrize(
     ("path", "symbol", "document", "pointer"),
-    [(m, s, d, p) for m, s, d, p, _, _ in THE_EIGHT],
-    ids=[f"{d}{p}" for _, _, d, p, _, _ in THE_EIGHT],
+    [(m, s, d, p) for m, s, d, p, _, _ in THE_EXPRESSIBLE],
+    ids=[f"{d}{p}" for _, _, d, p, _, _ in THE_EXPRESSIBLE],
 )
 def test_an_expressible_node_is_a_base_plus_children_with_no_rule_left_over(
     path: str, symbol: str, document: str, pointer: str
@@ -294,8 +317,8 @@ def test_an_expressible_node_is_a_base_plus_children_with_no_rule_left_over(
 
 @pytest.mark.parametrize(
     ("path", "symbol", "fillers", "root"),
-    [(m, s, f, r) for m, s, _, _, f, r in THE_EIGHT],
-    ids=[f"{d}{p}" for _, _, d, p, _, _ in THE_EIGHT],
+    [(m, s, f, r) for m, s, _, _, f, r in THE_EXPRESSIBLE],
+    ids=[f"{d}{p}" for _, _, d, p, _, _ in THE_EXPRESSIBLE],
 )
 def test_reading_1_holds_at_every_key_set(
     path: str, symbol: str, fillers: dict[str, Any], root: dict[str, Any]
@@ -360,8 +383,8 @@ def test_reading_1_holds_at_every_key_set(
 
 @pytest.mark.parametrize(
     ("path", "symbol", "fillers", "root"),
-    [(m, s, f, r) for m, s, _, _, f, r in THE_EIGHT],
-    ids=[f"{d}{p}" for _, _, d, p, _, _ in THE_EIGHT],
+    [(m, s, f, r) for m, s, _, _, f, r in THE_EXPRESSIBLE],
+    ids=[f"{d}{p}" for _, _, d, p, _, _ in THE_EXPRESSIBLE],
 )
 def test_the_branch_is_a_function_of_the_payload_and_not_of_declaration_order(
     path: str, symbol: str, fillers: dict[str, Any], root: dict[str, Any]

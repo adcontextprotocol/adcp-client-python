@@ -534,10 +534,33 @@ def test_the_screen_admits_exactly_the_one_name() -> None:
 #: changing and not this carrier failing.  The containment is the loud half; the exit
 #: condition below, that no document is refused on the carrier's sentence, is what says
 #: the remaining sites are HANDLED and is total over the run.
+#: **FOUR SITES ARRIVED WITH BUNDLE 3.3 AND EACH HAS ITS OWN READING** (2026-12-14),
+#: which is what the containment below demands before an entry is added:
+#:
+#: * ``core/product-filters.json`` and ``core/targeting.json`` at
+#:   ``/properties/geo_proximity/items``: a presence-only ``oneOf`` (travel_time XOR
+#:   radius XOR geometry) beside sibling ``lat``/``lng``/... properties.  Measured: both
+#:   documents EMIT, the item class is a ``GeoProximityItem`` base plus one child per
+#:   branch, and the siblings are the class's own fields --
+#:   ``test_a_presence_union_dispatches_on_its_key_set.py`` grades the dispatch at both
+#:   sites by name.
+#: * ``creative/list-creatives-response.json`` at ``/properties/creatives/items``: the
+#:   ``format_id`` XOR ``format_kind`` presence union beside the listed creative's own
+#:   properties; same reading, same file, graded by name there too.
+#: * ``media-buy/proposal-refinement.json`` at ``/oneOf/2``: a branch that is ITSELF a
+#:   union (``anyOf`` of required-groups) beside sibling properties.  Measured: the
+#:   document emits with ``/oneOf/2`` and its ``anyOf`` children declared.
+#:
+#: All four pass this file's own exit condition -- no refusal of the whole run carries
+#: the carrier's sentence -- which is what "measured over" means here.
 COMPOSING_SITES = frozenset(
     {
         ("account/sync-accounts-request.json", "/properties/accounts/items"),
         ("brand.json", "/definitions/color_ref"),
+        ("core/product-filters.json", "/properties/geo_proximity/items"),
+        ("core/targeting.json", "/properties/geo_proximity/items"),
+        ("creative/list-creatives-response.json", "/properties/creatives/items"),
+        ("media-buy/proposal-refinement.json", "/oneOf/2"),
         (
             "compliance/comply-test-controller-response.json",
             "/oneOf/6/properties/recorded_calls/items",
