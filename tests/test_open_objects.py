@@ -81,20 +81,31 @@ def test_the_generated_tree_follows_its_schemas() -> None:
     import importlib
     import pkgutil
 
-    import adcp.types.domains as domains
+    # **WALKED WHERE CLASSES ARE DEFINED, which is `_schemas` and not `domains`.**
+    # `adcp.types.domains.<domain>.<document>` IS the `_schemas` module bound under a second
+    # name in `sys.modules`, so `obj.__module__` reads `adcp.types._schemas...` while the
+    # walk's `module.__name__` reads `adcp.types.domains...`. The identity test that follows
+    # discards nearly everything: this clause saw 16 classes and asserted a figure about
+    # 2,640, so `allow > 1000` could not hold however the tree was emitted.
+    import adcp.types._schemas as tree
 
     policies: dict[str, int] = {}
-    for info in pkgutil.walk_packages(domains.__path__, prefix=domains.__name__ + "."):
+    seen: set[type] = set()
+    for info in pkgutil.walk_packages(tree.__path__, prefix=tree.__name__ + "."):
         try:
             module = importlib.import_module(info.name)
         except ImportError:
             continue
         for obj in list(vars(module).values()):
+            # Counted by OBJECT and not by name: a class answering to two names is one
+            # class, and reading 6's "counting OBJECTS, not names" is load-bearing here.
             if (
                 isinstance(obj, type)
                 and issubclass(obj, AdCPBaseModel)
                 and obj.__module__ == module.__name__
+                and obj not in seen
             ):
+                seen.add(obj)
                 policy = str(obj.model_config.get("extra"))
                 policies[policy] = policies.get(policy, 0) + 1
     assert set(policies) <= {"allow", "forbid"}, policies

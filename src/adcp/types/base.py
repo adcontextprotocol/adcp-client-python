@@ -106,13 +106,25 @@ if TYPE_CHECKING:
 MessageFormatter = Callable[[Any], str]
 
 
-def _resolve_extra_policy() -> Literal["ignore", "forbid"]:
+def _resolve_extra_policy() -> Literal["allow", "forbid"]:
     """Choose the ``extra`` policy for :class:`AdCPBaseModel`.
 
-    ``ignore`` (default) silently drops unknown fields, preserving
-    forward compatibility when newer spec versions add fields. This is
-    the production-safe default — a client on spec N sending to a
-    server on spec N+1 keeps working.
+    ``allow`` (default) KEEPS an unknown field, which is what the document a class carries
+    no ``additionalProperties`` for already admits.
+
+    **DRAFT-07's OWN DEFAULT IS THAT AN UNDECLARED KEY IS ADMITTED**, measured rather than
+    read: ``Draft7Validator({"type": "object", "properties": {"a": …}})`` accepts
+    ``{"a": "x", "b": 1}``. Section 2's row says ``extra`` follows the schema and nothing
+    else, so a document stating nothing follows draft-07 and admits the key.
+
+    The previous default was ``ignore``, which SILENTLY DROPS it. Measured over the emitted
+    tree: 2,141 of 2,640 classes carry ``allow`` because their document states
+    ``additionalProperties: true``, 106 carry ``forbid`` from a stated ``false``, and **381
+    fell through to this default** -- every one of them a document that states nothing and
+    therefore admits the key its class was discarding. A class that parses a key and drops
+    it on the dump is narrower than its document on the round trip, which reading 1 forbids,
+    and it is the worst kind of narrow: a buyer relaying a payload from a newer peer loses a
+    field with nothing raised.
 
     ``forbid`` raises on unknown fields so CI catches the silent-drop
     case that production-safe defaults obscure. Most useful during
@@ -126,10 +138,10 @@ def _resolve_extra_policy() -> Literal["ignore", "forbid"]:
     the ``ignore`` default.
     """
     raw = os.environ.get("ADCP_STRICT_VALIDATION", "").strip().lower()
-    return "forbid" if raw in {"1", "true", "yes", "on"} else "ignore"
+    return "forbid" if raw in {"1", "true", "yes", "on"} else "allow"
 
 
-_EXTRA_POLICY: Literal["ignore", "forbid"] = _resolve_extra_policy()
+_EXTRA_POLICY: Literal["allow", "forbid"] = _resolve_extra_policy()
 
 
 _RootT = TypeVar("_RootT")

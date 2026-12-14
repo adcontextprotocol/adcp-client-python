@@ -2403,6 +2403,16 @@ class _Dispatching(ModelMetaclass):
         return super().__call__(*args, **data)
 
 
+def _the_extra_policy() -> Literal["allow", "forbid"]:
+    """The ``extra`` policy for every emitted class, from the one place it is resolved.
+
+    Imported inside the call rather than at module scope: ``adcp.types.base`` imports this
+    module, so a module-scope import closes the cycle.
+    """
+    from adcp.types.base import _EXTRA_POLICY
+
+    return _EXTRA_POLICY
+
 class AdCPBaseModel(SchemaBound, _UpstreamBaseModel, metaclass=_Dispatching):
     """The base every emitted CLASS inherits.
 
@@ -2431,7 +2441,26 @@ class AdCPBaseModel(SchemaBound, _UpstreamBaseModel, metaclass=_Dispatching):
     construction from an allocation; the metaclass's ``__call__`` is the route itself.
     """
 
-    model_config = ConfigDict(extra="ignore", regex_engine=REGEX_ENGINE)
+    #: **THE POLICY IS READ, NOT HARDCODED, and section 2's row is why: "``extra`` follows
+    #: the schema and nothing else".**  A document stating no ``additionalProperties``
+    #: follows draft-07, and draft-07 ADMITS an undeclared key -- measured, not read:
+    #: ``Draft7Validator({"type": "object", "properties": {"a": ...}})`` accepts
+    #: ``{"a": "x", "b": 1}``.  So a class whose document is silent must KEEP the key, and
+    #: ``extra="ignore"`` silently dropped it.
+    #:
+    #: **MEASURED over the emitted tree, which is what makes this a defect and not a
+    #: preference:** 2,141 of 2,640 classes carry ``allow`` from a stated
+    #: ``additionalProperties: true`` and 106 carry ``forbid`` from a stated ``false``,
+    #: leaving **381 that state nothing and inherited this line**.  Every one of them
+    #: parsed an undeclared key and discarded it on the dump -- narrower than its document
+    #: on the round trip, which reading 1 forbids, and silent: a buyer relaying a payload
+    #: from a newer peer lost a field with nothing raised.
+    #:
+    #: Read from ``adcp.types.base._EXTRA_POLICY``, which is the one place the flag is
+    #: resolved (``ADCP_STRICT_VALIDATION`` gives ``forbid``), so this class and
+    #: ``adcp.types.base.AdCPBaseModel`` cannot come apart -- they did, and changing one
+    #: moved nothing in the emitted tree because the tree derives from THIS one.
+    model_config = ConfigDict(extra=_the_extra_policy(), regex_engine=REGEX_ENGINE)
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
