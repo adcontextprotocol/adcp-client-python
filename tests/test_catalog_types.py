@@ -311,9 +311,29 @@ def test_catalog_type_not_signal_catalog_type():
 
 def test_universal_macro_catalog_values():
     """UniversalMacro contains catalog-context macros added in schema sync."""
-    # Since AdCP 3.3 UniversalMacro is a union of the closed enum and the
-    # GDPR_CONSENT_<gvl_id> pattern; the enum arm is UniversalMacro3.
-    from adcp.types._generated import UniversalMacro3 as UniversalMacro
+    # Since AdCP 3.3 UniversalMacro is a union of the closed value set and the
+    # GDPR_CONSENT_<gvl_id> pattern.
+    #
+    # **THE VALUE SET IS A ``Literal`` AND NOT AN ENUM CLASS, so there is no branch class
+    # to import.** This read ``adcp.types._generated.UniversalMacro3``, the generator's
+    # name for the enum branch. Both halves of that are gone: the union states a SCALAR
+    # instance, so D2 gives the root a module-level ``Annotated`` alias and declares no
+    # class for either branch -- the same reading that made
+    # ``patches/trust-untitled-enum-branches`` inert and got it deleted. The values are
+    # read off the alias instead, which is the object a consumer is handed anyway.
+    import typing
+
+    from adcp.types import UniversalMacro as _UniversalMacro
+
+    def _values(annotation: object) -> set[str]:
+        """Every string the alias admits by VALUE, ignoring its pattern branch."""
+        found: set[str] = set()
+        for part in typing.get_args(annotation):
+            if typing.get_origin(part) is typing.Literal:
+                found.update(typing.get_args(part))
+            elif typing.get_args(part):
+                found |= _values(part)
+        return found
 
     catalog_macros = {
         "CATALOG_ID",
@@ -330,4 +350,6 @@ def test_universal_macro_catalog_values():
         "DESTINATION_ID",
         "CREATIVE_VARIANT_ID",
     }
-    assert catalog_macros.issubset({e.value for e in UniversalMacro})
+    admitted = _values(_UniversalMacro)
+    assert admitted, "the alias states no Literal branch at all"
+    assert catalog_macros.issubset(admitted), sorted(catalog_macros - admitted)
