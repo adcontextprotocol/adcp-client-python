@@ -485,6 +485,18 @@ def _literal_all(path: Path, producer: str, *, required: bool = True) -> list[st
     raise ValueError(f"{path} states no literal __all__, and {producer} is what writes it")
 
 
+class StaleResolutionError(ValueError):
+    """The table was decided against another tree, so nothing may be rendered from it.
+
+    Distinct from every other refusal `resolution_rows` makes, because it is the one a
+    PROVISIONAL caller may skip. The tree write performs a facade write from a reading of
+    the committed package, before the joins and the resolution have been re-run against the
+    tree it just emitted; that facade is the previous layer's answer by construction and the
+    naming-layer step rewrites it. A caller rendering the surface for real has no such
+    excuse and takes the raise.
+    """
+
+
 def resolution_rows(namespace: str) -> dict[str, tuple[str, str]]:
     """``identifier -> (module, attribute)`` for ``namespace``, from THE RESOLUTION's table.
 
@@ -521,7 +533,7 @@ def resolution_rows(namespace: str) -> dict[str, tuple[str, str]]:
     recorded = table.meta.get("emitted-tree-digest", "")
     current = f"sha256:{resolution.tree_digest()}"
     if recorded != current:
-        raise ValueError(
+        raise StaleResolutionError(
             f"survey/identifier-resolution.tsv was decided against "
             f"{recorded or '(no digest recorded)'} and the committed tree is {current} -- "
             "the emission moved without a re-resolution, so rendering from it would bind "

@@ -479,22 +479,34 @@ def main(argv: list[str] | None = None) -> int:
         # one run resolves that; the last three steps have to be run again after a fresh
         # emission, and this facade is the previous layer's answer until they are.
         advertised = facade.published(ns.package)
-        routing = facade.owners()
         path = ns.package / facade.MODULE
-        path.write_text(facade.module(advertised, routing))
-        print(f"facade: {path} advertises {len(advertised)} words as a literal __all__")
-        print(
-            f"facade: {sum(len(w) for w in routing.owned.values())} words routed to "
-            f"{len(routing.owned)} owning modules, {len(routing.names_a_module)} naming a "
-            f"module of ours, {len(routing.spelled)} spelled otherwise there"
-        )
-        # **A WORD WITH NO OWNING MODULE IS A FINDING AND IS PRINTED AS ONE.**  The owner's
-        # ruling is "generate, don't derive", and a generator that guessed a module for a
-        # word two subjects answer to would be deriving in the worst place -- so
-        # ``facade.owners`` refuses it, the word keeps the chain's own answer, and the
-        # refusal is said here where the run's reader is.
-        for word, why in routing.refused.items():
-            print(f"unrouted {word}: {why}")
+        try:
+            routing = facade.owners()
+        except facade.StaleResolutionError as stale:
+            # The resolution has not seen the tree this run just emitted, so there is no
+            # routing to write. That is the ordinary state of a tree-changing run: the
+            # joins and the resolution come after this step, and the naming-layer step
+            # writes the facade from a table decided against the new tree. Leaving the
+            # committed facade in place keeps the package importable for the steps that
+            # follow; writing a routing decided against another tree would bind words the
+            # decisions never saw, which is what the refusal is for.
+            print("facade: deferred to the naming layer, which decides against this tree")
+            print(f"facade: {stale}")
+        else:
+            path.write_text(facade.module(advertised, routing))
+            print(f"facade: {path} advertises {len(advertised)} words as a literal __all__")
+            print(
+                f"facade: {sum(len(w) for w in routing.owned.values())} words routed to "
+                f"{len(routing.owned)} owning modules, {len(routing.names_a_module)} naming a "
+                f"module of ours, {len(routing.spelled)} spelled otherwise there"
+            )
+            # **A WORD WITH NO OWNING MODULE IS A FINDING AND IS PRINTED AS ONE.**  The owner's
+            # ruling is "generate, don't derive", and a generator that guessed a module for a
+            # word two subjects answer to would be deriving in the worst place -- so
+            # ``facade.owners`` refuses it, the word keeps the chain's own answer, and the
+            # refusal is said here where the run's reader is.
+            for word, why in routing.refused.items():
+                print(f"unrouted {word}: {why}")
     # Section 5's ``default`` row says "dropped and REPORTED", and this line is the
     # report.  Printed BEFORE the refusals, because a drop is a fact about a document
     # this run EMITTED: a reader scanning the refusals for a document's name would not
