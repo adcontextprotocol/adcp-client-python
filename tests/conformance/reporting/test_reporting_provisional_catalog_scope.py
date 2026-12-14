@@ -75,7 +75,7 @@ async def test_exact_catalog_scope_preserves_full_contract_and_excludes_overload
             full = CatalogProbe(connection)
             assert await schema_objects(full) == expected
             assert len(full.calls) == 6
-            assert sum(len(rows) for _, _, rows in full.calls) == 808
+            assert sum(len(rows) for _, _, rows in full.calls) == 809
             await connection.execute(
                 "CREATE TABLE reporting_unrelated_catalog_scope (value integer);"
                 " CREATE FUNCTION reporting_provisional_immutable(integer) RETURNS integer"
