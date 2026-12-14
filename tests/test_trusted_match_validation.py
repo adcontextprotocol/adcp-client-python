@@ -59,13 +59,42 @@ def test_provider_registration_admits_an_http_endpoint_the_prose_warns_about():
     TmpProviderRegistration.strict_validate(registration)
 
 
-@pytest.mark.parametrize("arm", [TmpProviderRegistration1, TmpProviderRegistration2])
-def test_each_provider_registration_arm_carries_its_own_validators(arm):
-    # 3.3.0-beta.5 generates a helper class (MatchKey3) between the two arms;
-    # the post-generate fixer must still attach arm 1's validators to arm 1.
-    decorators = arm.__pydantic_decorators__
-    assert "_require_https_endpoint" in decorators.field_validators
-    assert "_require_identity_match_dimensions" in decorators.model_validators
+@pytest.mark.parametrize("branch", [TmpProviderRegistration1, TmpProviderRegistration2])
+def test_each_provider_registration_branch_carries_its_own_rules(branch):
+    """Each branch states the identity-match requirement for itself.
+
+    The subject is unchanged -- a helper class generated between the two branches must
+    not cost branch 1 the statement that belongs to it -- and both of the mechanisms it
+    used to read are gone, each for a reason already recorded:
+
+    * ``_require_https_endpoint`` was upstream's hand-written field validator and has no
+      successor, because the obligation is not a parse-time one. The clause above says
+      so in full: it is the operator's, enforced where the connection is made. ``endpoint``
+      is :class:`adcp.types._wire.WireAnyUrl`, which admits ``http://``, and
+      ``strict_validate`` accepts such a registration -- asserted there, not here.
+    * ``_require_identity_match_dimensions`` was a model validator and is now a RULE.
+      ``codegen.lower.rules`` lowers the document's ``if``/``then`` to
+      ``ConditionalRequired``, carried in ``_adcp_rules`` and evaluated by the single
+      ``_enforce_adcp_rules`` validator every emitted class shares -- which is why a
+      per-branch search for a NAMED validator finds nothing on a class that enforces the
+      requirement.
+
+    So this reads the rule rather than the decorator, and the requirement it names is the
+    document's own: when ``identity_match`` is true, ``countries`` and ``uid_types`` are
+    required.
+    """
+    from adcp.types._runtime import ConditionalRequired
+
+    conditional = [rule for rule in branch._adcp_rules if isinstance(rule, ConditionalRequired)]
+    assert conditional, (branch.__name__, [type(r).__name__ for r in branch._adcp_rules])
+    assert any(
+        rule.require == ("countries", "uid_types")
+        and any(test.key == "identity_match" and test.allowed == (True,) for test in rule.when)
+        for rule in conditional
+    ), (branch.__name__, conditional)
+    # The shared evaluator is what makes a rule binding, so a branch carrying the rule and
+    # not the validator would enforce nothing.
+    assert "_enforce_adcp_rules" in branch.__pydantic_decorators__.model_validators
 
 
 def test_provider_registration_accepts_valid_identity_registration():

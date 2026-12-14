@@ -112,7 +112,22 @@ def test_generated_branches_match_their_root_schema_composition(relative: str) -
     root_composes_envelope = any(ref.endswith("core/protocol-envelope.json") for ref in root_refs)
     assert root_composes_envelope, f"{relative}: fixture assumes a root protocol envelope"
 
-    base = getattr(module, module.__all__[0])
+    # **THE ROOT IS THE CLASS STAMPED AT ``#``, not the first word of ``__all__``.** This
+    # read ``module.__all__[0]``, which is a position in a sorted list and names the
+    # document's root only by luck: for
+    # ``content_standards/get-media-buy-artifacts-response.json`` it answers
+    # ``ArtifactsMediaBuyId`` and for ``validate-content-delivery-response.json``
+    # ``ResultsSummary`` -- inner classes that declare no branches, so the assertion below
+    # reported "declares no branches" about a class that never had any. The compiler
+    # stamps every class with its node, and the root's pointer is ``#``.
+    roots = [
+        obj
+        for obj in (getattr(module, word) for word in module.__all__)
+        if isinstance(obj, type) and getattr(obj, "__adcp_schema__", None) is not None
+        if obj.__adcp_schema__.pointer == "#"
+    ]
+    assert len(roots) == 1, f"{relative}: {len(roots)} classes stand at the document root"
+    base = roots[0]
     branches = list(base.__dict__.get("_branch_models") or ())
     assert branches, f"{relative}: {base.__name__} declares no branches"
     assert len(branches) == len(schema["oneOf"]), (

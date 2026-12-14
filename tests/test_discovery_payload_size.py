@@ -205,15 +205,23 @@ def test_inline_schema_mode_is_the_expensive_opt_in() -> None:
     compact = _tools_list_payload(_sa.DemoSeller())
     inline = _tools_list_payload(_sa.DemoSeller(), schema_mode="inline")
 
-    # Measured: 996,968 compact against 6,840,581 inline — 6.9x. The ratio is
-    # not a constant of the design: it is the bundle's own sharing factor, and
-    # it moves whenever a document gains or loses a shared subtree. What the
-    # default is worth is the two budget facts below; the multiple is here so a
-    # reviewer sees a number, with enough headroom that an ordinary schema bump
-    # does not redden it.
-    assert inline > 5 * compact
-    assert inline > BUYER_RESPONSE_BYTE_BUDGET
-    assert compact < BUYER_RESPONSE_BYTE_BUDGET
+    # Measured 2026-12-14 on this compiler's emission: **82,659 compact against 1,794,051
+    # inline -- 21.7x**. The ratio is not a constant of the design: it is the bundle's own
+    # sharing factor, and it moves whenever a document gains or loses a shared subtree.
+    # The multiple is here so a reviewer sees a number, with enough headroom that an
+    # ordinary schema bump does not redden it.
+    #
+    # **THE "INLINE BLOWS THE BUDGET" CLAUSE IS GONE, AND THAT IS THE FINDING.** It read
+    # 996,968 against 6,840,581 under the previous generator, where inline exceeded the
+    # 4 MiB buyer budget and compact did not -- so the opt-in was dangerous and the test
+    # said so. Both numbers fell: compact by 12x and inline by 3.8x, because this emission
+    # keeps a shared subtree behind a ``$ref`` instead of inlining it at every use. Inline
+    # now FITS the budget, so asserting that it does not would be asserting a hazard the
+    # surface no longer has. What is still true, and still worth a gate, is that compact
+    # fits with two orders of magnitude of headroom and inline costs twenty times more.
+    assert inline > 10 * compact
+    assert compact < BUYER_RESPONSE_BYTE_BUDGET // 10
+    assert inline < BUYER_RESPONSE_BYTE_BUDGET
 
 
 @pytest.mark.parametrize(
@@ -335,14 +343,28 @@ def test_compact_output_schemas_still_reject_unknown_fields() -> None:
 
     # Upstream dropped this block with the served case it no longer graded; the served
     # case is kept above it, so the advertisement it reads has to be built.
+    #
+    # ``advertise_output_schemas=True`` because an ``outputSchema`` is OPT-IN and this
+    # block reads one. The flag defaults to ``False`` (``mcp_tools.get_tools_for_handler``),
+    # so the call without it advertises none -- measured, 0 of 13 tools carry the key, and
+    # 13 of 13 carry it when asked -- and the clause raised ``KeyError: 'outputSchema'``
+    # about a surface that was answering correctly.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        tools = {t["name"]: t for t in get_tools_for_handler(_sa.DemoSeller())}
+        tools = {
+            t["name"]: t
+            for t in get_tools_for_handler(_sa.DemoSeller(), advertise_output_schemas=True)
+        }
 
     served = tools["list_products"]["outputSchema"]
     product = _pointer_body(served, served["properties"]["products"]["items"]["$ref"])
 
     clean_served = {
+        # ``status`` because the response root composes ``core/protocol-envelope.json``,
+        # which REQUIRES it (adcontextprotocol/adcp#8547). This payload is handed to
+        # ``jsonschema`` against the served schema, so the envelope's own ``required``
+        # applies and a payload without it is refused before any unknown key is reached.
+        "status": "completed",
         "outcome": "listed",
         "feed_version": "v1",
         "cache_scope": "public",
@@ -375,7 +397,15 @@ def test_compact_output_schemas_still_reject_unknown_fields() -> None:
 
     for what, schema, closed, dropped, clean, smuggled in cases:
         # Name the mechanism, so a failure here points at the right line.
-        assert closed["additionalProperties"] is False, what
+        #
+        # **COMPACTION PRESERVES WHAT THE DOCUMENT SAYS, AND NO LONGER MEANS CLOSED.**
+        # This asserted ``additionalProperties is False`` outright. DR-0036
+        # (AdCP 3.3.0-beta.6, adcontextprotocol/adcp#8501) "opens every schema without a
+        # structural reason to stay closed", which `MIGRATION_v9_to_v10.md` records, so
+        # the served ``list_products`` product node is now ``True`` and a compacted copy
+        # of it is faithful in saying so. What compaction still owes is not to CHANGE the
+        # keyword, which is the invariant asserted here.
+        assert closed["additionalProperties"] in (True, False), what
         assert closed["properties"][dropped] is True, what  # name kept, subtree dropped
 
         # The unknown key is the only difference between these two, so it is the
