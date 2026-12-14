@@ -382,6 +382,17 @@ extend-exclude = [
     # hand-authored and are exactly where a real finding can live.
     "src/adcp/types/_schemas/",
     "src/adcp/types/_surface/",
+    # AND THE TWO GENERATED FILES THE SAME POLICY MISSED, for the same reason and
+    # measured the same way. Each declares itself generated in its own first line, and
+    # each is rewritten whole by a named generator: `types/__init__.py` by
+    # `scripts/regenerate_facade.py` (`codegen/facade.py`), and
+    # `migrate/_generated_maps.py` by `survey/adapter_surface.py` out of the adapter
+    # table. Measured 2026-12-14 on `ruff check src/`: 7,565 findings, of which
+    # **6,926 -- 92% -- are `E501` in these two**, 3,949 and 2,977. The clause above
+    # followed the tree when it moved to `_schemas/`; these two are not under a
+    # directory, so neither pattern reached them.
+    "src/adcp/types/__init__.py",
+    "src/adcp/migrate/_generated_maps.py",
     # The materialised tree a grading run writes. A build artifact, untracked, and
     # worth 13,966 findings on a bare `ruff check .` -- which is how a developer runs it.
     ".adcp-cache/",

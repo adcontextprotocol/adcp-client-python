@@ -77,7 +77,9 @@ _PROFILE = {
 }
 
 #: An offering in the conditional's own region: ``reconciliation_mode`` is
-#: ``consumer_receipt``, so ``allOf/1/then`` is in force.
+#: ``consumer_receipt``, so the ``then`` of the conditional that tests it is in
+#: force. Named by what the conditional tests rather than by its position in the
+#: ``allOf``, which has moved once already.
 _OFFERING = {
     "offering_id": "reconciled-fixture",
     "feed_purpose": "billing",
@@ -119,9 +121,18 @@ def test_the_document_requires_the_nested_keys_and_the_class_does_not() -> None:
     assert sorted(message for message, _ in where) == [
         f"{name!r} is a required property" for name in sorted(CONDITIONALLY_REQUIRED)
     ], where
-    assert {path for _, path in where} == {
-        ("allOf", 1, "then", "properties", "reporting_profile", "required")
+    #
+    #: Graded as the path's SHAPE and not its index. This asserted
+    #: ``("allOf", 1, …)`` and went red when the document's ``allOf`` grew and the
+    #: conditional moved to position 3 -- an index is a traversal position, which
+    #: §4 refuses to name anything by for exactly this reason. What the test is
+    #: about is the two ends: the clause sits inside a conditional
+    #: (``allOf/<n>/then``) and the requiredness it states belongs to the CHILD
+    #: ``reporting_profile``, which is why no rule kind carries it.
+    assert {(path[0], path[2:]) for _, path in where} == {
+        ("allOf", ("then", "properties", "reporting_profile", "required"))
     }, where
+    assert all(isinstance(path[1], int) for _, path in where), where
 
     #: And the class builds it: the constructor is WIDER than the document here.  D4 keeps
     #: ``model_validate`` off the schema path, so this is the route an adopter takes.

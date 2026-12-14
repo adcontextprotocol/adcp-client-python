@@ -914,6 +914,51 @@ def union_with_branches(document: str, pointer: str, node: Mapping[str, Any]) ->
     return False
 
 
+def properties_beside_a_combinator(
+    document: str, pointer: str, node: Mapping[str, Any]
+) -> Any:
+    """A node stating `properties` AND a `oneOf`/`anyOf` at the same level.
+
+    **THESE KEYWORDS ARE CONJUNCTIVE AND THE EMITTED PARENT HAS TO CARRY BOTH HALVES.**
+    JSON Schema evaluates every keyword of a node against the whole instance, so
+    `{properties: P, oneOf: [A, B]}` admits an instance satisfying `P` AND one of `A`
+    or `B`. The properties are therefore every branch's, and a developer holding the
+    PARENT is entitled to read one off it.
+
+    Found at `media-buy/get-reporting-status-response.json#`, which states 25 properties
+    beside a two-branch `oneOf`: the emitted `GetReportingStatusResponse` carries 15
+    fields and **22 of the 25 are on `SuccessfulLookup` alone**, so `FailedLookup` and
+    the parent cannot type `account_id`, `periods`, `receipts` or `coverage`. Acceptance
+    survives it -- the document's `additionalProperties: true` and the tree's
+    `extra='allow'` keep the values, in `__pydantic_extra__` -- so no refusal reports it
+    and the loss is entirely in the TYPED surface.
+
+    `union_parent_fields` cannot answer this and is not wrong to miss it: it intersects
+    the BRANCHES and asks what the parent omits of that, so a property the document
+    states at the root and the compiler put on one branch is outside its population
+    (`missing_from_parent` is `[]` for exactly this row, in two consecutive runs).
+    The question here is the parent against its DOCUMENT, which is a different join.
+
+    Facts are the document's side only, because a predicate is handed no class. Run with
+    ``--surface constructor`` and the row carries the class's fields beside them, which
+    is the join the artifact exists to make readable.
+    """
+    held = node.get("properties")
+    if not isinstance(held, Mapping) or not held:
+        return False
+    for word in ("oneOf", "anyOf"):
+        branches = node.get(word)
+        if isinstance(branches, list) and len(branches) >= 2:
+            return {
+                "combinator": word,
+                "branches": len(branches),
+                "stated_properties": len(held),
+                "properties": ",".join(sorted(held)),
+                "required": ",".join(sorted(node.get("required") or ())),
+            }
+    return False
+
+
 def inside_a_rule_region(document: str, pointer: str, node: Mapping[str, Any]) -> Any:
     """A node under an `if`, `then`, `else` or `not`, at any depth.
 
@@ -945,6 +990,7 @@ def inside_a_rule_region(document: str, pointer: str, node: Mapping[str, Any]) -
 
 PREDICATES: dict[str, Callable[..., Any]] = {
     "union_with_branches": union_with_branches,
+    "properties_beside_a_combinator": properties_beside_a_combinator,
     "inside_a_rule_region": inside_a_rule_region,
     "enum_admits_more_than_one": enum_admits_more_than_one,
     "const_on_an_optional_property": const_on_an_optional_property,

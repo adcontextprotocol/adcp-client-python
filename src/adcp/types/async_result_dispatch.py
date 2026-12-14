@@ -24,12 +24,21 @@ logger, in two cases: the envelope names no ``task_type`` the union carries a
 branch for (INFO, :data:`ASYNC_RESULT_DISPATCH_FALLBACK`), or it names one
 whose branches all refuse the result (WARNING,
 :data:`ASYNC_RESULT_TASK_MISMATCH`). The second is a sender contradicting its
-own ``task_type``; the delivery is not failed over result shape, because the
-union itself tells callers to "also validate a terminal result against that
-task or event's specific schema" — it is not the authority for one — and
-because refusing it would tighten what the receiver accepts far beyond this
-defect. What the fix removes is the *silence*: the wrong class used to be
-handed to the application with nothing said.
+own ``task_type``. What the fix removes is the *silence*: the wrong class used
+to be handed to the application with nothing said.
+
+**WHAT THE FALLBACK ANSWERS IS THE UNION'S OWN ACCEPTED SET, AND THAT IS NOT
+ALWAYS A MODEL.** This module once promised that a delivery is never failed
+over result shape. It cannot promise that and does not: the fallback hands the
+value to ``AdcpAsyncResponseData``, and the compiler emits that parent at its
+document's width, so a payload no branch admits is refused there. Upstream's
+generated union admitted such a payload only because Pydantic cannot enforce
+the ``if``/``then`` chains its branches refuse with — which is adcp#9302
+itself, and the reason a failed ``create_media_buy`` result arrived typed as
+``GetProductsResponse``. Between a refusal naming the branch that matched and
+the keyword its document breaks, and a wrong class handed over in silence, the
+document states the first. A receiver that must accept every delivery catches
+``ValidationError`` and keeps the raw mapping.
 
 **The mapping is derived, never listed.** Two canonical sources, no table:
 
@@ -114,31 +123,93 @@ _STRUCTURAL_KEYWORDS: Final = frozenset(
 _DISPATCH_INSTALLED = "__adcp_async_result_dispatch__"
 
 
+def _branch_subclasses(parent: Any) -> list[type[Any]]:
+    """The branch classes the compiler emitted under a union parent.
+
+    The compiler lowers a combinator to a base class plus one subclass per
+    branch, and stamps each subclass with the parent's document under a pointer
+    of its own — the parent at ``#``, a branch at ``#/anyOf/7``. A class that
+    derives the parent for any other reason carries a different document, or
+    the parent's own pointer, and is not one of its branches.
+
+    Returns ``[]`` for anything that is not such a parent, which is what makes
+    this safe to ask of every member of a union: the caller then keeps the
+    member itself.
+    """
+    at = getattr(parent, "__adcp_schema__", None)
+    if at is None or not isinstance(parent, type):
+        return []
+    found = []
+    for child in parent.__subclasses__():
+        stamp = getattr(child, "__adcp_schema__", None)
+        if (
+            stamp is not None
+            and stamp.document == at.document
+            and stamp.pointer != at.pointer
+            and stamp.pointer.startswith(at.pointer)
+        ):
+            found.append(child)
+    return found
+
+
 def _flatten_union(annotation: Any, into: list[Any]) -> list[Any]:
-    """Every concrete member of a possibly nested ``Annotated``/union alias."""
+    """Every concrete member of a union, however the compiler lowered it.
+
+    Two lowerings, because the compiler has two. A scalar choice stays an
+    ``Annotated`` union alias and its members are the union's arguments. A
+    choice between objects becomes a PARENT CLASS whose branches are
+    subclasses, which is the structure the owner's contract requires — hand a
+    payload to the parent, get the branch back, and ``isinstance`` holds
+    against both. Reading only the first lowering reports one member where the
+    document states 42, and the dispatch then has nothing to dispatch over.
+    """
     origin = get_origin(annotation)
     if origin is Annotated:
         return _flatten_union(get_args(annotation)[0], into)
     if origin in (_builtin_types.UnionType, typing.Union):
-        for arm in get_args(annotation):
-            _flatten_union(arm, into)
+        for branch in get_args(annotation):
+            _flatten_union(branch, into)
+        return into
+    branches = _branch_subclasses(annotation)
+    if branches:
+        for branch in branches:
+            _flatten_union(branch, into)
         return into
     into.append(annotation)
     return into
 
 
 def _schema_address(model: type[Any]) -> tuple[str, str]:
-    """``(domain, document stem)`` of the schema ``model`` was generated from.
+    """``(domain, document stem)`` of the schema ``model`` answers for.
 
-    The generated tree mirrors the schema tree one module per document
-    (``adcp.types.domains.media_buy.create_media_buy_response`` ←
-    ``media-buy/create-media-buy-response.json``), so the module's address is
-    the document's, with hyphens spelled as underscores.
+    Read off the class's own ``__adcp_schema__`` and not off its module path.
+    A union branch is emitted INSIDE the composing document's module, so all
+    74 branches of ``core/async-response-data.json`` share one module and the
+    module path attributes every one of them to ``core/async_response_data``
+    — a stem no task names, which leaves the whole union unattributed.
+
+    Where the branch stands at a COMBINATOR pointer of the composing document,
+    the document the branch answers for is the one its ``$ref`` names, and the
+    class carries it: a branch over references derives two bases, the union
+    parent and the referenced document's class, so the MRO holds the target.
+    Python's linearisation puts a class ahead of its own bases, so the first
+    base naming another document is the target rather than anything the target
+    itself derives — ``core/protocol-envelope.json`` sits behind it in every
+    one of these MROs.
     """
-    parts = model.__module__.split(".")
-    if len(parts) < 2:  # pragma: no cover - a generated model always has one
-        return "", parts[-1]
-    return parts[-2], parts[-1]
+    at = getattr(model, "__adcp_schema__", None)
+    if at is None:  # pragma: no cover - every emitted model carries the stamp
+        parts = model.__module__.split(".")
+        return ("", parts[-1]) if len(parts) < 2 else (parts[-2], parts[-1])
+    document = at.document
+    if "/anyOf/" in at.pointer or "/oneOf/" in at.pointer:
+        for base in model.__mro__[1:]:
+            stamp = getattr(base, "__adcp_schema__", None)
+            if stamp is not None and stamp.document != at.document:
+                document = stamp.document
+                break
+    domain, _, filename = document.rpartition("/")
+    return domain.replace("-", "_"), _document_stem(filename)
 
 
 def _alias_target(document: Mapping[str, Any]) -> str | None:
@@ -209,9 +280,9 @@ def _task_response_stems() -> Mapping[str, str]:
 
 
 @lru_cache(maxsize=1)
-def _attributed_branches() -> (
-    tuple[Mapping[str, tuple[type[BaseModel], ...]], tuple[type[BaseModel], ...]]
-):
+def _attributed_branches() -> tuple[
+    Mapping[str, tuple[type[BaseModel], ...]], tuple[type[BaseModel], ...]
+]:
     """``(branches by task_type, branches naming no task)``."""
     from adcp.types.domains.core.async_response_data import AdcpAsyncResponseData
     from adcp.types.domains.enums.task_type import TaskType
@@ -309,13 +380,12 @@ def dispatch_async_result(
         return adapter.validate_python(value)
     except ValidationError as exc:
         # The envelope named a task whose branches all refuse this result, so
-        # there is no branch the document admits and no dispatch to make. The
-        # union is explicitly not the authority for a terminal result — it
-        # tells callers to "also validate a terminal result against that task
-        # or event's specific schema" — so the delivery is not failed here
-        # over result shape, which is the receiver's existing contract. It
-        # falls through to structural selection and says so loudly: the model
-        # the caller gets belongs to some other task's shape.
+        # there is no branch of the task to dispatch to. Logged before the
+        # fallback runs, because the fallback decides what the caller gets and
+        # this record is what names the sender either way: the union admits
+        # the payload and the caller receives a model belonging to some other
+        # task's shape, or the union refuses it too and ``handler`` raises. The
+        # warning is on the record first in both cases.
         logger.warning(
             "async webhook result does not match its task_type %r; dispatched "
             "structurally instead: %s",

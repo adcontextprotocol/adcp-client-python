@@ -13,13 +13,19 @@ result:
    The envelope already carries ``task_type``, so there is no need to guess.
 
 2. **Model stricter than its schema.** ``create-media-buy-response.json``
-   ADMITS the payload at its success arm: that arm declares no ``status`` of
-   its own, so the only constraint on it is the root
+   ADMITS the payload at its success branch: that branch declares no ``status``
+   of its own, so the only constraint on it is the root
    ``allOf`` → ``core/protocol-envelope.json``, whose ``status`` is the whole
    ``TaskStatus`` enum. The generated ``CreateMediaBuyResponse1`` pinned
    ``status`` to ``Literal['completed']`` and REFUSED it.
 
-The schema itself is not changed here — the union's rework is milestoned 4.0 in
+   Graded here as AGREEMENT with the document rather than as a width, because
+   the two branches the clause covers no longer answer alike: ``patches/ejmg``
+   adds a ``status`` ``const`` at 36 branch nodes, one of which is
+   ``update-media-buy-response.json#/oneOf/0``, and the create branch is the
+   one success branch of the 36 it leaves unpinned.
+
+The bundle's own union is not changed here — its rework is milestoned 4.0 in
 the adcp repo.
 """
 
@@ -29,6 +35,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from pydantic import BaseModel, ValidationError
 
 from adcp.types import McpWebhookPayload
 from adcp.types.async_result_dispatch import (
@@ -36,9 +43,11 @@ from adcp.types.async_result_dispatch import (
     ASYNC_RESULT_TASK_MISMATCH,
     _attributed_branches,
     _branch_adapter,
+    _flatten_union,
     _task_response_stems,
     async_result_branches,
 )
+from adcp.types.domains.core.async_response_data import AdcpAsyncResponseData
 from adcp.types.domains.enums.task_status import TaskStatus
 from adcp.types.domains.enums.task_type import TaskType
 from adcp.validation.schema_loader import get_bundle_adcp_version
@@ -87,11 +96,24 @@ def test_the_bundle_under_test_is_the_reported_one() -> None:
 
 
 def test_failed_create_media_buy_result_is_typed_as_create_media_buy() -> None:
-    """The reporter's fixture: ``task_type`` decides, not first structural match."""
+    """The reporter's fixture: ``task_type`` decides, not first structural match.
+
+    Graded as "a branch this task owns" and not as a class name. The fixture's
+    class used to be ``CreateMediaBuyResponse1``, which is
+    ``datamodel-code-generator`` numbering the branch by traversal order -- a
+    name CLAUDE.md records as renumbering whenever a sibling schema moves. The
+    compiler names a branch from the node's own identity instead, so the class
+    here is ``CreateMediaBuyResponseSuccess``: the fixture carries
+    ``media_buy_id``, ``confirmed_at``, ``revision`` and ``packages`` and no
+    ``errors``, which is exactly the required set
+    ``media-buy/create-media-buy-response.json`` states for its success branch.
+    No branch of that document pins ``status``, so ``status: failed`` is
+    admitted there and the document itself answers "success branch".
+    """
     payload = McpWebhookPayload.model_validate(
         _envelope("create_media_buy", FAILED_CREATE_MEDIA_BUY)
     )
-    assert type(payload.result).__name__ == "CreateMediaBuyResponse1"
+    assert type(payload.result) in async_result_branches("create_media_buy")
     assert payload.result is not None
     # The branch the structural union used to pick, named so the regression is
     # legible when it comes back.
@@ -122,6 +144,7 @@ def test_one_payload_two_task_types_two_models() -> None:
 
 def test_a_working_result_prefers_its_task_branch_over_the_generic_envelope() -> None:
     """``core/compact-task-*`` branches name no task, so a task's own wins."""
+    _by_task, agnostic = _attributed_branches()
     payload = McpWebhookPayload.model_validate(
         _envelope(
             "create_media_buy",
@@ -129,17 +152,32 @@ def test_a_working_result_prefers_its_task_branch_over_the_generic_envelope() ->
             status="working",
         )
     )
-    assert type(payload.result).__name__ == "CreateMediaBuyWorking"
+    assert type(payload.result).__name__ == "CreateMediaBuyAsyncWorking"
+    # The subject, stated as itself: the generic envelopes admit this payload
+    # too, and the task's own branch is ordered ahead of them.
+    assert type(payload.result) not in agnostic
 
 
 def test_a_task_type_the_union_does_not_carry_falls_back_and_says_so(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Structural selection survives only where the union offers no branch."""
+    """Structural selection survives only where the union offers no branch.
+
+    The payload is one ``core/async-response-data.json`` ADMITS, which this
+    test needs and did not have: it used ``{"status": "completed"}``, a
+    payload no branch of the union accepts (asserted below against the bundle,
+    so the premise is not taken on trust). The emitted parent refuses what its
+    document refuses, so the old payload exercised the refusal rather than the
+    fallback this test is about.
+    """
     assert async_result_branches("log_event") == ()
+    admitted = {"status": "working", "current_step": "reserving inventory"}
+    # Guard the premise against the union itself, which is the object the
+    # fallback hands the value to.
+    AdcpAsyncResponseData.model_validate(admitted)
     with caplog.at_level(logging.INFO, logger="adcp.webhooks"):
         payload = McpWebhookPayload.model_validate(
-            _envelope("log_event", {"status": "completed"}, status="completed")
+            _envelope("log_event", admitted, status="working")
         )
     assert payload.result is not None
     events = [getattr(record, "adcp_event", None) for record in caplog.records]
@@ -151,19 +189,34 @@ def test_a_result_that_contradicts_its_task_type_is_typed_structurally_and_warne
 ) -> None:
     """A sender whose result matches none of its task's branches is reported.
 
-    There is no branch to dispatch to, so the value is still typed
-    structurally — the union is explicitly not the authority for a terminal
-    result, and refusing the delivery over result shape would tighten what the
-    receiver accepts well beyond this defect. What changes is that the
-    condition is no longer silent: the structural class the application ends
-    up with belongs to another task's shape, and the log says exactly that.
+    The dispatch logs the mismatch and hands the value to the union, which is
+    the fallback it has always had. What the fallback ANSWERS has changed, and
+    this payload is the case that shows it: no branch of
+    ``core/async-response-data.json`` admits it -- asserted below against the
+    bundle -- so the emitted parent refuses it.
+
+    That is the union's own accepted set and not an added rule. Upstream's
+    generated union admitted this payload because Pydantic cannot enforce the
+    ``if``/``then`` chains its branches refuse with, which is the whole of
+    adcp#9302: the value was admitted at the root, typed as some other task's
+    class, and handed to the application. A refusal naming the branch that
+    matched structurally and the keyword its document breaks is the better of
+    the two outcomes, and it is the one the document states.
     """
     truncated = {"status": "completed", "media_buy_id": "mb-1"}
-    # Guard the premise: this is not a conformant create_media_buy result.
+    # Guard both halves of the premise: not a conformant create_media_buy
+    # result, and not admitted by the union the fallback validates against.
     assert not validate_response("create_media_buy", truncated).valid
+    with pytest.raises(ValidationError):
+        AdcpAsyncResponseData.model_validate(truncated)
+
     with caplog.at_level(logging.WARNING, logger="adcp.webhooks"):
-        payload = McpWebhookPayload.model_validate(_envelope("create_media_buy", truncated))
-    assert payload.result is not None
+        with pytest.raises(ValidationError) as refused:
+            McpWebhookPayload.model_validate(_envelope("create_media_buy", truncated))
+    # The refusal names the branch structure selected and why its document
+    # refuses the payload, so an operator chasing the sender has the reason.
+    assert "core/async-response-data.json" in str(refused.value)
+
     mismatches = [
         record
         for record in caplog.records
@@ -243,39 +296,85 @@ def test_the_model_admits_whatever_its_task_schema_admits(payload: dict[str, obj
         )
 
 
-#: The required members of each sync media-buy success arm, so the arm can be
-#: instantiated while only ``status`` varies.
-_MINIMAL_SUCCESS_ARM = {
-    "CreateMediaBuyResponse1": {
-        "media_buy_id": "mb_1",
-        "confirmed_at": None,
-        "revision": 1,
-        "packages": [],
-    },
-    "UpdateMediaBuyResponse1": {"media_buy_id": "mb_1", "revision": 1},
-}
+#: The required members of each sync media-buy success branch, so the branch can
+#: be instantiated while only ``status`` varies.
+#:
+#: Keyed by the CLASS and not by its ``__name__``. Both words below are names the
+#: compatibility layer answers for, so the import resolves and the class it
+#: reaches carries the name the compiler gave the node --
+#: ``CreateMediaBuySuccess`` -- which a table keyed on the spelling misses with a
+#: ``KeyError`` that reads as a missing type.
+def _minimal_success_branches() -> dict[type[BaseModel], dict[str, object]]:
+    from adcp.types.domains.media_buy.create_media_buy_response import CreateMediaBuyResponse1
+    from adcp.types.domains.media_buy.update_media_buy_response import UpdateMediaBuyResponse1
+
+    return {
+        CreateMediaBuyResponse1: {
+            "media_buy_id": "mb_1",
+            "confirmed_at": None,
+            "revision": 1,
+            "packages": [],
+        },
+        UpdateMediaBuyResponse1: {"media_buy_id": "mb_1", "revision": 1},
+    }
 
 
 def test_the_success_branch_carries_the_envelope_status_not_a_pinned_literal() -> None:
     """The root cause of (2), pinned where it was introduced.
 
-    3.2 removed ``status`` from this arm (adcp#4906); the SDK keeps declaring
-    it for negotiated 3.0/3.1 compatibility, and must declare it at the
-    envelope's own width. The default stays ``completed`` so status-free
-    construction and the legacy-status normalizer are unchanged.
-    """
-    from adcp.types.domains.media_buy.create_media_buy_response import CreateMediaBuyResponse1
-    from adcp.types.domains.media_buy.update_media_buy_response import UpdateMediaBuyResponse1
+    3.2 removed ``status`` from this branch (adcp#4906); the SDK keeps
+    declaring it for negotiated 3.0/3.1 compatibility, and must declare it at
+    the width its DOCUMENT states -- which is what the defect was about: a
+    branch pinning ``Literal['completed']`` where the document pins nothing
+    refused every other task state the envelope admits.
 
-    for model in (CreateMediaBuyResponse1, UpdateMediaBuyResponse1):
-        required = _MINIMAL_SUCCESS_ARM[model.__name__]
-        assert model.model_validate(dict(required)).status == TaskStatus.completed
-        # ``canceled`` and ``rejected`` are also media-buy lifecycle values and
-        # stay routed to ``media_buy_status`` by the legacy normalizer, so the
-        # widening is shown with the task states that are not.
-        for status in ("failed", "working", "auth-required"):
-            parsed = model.model_validate({**required, "status": status})
-            assert parsed.status == status, (model.__name__, status)
+    **GRADED AS AGREEMENT WITH THE DOCUMENT AND NOT AS A WIDTH, because the two
+    branches here have different documents and a literal list cannot be right
+    about both.** This clause asserted a ``completed`` default, status-free
+    construction, and that ``failed`` parses on each. None of the three is the
+    document's answer:
+
+    * ``status`` is REQUIRED on both, by ``core/protocol-envelope.json`` one
+      composition up -- the conjunction CLAUDE.md warns never to read a branch
+      in isolation for -- so there is no status-free construction;
+    * a ``completed`` default would be CLAUDE.md §2's ``collapsed-disjunction``
+      wherever the node admits the whole enum: the class would pick one of the
+      caller's options and a developer who set nothing would put a status on
+      the wire they never chose;
+    * and ``failed`` parses on the create branch while
+      ``media-buy/update-media-buy-response.json#/oneOf/0`` pins ``completed``
+      -- by DECISION, in ``patches/ejmg``, which adds that ``const`` at 36
+      branch nodes to settle a bundle that pinned ``status`` on some branches
+      of a union and left the rest to the nine-member enum.
+
+    So the question this asks is the one that stays answerable: does the CLASS
+    admit exactly what its DOCUMENT admits? Asked through ``strict_validate``,
+    which §2 names as the surface a wire rule is graded at, so the expected
+    answer is derived from the bundle in force rather than listed here. The
+    ``ejmg`` gap -- ``create-media-buy-response.json#/oneOf/0`` is the one
+    success branch of the 36 left unpinned, though its own ``media_buy_status``
+    description says top-level ``status`` is "``completed`` on synchronous
+    success" -- moves what the document admits, and this clause stays green
+    when it is closed.
+    """
+    for model, required in _minimal_success_branches().items():
+        assert model.model_fields["status"].is_required(), model.__name__
+        for status in ("completed", "failed", "working", "auth-required"):
+            payload = {**required, "status": status}
+            try:
+                model.strict_validate(payload)
+            except ValidationError:
+                document_admits = False
+            else:
+                document_admits = True
+            try:
+                parsed = model.model_validate(payload)
+            except ValidationError:
+                class_admits = False
+            else:
+                class_admits = True
+                assert parsed.status == TaskStatus(status), (model.__name__, status)
+            assert class_admits is document_admits, (model.__name__, status)
 
 
 # ---------------------------------------------------------------------------
@@ -290,34 +389,27 @@ def test_every_branch_of_the_union_is_attributed() -> None:
     naming convention, so a new branch is picked up without an edit — unless
     it is neither, in which case its task silently loses the dispatch. That is
     what this ratchet refuses.
+
+    Asked through the module's own :func:`_flatten_union`, and never through a
+    copy of it. This test carried its own union-walking helper, and the
+    compiler then changed how it lowers a choice between objects -- from an
+    ``Annotated`` union alias to a parent class whose branches are subclasses.
+    The module was taught the second lowering; the copy here was not, so it
+    answered with the PARENT, reported ``AdCPAsyncResponseData`` as a branch no
+    task claims, and said the derivation was broken when the derivation placed
+    all 74. A ratchet over a population has to ask the subject for its
+    population.
     """
-    import types as builtin_types
-    import typing
-    from typing import Annotated, get_args, get_origin
-
-    from adcp.types.domains.core.async_response_data import AdcpAsyncResponseData
-
-    def flatten(annotation: object, into: list[object]) -> list[object]:
-        origin = get_origin(annotation)
-        if origin is Annotated:
-            return flatten(get_args(annotation)[0], into)
-        if origin in (builtin_types.UnionType, typing.Union):
-            for arm in get_args(annotation):
-                flatten(arm, into)
-            return into
-        into.append(annotation)
-        return into
-
     by_task, agnostic = _attributed_branches()
     attributed = {branch for branches in by_task.values() for branch in branches}
     attributed.update(agnostic)
     unattributed = [
         getattr(branch, "__name__", repr(branch))
-        for branch in flatten(AdcpAsyncResponseData, [])
+        for branch in _flatten_union(AdcpAsyncResponseData, [])
         if branch not in attributed
     ]
     assert not unattributed, (
-        "core/async-response-data.json branches no task_type claims: " f"{sorted(unattributed)}"
+        f"core/async-response-data.json branches no task_type claims: {sorted(unattributed)}"
     )
 
 
@@ -377,13 +469,13 @@ def test_an_unreadable_bundle_index_degrades_to_the_naming_convention(
         # The convention half is untouched: a task whose own document carries
         # its name still dispatches.
         assert any(
-            branch.__name__ == "CreateMediaBuyResponse1"
+            branch.__name__ == "CreateMediaBuyResponseSuccess"
             for branch in async_result_branches("create_media_buy")
         )
         payload = McpWebhookPayload.model_validate(
             _envelope("create_media_buy", FAILED_CREATE_MEDIA_BUY)
         )
-        assert type(payload.result).__name__ == "CreateMediaBuyResponse1"
+        assert type(payload.result) in async_result_branches("create_media_buy")
 
         # The shared-result tasks are the ones that lose their dispatch.
         for task in ("buy_products", "accept_proposal"):

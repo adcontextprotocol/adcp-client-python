@@ -2383,7 +2383,7 @@ class _Dispatching(ModelMetaclass):
     reaches all of them and the guard below is what keeps it off everything else.
     """
 
-    def __call__(cls, *args: Any, **data: Any) -> Any:
+    def __call__(cls, *args: Any, **data: Any) -> Any:  # noqa: N805 -- a metaclass's self IS cls
         """Dispatch a construction of a union BASE to the branch the payload satisfies.
 
         The guard is :meth:`BranchDispatchMixin._dispatching`'s own reading -- the base is
@@ -2412,6 +2412,53 @@ def _the_extra_policy() -> Literal["allow", "forbid"]:
     from adcp.types.base import _EXTRA_POLICY
 
     return _EXTRA_POLICY
+
+
+#: Behaviour a document's class needs that the compiler CANNOT emit, keyed by the node the
+#: class stands at and applied at class creation.
+#:
+#: **ONE ENTRY, AND ITS REASON IS THAT THE KEY IS IN ANOTHER DOCUMENT.** The compiler lowers
+#: a choice to a parent and its branches, and where the document names a discriminator the
+#: emitted parent dispatches on it. ``core/async-response-data.json`` is a 42-branch
+#: ``anyOf`` whose key is ``task_type`` on the ENVELOPE that holds it
+#: (``core/mcp-webhook-payload.json``, where the property is required), so no statement
+#: inside the union can reach it and no discriminator patched into that document would
+#: either. The dispatch is therefore a fact about one document's class and about a key in
+#: another, which is the one shape the compiler has no node to emit from.
+#:
+#: **AND A CLASS-CREATION HOOK AND NOT AN IMPORT-TIME SWEEP.** The former host was
+#: ``_forward_compat._apply_forward_compat``, which went with the generated tree it patched
+#: and took this install with it -- leaving the derivation live, the module re-exported from
+#: ``adcp.types``, and the validator wired to nothing. The alternative of installing it from
+#: the facade is refused by the facade's own design: ``adcp.types`` is a lazy facade so that
+#: importing it builds no Pydantic graph, and reaching the envelope class to patch it builds
+#: one (``tests/test_import_memory.py`` budgets exactly that). A hook keyed on the node fires
+#: when the class is created, which is when a consumer first asks for it, so every consumer
+#: gets the same model whichever path reached it.
+_HANDWRITTEN_BEHAVIOUR: Final = {
+    ("core/mcp-webhook-payload.json", "#"): (
+        "adcp.types.async_result_dispatch",
+        "install_task_type_dispatch",
+    ),
+}
+
+
+def _apply_handwritten_behaviour(cls: type[BaseModel]) -> None:
+    """Apply :data:`_HANDWRITTEN_BEHAVIOUR` to ``cls``, if it has an entry.
+
+    One dictionary lookup for every emitted class, and an import for the classes that
+    have an entry. The module imported is one that reads the schema bundle lazily, so
+    nothing here walks a model subtree.
+    """
+    at = cls.__dict__.get("__adcp_schema__")
+    if at is None:
+        return
+    entry = _HANDWRITTEN_BEHAVIOUR.get((at.document, at.pointer))
+    if entry is None:
+        return
+    module, attribute = entry
+    getattr(importlib.import_module(module), attribute)(cls)
+
 
 class AdCPBaseModel(SchemaBound, _UpstreamBaseModel, metaclass=_Dispatching):
     """The base every emitted CLASS inherits.
@@ -2509,6 +2556,7 @@ class AdCPBaseModel(SchemaBound, _UpstreamBaseModel, metaclass=_Dispatching):
         super().__pydantic_init_subclass__(**kwargs)
         if "__pydantic_extra__" in cls.__dict__:
             delattr(cls, "__pydantic_extra__")
+        _apply_handwritten_behaviour(cls)
 
     @model_validator(mode="before")
     @classmethod
@@ -3177,7 +3225,8 @@ class BranchDispatchMixin(_MixedInto):
         branch of an object union is an object class, so a WIRE payload reaching one is a
         mapping -- but pydantic also validates a base-typed field from an already
         constructed MODEL INSTANCE, and the document half grades JSON.  Without this
-        guard ``tests/test_emit.py::test_a_union_base_instance_and_a_branch_each_serialise_as_what_they_are``
+        guard ``tests/test_emit.py``'s
+        ``test_a_union_base_instance_and_a_branch_each_serialise_as_what_they_are``
         refused ``A2UIBoundValueLiteralString(literalString='')`` with
         ``is not of type 'object'`` -- the schema's verdict about a Python object, which is
         a statement about the instrument and not about the payload.  An instance has
@@ -3466,7 +3515,8 @@ class BranchDispatchMixin(_MixedInto):
                     type=PydanticCustomError(
                         "required",
                         "{detail}",
-                        #: ``reading`` for :meth:`_no_branch`'s reason -- see its ``agreed`` reading.
+                        #: ``reading`` for :meth:`_no_branch`'s reason -- see its
+                        #: ``agreed`` reading.
                         {"detail": f"{key!r} is a required property", "reading": "root_required"},
                     ),
                     loc=(key,),
