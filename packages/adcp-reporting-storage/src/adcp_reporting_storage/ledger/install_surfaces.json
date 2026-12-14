@@ -8,6 +8,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -20,7 +21,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "e2c4f182110f3c87f0a17eaa8e3914a9404547fee713bd33b2019eed80ef306a"
+      "sha256": "2f4f1cba4ea86b4996b69468841c3a5e46ac7536e161b5042667e44af26f6c3b"
     },
     {
       "name": "ledger+row_storage",
@@ -29,6 +30,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -44,7 +46,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "04a1071857562a2ab25acb095ff855f3ecb2c295ec69915a6dbb947a33bd433e"
+      "sha256": "48be19b35cd56919e91cc5883176ef71f04c9cb66a7af6599c5c6697c14bdeeb"
     },
     {
       "name": "ledger+change_feed",
@@ -53,6 +55,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -67,7 +70,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "8efbeab34a584f5f6d58f751ec06b471bcf87cc2f7bb6549344417b3c450bc5f"
+      "sha256": "0f6bdc1254ca475a1d99a6f6b53cfd8c28e0bbd047832c004e5ea59a2f5f1661"
     },
     {
       "name": "ledger+change_feed+row_storage",
@@ -76,6 +79,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -92,7 +96,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "04de13eef4e58f1a5930d96986d75d8c42d2d57bbd34a03f371ef23d31fb5411"
+      "sha256": "b992b56675595604bd886c74f40b35c8dae750bdc6262fc097bff4878eed5a65"
     },
     {
       "name": "status",
@@ -101,6 +105,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -116,7 +121,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "122257a4e22cf2cc2226df72fc87fb06ed5afd4eaf173604f222245a42dcdbb3"
+      "sha256": "458368935b171001a69911be67606bb6407abbec982b318bf695420be1174964"
     },
     {
       "name": "status+row_storage",
@@ -125,6 +130,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -143,7 +149,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "9542e4c820355c4c183ebe5737151d91d83e4400942fc2bb3cbc1c5cdf51684d"
+      "sha256": "38ed852721b66be8bd4a4c03baf4ffad5f1da5aed3bf09fbb9556552e2ff3639"
     },
     {
       "name": "status+change_feed",
@@ -152,6 +158,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -169,7 +176,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "ac436503982ffe573183d1df506d35c501288b5c0e8fd4876bd5a064222c0bc5"
+      "sha256": "93bcb066a06f20354eee514ada2aea8149b32be0679dc806b93eeb2b73c5cb4b"
     },
     {
       "name": "status+change_feed+row_storage",
@@ -178,6 +185,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -197,7 +205,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "0ddffbee124e7ab838f37d7eb80b2b2fcb4f9ccbf3a0516f7810813bec42a2ae"
+      "sha256": "f3058d6d3c4992932f5bca49f5d178a9bea89595fbc1d234905d94eeb4b1da2e"
     },
     {
       "name": "materializer",
@@ -206,6 +214,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -219,7 +228,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "6305458c586637885eb799ccd2aeb13f842c818fc3dca91965a0e04436442889"
+      "sha256": "3ef15463a031b12a86f2775d65a01ebc6a4466891e8eb93a81fb2eddc6a91964"
     },
     {
       "name": "materializer+row_storage",
@@ -228,6 +237,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -244,7 +254,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "96bc03e6a32d65667436819e7ade2ae855e43e234963b7bcff451c3aa992ed70"
+      "sha256": "543e8add5bfc676b09ca4a85b6043013176e9a8e8fd33780a640a2d886bf67c1"
     },
     {
       "name": "materializer+change_feed",
@@ -253,6 +263,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -268,7 +279,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "8d816f82a80f70fa3a4c9307e3dcd8b080d27cd107cb9282f96165570a5953cd"
+      "sha256": "f2082c0ce94c9919c1304b67654ba492f1b30126403f8cc70e03226388933d9a"
     },
     {
       "name": "materializer+change_feed+row_storage",
@@ -277,6 +288,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -294,7 +306,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "3115ef4278f6140b56635cade5ddab5d84c57f7333a11760313d47cab00e9012"
+      "sha256": "1f2b5a276e135e8b077a634ee6ec551a5855a311e0e0ba6a0e29a69e1c695f17"
     },
     {
       "name": "receipts",
@@ -303,6 +315,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -317,7 +330,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "93473d0dfde0c56f268c640f5791a08e6c53e8e2407fb8d668ebbd0fcb226862"
+      "sha256": "b5de7f233073792b01daf0f8036027d6cf5342c18020259bf0f93d01dd833735"
     },
     {
       "name": "receipts+row_storage",
@@ -326,6 +339,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -343,7 +357,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "f95d782c61794cedce504ed9f7f9e01ec15510c2540552e9249ea56799c2a0ae"
+      "sha256": "54d04fb4d3fead5647253a29a8b31c3c276615e8a8fe0af7c499943a57646abf"
     },
     {
       "name": "receipts+change_feed",
@@ -352,6 +366,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -368,7 +383,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "6a26798d5cd7b2879322a767b12ad9706a409c4626c318fa42e4d3bb38d3d322"
+      "sha256": "a093bcea3d8aa99186ab6ed877f888fcb97bfe26726429cc32078bfe4a38ab61"
     },
     {
       "name": "receipts+change_feed+row_storage",
@@ -377,6 +392,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -395,7 +411,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "d8e4e1658d73af09beb4f3504973cb0c2480d95da50173827411b0e002969196"
+      "sha256": "aaf169064b52ee467eef436e1af3dc4381757ad557c83ccd38ddda19e66d9eb9"
     },
     {
       "name": "feed",
@@ -404,6 +420,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -419,7 +436,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "39a22a3e398f88c22a211a225fdcaa151f39f0e4e8a930f6dde5b942dd399432"
+      "sha256": "20ec7afbbc3939fa4943d3cf91d107be410539ff45ad2761d7028351ec8d1042"
     },
     {
       "name": "feed+row_storage",
@@ -428,6 +445,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -446,7 +464,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "e5f27c7cc66444bc03ecadf7028a4acbf42808a632a9f896de862e38353cb51a"
+      "sha256": "432536bfa9de974ea29ff2c6ba4233c32a85f8bc780723b1200ef1be2e598057"
     },
     {
       "name": "feed+change_feed",
@@ -455,6 +473,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -472,7 +491,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "44950f993b00736f57456dacdfce804ca7640595f8794dc560fe091e7b2163d4"
+      "sha256": "accbaaefa69e6b4a3cf0757fecd9496eb4fd3050d7aea7dc1301dd1ef61995bb"
     },
     {
       "name": "feed+change_feed+row_storage",
@@ -481,6 +500,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -500,7 +520,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "a2705810e076cb38b032eb993122f51ed38fadcb35e500ce14e41fa278cbf94e"
+      "sha256": "8c446d9448debf5dd0b908c1580ff826a8e88fdb239dd90f6d56c2cf6d4affde"
     },
     {
       "name": "projection",
@@ -509,6 +529,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -530,7 +551,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "e3bd5366caa662397ace90a05bb88d60c079ff0cc7a3b513b198a8c363ec044a"
+      "sha256": "4fc42ff067fdb5dc90f0ea249aa3e016d85aad9e408260f7a7f8e57628c3e456"
     },
     {
       "name": "projection+row_storage",
@@ -539,6 +560,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -563,7 +585,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "0c399994c5eb60dd366dd795a1e9a42ec35eb95fbd03fb996145537317818e45"
+      "sha256": "91808b9d709678219a49b535b0b1ed22781f647cc424dfd0dcf35362e6211cd7"
     },
     {
       "name": "projection+change_feed",
@@ -572,6 +594,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -595,7 +618,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "2e0e77bf5b3234a06f6da3e8f0891ef2af83dc2c80b289a6899c263e5295c2fb"
+      "sha256": "faa3d5515106c8fc8d896bff55e1bfdf8568a229e9f6ce163a3019db21e832f0"
     },
     {
       "name": "projection+change_feed+row_storage",
@@ -604,6 +627,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -629,7 +653,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "9100d24d6ff289ed801d6b31f9036cd0a07b258c6256aaff585c730fab2bcfc9"
+      "sha256": "473b7d35e7b2ed72191a7f6f3cb1e3dceb45436dbbf58dd047b99294a2e12482"
     },
     {
       "name": "production",
@@ -638,6 +662,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -661,7 +686,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "54740a77e6259f2ca922ad4c5a34a45b2801a31a9221aa608c2474f20334444e"
+      "sha256": "6626fc5a039234ef6362d1941c5fddff55b713b205467d490d303a7c58194a9e"
     },
     {
       "name": "production+row_storage",
@@ -670,6 +695,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -696,7 +722,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "db1112846a5696bacdbfc366418d31334f38d19dc0c9c79624a216962361130c"
+      "sha256": "fac75135e75f342d31b760b0886ca569406b4769c98cccb7f555dd1991da76e1"
     },
     {
       "name": "production+change_feed",
@@ -705,6 +731,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -730,7 +757,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "0c9d5dbba6541d8bdce9f92600140c611b9345ee5be5e8652c5b386640a730ba"
+      "sha256": "e2cd86ba027881b68cae8b6ece7fe45b1d1915cab91fcb1efa2b1e9abaf01437"
     },
     {
       "name": "production+change_feed+row_storage",
@@ -739,6 +766,7 @@
         "ledger/reporting_ledger_account_generations.sql",
         "ledger/reporting_ledger_obligation_currency.sql",
         "ledger/reporting_ledger_data_through_precision.sql",
+        "ledger/reporting_ledger_revision_coverage.sql",
         "ledger/reporting_ledger_reconciliation.sql",
         "ledger/reporting_notification_outbox.sql",
         "ledger/reporting_webhook_activity.sql",
@@ -766,7 +794,7 @@
         "0002",
         "0003"
       ],
-      "sha256": "abbca21d0e48d994250908c767be12055f64aaf3bdacc3e97cfd27e6cc099417"
+      "sha256": "e5d1c72bbc859694d9bbccb2b6a8795142a13fabafa6bc362c0c7dde0ee62613"
     }
   ]
 }
