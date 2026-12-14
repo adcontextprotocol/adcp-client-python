@@ -14163,7 +14163,7 @@ _SPELLED: dict[str, str] = {
     "RegulatoryFramework": "RegulatoryFrameworksItem",
     "RelatedCollection": "Item",
     "RemoveTargetingSetValuesSelector": "Selector",
-    "Renders": "RenderWithDimensions",
+    "Renders": "RendersItem",
     "Renders1": "ParametersFromFormatId",
     "RepeatableAssetGroup": "RepeatableGroupAsset",
     "RepeatableGroupAssetSelectionMode": "SelectionMode",
@@ -18173,8 +18173,8 @@ if TYPE_CHECKING:
     from adcp.types._schemas.core.format import ParametersFromFormatId as ParametersFromFormatId
     from adcp.types._schemas.core.format import ParametersFromFormatId as Renders1
     from adcp.types._schemas.core.format import RenderWithDimensions as RenderWithDimensions
-    from adcp.types._schemas.core.format import RenderWithDimensions as Renders
     from adcp.types._schemas.core.format import RendersItem as LegacyFormatRendersItem
+    from adcp.types._schemas.core.format import RendersItem as Renders
     from adcp.types._schemas.core.format import RepeatableGroupAsset as Assets29
     from adcp.types._schemas.core.format import RepeatableGroupAsset as Assets94
     from adcp.types._schemas.core.format import RepeatableGroupAsset as RepeatableAssetGroup

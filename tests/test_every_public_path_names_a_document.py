@@ -37,7 +37,16 @@ EMITTED = ROOT / "src" / "adcp" / "types" / "_schemas"
 
 #: The pinned bundle, read through the patch set exactly as a build reads it
 #: (`codegen.patch.for_build`), so this check and the emission range over one input.
-BUNDLE = ROOT / "schemas" / "cache" / "3.2"
+#:
+#: **3.3, WHICH IS WHAT THE EMISSION READS.**  This named 3.2 while the sentence preceding
+#: it claimed one input with the emission, and the pin moved to 3.3 at `f224fd258`. Reading
+#: the other bundle is not merely a different population: four of the patch sets carry a
+#: whole-file replacement authored against a 3.3 document, and `patch._authored_against`
+#: refuses one applied to 3.2 by digest -- correctly, because a replacement is a file
+#: computed from ONE published text. So this clause raised that refusal rather than grading
+#: anything, and the refusal reads as a stale patch when the patch is right and the bundle
+#: named here was wrong.
+BUNDLE = ROOT / "schemas" / "cache" / "3.3"
 
 #: The paths that name no document and the reason each one is allowed to.
 #:

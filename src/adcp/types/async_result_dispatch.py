@@ -386,9 +386,29 @@ def dispatch_async_result(
         # the payload and the caller receives a model belonging to some other
         # task's shape, or the union refuses it too and ``handler`` raises. The
         # warning is on the record first in both cases.
+        #
+        # **THE REASONS GO TO DEBUG AND A COUNT GOES TO WARNING**, because the full
+        # ``exc.errors()`` of a 9-branch task is around 2 KB and one grading run put 4.5 MB
+        # of it into a build log: the emission suite feeds synthesised results through this
+        # envelope with a fixed ``task_type``, so every deliberate mismatch wrote every
+        # branch's reason. The operator's question at WARNING is "which sender, which
+        # task, how badly" and the count answers it; the per-branch reasons answer "why",
+        # which is a debugging question and is one level away under the same event name.
+        branches = len(async_result_branches(task_type)) if isinstance(task_type, str) else 0
         logger.warning(
             "async webhook result does not match its task_type %r; dispatched "
-            "structurally instead: %s",
+            "structurally instead: all %d branches refused it, with %d reasons "
+            "(enable DEBUG on this logger for them)",
+            task_type,
+            branches,
+            len(exc.errors(include_url=False)),
+            extra={
+                "adcp_event": ASYNC_RESULT_TASK_MISMATCH,
+                "task_type": task_type,
+            },
+        )
+        logger.debug(
+            "async webhook result mismatch for task_type %r: %s",
             task_type,
             exc.errors(include_url=False),
             extra={

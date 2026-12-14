@@ -486,6 +486,7 @@ from adcp.types.core import KeyValue as KeyValueActivationKey
 from adcp.types.core import KeyValue as PropertyTagActivationKey
 from adcp.types.core import LegacyFormatFormatCard as FormatCard
 from adcp.types.core import LegacyFormatFormatCardDetailed as FormatCardDetailed
+from adcp.types.core import LegacyFormatRendersItem as Renders
 from adcp.types.core import LegacyFormatRendersItemDimensions as Dimensions
 from adcp.types.core import LegacyFormatRendersItemDimensionsResponsive as Responsive
 from adcp.types.core import MCPWebhookPayload as McpWebhookPayload
@@ -583,7 +584,6 @@ from adcp.types.core import PushNotificationConfig as PushNotificationConfig
 from adcp.types.core import RealEstateItemAreaUnit as RealEstateUnit
 from adcp.types.core import ReferenceRenderer as ReferenceRenderer
 from adcp.types.core import ReferenceRendererProvenance as ReferenceRendererProvenance
-from adcp.types.core import RenderWithDimensions as Renders
 from adcp.types.core import ReportingAdjustment as ReportingAdjustment
 from adcp.types.core import ReportingAdjustmentReceipt as ReportingAdjustmentReceipt
 from adcp.types.core import ReportingCanonicalContentDigest as ReportingCanonicalContentDigest
