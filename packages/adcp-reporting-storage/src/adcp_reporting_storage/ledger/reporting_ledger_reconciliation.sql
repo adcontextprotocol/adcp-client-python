@@ -57,8 +57,7 @@ BEGIN
     CREATE OR REPLACE FUNCTION reporting_adjustment_evidence_immutable()
     RETURNS TRIGGER LANGUAGE plpgsql AS $function$
     BEGIN
-        IF NEW.managed_control_total_deltas IS DISTINCT FROM OLD.managed_control_total_deltas
-           OR NEW.media_buy_deltas IS DISTINCT FROM OLD.media_buy_deltas THEN
+        IF NEW.managed_control_total_deltas IS DISTINCT FROM OLD.managed_control_total_deltas THEN
             RAISE EXCEPTION 'reporting adjustment evidence is immutable' USING ERRCODE = '23514';
         END IF;
         RETURN NEW;
@@ -70,12 +69,21 @@ BEGIN
             BEFORE UPDATE OF managed_control_total_deltas ON reporting_adjustments
             FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_evidence_immutable();
     END IF;
+    CREATE OR REPLACE FUNCTION reporting_adjustment_media_buy_deltas_immutable()
+    RETURNS TRIGGER LANGUAGE plpgsql AS $function$
+    BEGIN
+        IF NEW.media_buy_deltas IS DISTINCT FROM OLD.media_buy_deltas THEN
+            RAISE EXCEPTION 'reporting adjustment evidence is immutable' USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END
+    $function$;
     IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'reporting_adjustments'::regclass
                    AND tgname = 'reporting_adjustment_media_buy_deltas_immutable'
                    AND NOT tgisinternal) THEN
         CREATE TRIGGER reporting_adjustment_media_buy_deltas_immutable
             BEFORE UPDATE OF media_buy_deltas ON reporting_adjustments
-            FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_evidence_immutable();
+            FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_media_buy_deltas_immutable();
     END IF;
 
     -- The older Core identifiers remain globally unique. Every new relationship
@@ -1043,9 +1051,6 @@ BEGIN
                         'created_at', reporting_iso_utc(adjustment.created_at))
                     || CASE WHEN adjustment.reason_detail IS NOT NULL
                             THEN jsonb_build_object('reason_detail', adjustment.reason_detail)
-                            ELSE '{}'::jsonb END
-                    || CASE WHEN adjustment.media_buy_deltas IS NOT NULL
-                            THEN jsonb_build_object('media_buy_deltas', adjustment.media_buy_deltas)
                             ELSE '{}'::jsonb END) THEN
                 RAISE EXCEPTION 'reporting adjustment acceptance is inconsistent' USING ERRCODE = '23514';
             END IF;
