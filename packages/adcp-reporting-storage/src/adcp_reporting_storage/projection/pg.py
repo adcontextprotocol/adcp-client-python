@@ -47,6 +47,7 @@ from adcp_reporting_storage.outbox.status_pg import (
     _PreparedStatusBoundary,
     _readiness_read,
     _StatusBoundaryInput,
+    _SweepLock,
 )
 from adcp_reporting_storage.outbox.status_pg import _checkpoint as _legacy_checkpoint
 from adcp_reporting_storage.projection.notifications import (
@@ -262,7 +263,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         await self.ledger.create_schema()
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str) -> AsyncIterator[Any]:
+    async def _transaction(self, account_id: str | _SweepLock) -> AsyncIterator[Any]:
         async with self.ledger._connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_version','2',true)"
@@ -273,7 +274,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_internal','on',true)"
             )
-            await self.ledger._lock_account(connection, account_id)
+            if not await self._lock_status_account(connection, account_id):
+                yield None
+                return
             if self.ledger._clock is not None:
                 await connection.execute(
                     "SELECT set_config('adcp.reporting.projection_clock',%s,true)",
@@ -683,7 +686,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
     ) -> StatusTurn | None:
         value = prepared.value
         account_id = value.boundary.caller.account_id
-        async with self._transaction(account_id) as connection:
+        async with self._commit_transaction(account_id, lease) as connection:
+            if connection is None:
+                return StatusTurn(False)
             if await self._state_on(connection, account_id) != value.state:
                 return None
             if lease is not None and not await self._held_on(connection, lease):
@@ -760,7 +765,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         lease: StatusDueLease | None = None,
     ) -> StatusTurn | None:
         account_id = prepared.value.core.account_id
-        async with self._transaction(account_id) as connection:
+        async with self._commit_transaction(account_id, lease) as connection:
+            if connection is None:
+                return StatusTurn(False)
             if await self._state_on(connection, account_id) != prepared.state:
                 return None
             if lease is not None and not await self._held_on(connection, lease):
@@ -816,14 +823,18 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         return await self.project_one(account_id=row[0]) if row else StatusTurn(False)
 
     async def complete_due(self, lease: StatusDueLease) -> StatusTurn:
-        async with self._transaction(lease.scope.account_id) as connection:
+        async with self._sweep_transaction(lease.scope.account_id, "recheck") as connection:
+            if connection is None:
+                return StatusTurn(False)
             await self._state_on(connection, lease.scope.account_id)
             if not await self._held_on(connection, lease):
                 return StatusTurn(False)
         for _ in range(3):
             value = await self._turn_input(lease.scope.account_id)
             if value is None:
-                async with self._transaction(lease.scope.account_id) as connection:
+                async with self._sweep_transaction(lease.scope.account_id, "empty") as connection:
+                    if connection is None:
+                        return StatusTurn(False)
                     await self._state_on(connection, lease.scope.account_id)
                     if not await self._ack_on(connection, lease):
                         raise ReportingNotificationError("status_lease_lost")

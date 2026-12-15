@@ -354,11 +354,17 @@ class PgReportingLedgerStore:
         self._notifications_enabled = notifications
         self._period_close_sample: tuple[int, datetime | None, str, str, str, int] | None = None
 
-    @asynccontextmanager
-    async def _connection(self) -> AsyncIterator[Any]:
+    def _bound_connection(self) -> Any | None:
         bound = _BOUND_CONNECTION.get()
         if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
-            yield bound[2]
+            return bound[2]
+        return None
+
+    @asynccontextmanager
+    async def _connection(self) -> AsyncIterator[Any]:
+        bound = self._bound_connection()
+        if bound is not None:
+            yield bound
         else:
             async with self._pool.connection() as connection:
                 yield connection
@@ -1196,8 +1202,7 @@ class PgReportingLedgerStore:
     def worker_lock_errors(self) -> tuple[type[Exception], ...]:
         from psycopg.errors import DeadlockDetected, LockNotAvailable
 
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        if self._bound_connection() is not None:
             # The adopter owns the outer rollback and any locks acquired before
             # our savepoint. Only standalone worker turns may reacquire a lease.
             return ()
@@ -1238,8 +1243,11 @@ class PgReportingLedgerStore:
         *,
         producer: bool = False,
         producer_lock_timeout_ms: int = _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS,
-    ) -> None:
+        wait: bool = True,
+    ) -> bool:
         """Serialize this account's feed appends so seq order == commit order.
+
+        Only a busy sweep try-lock returns False, before any status row locks.
 
         Steps 2 and 3 of the reporting lock order (see
         :mod:`adcp_reporting_storage._schema_install`): the account lock, then
@@ -1247,6 +1255,7 @@ class PgReportingLedgerStore:
         migrations and empty-ledger replacements lock the status tables first
         for the same reason; keep the two in step.
         """
+        key = (f"adcp.reporting:{account_id}",)
         if producer:
             # Staying in the advisory-lock queue lets this writer follow the
             # current holders while later account work queues behind it.
@@ -1261,18 +1270,20 @@ class PgReportingLedgerStore:
                 (f"{producer_lock_timeout_ms}ms",),
             )
             await connection.execute("SELECT set_config('statement_timeout', '0', true)")
-            await connection.execute(
-                "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
-            )
+            await connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", key)
             await connection.execute("SELECT set_config('lock_timeout', %s, true)", (previous[0],))
             await connection.execute(
                 "SELECT set_config('statement_timeout', %s, true)", (previous[1],)
             )
-        else:
+        elif wait:
             await PgReportingLedgerStore._bound_lock_waits(connection)
-            await connection.execute(
-                "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
-            )
+            await connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", key)
+        else:
+            locked = await (
+                await connection.execute("SELECT pg_try_advisory_xact_lock(hashtext(%s))", key)
+            ).fetchone()
+            if not locked[0]:
+                return False
         await PgReportingLedgerStore._bound_lock_waits(connection)
         # Optional C lock order: account, boundary cursor, canonical typed scopes,
         # then source evidence. A/B schemas and custom stores need no C methods.
@@ -1296,6 +1307,8 @@ class PgReportingLedgerStore:
                     (account_id,),
                 )
             ).fetchall()
+
+        return True
 
     # -- configurations ---------------------------------------------------
 
