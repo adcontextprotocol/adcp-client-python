@@ -303,11 +303,17 @@ class PgReportingLedgerStore:
         self._notifications_enabled = notifications
         self._period_close_sample: tuple[int, datetime | None, str, str, str, int] | None = None
 
-    @asynccontextmanager
-    async def _connection(self) -> AsyncIterator[Any]:
+    def _bound_connection(self) -> Any | None:
         bound = _BOUND_CONNECTION.get()
         if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
-            yield bound[2]
+            return bound[2]
+        return None
+
+    @asynccontextmanager
+    async def _connection(self) -> AsyncIterator[Any]:
+        bound = self._bound_connection()
+        if bound is not None:
+            yield bound
         else:
             async with self._pool.connection() as connection:
                 yield connection
@@ -986,20 +992,25 @@ class PgReportingLedgerStore:
     def worker_lock_errors(self) -> tuple[type[Exception], ...]:
         from psycopg.errors import DeadlockDetected, LockNotAvailable
 
-        bound = _BOUND_CONNECTION.get()
-        if bound is not None and bound[:2] == (self._pool, asyncio.current_task()):
+        if self._bound_connection() is not None:
             # The adopter owns the outer rollback and any locks acquired before
             # our savepoint. Only standalone worker turns may reacquire a lease.
             return ()
         return (DeadlockDetected, LockNotAvailable)
 
     @staticmethod
-    async def _lock_account(connection: Any, account_id: str) -> None:
-        """Serialize this account's feed appends so seq order == commit order."""
+    async def _lock_account(connection: Any, account_id: str, *, wait: bool = True) -> bool:
+        """Serialize feed appends in commit order. Only a busy try-lock returns False."""
         await PgReportingLedgerStore._bound_lock_waits(connection)
-        await connection.execute(
-            "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
-        )
+        key = (f"adcp.reporting:{account_id}",)
+        if wait:
+            await connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", key)
+        else:
+            locked = await (
+                await connection.execute("SELECT pg_try_advisory_xact_lock(hashtext(%s))", key)
+            ).fetchone()
+            if not locked[0]:
+                return False
         # Optional C lock order: account, boundary cursor, canonical typed scopes,
         # then source evidence. A/B schemas and custom stores need no C methods.
         present = await (
@@ -1022,6 +1033,8 @@ class PgReportingLedgerStore:
                     (account_id,),
                 )
             ).fetchall()
+
+        return True
 
     # -- configurations ---------------------------------------------------
 
