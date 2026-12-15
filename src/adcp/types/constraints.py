@@ -140,9 +140,9 @@ SchemaIntegral = BeforeValidator(as_json_schema_integer)
 
 SchemaInt = Annotated[StrictInt, SchemaIntegral]
 
-HostedWireUrl = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["http", "https"], host_required=True)]
+HostedUrl = Annotated[WireAnyUrl, UrlConstraints(max_length=2083, allowed_schemes=["http", "https"], host_required=True)]
 
-AdCPWireUrl = Annotated[HostedWireUrl, UrlConstraints(allowed_schemes=["https"])]
+AdCPUrl = Annotated[HostedUrl, UrlConstraints(allowed_schemes=["https"])]
 
 
 UnpublishedDefault = Field(json_schema_extra=methodcaller("pop", "default", None))

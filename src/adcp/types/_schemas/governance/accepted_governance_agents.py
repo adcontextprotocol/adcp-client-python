@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
-from adcp.types.constraints import AdCPWireUrl, AnyOfItemAdcpVersion, AnyOfItemRole
+from adcp.types.constraints import AdCPUrl, AnyOfItemAdcpVersion, AnyOfItemRole
 
 from ..core.verification_token_claims import VerificationMode
 
@@ -41,7 +41,7 @@ class AgentUrl(Item):
         Approximation(document='governance/accepted-governance-agents.json', pointer='#/properties/any_of/items/oneOf/0/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     kind: Annotated[Literal['agent_url'], PinnedDefault]
-    agent_url: Annotated[AdCPWireUrl, Field(description='Exact canonical agent endpoint without userinfo, query, or fragment. Redirect targets, DNS aliases, and URLs asserted by the candidate do not satisfy this matcher.')]
+    agent_url: Annotated[AdCPUrl, Field(description='Exact canonical agent endpoint without userinfo, query, or fragment. Redirect targets, DNS aliases, and URLs asserted by the candidate do not satisfy this matcher.')]
 
 
 class Verification(Item):
@@ -58,7 +58,7 @@ class Verification(Item):
         Approximation(document='governance/accepted-governance-agents.json', pointer='#/properties/any_of/items/oneOf/1/properties/registry', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     kind: Annotated[Literal['verification'], PinnedDefault]
-    registry: Annotated[AdCPWireUrl, Field(description='Seller-configured trusted verification registry without userinfo, query, or fragment. The candidate cannot supply or override this URL; fetches use the registry-resolution security contract.')]
+    registry: Annotated[AdCPUrl, Field(description='Seller-configured trusted verification registry without userinfo, query, or fragment. The candidate cannot supply or override this URL; fetches use the registry-resolution security contract.')]
     role: Annotated[AnyOfItemRole, Field(description="Role asserted by the trusted registry's verified record, never by candidate self-description.")]
     adcp_version: Annotated[AnyOfItemAdcpVersion, Field(description='Registry protocol version in canonical MAJOR.MINOR form.')]
     verification_modes: Annotated[list[VerificationMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]

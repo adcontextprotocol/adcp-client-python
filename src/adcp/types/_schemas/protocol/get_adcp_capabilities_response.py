@@ -35,7 +35,7 @@ from adcp.types.constraints import (
     CreativeLocalizationMaxTargetVariants,
     GetAdCPCapabilitiesResponseRequestSigningProtocolMethodsRequiredForItem,
     GovernanceAggregationWindowDays,
-    HostedWireUrl,
+    HostedUrl,
     IntMin0Max86400,
     IntMin1,
     IntMin2Max10,
@@ -766,7 +766,7 @@ class AccountManagementCapabilities(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/account/properties/authorization_endpoint', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     require_operator_auth: Annotated[StrictBool | None, Field(description="Whether the seller requires operator-level credentials. This declares who must authenticate; it does not by itself declare whether OAuth is used, whether list_accounts is exposed, or which sync_accounts modes are supported. When true, operators authenticate independently with the seller and account-scoped calls use seller/storefront-assigned account_id values because the seller or upstream platform owns the canonical account namespace. If a credential may access more than one account, the seller MUST expose list_accounts and buyers MUST resolve an explicit account_id before the first account-scoped request. If a credential is bound to exactly one account, the seller SHOULD expose list_accounts returning that singleton; a seller MAY omit list_accounts only when it provides the same explicit account_id through another declared path or out-of-band onboarding. When false (default, buyer-declared accounts), the seller trusts the agent's identity claims; the buyer opens accounts with brand + operator and the account attributes, and account-scoped calls use the returned account_id. operator_unit.id is owned by the operator and is distinct from the seller's account_id. The seller normally provisions through sync_accounts, but MAY lazily provision on the first provisioning task (one that commits spend or creates account-owned resources, such as create_media_buy) when billing and other required settings are unambiguous from capabilities or onboarding defaults. Discovery and negotiation tasks MUST NOT provision; on them, a natural key that is not yet provisioned returns ACCOUNT_NOT_FOUND unless a lazy-provisioning seller answers for the account it would create. See /docs/accounts/overview#account-references-before-provisioning. A lazy-provisioning seller MUST keep accepting the natural key and MUST expose list_accounts for recovery; if buyer input is needed before use, the seller MUST expose sync_accounts.")] = None
-    authorization_endpoint: Annotated[HostedWireUrl | None, Field(description='OAuth authorization endpoint for obtaining operator-level credentials. Present when the seller supports OAuth for operator authentication. The agent directs the operator to this URL to authenticate and obtain a bearer token. If absent and require_operator_auth is true, operators obtain credentials out-of-band (e.g., seller portal, API key).')] = None
+    authorization_endpoint: Annotated[HostedUrl | None, Field(description='OAuth authorization endpoint for obtaining operator-level credentials. Present when the seller supports OAuth for operator authentication. The agent directs the operator to this URL to authenticate and obtain a bearer token. If absent and require_operator_auth is true, operators obtain credentials out-of-band (e.g., seller portal, API key).')] = None
     stable_account_id: Annotated[StrictBool | None, Field(deprecated=True, description='Deprecated in 3.3 and planned for removal in 4.0. Every seller MUST return account_id from sync_accounts once the account is resolved, accept it on every account-scoped task, and never change it, so the guarantee this flag declared always holds. Sellers SHOULD send true while the field exists. Buyers MUST NOT require it before sending account_id.')] = None
     requests: Annotated[Requests | None, Field(description='Whether the seller supports account requests: request_account to open an account (the seller finds or creates it) or change one by account_id, possibly after human review on either side; list_accounts with include_requests to read requests back; and the caller-anchored account_request.changed webhook. Experimental in 3.3 (#8280, #8543): sellers advertising supported: true MUST list account.requests in experimental_features. Buyers SHOULD use request_account with this seller; sync_accounts stays stable and available.')] = None
     supported_billing: Annotated[list[BillingParty], Field(description="Billing models this seller supports. operator: seller invoices the operator (agency or brand buying direct). agent: agent consolidates billing. advertiser: seller invoices the advertiser directly, even when a different operator places orders on their behalf. When the buyer calls sync_accounts, it must pass one of these values. A lazy-provisioning seller may omit sync_accounts only when billing can be resolved unambiguously from this capability or the authenticated agent's onboarding defaults.", min_length=1)]
@@ -1135,7 +1135,7 @@ class Execution(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/media_buy/properties/execution/properties/axe_integrations/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     trusted_match: Annotated[TrustedMatch | None, Field(description='Trusted Match Protocol (TMP) support. Presence of this object indicates the seller has TMP infrastructure deployed. Check individual products via get_products for per-product TMP capabilities.')] = None
-    axe_integrations: Annotated[list[HostedWireUrl] | None, Field(deprecated=True, description='Deprecated. Legacy AXE integrations. Use trusted_match for new integrations.')] = None
+    axe_integrations: Annotated[list[HostedUrl] | None, Field(deprecated=True, description='Deprecated. Legacy AXE integrations. Use trusted_match for new integrations.')] = None
     creative_specs: Annotated[CreativeSpecs | None, Field(description='Creative specification support')] = None
     targeting: Annotated[Targeting | None, Field(description='Targeting capabilities. If declared true/supported, buyer can use these targeting parameters and seller MUST honor them.')] = None
 
@@ -1497,7 +1497,7 @@ class SignalActivation(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/governance/properties/runtime_attestations/properties/signal_activation/properties/claim_types/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     requirement: Annotated[SignalActivationRequirement, Field(description='Whether an activate_signal activation check may omit runtime_attestations. When required, missing evidence fails an activation check. Deactivation and privacy-removal checks never require signal-quality evidence and remain available without it.')]
-    claim_types: Annotated[list[HostedWireUrl], Field(description='Signal-quality claim identifiers accepted for this governed action. Values are open absolute URIs and MUST be a subset of adcp.attestations.accepted_claim_types.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    claim_types: Annotated[list[HostedUrl], Field(description='Signal-quality claim identifiers accepted for this governed action. Values are open absolute URIs and MUST be a subset of adcp.attestations.accepted_claim_types.', json_schema_extra={'uniqueItems': True}, min_length=1)]
 
 
 class RuntimeAttestations(AdCPBaseModel):
@@ -1549,7 +1549,7 @@ class PropertyFeaturesItem(AdCPBaseModel):
     range: Annotated[PropertyFeaturesItemRange | None, Field(description='For quantitative features, the valid range')] = None
     categories: Annotated[list[str] | None, Field(description='For categorical features, the valid values')] = None
     description: Annotated[str | None, Field(description='Human-readable description of what this feature measures')] = None
-    methodology_url: Annotated[HostedWireUrl | None, Field(description='URL to documentation explaining how this feature is calculated or measured. Helps buyers understand and compare methodologies across vendors.')] = None
+    methodology_url: Annotated[HostedUrl | None, Field(description='URL to documentation explaining how this feature is calculated or measured. Helps buyers understand and compare methodologies across vendors.')] = None
 
 
 CreativeFeaturesItemType = PropertyFeaturesItemType
@@ -1570,7 +1570,7 @@ class CreativeFeaturesItem(AdCPBaseModel):
     range: Annotated[CreativeFeaturesItemRange | None, Field(description='For quantitative features, the valid range')] = None
     categories: Annotated[list[str] | None, Field(description='For categorical features, the valid values')] = None
     description: Annotated[str | None, Field(description='Human-readable description of what this feature measures')] = None
-    methodology_url: Annotated[HostedWireUrl | None, Field(description='URL to documentation explaining how this feature is calculated or measured.')] = None
+    methodology_url: Annotated[HostedUrl | None, Field(description='URL to documentation explaining how this feature is calculated or measured.')] = None
 
 
 class Governance(AdCPBaseModel):
@@ -1607,7 +1607,7 @@ class TransportsItem(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/sponsored_intelligence/properties/endpoint/properties/transports/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[ProtocolTransportType, Field(description='Protocol transport type')]
-    url: Annotated[HostedWireUrl, Field(description='Agent endpoint URL for this transport')]
+    url: Annotated[HostedUrl, Field(description='Agent endpoint URL for this transport')]
 
 
 class ProtocolTransportType(StrEnum):
@@ -1649,7 +1649,7 @@ class SponsoredIntelligence(AdCPBaseModel):
     )
     endpoint: Annotated[Endpoint, Field(description='SI agent endpoint configuration')]
     capabilities: Annotated[SICapabilities, Field(description='Modalities, components, and commerce capabilities')]
-    brand_url: Annotated[HostedWireUrl | None, Field(description='URL to brand.json with colors, fonts, logos, tone')] = None
+    brand_url: Annotated[HostedUrl | None, Field(description='URL to brand.json with colors, fonts, logos, tone')] = None
 
 
 class Brand(AdCPBaseModel):
@@ -1958,10 +1958,10 @@ class KeyOrigins(AdCPBaseModel):
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/tmp_signing', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='protocol/get-adcp-capabilities-response.json', pointer='#/properties/identity/properties/key_origins/properties/tmp_signing', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    governance_signing: Annotated[HostedWireUrl | None, Field(description='Origin (scheme + host) serving the governance-signing JWKS.')] = None
-    request_signing: Annotated[HostedWireUrl | None, Field(description='Origin (scheme + host) serving the request-signing JWKS.')] = None
-    webhook_signing: Annotated[HostedWireUrl | None, Field(description='Origin (scheme + host) serving the JWKS used for webhook delivery. Webhooks are signed with `adcp_use: "request-signing"` keys; the deprecated `adcp_use: "webhook-signing"` value remains accepted during the backward-compatibility window.')] = None
-    tmp_signing: Annotated[HostedWireUrl | None, Field(description='Origin (scheme + host) serving the TMP-signing JWKS, when this operator participates in TMP.')] = None
+    governance_signing: Annotated[HostedUrl | None, Field(description='Origin (scheme + host) serving the governance-signing JWKS.')] = None
+    request_signing: Annotated[HostedUrl | None, Field(description='Origin (scheme + host) serving the request-signing JWKS.')] = None
+    webhook_signing: Annotated[HostedUrl | None, Field(description='Origin (scheme + host) serving the JWKS used for webhook delivery. Webhooks are signed with `adcp_use: "request-signing"` keys; the deprecated `adcp_use: "webhook-signing"` value remains accepted during the backward-compatibility window.')] = None
+    tmp_signing: Annotated[HostedUrl | None, Field(description='Origin (scheme + host) serving the TMP-signing JWKS, when this operator participates in TMP.')] = None
 
 
 class CompromiseNotification(AdCPBaseModel):
@@ -2029,7 +2029,7 @@ class AccreditationsItem(AdCPBaseModel):
     accrediting_body: Annotated[StrMaxLen128, Field(description='Accrediting organization — open string (the global landscape includes MRC, ARF, ABC, BARB, JICWEBS, AGOF, JIC bodies in many markets). Use the canonical short name where one exists.')]
     certification_id: Annotated[StrMaxLen128 | None, Field(description="Optional identifier for the certification in the accrediting body's records (when one exists; many bodies do not issue stable IDs).")] = None
     valid_until: Annotated[date | None, Field(description="Optional ISO 8601 date when the current accreditation expires. Buyers MAY treat post-expiry data as un-accredited. Absence means the vendor does not assert an expiry — buyers SHOULD verify currency at the accrediting body's directory.")] = None
-    evidence_url: Annotated[HostedWireUrl | None, Field(description="Optional URL pointing at the accrediting body's public listing for this certification (the buyer's path to verify the claim independently).")] = None
+    evidence_url: Annotated[HostedUrl | None, Field(description="Optional URL pointing at the accrediting body's public listing for this certification (the buyer's path to verify the claim independently).")] = None
 
 
 class MetricsItem(AdCPBaseModel):
@@ -2053,11 +2053,11 @@ class MetricsItem(AdCPBaseModel):
     )
     metric_id: Annotated[VendorMetricID, Field(description="Identifier for the metric within the vendor's vocabulary. Combined with the agent's BrandRef, forms the canonical tuple `(vendor.domain, vendor.brand_id, metric_id)`. Each metric_id MUST be unique within a single agent's catalog.")]
     name: Annotated[MeasurementMetricsItemName | None, Field(description="Human-readable display name of this metric as the vendor names it (e.g., `Attention Score`, `Invalid Traffic Rate (GIVT)`). For titles, table cells, and labels where `description` is too long. Buyer agents and UIs SHOULD show `name` in place of `metric_id` when present and fall back to `metric_id` when absent. Not an identifier: consumers MUST NOT use `name` to join, key, or deduplicate metrics (text search over it is fine); `metric_id` remains the canonical reference. Must contain a non-whitespace character. SHOULD be unique within a single agent's catalog so labels stay distinguishable. A single unlocalized string.")] = None
-    standard_reference: Annotated[HostedWireUrl | None, Field(description='Optional URI pointing at the published standard this metric IMPLEMENTS (e.g., IAB Attention Measurement Guidelines, MRC Viewable Impression Measurement, GARM emissions framework). Distinct from `accreditations[]` — `standard_reference` is what the metric is built against; `accreditations[]` is third-party certification that the implementation actually conforms. Buyer agents normalizing across vendors SHOULD apply the AdCP URL canonicalization rules before comparing — vendors implementing the same standard MAY use different URL forms for the same canonical document.')] = None
+    standard_reference: Annotated[HostedUrl | None, Field(description='Optional URI pointing at the published standard this metric IMPLEMENTS (e.g., IAB Attention Measurement Guidelines, MRC Viewable Impression Measurement, GARM emissions framework). Distinct from `accreditations[]` — `standard_reference` is what the metric is built against; `accreditations[]` is third-party certification that the implementation actually conforms. Buyer agents normalizing across vendors SHOULD apply the AdCP URL canonicalization rules before comparing — vendors implementing the same standard MAY use different URL forms for the same canonical document.')] = None
     accreditations: Annotated[list[AccreditationsItem] | None, Field(description="Third-party accreditations this metric holds (MRC, ARF, JIC, ABC, BARB, AGOF, etc.). Distinct from `standard_reference`: a metric can implement a standard without being independently accredited. Buyers asking 'is this MRC-accredited?' SHOULD check this array, not just `standard_reference`. Each entry names the accrediting body and optionally pins a certification ID, validity date, and evidence URL.", json_schema_extra={'uniqueItems': True}, max_length=8)] = None
     unit: Annotated[StrMaxLen128 | None, Field(description='Unit of the metric value when reported via `vendor_metric_values.value` (e.g., `score`, `seconds`, `persons`, `gCO2e`, `lift_percent`, `USD`). Buyers SHOULD render the unit alongside the value rather than computing units locally; sellers populating `vendor_metric_values.unit` MUST match this declaration when present.')] = None
     description: Annotated[StrMaxLen1024 | None, Field(description='Human-readable description of what this metric measures and any relevant methodology notes. Surfaced in buyer-agent UX when explaining the metric to humans.')] = None
-    methodology_url: Annotated[HostedWireUrl | None, Field(description="URL to the vendor's full methodology documentation for this metric. Buyers SHOULD link or fetch this when human review of the methodology is in scope (compliance, RFP review, accreditation audit). Field name mirrors `governance.property_features[].methodology_url`.")] = None
+    methodology_url: Annotated[HostedUrl | None, Field(description="URL to the vendor's full methodology documentation for this metric. Buyers SHOULD link or fetch this when human review of the methodology is in scope (compliance, RFP review, accreditation audit). Field name mirrors `governance.property_features[].methodology_url`.")] = None
     methodology_version: Annotated[StrMaxLen32 | None, Field(description='Optional version identifier (semver, ISO date, or vendor-defined version string) for the methodology this metric currently implements. When present, buyer agents pin the contracted version via `committed_metrics[].methodology_version` (vendor scope) so silent vendor methodology changes are detectable; absence means the vendor does not version their methodology and buyers MUST treat any change as untracked.')] = None
     ext: ExtensionObject | None = None
 

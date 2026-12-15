@@ -13,7 +13,7 @@ from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
     CapabilitiesChangedWebhookChangedPathsItem,
     ComplyTestControllerRequestParamsOpportunityId,
-    HostedWireUrl,
+    HostedUrl,
     StrMinLen1MaxLen255,
 )
 
@@ -62,7 +62,7 @@ class CapabilitiesChangedWebhook(AdCPBaseModel):
     notification_type: Annotated[Literal['capabilities.changed'], Field(description="Fixed notification type discriminator. Matches the value registered on the subscriber's `event_types`."), PinnedDefault]
     fired_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller initiated this fire. Distinct from `changed_at`, which is when the seller recorded the material capability change.')]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Identifies which caller-scoped notification_configs[] entry is receiving this fire. Echoed verbatim from the entry's subscriber_id.")]
-    agent_url: Annotated[HostedWireUrl, Field(description='Canonical seller agent URL whose capabilities changed. Receivers that subscribe to multiple agents use this to select the cache entry to invalidate.')]
+    agent_url: Annotated[HostedUrl, Field(description='Canonical seller agent URL whose capabilities changed. Receivers that subscribe to multiple agents use this to select the cache entry to invalidate.')]
     changed_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller recorded the material capability change. SHOULD match or precede `adcp.capability_changes.last_modified` on the next `get_adcp_capabilities` response.')]
     reason: Annotated[CapabilitiesChangedWebhookReason, Field(description='Coarse reason for the invalidation. This is advisory routing/debug metadata; receivers MUST re-read `get_adcp_capabilities` rather than relying on the reason to infer the new capability surface.')]
     capabilities_version: Annotated[StrMinLen1MaxLen255, Field(description='Required opaque revision token for the capability document after the change. MUST equal `adcp.capability_changes.capabilities_version` on the authoritative `get_adcp_capabilities` response available before this webhook is sent. Receivers MUST treat the token as opaque and compare it only for equality.')]

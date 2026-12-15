@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ...enums.vast_tracking_event import VASTTrackingEvent
 from ...enums.vast_version import VASTVersion
@@ -45,8 +45,8 @@ class VASTAsset(BranchDispatchMixin, AdCPBaseModel):
     vpaid_enabled: Annotated[StrictBool | None, Field(description='Whether VPAID (Video Player-Ad Interface Definition) is supported')] = None
     duration_ms: Annotated[NonNegativeInt | None, Field(description='Expected media duration in milliseconds (if known)')] = None
     tracking_events: Annotated[list[VASTTrackingEvent] | None, Field(description='Tracking events supported by this VAST tag')] = None
-    captions_url: Annotated[HostedWireUrl | None, Field(description='URL to captions file (WebVTT, SRT, etc.)')] = None
-    audio_description_url: Annotated[HostedWireUrl | None, Field(description='URL to audio description track for visually impaired users')] = None
+    captions_url: Annotated[HostedUrl | None, Field(description='URL to captions file (WebVTT, SRT, etc.)')] = None
+    audio_description_url: Annotated[HostedUrl | None, Field(description='URL to audio description track for visually impaired users')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
 
 

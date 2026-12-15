@@ -17,7 +17,7 @@ from adcp.types._base import (
 )
 from adcp.types._runtime import Distinct, RequiredGroups, Rule, UniqueItems
 from adcp.types._wire import WireDatetime, WireUuid
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ..adagents import DelegationType
 from ..enums.adcp_protocol import AdCPProtocol
@@ -474,7 +474,7 @@ class AgentProfilePayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/registry-event.json', pointer='#/$defs/agentProfilePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: HostedWireUrl | None = None
+    agent_url: HostedUrl | None = None
     name: str | None = None
     type: AgentProfilePayloadType | None = None
     channels: StringArray | None = None
@@ -500,7 +500,7 @@ class AgentDiscoveredAgentPayload(AgentProfilePayload):
         extra='allow',
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/9/properties/payload')
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
 
 
 class AgentDiscoveredAgent(RegistryEvent):
@@ -526,7 +526,7 @@ class AgentRemovedAgentPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/registry-event.json', pointer='#/oneOf/10/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
     removed_from_publishers: Annotated[list[DomainName] | None, Field(min_length=1)] = None
 
 
@@ -554,7 +554,7 @@ class AgentProfileUpdatedAgentPayload(AgentProfilePayload):
     )
     __adcp_schema__: ClassVar[SchemaRef] = SchemaRef(document='core/registry-event.json', pointer='#/oneOf/11/properties/payload')
     changed_fields: ChangedFields | None = None
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
 
 
 class AgentProfileUpdatedAgent(RegistryEvent):
@@ -637,7 +637,7 @@ class CompliancePayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/registry-event.json', pointer='#/$defs/compliancePayload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
     previous_status: ComplianceStatus
     current_status: ComplianceStatus
     headline: Annotated[str | None, OmittedWhenNone] = None
@@ -680,7 +680,7 @@ class AgentVerificationEarnedAgentPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/registry-event.json', pointer='#/oneOf/13/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
     role: AdCPProtocol
     verified_specialisms: Annotated[list[str], Field(min_length=1)]
     adcp_version: str | None = None
@@ -715,7 +715,7 @@ class AgentVerificationLostAgentPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/registry-event.json', pointer='#/oneOf/14/properties/payload/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
     role: AdCPProtocol
     reason: str
     adcp_version: str | None = None
@@ -757,8 +757,8 @@ class PublisherAdagentsPayload(AdCPBaseModel):
     domain: Annotated[DomainName | None, Field(deprecated=True, description='Legacy alias for publisher_domain retained for early feed examples.')] = None
     properties_added: NonNegativeInt | None = None
     properties_removed: NonNegativeInt | None = None
-    agents_added: list[HostedWireUrl] | None = None
-    agents_removed: list[HostedWireUrl] | None = None
+    agents_added: list[HostedUrl] | None = None
+    agents_removed: list[HostedUrl] | None = None
     agent_count: NonNegativeInt | None = None
     property_count: NonNegativeInt | None = None
     collection_count: NonNegativeInt | None = None
@@ -838,7 +838,7 @@ class AuthorizationPayload(AdCPBaseModel):
         Approximation(document='core/registry-event.json', pointer='#/$defs/authorizationPayload/properties/property_rid', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': 'uuid'}, reason='the-type-checks-an-unchecked-format'),
     )
     id: Annotated[WireUuid | None, Field(description='Registry authorization row id when the event is backed by a materialized effective authorization row.')] = None
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
     agent_url_canonical: Annotated[str | None, Field(description='Registry-canonicalized form of agent_url for equality checks.')] = None
     publisher_domain: DomainName
     authorization_type: Annotated[AuthorizationType | None, Field(description='When present, identifies the adagents.json authorization variant represented by this payload.')] = None

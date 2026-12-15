@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import FloatMin0Max1, HostedWireUrl, StrMaxLen255, StrMaxLen500, StrMaxLen2000
+from adcp.types.constraints import FloatMin0Max1, HostedUrl, StrMaxLen255, StrMaxLen500, StrMaxLen2000
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.context import ContextObject
@@ -63,7 +63,7 @@ class PreviewAssetsItem(AdCPBaseModel):
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-rights-response.json', pointer='#/oneOf/0/properties/rights/items/properties/preview_assets/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: HostedWireUrl
+    url: HostedUrl
     usage: StrMaxLen2000 | None = None
 
 

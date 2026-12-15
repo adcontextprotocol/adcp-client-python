@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Dependencies, ForbiddenGroups, Match, NegatedConditional, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, IntMin1, StrMinLen1, StrMinLen1MaxLen128
+from adcp.types.constraints import HostedUrl, IntMin1, StrMinLen1, StrMinLen1MaxLen128
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.account import CreditLimit
@@ -86,7 +86,7 @@ class PendingAccountSetup(AdCPBaseModel):
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='account/sync-accounts-response.json', pointer='#/oneOf/0/properties/accounts/items/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds)')] = None
+    url: Annotated[HostedUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds)')] = None
     message: Annotated[str, Field(description="Human-readable description of what's needed")]
     expires_at: Annotated[WireDatetime | None, Field(description='When this setup link expires')] = None
     waiting_on: Annotated[PendingActionParty | None, Field(description='Whose turn it is.')] = None

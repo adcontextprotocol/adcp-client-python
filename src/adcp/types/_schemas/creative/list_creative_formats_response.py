@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ..core.context import ContextObject
 from ..core.error import Error
@@ -24,7 +24,7 @@ class Item(AdCPBaseModel):
         Approximation(document='creative/list-creative-formats-response.json', pointer='#/properties/creative_agents/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='creative/list-creative-formats-response.json', pointer='#/properties/creative_agents/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedWireUrl, Field(description="Base URL for the creative agent (e.g., 'https://reference.example.com', 'https://dco.example.com').")]
+    agent_url: Annotated[HostedUrl, Field(description="Base URL for the creative agent (e.g., 'https://reference.example.com', 'https://dco.example.com').")]
     agent_name: Annotated[str | None, Field(description='Human-readable name for the creative agent')] = None
     capabilities: Annotated[list[CreativeAgentCapability] | None, Field(description='Capabilities this creative agent provides')] = None
 

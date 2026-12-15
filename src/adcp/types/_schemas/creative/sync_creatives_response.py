@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, ForbiddenGroups, Match, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, StrMinLen1MaxLen255
+from adcp.types.constraints import HostedUrl, StrMinLen1MaxLen255
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.account import Account
@@ -80,7 +80,7 @@ class CreativesItem(AdCPBaseModel):
     errors: Annotated[list[Error] | None, Field(description="Validation or processing errors (only present when action='failed')")] = None
     warnings: Annotated[list[str] | None, Field(description='Non-fatal warnings about this creative')] = None
     macro_resolution_results: Annotated[list[MacroResolutionResult] | None, Field(description="Per-token result for declared macros. Sellers include this on accepted items when macro declarations were evaluated, and may include it alongside a failed item's structured errors.")] = None
-    preview_url: Annotated[HostedWireUrl | None, Field(description='Preview URL for generative creatives (only present for generative formats)')] = None
+    preview_url: Annotated[HostedUrl | None, Field(description='Preview URL for generative creatives (only present for generative formats)')] = None
     expires_at: Annotated[WireDatetime | None, Field(description='ISO 8601 timestamp when preview link expires (only present when preview_url exists)')] = None
     assigned_to: Annotated[list[str] | None, Field(description='Package IDs this creative was successfully assigned to (only present when assignments were requested)')] = None
     assignment_errors: Annotated[dict[str, AssignmentErrorsValue] | None, Field(description='Assignment errors by package ID (only present when assignment failures occurred)')] = None

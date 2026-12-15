@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, PropertyCount, Rule, UniqueItems
-from adcp.types.constraints import AdCPWireUrl, EmailAddress, IntMin1, UnpublishedDefault
+from adcp.types.constraints import AdCPUrl, EmailAddress, IntMin1, UnpublishedDefault
 
 from ..enums.reporting_dimension import ReportingDimensionOpen
 from .reporting_delivery_offering import ReportingDeliveryOffering
@@ -54,7 +54,7 @@ class OperationsContact(AdCPBaseModel):
         Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='format', kind='NARROWED', rung='TYPE', fact={'format': {'allowed_schemes': ['https']}}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-delivery-capabilities.json', pointer='#/properties/operations_contact/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[AdCPWireUrl | None, Field(description='HTTPS page a human uses to open or track a reporting issue, such as a support portal or status page. Never an AdCP task endpoint, webhook target, or credentialed link, including one with userinfo.')] = None
+    url: Annotated[AdCPUrl | None, Field(description='HTTPS page a human uses to open or track a reporting issue, such as a support portal or status page. Never an AdCP task endpoint, webhook target, or credentialed link, including one with userinfo.')] = None
     email: Annotated[EmailAddress | None, Field(description='Monitored operations mailbox for reporting escalations. A role address, not an individual.', max_length=254)] = None
 
 

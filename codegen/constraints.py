@@ -118,7 +118,7 @@ Shape = tuple[str, dict[str, Any], str | None]
 #: upstream export a reader cannot find.
 #: The STATEMENT it declares is ``render.URL_LINE``: a line of Python is text, and §7
 #: puts every one of those behind ``render.py``.
-URL = "AdCPWireUrl"
+URL = "AdCPUrl"
 
 #: ``HttpUrl`` is pydantic's own, RE-EXPORTED here rather than imported from
 #: ``pydantic`` at each site.  The import is the declaration: no assignment, so
@@ -201,7 +201,7 @@ ANY_URL = "AnyUrl"
 #: node takes this annotation, derived from ``format: uri`` alone.  ``deep_link_url`` is
 #: what PROVED the http narrowing unsafe; it is not what the rule is keyed on, and nothing
 #: in this compiler reads a description to decide a type.
-HIERARCHICAL = "HostedWireUrl"
+HIERARCHICAL = "HostedUrl"
 
 #: ``format: email``'s carrier, declared in the generated ``constraints.py`` beside the
 #: URL types (``render.EMAIL_LINE``) and NOT hand-added to the committed file.  A fixed

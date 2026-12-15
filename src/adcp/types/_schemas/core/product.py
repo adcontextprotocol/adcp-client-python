@@ -21,7 +21,7 @@ from adcp.types.constraints import (
     CanonicalProductCatalogMatchMatchedGtinsItem,
     EmailAddress,
     FloatGt0,
-    HostedWireUrl,
+    HostedUrl,
     IntMin1,
     ProductCardCtaLabel,
     StrMaxLen30,
@@ -210,7 +210,7 @@ class ProvidersItem(AdCPBaseModel):
         Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/product.json', pointer='#/properties/trusted_match/properties/providers/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedWireUrl, Field(description="Provider's agent URL from the registry. Canonical identifier for this TMP provider.")]
+    agent_url: Annotated[HostedUrl, Field(description="Provider's agent URL from the registry. Canonical identifier for this TMP provider.")]
     context_match: Annotated[StrictBool | None, Field(description='Whether this provider handles context match for this product.')] = None
     identity_match: Annotated[StrictBool | None, Field(description='Whether this provider handles identity match for this product.')] = None
     countries: Annotated[list[CountryCode] | None, Field(description="ISO 3166-1 alpha-2 country codes this provider serves for identity match. The router uses this to select the correct regional provider based on the request's country field. Required when identity_match is true.", min_length=1)] = None

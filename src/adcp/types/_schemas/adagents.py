@@ -14,7 +14,7 @@ from adcp.types.constraints import (
     AdCPAgentsAuthorizationAuthorizedAgentsItemSignalTagsItem,
     AdCPAgentsAuthorizationFormatsItemFormatRevision,
     EmailAddress,
-    HostedWireUrl,
+    HostedUrl,
     StrMinLen1MaxLen100,
     StrMinLen1MaxLen255,
     UnpublishedDefault,
@@ -107,7 +107,7 @@ class Contact(AdCPBaseModel):
     domain: Annotated[DomainName | None, Field(description='Primary domain of the entity managing this file')] = None
     seller_id: Annotated[StrMinLen1MaxLen255 | None, Field(description='Seller ID from IAB Tech Lab sellers.json (if applicable)')] = None
     tag_id: Annotated[StrMinLen1MaxLen100 | None, Field(description='TAG Certified Against Fraud ID for verification (if applicable)')] = None
-    privacy_policy_url: Annotated[HostedWireUrl | None, Field(description="URL to the entity's privacy policy. Used for consumer consent flows when interacting with this sales agent.")] = None
+    privacy_policy_url: Annotated[HostedUrl | None, Field(description="URL to the entity's privacy policy. Used for consumer consent flows when interacting with this sales agent.")] = None
 
 
 class ItemReason(StrEnum):
@@ -414,7 +414,7 @@ class PropertyFeaturesItem(AdCPBaseModel):
         Approximation(document='adagents.json', pointer='#/oneOf/1/properties/property_features/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='adagents.json', pointer='#/oneOf/1/properties/property_features/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description="The agent's API endpoint URL. Callers comparing this URL against a feature-provider registry MUST canonicalize both sides per the AdCP URL canonicalization rules, not byte-equality. See docs/reference/url-canonicalization.")]
+    url: Annotated[HostedUrl, Field(description="The agent's API endpoint URL. Callers comparing this URL against a feature-provider registry MUST canonicalize both sides per the AdCP URL canonicalization rules, not byte-equality. See docs/reference/url-canonicalization.")]
     name: Annotated[str, Field(description="Human-readable name of the vendor/agent (e.g., 'Scope3', 'TAG', 'OneTrust')")]
     features: Annotated[list[str], Field(description="Feature IDs this agent provides (e.g., 'carbon_score', 'tag_certified_against_fraud'). Use get_adcp_capabilities on the agent for full definitions.", min_length=1)]
     publisher_id: Annotated[str | None, Field(description='Optional publisher identifier at this agent (for lookup)')] = None

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import AdCPWireUrl
+from adcp.types.constraints import AdCPUrl
 
 from .brand_ref import BrandReference
 from .ext import ExtensionObject
@@ -64,7 +64,7 @@ class AttestationOriginIssuer(AttestationIssuer):
         Approximation(document='core/attestation-issuer.json', pointer='#/oneOf/2/properties/origin', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['origin'], Field(description='The issuer is identified by a canonical HTTPS origin because no AdCP brand or agent identity applies.'), PinnedDefault]
-    origin: Annotated[AdCPWireUrl, Field(description='Canonical HTTPS origin with no path, query, fragment, or userinfo. This identifies the issuer; it does not authorize a fetch.')]
+    origin: Annotated[AdCPUrl, Field(description='Canonical HTTPS origin with no path, query, fragment, or userinfo. This identifies the issuer; it does not authorize a fetch.')]
     ext: ExtensionObject | None = None
 
 

@@ -9,9 +9,9 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types.constraints import (
-    AdCPWireUrl,
+    AdCPUrl,
     AttestationCapabilitiesAcceptedIssuersItemResolversItemResolverId,
-    HostedWireUrl,
+    HostedUrl,
     MaxEmbeddedCredentialBytes,
 )
 
@@ -72,9 +72,9 @@ class AcceptedIssuersItem(AdCPBaseModel):
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_issuers/items/properties/credential_origins/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     issuer: AttestationIssuer
-    claim_types: Annotated[list[HostedWireUrl] | None, Field(description='Optional subset of accepted_claim_types this issuer may assert. Omit to allow any globally accepted claim type for this issuer.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    proof_formats: Annotated[list[HostedWireUrl] | None, Field(description='Optional subset of accepted_proof_formats allowed for this issuer. Omit to allow any globally accepted proof format for this issuer.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    credential_origins: Annotated[list[AdCPWireUrl] | None, Field(description='Canonical HTTPS origins from which credential_uri locators may be fetched for this issuer. Exact origin matching happens after URL canonicalization and before DNS resolution. Paths in the credential URI may vary; userinfo is forbidden.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    claim_types: Annotated[list[HostedUrl] | None, Field(description='Optional subset of accepted_claim_types this issuer may assert. Omit to allow any globally accepted claim type for this issuer.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    proof_formats: Annotated[list[HostedUrl] | None, Field(description='Optional subset of accepted_proof_formats allowed for this issuer. Omit to allow any globally accepted proof format for this issuer.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    credential_origins: Annotated[list[AdCPUrl] | None, Field(description='Canonical HTTPS origins from which credential_uri locators may be fetched for this issuer. Exact origin matching happens after URL canonicalization and before DNS resolution. Paths in the credential URI may vary; userinfo is forbidden.', json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     resolvers: Annotated[list[ResolversItem] | None, Field(description='Evaluator-approved resolver endpoints for issuer_credential_id delivery. Presentations carry only resolver_id; they cannot replace url or authentication policy.', min_length=1)] = None
     ext: ExtensionObject | None = None
 
@@ -97,8 +97,8 @@ class AcceptedVerifiersItem(AdCPBaseModel):
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/proof_formats/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     agent_url: HTTPSURL
-    claim_types: Annotated[list[HostedWireUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    proof_formats: Annotated[list[HostedWireUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    claim_types: Annotated[list[HostedUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    proof_formats: Annotated[list[HostedUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     ext: ExtensionObject | None = None
 
 
@@ -140,8 +140,8 @@ class AttestationCapabilities(AdCPBaseModel):
         Approximation(document='core/attestation-capabilities.json', pointer='#/properties/accepted_verifiers/items/properties/proof_formats/items', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/attestation-capabilities.json', pointer='#/allOf/0', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'supported_delivery_methods': {'contains': {'const': 'embedded'}}}, 'required': ['supported_delivery_methods']}, reason='no-rule-carries-the-conditional'),
     )
-    accepted_claim_types: Annotated[list[HostedWireUrl], Field(description='Open claim identifiers the evaluator is prepared to evaluate. Each value is an absolute URI. Absence means the evaluator has not advertised portable-attestation support; an empty list is not permitted.', json_schema_extra={'uniqueItems': True}, min_length=1)]
-    accepted_proof_formats: Annotated[list[HostedWireUrl], Field(description='Open credential/proof format identifiers the evaluator can verify. Values are absolute URIs rather than a protocol enum so issuers can adopt new formats without AdCP endorsement.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    accepted_claim_types: Annotated[list[HostedUrl], Field(description='Open claim identifiers the evaluator is prepared to evaluate. Each value is an absolute URI. Absence means the evaluator has not advertised portable-attestation support; an empty list is not permitted.', json_schema_extra={'uniqueItems': True}, min_length=1)]
+    accepted_proof_formats: Annotated[list[HostedUrl], Field(description='Open credential/proof format identifiers the evaluator can verify. Values are absolute URIs rather than a protocol enum so issuers can adopt new formats without AdCP endorsement.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     supported_delivery_methods: Annotated[list[SupportedDeliveryMethodsItem], Field(description='Credential delivery paths this evaluator supports. credential_uri resolves an HTTPS credential URI from the presentation; issuer_credential_id combines issuer, credential_id, and an evaluator-published resolver_id; embedded accepts an inline credential.', json_schema_extra={'uniqueItems': True}, min_length=1)]
     accepted_issuers: Annotated[list[AcceptedIssuersItem], Field(description='Issuer allowlist and resolver policy. Matching is on the canonical AttestationIssuer identity. A presenter-supplied issuer or credential URI that does not match this policy is rejected without an outbound request.', min_length=1)]
     accepted_verifiers: Annotated[list[AcceptedVerifiersItem] | None, Field(description="Verifier agents the evaluator may call. A presenter's verify_agent nomination must match one of these canonicalized URLs, but the evaluator remains verifier-of-record and chooses whether to use the nominated agent, another accepted agent, or local verification.", min_length=1)] = None

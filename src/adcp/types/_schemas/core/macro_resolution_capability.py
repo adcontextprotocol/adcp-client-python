@@ -8,7 +8,7 @@ from pydantic import AfterValidator, ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, NotValue, Rule, UniqueItems
-from adcp.types.constraints import HostedWireUrl, StrMinLen1
+from adcp.types.constraints import HostedUrl, StrMinLen1
 
 from ..enums.macro_dialect import MacroDialectFamily
 from ..enums.macro_resolver import MacroProcessingActor
@@ -61,7 +61,7 @@ class MacroProcessingCapability(AdCPBaseModel):
         Approximation(document='core/macro-resolution-capability.json', pointer='#/allOf/7', keyword='if', kind='WIDENED', rung='KEYWORD', fact={'properties': {'dialect': {'enum': ['iab_vast', 'iab_daast']}, 'operation': {'const': 'resolve_value'}}, 'required': ['dialect', 'operation']}, reason='no-rule-carries-the-conditional'),
     )
     dialect: MacroDialectFamily
-    dialect_namespace: HostedWireUrl | None = None
+    dialect_namespace: HostedUrl | None = None
     dialect_revision: StrMinLen1 | None = None
     dialect_semantic: StrMinLen1
     mapping_status: MappingStatus

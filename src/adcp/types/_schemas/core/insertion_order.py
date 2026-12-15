@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, StrMaxLen255, StrMaxLen500, TermsTotalBudgetCurrency
+from adcp.types.constraints import HostedUrl, StrMaxLen255, StrMaxLen500, TermsTotalBudgetCurrency
 
 
 class TotalBudget(AdCPBaseModel):
@@ -70,8 +70,8 @@ class InsertionOrder(AdCPBaseModel):
     )
     io_id: Annotated[StrMaxLen255, Field(description='Unique identifier for this insertion order. Referenced by io_acceptance on create_media_buy.')]
     terms: Annotated[Terms | None, Field(description='Summary fields echoed from the committed proposal for agent verification. Buyer agents use these to confirm the IO matches what was negotiated before a human signs. These are read-only summaries, not negotiation surfaces — deal terms live on products and packages.')] = None
-    terms_url: Annotated[HostedWireUrl | None, Field(description='URL to a human-readable document containing the full insertion order terms')] = None
-    signing_url: Annotated[HostedWireUrl | None, Field(description='URL to an electronic signing service (e.g., DocuSign) for human signature workflows. When present, a human must sign before the buyer agent can proceed with create_media_buy.')] = None
+    terms_url: Annotated[HostedUrl | None, Field(description='URL to a human-readable document containing the full insertion order terms')] = None
+    signing_url: Annotated[HostedUrl | None, Field(description='URL to an electronic signing service (e.g., DocuSign) for human signature workflows. When present, a human must sign before the buyer agent can proceed with create_media_buy.')] = None
     requires_signature: Annotated[StrictBool, Field(description='Whether the buyer must accept this IO before creating a media buy. When true, create_media_buy requires an io_acceptance referencing this io_id.')]
 
 

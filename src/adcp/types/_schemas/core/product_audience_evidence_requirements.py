@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
-from adcp.types.constraints import AdCPWireUrl, FloatMin0Max1, HostedWireUrl
+from adcp.types.constraints import AdCPUrl, FloatMin0Max1, HostedUrl
 
 from ..enums.audience_evidence_methodology import AudienceEvidenceMethodology
 from ..enums.audience_resolution_method import AudienceResolutionMethod
@@ -107,7 +107,7 @@ class Origin(Item):
         Approximation(document='core/product-audience-evidence-requirements.json', pointer='#/properties/accepted_attestation_issuers/items/oneOf/2/properties/origin', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['origin'], PinnedDefault]
-    origin: AdCPWireUrl
+    origin: AdCPUrl
     ext: ExtensionObject | None = None
 
 
@@ -156,7 +156,7 @@ class ProductAudienceEvidenceRequirements(AdCPBaseModel):
     methodology_documentation_required: StrictBool | None = None
     independent_attestation_required: StrictBool | None = None
     accepted_attestation_issuers: Annotated[list[Item] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
-    accepted_attestation_claim_types: Annotated[list[HostedWireUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
+    accepted_attestation_claim_types: Annotated[list[HostedUrl] | None, Field(json_schema_extra={'uniqueItems': True}, min_length=1)] = None
     ext: ExtensionObject | None = None
 
 

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 
 class Upstream(AdCPBaseModel):
@@ -22,7 +22,7 @@ class Upstream(AdCPBaseModel):
         Approximation(document='error-details/stale-response.json', pointer='#/properties/upstream/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='error-details/stale-response.json', pointer='#/properties/upstream/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl | None, Field(description='URL of the unreachable upstream, when the upstream is HTTP-addressable. Sellers MUST omit when the upstream is an internal (non-URL) dependency.')] = None
+    url: Annotated[HostedUrl | None, Field(description='URL of the unreachable upstream, when the upstream is HTTP-addressable. Sellers MUST omit when the upstream is an internal (non-URL) dependency.')] = None
     name: Annotated[str | None, Field(description="Human-readable identifier for the upstream, e.g., 'creative-agent-foo' or 'inventory-service'. Used when the upstream is internal or when the URL is not informative on its own.")] = None
 
 

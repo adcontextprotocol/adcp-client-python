@@ -7,7 +7,7 @@ from pydantic import AfterValidator, ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, NotValue, Rule, UniqueItems
-from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, HostedWireUrl
+from adcp.types.constraints import AccountChangeRecordedWebhookSubscriberId, HostedUrl
 
 from ..enums.auth_scheme import AuthenticationScheme
 from ..enums.notification_type import NotificationType
@@ -46,7 +46,7 @@ class AgentNotificationConfigState(AdCPBaseModel):
         Approximation(document='core/agent-notification-config-state.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     subscriber_id: AccountChangeRecordedWebhookSubscriberId
-    url: HostedWireUrl
+    url: HostedUrl
     event_types: Annotated[list[Annotated[NotificationType, AfterValidator(NotValue(('scheduled', 'final', 'delayed', 'adjusted', 'window_update', 'impairment')))]], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     all_authorized_accounts: Annotated[StrictBool | None, Field(description='Echoed scope acknowledgment for account-anchored event types.')] = None
     include_future_event_types: Annotated[StrictBool | None, Field(description='Echoed from the desired configuration when set.')] = None

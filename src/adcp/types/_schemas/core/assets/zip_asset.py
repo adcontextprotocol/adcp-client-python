@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
-from adcp.types.constraints import HostedWireUrl, IntMin1, ZipAssetDigest
+from adcp.types.constraints import HostedUrl, IntMin1, ZipAssetDigest
 
 from ..provenance import Provenance
 from .html_asset import Accessibility, ObjWidthHeight
@@ -37,11 +37,11 @@ class ZipAsset(AdCPBaseModel):
         Approximation(document='core/assets/zip-asset.json', pointer='#/properties/backup_image_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['zip'], Field(description='Discriminator identifying this as a zip-bundled asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
-    url: Annotated[HostedWireUrl, Field(description='URL where the zip archive is hosted. Must be HTTPS.')]
+    url: Annotated[HostedUrl, Field(description='URL where the zip archive is hosted. Must be HTTPS.')]
     max_file_size_kb: Annotated[NonNegativeInt | None, Field(description='Maximum file size in kilobytes. Receivers should reject zips exceeding this.')] = None
     entry_point: Annotated[str | None, Field(description="Relative path to the entry file within the zip (typically 'index.html'). Receivers default to 'index.html' if absent.")] = None
     allowed_inner_extensions: Annotated[list[str] | None, Field(description="File extensions permitted inside the zip (e.g., ['html', 'css', 'js', 'png', 'jpg', 'svg', 'webp', 'json', 'woff2']). Receivers may reject zips containing other extensions.")] = None
-    backup_image_url: Annotated[HostedWireUrl | None, Field(description='Fallback image URL for environments that cannot render the bundled creative (e.g., non-HTML5 endpoints, ad blockers). Recommended for HTML5 banners.')] = None
+    backup_image_url: Annotated[HostedUrl | None, Field(description='Fallback image URL for environments that cannot render the bundled creative (e.g., non-HTML5 endpoints, ad blockers). Recommended for HTML5 banners.')] = None
     digest: Annotated[ZipAssetDigest | None, Field(description='Optional SHA-256 content digest of the zip archive (sha256:<hex>) for integrity verification. Lets receivers detect tampered or stale archives.')] = None
     accessibility: Annotated[Accessibility | None, Field(description='Self-declared accessibility properties for this opaque creative')] = None
     width: Annotated[IntMin1 | None, Field(description='Rendered width in logical pixels of the entry canvas, independent of target placement and embedded image density. For expandable units, this is the initial width. When set, height must also be set. Mutually exclusive with sizes.')] = None

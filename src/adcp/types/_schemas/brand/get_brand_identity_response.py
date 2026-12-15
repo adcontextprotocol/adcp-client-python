@@ -14,7 +14,7 @@ from adcp.types.constraints import (
     BrandDiscoveryFontRoleOpentypeFeaturesItem,
     DictMinProperties1,
     DictMinProperties1MaxProperties1,
-    HostedWireUrl,
+    HostedUrl,
     NonEmptyList,
     SchemaIntegral,
     StrMaxLen100,
@@ -83,7 +83,7 @@ class LogosItem(AdCPBaseModel):
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/get-brand-identity-response.json', pointer='#/oneOf/0/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description='URL to the logo asset')]
+    url: Annotated[HostedUrl, Field(description='URL to the logo asset')]
     orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation')] = None
     background: Annotated[Background | None, Field(description='Background compatibility')] = None
     variant: Annotated[LogoVariant | None, Field(description='Logo variant type')] = None
@@ -178,7 +178,7 @@ class AssetsItem(AdCPBaseModel):
     )
     asset_id: Annotated[str, Field(description='Unique identifier')]
     asset_type: Annotated[AssetContentType, Field(description='Type of asset content')]
-    url: Annotated[HostedWireUrl, Field(description='URL to CDN-hosted asset file')]
+    url: Annotated[HostedUrl, Field(description='URL to CDN-hosted asset file')]
     tags: Annotated[list[str] | None, Field(description='Tags for discovery')] = None
     name: Annotated[str | None, Field(description='Human-readable name')] = None
     description: Annotated[str | None, Field(description='Asset description or usage notes')] = None
@@ -218,7 +218,7 @@ class CollectionsItem(AdCPBaseModel):
     collection_id: Annotated[StrMaxLen255, Field(description='Collection identifier, scoped to publisher_domain')]
     name: Annotated[StrMaxLen255, Field(description='Human-readable collection name')]
     role: Annotated[TalentRole | None, Field(description="This person's role on the collection")] = None
-    seller_agent_url: Annotated[HostedWireUrl | None, Field(description="URL of the sales agent that sells inventory for this collection. A routing hint, not authorization evidence: which agent may sell the collection is answered only by the publisher's adagents.json.")] = None
+    seller_agent_url: Annotated[HostedUrl | None, Field(description="URL of the sales agent that sells inventory for this collection. A routing hint, not authorization evidence: which agent may sell the collection is answered only by the publisher's adagents.json.")] = None
 
 
 class AvailableFieldsItem(StrEnum):

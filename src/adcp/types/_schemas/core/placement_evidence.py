@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import FloatMinNeg90Max90, FloatMinNeg180Max180, HostedWireUrl, StrMaxLen2000
+from adcp.types.constraints import FloatMinNeg90Max90, FloatMinNeg180Max180, HostedUrl, StrMaxLen2000
 
 
 class PlacementEvidence(AdCPBaseModel):
@@ -23,7 +23,7 @@ class PlacementEvidence(AdCPBaseModel):
         Approximation(document='core/placement-evidence.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/placement-evidence.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description='The evidence artifact — photograph, scanned tearsheet, or evidence package')]
+    url: Annotated[HostedUrl, Field(description='The evidence artifact — photograph, scanned tearsheet, or evidence package')]
     captured_at: Annotated[WireDatetime | None, Field(description='When the artifact was captured')] = None
     latitude: Annotated[FloatMinNeg90Max90 | None, Field(description='Capture location latitude')] = None
     longitude: Annotated[FloatMinNeg180Max180 | None, Field(description='Capture location longitude')] = None

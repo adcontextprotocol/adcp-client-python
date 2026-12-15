@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 
 class CreativeItem(BranchDispatchMixin, AdCPBaseModel):
@@ -40,7 +40,7 @@ class Media(CreativeItem):
     asset_kind: Annotated[Literal['media'], Field(description='Discriminator indicating this is a media asset with content_uri'), PinnedDefault]
     asset_type: Annotated[str, Field(description='Type of asset. Common types: thumbnail_image, product_image, featured_image, logo')]
     asset_id: Annotated[str, Field(description='Unique identifier for the asset within the creative')]
-    content_uri: Annotated[HostedWireUrl, Field(description='URL for media assets (images, videos, etc.)')]
+    content_uri: Annotated[HostedUrl, Field(description='URL for media assets (images, videos, etc.)')]
 
 
 class CreativeItemText(CreativeItem):

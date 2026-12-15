@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl, StrMinLen1MaxLen1024, ZipAssetDigest
+from adcp.types.constraints import HostedUrl, StrMinLen1MaxLen1024, ZipAssetDigest
 
 from .brand_ref import BrandReference
 from .ext import ExtensionObject
@@ -68,8 +68,8 @@ class AttestationResourceSubject(AttestationSubject):
         Approximation(document='core/attestation-subject.json', pointer='#/oneOf/2/properties/namespace', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['resource'], PinnedDefault]
-    resource_type: Annotated[HostedWireUrl, Field(description='Open, absolute URI naming the subject vocabulary, such as https://adcontextprotocol.org/claims/subjects/signal. AdCP does not maintain an exhaustive enum.')]
-    namespace: Annotated[HostedWireUrl, Field(description='Absolute URI identifying the namespace in which id is unique. This may be an AdCP agent endpoint, a catalog origin, or a domain-specific namespace URI.')]
+    resource_type: Annotated[HostedUrl, Field(description='Open, absolute URI naming the subject vocabulary, such as https://adcontextprotocol.org/claims/subjects/signal. AdCP does not maintain an exhaustive enum.')]
+    namespace: Annotated[HostedUrl, Field(description='Absolute URI identifying the namespace in which id is unique. This may be an AdCP agent endpoint, a catalog origin, or a domain-specific namespace URI.')]
     id: Annotated[StrMinLen1MaxLen1024, Field(description='Stable identifier for the subject within namespace. It MUST NOT be compared without resource_type and namespace.')]
     content_digest: Annotated[ZipAssetDigest | None, Field(description='Optional SHA-256 pin for the exact content or immutable snapshot identified by this resource subject. This is part of the complete typed subject identity and is distinct from AttestationReference.content_digest, which pins credential bytes.')] = None
     ext: ExtensionObject | None = None

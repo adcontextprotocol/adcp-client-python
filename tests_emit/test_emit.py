@@ -2285,15 +2285,18 @@ def test_a_format_selects_a_type_where_the_schema_half_asserts_it() -> None:
     # formats reach one, not how many sites there are in this tree.
     assert set(conditional) == {"uri", "date-time"}, conditional
     assert all(conditional.values()), conditional
-    # **BOTH arms of D5's `uri` row are reached by this population**, so neither is
-    # graded by an empty loop: of the 131 `uri` sites, 15 state a `^https://` pattern
-    # and take `AdCPWireUrl` (across 12 documents, `core/platform-extension-ref.json`
-    # among them) and the other 116 take `HttpUrl`.  A format whose type is a
-    # function of the format alone selects exactly one.
+    # **ALL THREE arms of D5's `uri` row are reached by this population**, so none is
+    # graded by an empty loop: a node whose `pattern` pins `^https://` takes `AdCPUrl`,
+    # a node whose `pattern` OPENS the scheme space (`constraints.ANY_SCHEME`, one node:
+    # `core/app-item.json`'s deep-link branch) takes the bare `WireAnyUrl`, and every
+    # other `uri` node takes `HostedUrl` -- the three carriers `url_type` selects
+    # between, measured over the patched bundle's portable `format: uri` nodes as
+    # HostedUrl 233, AdCPUrl 11, WireAnyUrl 1.  A format whose type is a function of
+    # the format alone selects exactly one.
     assert arms == {
-        "date-time": {"AwareDatetime"},
+        "date-time": {"WireDatetime"},
         "date": {"date"},
-        "uri": {"AdCPWireUrl", "HttpUrl"},
+        "uri": {"AdCPUrl", "HostedUrl", "WireAnyUrl"},
     }, arms
 
     # Either way the fact is on the model's own schema, at the site the document
@@ -5043,7 +5046,11 @@ def test_an_arrays_bound_is_the_lists_and_not_its_elements() -> None:
         doc = schema_at(row.ref)
         emitted = row.model.model_json_schema()
         for key, sub in (doc.get("properties") or {}).items():
-            if sub.get("type") != "array":
+            # A property schema may be a BOOLEAN in draft-07, and 3.3 states `false` ones --
+            # `core/canonical-media-buy-action.json#/oneOf/0/properties/change_term_id` among
+            # them. A boolean states no `type`, so it is never the array this grades, and
+            # asking it for one raises rather than failing an assertion.
+            if not isinstance(sub, dict) or sub.get("type") != "array":
                 continue
             arrays.add((row.ref, key))
             mine = _rendered(emitted, key, row.model)
@@ -5054,24 +5061,38 @@ def test_an_arrays_bound_is_the_lists_and_not_its_elements() -> None:
                     bounded.add((row.ref, key, keyword))
             item = _unwrap(mine.get("items") or {}, emitted.get("$defs", {}))
             declared = sub.get("items") or {}
-            # **THIS IS RED AT 64131600f AND IT IS RIGHT TO BE.**  Not a stale
-            # constant: 4 mismatches over 2 properties of
-            # ``core/attestation-capabilities.json``, whose elements state
-            # ``{"type": "string", "format": "uri"}`` and nothing about length,
-            # while the model's element carries ``minLength: 1, maxLength: 2083``.
-            # Those are pydantic ``HttpUrl``'s own bounds, which D5's format row
-            # brings in with the type, and they make the model NARROWER than its
-            # document.  Proved through the production entry point rather than
-            # inferred from the rendered schema: on an instance drawn from the
-            # document by ``hypothesis_jsonschema`` with one 2,220-character https
-            # URI substituted, ``jsonschema`` with the draft's own format checker
-            # reports no error and ``strict_validate`` refuses with
-            # ``url_too_long``.  The owner is D5's ``FORMAT_TYPES`` in
-            # ``codegen/emit.py``, not this test, and re-pointing the assertion
-            # would hide a live narrowing -- so it stays as written and
-            # ``salesagent-j3k2l.29`` carries the finding.
+            # The DOCUMENT side resolved the way the emitter reads it: an ``items``
+            # that is a ``$ref`` states its facts at the referenced node
+            # (``core/reporting-adjustment-receipt.json``'s ``rejection_codes`` refs
+            # ``#/definitions/ReportingAdjustmentRejectionCode``, whose ``minLength: 1``
+            # the element correctly carries), so the comparison below must read the
+            # same node ``_unwrap`` already reads on the emitted side.
+            while "$ref" in declared:
+                target, _, fragment = str(declared["$ref"]).partition("#")
+                referenced = bundle.read(BUNDLE, target) if target else schema_at(row.ref)
+                resolved = bundle.node_at(referenced, fragment)
+                assert isinstance(resolved, dict), (row.ref, key, declared)
+                declared = {**resolved, **{k: v for k, v in declared.items() if k != "$ref"}}
+            # **A ``format: uri`` ELEMENT RENDERS ITS CARRIER'S OWN BOUNDS, AND THAT IS
+            # THE DECISION, NOT A DRIFT.**  What stood here graded the element's
+            # ``minLength``/``maxLength`` against the document alone and was red by
+            # design ("RIGHT TO BE RED", ``salesagent-j3k2l.29``), because the URL
+            # type's bounds made the model narrower than its document.  The owner's
+            # ruling of 2026-12-05 reversed the premise: every ``format: uri`` node
+            # KEEPS a URL carrier (``AdCPUrl`` / ``HostedUrl`` / ``WireAnyUrl``,
+            # ``codegen/constraints.url_type``), and §2 ACCEPTS the carrier's rendering
+            # -- "it renders as ``maxLength: 2083``; that keyword is pydantic's and not
+            # a document's, and a reader comparing the schema to the bundle should
+            # expect it" -- with ``minLength: 1`` the same parser's floor.  So at a uri
+            # element the expected bound is the document's where it states one and the
+            # carrier's where it does not; everywhere else the document's alone, which
+            # is what "an array's bound is the list's and not its elements" still means.
+            carrier_bounds = {"minLength": 1, "maxLength": 2083}
             for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
-                assert item.get(keyword) == declared.get(keyword), (row.ref, key, keyword, item)
+                expected = declared.get(keyword)
+                if declared.get("format") == "uri" and keyword in carrier_bounds:
+                    expected = declared.get(keyword, carrier_bounds[keyword])
+                assert item.get(keyword) == expected, (row.ref, key, keyword, item)
     # The denominator is TOP-LEVEL array properties of an emitted root, not every
     # array node: an array nested inside another array's ``items`` has no property
     # node of its own to read a bound at, so this loop cannot reach one and the bound
@@ -7505,7 +7526,7 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
     REVERSE direction, the absolute-import spelling, and the denominators.
 
     The reverse direction is the one that catches the opposite defect: a module
-    holding an alias no document needs. It is EMPTY today, and ``AdCPWireUrl`` is
+    holding an alias no document needs. It is EMPTY today, and ``AdCPUrl`` is
     the one name that could legitimately sit in it -- D5 declares that one
     whatever the run met, so a consumer can import it -- but it does not,
     because ``FORMAT_TYPES`` points 12 modules' fields at it.
@@ -7519,11 +7540,13 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
                 for alias in node.names:
                     imported.setdefault(alias.name, set()).add(str(module.relative_to(TREE)))
 
-    # A name this module provides is one it ASSIGNS or one it RE-EXPORTS.  D5's two
-    # URL arms are one of each: ``AdCPWireUrl`` is ours and is an assignment, and
-    # ``HttpUrl`` is pydantic's, re-exported here with no assignment so that nothing
-    # in this package restates what pydantic defines -- the import IS the
-    # declaration, and both arms are then named in the one module a consumer reads.
+    # A name this module provides is one it ASSIGNS or one it RE-EXPORTS.  The three
+    # URL carriers are two of one and one of the other: ``AdCPUrl`` and ``HostedUrl``
+    # are ours and are assignments, and ``WireAnyUrl`` -- the bare base, the scheme-free
+    # third carrier -- is ``adcp.types._wire``'s, re-exported here with no assignment so
+    # that nothing in this package restates what ``_wire`` defines; ``HttpUrl`` is
+    # pydantic's, re-exported the same way.  The import IS the declaration, and every
+    # arm is then named in the one module a consumer reads.
     module = ast.parse((TREE.parent / "constraints.py").read_text())
     declared = {
         node.targets[0].id
@@ -7535,15 +7558,26 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
     reexported = {
         alias.asname or alias.name
         for node in module.body
-        if isinstance(node, ast.ImportFrom) and node.module == "pydantic"
+        if isinstance(node, ast.ImportFrom)
+        and node.module in ("pydantic", "adcp.types._wire")
         for alias in node.names
     }
     assert constraints_module.HTTP_URL in reexported, reexported
-    declared |= {constraints_module.HTTP_URL}
+    assert "WireAnyUrl" in reexported, reexported
+    declared |= {constraints_module.HTTP_URL, "WireAnyUrl"}
     claimed("aliases the module declares", declared)
     claimed("aliases the tree imports", imported)
     assert set(imported) - declared == set(), "imported and not declared"
-    assert declared - set(imported) == set(), "declared and never named"
+    # **A DECISION NAME IS DECLARED WHATEVER THE RUN MET, so this direction exempts
+    # exactly those** (``render.URL_REEXPORTS``, ``render.STRICT_LINE``): ``HttpUrl``
+    # stopped being selected by any ``uri`` field when the owner's 2026-12-05 ruling made
+    # ``HostedUrl`` the general carrier, and ``SchemaInt`` is the bare-integer hint a
+    # tree of wholly-constrained integers never imports -- both stay declared because a
+    # consumer annotating their own code imports them from here, which is their
+    # docstrings' own statement.  Everything else declared must be named by the tree,
+    # which is what keeps the module from becoming a dumping ground.
+    unconditional = {constraints_module.HTTP_URL, "SchemaInt"}
+    assert declared - set(imported) - unconditional == set(), "declared and never named"
 
     # The denominators, so neither direction can pass over an empty set: every alias is
     # reachable at this one path and nowhere else (no flat root, no second spelling),
@@ -7556,10 +7590,15 @@ def test_every_alias_the_tree_names_is_declared_and_every_declared_alias_is_name
         "(module, alias) pairs",
         {(where, alias) for alias, wheres in imported.items() for where in wheres},
     )
-    # And the two names that are a DECISION really are annotating fields: ``AdCPWireUrl`` is
-    # ours and ``HttpUrl`` is pydantic's, and D5 points fields at both.
-    claimed("modules naming AdCPWireUrl", imported[constraints_module.URL])
-    claimed("modules naming HttpUrl", imported[constraints_module.HTTP_URL])
+    # And the three URL carriers really are annotating fields -- D5's ``uri`` row
+    # selects among exactly these, so each import set is non-empty or an arm of the
+    # rule is dead.  ``HttpUrl`` is NOT claimed here any more: since the 2026-12-05
+    # ruling made ``HostedUrl`` the general carrier, no emitted field selects pydantic's
+    # ``HttpUrl`` -- it stays re-exported for the consumer who reads one module naming
+    # every arm, which the ``unconditional`` exemption above states.
+    claimed("modules naming AdCPUrl", imported[constraints_module.URL])
+    claimed("modules naming HostedUrl", imported[constraints_module.HIERARCHICAL])
+    claimed("modules naming WireAnyUrl", imported["WireAnyUrl"])
 
 
 #: **THE BOUND ON A SPAWNED EMISSION, AND IT EXISTS BECAUSE THERE WAS NONE**

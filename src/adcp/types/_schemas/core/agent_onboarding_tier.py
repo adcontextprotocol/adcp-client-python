@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ..enums.agent_onboarding_mode import AgentOnboardingMode
 from .agent_onboarding_requirement import AgentOnboardingRequirement
@@ -27,7 +27,7 @@ class AgentOnboardingTier(AdCPBaseModel):
         Approximation(document='core/agent-onboarding-tier.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     mode: AgentOnboardingMode
-    url: Annotated[HostedWireUrl | None, Field(description="Where a human starts for this mode. Defaults to the posture's top-level url. Untrusted: surface it, never fetch or execute it.")] = None
+    url: Annotated[HostedUrl | None, Field(description="Where a human starts for this mode. Defaults to the posture's top-level url. Untrusted: surface it, never fetch or execute it.")] = None
     requirements: Annotated[list[AgentOnboardingRequirement] | None, Field(description='What the counterparty must satisfy for this mode.', max_length=16)] = None
     ext: ExtensionObject | None = None
 

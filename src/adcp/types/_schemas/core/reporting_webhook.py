@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule, UniqueItems
-from adcp.types.constraints import ComplyTestControllerRequestParamsOpportunityId, HostedWireUrl, StrMinLen16
+from adcp.types.constraints import ComplyTestControllerRequestParamsOpportunityId, HostedUrl, StrMinLen16
 
 from ..enums.available_metric import AvailableMetric
 from ..enums.webhook_signing_profile import WebhookSigningProfile
@@ -44,7 +44,7 @@ class ReportingWebhook(AdCPBaseModel):
         Approximation(document='core/reporting-webhook.json', pointer='#/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reporting-webhook.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description='Webhook endpoint URL for reporting notifications')]
+    url: Annotated[HostedUrl, Field(description='Webhook endpoint URL for reporting notifications')]
     operation_id: Annotated[ComplyTestControllerRequestParamsOpportunityId | None, Field(description="Buyer-supplied correlation identifier for the reporting registration. The seller MUST echo this value verbatim into every webhook payload's `operation_id` field on each `media_buy_delivery` report sent to this registration (see `mcp-webhook-payload.json`). Sellers MUST NOT derive `operation_id` by parsing the reporting webhook URL — the URL is opaque to the seller. This is the canonical registration channel for `operation_id` on reporting deliveries; buyers MAY additionally embed routing values in the URL path or query as an aid for their own HTTP server, but the wire-level source of truth is this field. Buyers SHOULD generate a unique value per reporting registration (UUID recommended); it is independent of any `push_notification_config.operation_id` on the same request. The member is optional in 3.x for schema compatibility, but a seller MUST NOT emit `media_buy_delivery` webhooks to a registration that omits it (fail closed) — otherwise the required webhook envelope cannot be populated. The field is expected to become required in 4.0.")] = None
     token: Annotated[StrMinLen16 | None, Field(description="Optional client-provided token. The seller echoes it verbatim in every delivery. A receiver MUST NOT treat a valid token echo as a substitute for verifying the delivery's signature.")] = None
     authentication: Annotated[Authentication | None, Field(deprecated=True, description="Legacy authentication for webhook delivery (A2A-compatible): Bearer or HMAC-SHA256, both deprecated and removed in AdCP 4.0 (#4288). Required on a request served below 3.3. When this block is absent, the seller signs every delivery under the profile the registration's `signing_profile` selects (`adcp/webhook-signing/v1` when it is omitted), as for `push_notification_config` (docs/building/by-layer/L1/security.mdx#webhook-callbacks).")] = None

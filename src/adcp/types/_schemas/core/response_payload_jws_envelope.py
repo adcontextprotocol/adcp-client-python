@@ -7,7 +7,7 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types.constraints import CanonicalProposalTermsDigest, HostedWireUrl, ResponsePayloadJWSEnvelopeProtected
+from adcp.types.constraints import CanonicalProposalTermsDigest, HostedUrl, ResponsePayloadJWSEnvelopeProtected
 
 from .domain_name import DomainName
 
@@ -35,7 +35,7 @@ class ResponsePayload(AdCPBaseModel):
     typ: Annotated[Literal['adcp-response-payload+jws'], Field(description='Type discriminator preventing cross-profile replay.'), PinnedDefault]
     task: Annotated[Task, Field(description='Designated task whose response payload is signed.')]
     brand_domain: Annotated[DomainName, Field(description='Brand tenant whose policy store produced the answer. The signer MUST derive this from server-side tenant resolution, not caller-supplied request fields.')]
-    agent_url: Annotated[HostedWireUrl, Field(description='Canonical URL of the responding brand agent entry whose response-signing key verifies this envelope.')]
+    agent_url: Annotated[HostedUrl, Field(description='Canonical URL of the responding brand agent entry whose response-signing key verifies this envelope.')]
     request_hash: Annotated[CanonicalProposalTermsDigest, Field(description='sha256: prefix plus unpadded base64url SHA-256 of the canonical request-binding object for this call.')]
     iat: Annotated[NonNegativeInt, Field(description='Issued-at time as Unix epoch seconds.')]
     exp: Annotated[NonNegativeInt, Field(description='Expiration time as Unix epoch seconds. Online verifiers reject envelopes after this time, allowing only implementation-defined clock skew.')]

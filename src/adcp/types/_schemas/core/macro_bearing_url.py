@@ -6,7 +6,7 @@ from typing import Annotated
 from pydantic import Field
 
 from adcp.types._base import Approximation, SchemaRef, strict_alias
-from adcp.types.constraints import HostedWireUrl, StrFormatUriTemplate, StrMacroBearingURL
+from adcp.types.constraints import HostedUrl, StrFormatUriTemplate, StrMacroBearingURL
 
 __adcp_schema__ = SchemaRef(document='core/macro-bearing-url.json', pointer='#')
 
@@ -17,7 +17,7 @@ __adcp_approximations__ = (
         Approximation(document='core/macro-bearing-url.json', pointer='#/anyOf/1', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
 
-MacroBearingURL = Annotated[StrFormatUriTemplate | HostedWireUrl | StrMacroBearingURL, Field(description='Backward-compatible URL value that preserves the existing `uri-template` branch (including deep links, protocol-relative references, and RFC 6570 host variables) while additionally accepting absolute HTTP(S) URLs with byte-preserved macro delimiters not legal in a strict URI, including `%%...%%`, `[...]`, and `${...}`. Macro-bearing HTTP(S) URLs require a valid lexical authority and valid percent triplets; an AdCP verifier replaces each recognized token with an unreserved sentinel and validates the resulting absolute URI. Token semantics are established only by `macro_declarations`.')]
+MacroBearingURL = Annotated[StrFormatUriTemplate | HostedUrl | StrMacroBearingURL, Field(description='Backward-compatible URL value that preserves the existing `uri-template` branch (including deep links, protocol-relative references, and RFC 6570 host variables) while additionally accepting absolute HTTP(S) URLs with byte-preserved macro delimiters not legal in a strict URI, including `%%...%%`, `[...]`, and `${...}`. Macro-bearing HTTP(S) URLs require a valid lexical authority and valid percent triplets; an AdCP verifier replaces each recognized token with an unreserved sentinel and validates the resulting absolute URI. Token semantics are established only by `macro_declarations`.')]
 
 
 strict_validate = strict_alias(__adcp_schema__, "MacroBearingURL", MacroBearingURL)

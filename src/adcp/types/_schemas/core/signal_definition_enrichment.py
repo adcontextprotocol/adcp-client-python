@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, StrictBool
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, StrMaxLen500
+from adcp.types.constraints import HostedUrl, StrMaxLen500
 
 from ..enums.age_determination_basis import AgeDeterminationBasis
 from ..enums.consent_basis import ConsentBasis
@@ -68,7 +68,7 @@ class SignalDefinitionEnrichment(AdCPBaseModel):
     policy_categories: Annotated[list[str] | None, Field(description='Policy categories this signal is sensitive for.', min_length=1)] = None
     taxonomy: Annotated[Taxonomy | None, Field(description='Optional taxonomy metadata describing what this signal means in an external audience, content, retail-media, or provider-owned taxonomy.')] = None
     segmentation_criteria: StrMaxLen500 | None = None
-    criteria_url: HostedWireUrl | None = None
+    criteria_url: HostedUrl | None = None
     data_sources: Annotated[list[DataSourcesItem] | None, Field(min_length=1)] = None
     methodology: Methodology | None = None
     audience_expansion: StrictBool | None = None

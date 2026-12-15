@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRe
 from adcp.types._runtime import Dependencies, ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
-    HostedWireUrl,
+    HostedUrl,
     IntMin1,
     ReportingBucketBucket,
     ReportingBucketPrefix,
@@ -61,7 +61,7 @@ class AccountActivationSteps(AdCPBaseModel):
         Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/account.json', pointer='#/properties/setup/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds).')] = None
+    url: Annotated[HostedUrl | None, Field(description='URL where the human can complete the required action (credit application, legal agreement, add funds).')] = None
     message: Annotated[str, Field(description="Human-readable description of what's needed.")]
     expires_at: Annotated[WireDatetime | None, Field(description='When this setup link expires.')] = None
     waiting_on: Annotated[PendingActionParty | None, Field(description='Whose turn it is.')] = None

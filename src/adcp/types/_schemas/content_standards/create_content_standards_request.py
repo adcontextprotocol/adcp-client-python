@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types._runtime import RequiredGroups, Rule
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 from adcp.types.envelopes import AdcpRequest
 
 from ..core.context import ContextObject
@@ -41,7 +41,7 @@ class Url(AdCPBaseModel):
         Approximation(document='content-standards/create-content-standards-request.json', pointer='#/properties/calibration_exemplars/properties/pass/items/oneOf/0/properties/value', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['url'], Field(description='Indicates this is a URL reference'), PinnedDefault]
-    value: Annotated[HostedWireUrl, Field(description="Full URL to a specific page (e.g., 'https://espn.com/nba/story/_/id/12345/lakers-win')")]
+    value: Annotated[HostedUrl, Field(description="Full URL to a specific page (e.g., 'https://espn.com/nba/story/_/id/12345/lakers-win')")]
     language: Annotated[str | None, Field(description='BCP 47 language tag for content at this URL')] = None
 
 
@@ -56,7 +56,7 @@ class ObjTypeValueLanguage(AdCPBaseModel):
         Approximation(document='content-standards/create-content-standards-request.json', pointer='#/properties/calibration_exemplars/properties/fail/items/oneOf/0/properties/value', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['url'], Field(description='Indicates this is a URL reference'), PinnedDefault]
-    value: Annotated[HostedWireUrl, Field(description="Full URL to a specific page (e.g., 'https://news.example.com/controversial-article')")]
+    value: Annotated[HostedUrl, Field(description="Full URL to a specific page (e.g., 'https://news.example.com/controversial-article')")]
     language: Annotated[str | None, Field(description='BCP 47 language tag for content at this URL')] = None
 
 

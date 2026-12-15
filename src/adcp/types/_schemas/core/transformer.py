@@ -8,7 +8,7 @@ from pydantic import AfterValidator, ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, RequiredGroups, Rule, UniqueItems
-from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedWireUrl, IntMin1
+from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedUrl, IntMin1
 
 from ..common._vocabularies import _VALUES_VOICE_THEME_BEST_OF_N_TRANSFORMER_CONFIG_CUSTOM
 from .format_id import FormatReferenceStructuredObject
@@ -30,7 +30,7 @@ class BrandAgent(AdCPBaseModel):
         Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/transformer.json', pointer='#/properties/voice_synthesis_ref/items/properties/brand_agent/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description='MCP endpoint URL of the brand agent.')]
+    url: Annotated[HostedUrl, Field(description='MCP endpoint URL of the brand agent.')]
     id: Annotated[str, Field(description='Agent identifier.')]
 
 

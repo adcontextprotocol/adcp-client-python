@@ -11,7 +11,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
     ComplyTestControllerRequestParamsOpportunityId,
-    HostedWireUrl,
+    HostedUrl,
 )
 
 from .ext import ExtensionObject
@@ -60,7 +60,7 @@ class PrincipalChangedWebhook(AdCPBaseModel):
     notification_type: Annotated[Literal['principal.changed'], Field(description="Fixed notification type discriminator. Matches the value registered on the subscriber's `event_types`."), PinnedDefault]
     fired_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller initiated this fire. Distinct from `changed_at`, which is when the seller recorded the state transition.')]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Identifies which caller-scoped notification_configs[] entry is receiving this fire. Echoed verbatim from the entry's subscriber_id.")]
-    agent_url: Annotated[HostedWireUrl, Field(description='Canonical seller agent URL whose principal state changed. Receivers connected to multiple agents use this to select which principal record to re-read.')]
+    agent_url: Annotated[HostedUrl, Field(description='Canonical seller agent URL whose principal state changed. Receivers connected to multiple agents use this to select which principal record to re-read.')]
     changed_at: Annotated[WireDatetime, Field(description='ISO 8601 timestamp when the seller recorded the principal-state transition.')]
     reason: Annotated[PrincipalChangedWebhookReason, Field(description="Coarse reason for the invalidation. Advisory routing/debug metadata; receivers MUST re-read get_principal rather than inferring the new state from the reason. relationship_changed and relationship_expiring were added in 3.3 (experimental, with get_principal relationship). reporting_subscription_changed was added in 3.3 (experimental, media_buy.reporting_subscriptions): a subscription's accounts_unauthorized changed (an account added on revocation, removed on re-grant or retention expiry), an account's coverage exception opened or closed, or the subscription moved to action_required.")]
     destination_id: Annotated[AccountChangeRecordedWebhookSubscriberId | None, Field(description='Optional advisory hint naming the affected reporting destination for destination-scoped reasons. Receivers MAY use it for selective handling but MUST still treat the get_principal read as authoritative.')] = None

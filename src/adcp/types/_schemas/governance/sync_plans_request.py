@@ -18,7 +18,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     CheckGovernanceRequestBudgetPeriodId,
     FloatMin0Max100,
-    HostedWireUrl,
+    HostedUrl,
     IntMin1,
     ListMaxItems100,
     StrMaxLen64,
@@ -157,7 +157,7 @@ class DelegationsItem(AdCPBaseModel):
         Approximation(document='governance/sync-plans-request.json', pointer='#/properties/plans/items/properties/delegations/items/properties/agent_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='governance/sync-plans-request.json', pointer='#/properties/plans/items/properties/delegations/items/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    agent_url: Annotated[HostedWireUrl, Field(description='URL of the delegated agent.')]
+    agent_url: Annotated[HostedUrl, Field(description='URL of the delegated agent.')]
     authority: Annotated[DelegationAuthority, Field(description='Authority level granted to this agent.')]
     budget_limit: Annotated[BudgetLimit | None, Field(description="Maximum budget this agent can commit. When omitted, the agent can commit up to the plan's total budget.")] = None
     markets: Annotated[list[StrMaxLen500] | None, Field(description='ISO 3166-1/3166-2 codes this agent is authorized for. When omitted, the agent can operate in all plan markets.', max_length=100)] = None
@@ -227,7 +227,7 @@ class PlansItem(AdCPBaseModel):
     min_audience_size: Annotated[IntMin1 | None, Field(description='Minimum audience segment size. Prevents micro-targeting by ensuring segments meet a k-anonymity threshold. Applies to the estimated combined (intersection) audience when multiple criteria are used, not just individual criterion sizes. The governance agent validates this by querying published signal metadata or seller-reported segment sizes. When segment size data is unavailable, the governance agent SHOULD produce a finding with reduced confidence rather than silently passing.')] = None
     human_review_required: Annotated[StrictBool | None, Field(description="When true, the governance agent MUST escalate any action on this plan for human review before execution — regardless of budget. Required by regulations that prohibit solely automated decisions affecting data subjects (GDPR Art 22, EU AI Act Annex III): credit, insurance pricing, recruitment, housing allocation. Governance agents MUST set this to true automatically when any resolved policy or policy_category has requires_human_review: true. When a plan omits this field, the governance agent derives it from the plan's resolved policies and policy categories; a caller-supplied false is rejected when any of them requires human review. Distinct from budget.reallocation_threshold, which only governs budget reallocation autonomy — human_review_required covers decisions affecting individuals (targeting, creative, delivery).")] = None
     custom_policies: Annotated[list[PolicyEntry] | None, Field(description='Bespoke policies specific to this campaign, using the same shape as registry entries. Each policy has a policy_id, enforcement (must|should), and natural-language policy text. A policy_id MUST NOT equal an ID in policy_ids. Governance findings reference policy_id to identify which policy triggered. For quick authoring, omit version/name/category — servers default them.', max_length=100)] = None
-    approved_sellers: Annotated[ListMaxItems100[HostedWireUrl] | None, Field(description='List of approved seller agent URLs. null means any seller.'), OmittedWhenNone] = None
+    approved_sellers: Annotated[ListMaxItems100[HostedUrl] | None, Field(description='List of approved seller agent URLs. null means any seller.'), OmittedWhenNone] = None
     delegations: Annotated[list[DelegationsItem] | None, Field(description="Agents authorized to execute against this plan. Each delegation scopes an agent's authority by budget, markets, and expiration. The governance agent validates that the requesting agent matches a delegation before approving actions.", max_length=100)] = None
     portfolio: Annotated[Portfolio | None, Field(description='Portfolio-level governance constraints. When present, this plan acts as a portfolio plan that governs member plans. Portfolio plans define cross-brand constraints that no individual brand plan can override.')] = None
     ext: ExtensionObject | None = None

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedWireUrl, StrMaxLen2000
+from adcp.types.constraints import HostedUrl, StrMaxLen2000
 
 from ..enums.agent_onboarding_mode import AgentOnboardingMode
 from .agent_onboarding_requirement import AgentOnboardingRequirement
@@ -28,7 +28,7 @@ class BuyerOnboardingPosture(AdCPBaseModel):
     )
     mode: AgentOnboardingMode
     requirements: Annotated[list[AgentOnboardingRequirement] | None, Field(description='What a seller must satisfy. Uses the kinds that apply when a buyer gates a seller (aao_verified, storyboard, sandbox, experimental_feature).', max_length=100)] = None
-    url: Annotated[HostedWireUrl | None, Field(description="Where a seller's human starts. Untrusted: surface it, never fetch or execute it.")] = None
+    url: Annotated[HostedUrl | None, Field(description="Where a seller's human starts. Untrusted: surface it, never fetch or execute it.")] = None
     message: Annotated[StrMaxLen2000 | None, Field(description='Human-readable summary; the fallback whenever a reader does not understand a requirement.')] = None
     ext: ExtensionObject | None = None
 

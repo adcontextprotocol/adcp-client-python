@@ -6,7 +6,7 @@ from typing import Annotated, Any, ClassVar, Literal
 from pydantic import Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, OmittedWhenNone, PinnedDefault, SchemaRef
-from adcp.types.constraints import AdCPExtensionFileSchemaValidFrom, HostedWireUrl
+from adcp.types.constraints import AdCPExtensionFileSchemaValidFrom, HostedUrl
 
 
 class AdCPExtensionFileSchema(AdCPBaseModel):
@@ -25,7 +25,7 @@ class AdCPExtensionFileSchema(AdCPBaseModel):
     description: Annotated[str, Field(description='Description of what this extension provides')]
     valid_from: Annotated[AdCPExtensionFileSchemaValidFrom, Field(description="Minimum AdCP version this extension is compatible with (e.g., '2.5'). Extension will be included in all versioned schema builds >= this version.")]
     valid_until: Annotated[AdCPExtensionFileSchemaValidFrom | None, Field(description="Last AdCP version this extension is compatible with (e.g., '3.0'). Omit if extension is still valid for current and future versions.")] = None
-    docs_url: Annotated[HostedWireUrl | None, Field(description='URL to documentation for implementors of this extension')] = None
+    docs_url: Annotated[HostedUrl | None, Field(description='URL to documentation for implementors of this extension')] = None
     type: Annotated[Literal['object'], Field(description='Extensions must be objects (data within ext.{namespace})'), PinnedDefault]
     properties: Annotated[dict[str, Any], Field(description='Schema properties defining the structure of ext.{namespace} data')]
     required: Annotated[list[str] | None, Field(description='Required properties within the extension data')] = None

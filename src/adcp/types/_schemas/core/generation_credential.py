@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ..enums.right_use import RightUse
 from .ext import ExtensionObject
@@ -30,7 +30,7 @@ class GenerationCredential(AdCPBaseModel):
     rights_key: Annotated[str, Field(description='Scoped API key or token for generating rights-cleared content. The provider validates this key at generation time to verify the caller is authorized.')]
     uses: Annotated[list[RightUse], Field(description='Which rights uses this credential covers', min_length=1)]
     expires_at: Annotated[WireDatetime | None, Field(description='When this credential expires. Key lifetime is determined by the provider.')] = None
-    endpoint: Annotated[HostedWireUrl | None, Field(description="Provider API endpoint to use with this credential, if different from the provider's default")] = None
+    endpoint: Annotated[HostedUrl | None, Field(description="Provider API endpoint to use with this credential, if different from the provider's default")] = None
     ext: ExtensionObject | None = None
 
 

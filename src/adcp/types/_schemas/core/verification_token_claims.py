@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import Rule, UniqueItems
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import AgenticAdvertisingOrgVerificationTokenClaimsAdcpVersion, HostedWireUrl, StrMinLen1
+from adcp.types.constraints import AgenticAdvertisingOrgVerificationTokenClaimsAdcpVersion, HostedUrl, StrMinLen1
 
 from .registry_event import GradingProfile
 
@@ -60,12 +60,12 @@ class AgenticAdvertisingOrgVerificationTokenClaims(AdCPBaseModel):
         Approximation(document='core/verification-token-claims.json', pointer='#/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     iss: Annotated[Literal['https://aao.org'], PinnedDefault]
-    sub: HostedWireUrl
+    sub: HostedUrl
     aud: Annotated[Literal['aao-verification'], PinnedDefault]
     jti: StrMinLen1
     iat: NonNegativeInt
     exp: NonNegativeInt
-    agent_url: HostedWireUrl
+    agent_url: HostedUrl
     role: Role
     verified_specialisms: Annotated[list[str], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]
     verification_modes: Annotated[list[VerificationMode], Field(json_schema_extra={'uniqueItems': True}, min_length=1)]

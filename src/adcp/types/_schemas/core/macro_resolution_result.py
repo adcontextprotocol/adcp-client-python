@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
-from adcp.types.constraints import AssetPath, HostedWireUrl, StrMinLen1
+from adcp.types.constraints import AssetPath, HostedUrl, StrMinLen1
 
 from ..enums.macro_dialect import MacroDialectFamily
 from ..enums.macro_mapping_status import MacroMappingStatus
@@ -68,7 +68,7 @@ class MacroResolutionResult(AdCPBaseModel):
     asset_path: Annotated[AssetPath, Field(description='JSON Pointer to the asset carrying the declaration.')]
     token: StrMinLen1
     dialect: MacroDialectFamily
-    dialect_namespace: HostedWireUrl | None = None
+    dialect_namespace: HostedUrl | None = None
     dialect_revision: StrMinLen1 | None = None
     dialect_semantic: StrMinLen1
     mapping_status: MacroMappingStatus

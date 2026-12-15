@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedWireUrl
+from adcp.types.constraints import AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, HostedUrl
 
 from .domain_name import DomainName
 
@@ -78,7 +78,7 @@ class SignalRefSignalSource(SignalRef):
         Approximation(document='core/signal-ref.json', pointer='#/oneOf/2/properties/signal_source_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     scope: Annotated[Literal['signal_source'], Field(description='Discriminator indicating the signal resolves through the issuing signal source.'), PinnedDefault]
-    signal_source_url: Annotated[HostedWireUrl, Field(description='URL of the signal source that issues this source-native signal.')]
+    signal_source_url: Annotated[HostedUrl, Field(description='URL of the signal source that issues this source-native signal.')]
     signal_id: Annotated[AdCPAgentsAuthorizationAuthorizedAgentsItemSignalIdsItem, Field(description="Signal identifier within the issuing signal source's signal set.")]
 
 

@@ -7,7 +7,7 @@ from pydantic import ConfigDict
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types._runtime import ConditionalRequired, Match, NegatedConditional, Rule
-from adcp.types.constraints import HostedWireUrl, StrMinLen1
+from adcp.types.constraints import HostedUrl, StrMinLen1
 
 from ..enums.macro_dialect import MacroDialectFamily
 from ..enums.macro_mapping_status import MacroMappingStatus
@@ -42,7 +42,7 @@ class MacroTranslationTarget(AdCPBaseModel):
     )
     token: StrMinLen1
     dialect: MacroDialectFamily
-    dialect_namespace: HostedWireUrl | None = None
+    dialect_namespace: HostedUrl | None = None
     dialect_revision: StrMinLen1 | None = None
     dialect_semantic: StrMinLen1
     mapping_status: MacroMappingStatus

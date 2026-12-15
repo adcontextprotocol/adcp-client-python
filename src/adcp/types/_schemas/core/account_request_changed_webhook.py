@@ -10,7 +10,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     AccountChangeRecordedWebhookSubscriberId,
     ComplyTestControllerRequestParamsOpportunityId,
-    HostedWireUrl,
+    HostedUrl,
     StrMinLen1MaxLen128,
 )
 
@@ -37,7 +37,7 @@ class AccountRequestChangedWebhook(AdCPBaseModel):
     notification_type: Annotated[Literal['account_request.changed'], Field(description="Fixed notification type discriminator. Matches the value registered on the subscriber's event_types."), PinnedDefault]
     fired_at: Annotated[WireDatetime, Field(description='When the seller initiated this fire. Distinct from changed_at.')]
     subscriber_id: Annotated[AccountChangeRecordedWebhookSubscriberId, Field(description="Identifies which caller-scoped notification_configs[] entry is receiving this fire. Echoed verbatim from the entry's subscriber_id.")]
-    agent_url: Annotated[HostedWireUrl, Field(description='Canonical seller agent URL that holds the request. Receivers connected to several sellers use this to pick where to re-read.')]
+    agent_url: Annotated[HostedUrl, Field(description='Canonical seller agent URL that holds the request. Receivers connected to several sellers use this to pick where to re-read.')]
     request_id: Annotated[StrMinLen1MaxLen128, Field(description='The request that changed.')]
     previous_state: Annotated[AccountRequestState | None, Field(description='State before this transition. Advisory.')] = None
     state: Annotated[AccountRequestState, Field(description='State after this transition. Advisory: receivers MUST re-read list_accounts (include_requests) for the authoritative request.')]

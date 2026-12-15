@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl, IntMin10Max5000
+from adcp.types.constraints import HostedUrl, IntMin10Max5000
 
 from ...enums.http_method import HTTPMethod
 from ...enums.universal_macro import UniversalMacro
@@ -39,7 +39,7 @@ class WebhookAsset(AdCPBaseModel):
         Approximation(document='core/assets/webhook-asset.json', pointer='#/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     asset_type: Annotated[Literal['webhook'], Field(description='Discriminator identifying this as a webhook asset. See /schemas/creative/asset-types for the registry.'), PinnedDefault]
-    url: Annotated[HostedWireUrl, Field(description='Webhook URL to call for dynamic content')]
+    url: Annotated[HostedUrl, Field(description='Webhook URL to call for dynamic content')]
     method: Annotated[HTTPMethod | None, Field(description='HTTP method')] = None
     timeout_ms: Annotated[IntMin10Max5000 | None, Field(description='Maximum time to wait for response in milliseconds')] = None
     supported_macros: Annotated[list[UniversalMacro | str] | None, Field(description='Universal macros that can be passed to webhook (e.g., DEVICE_TYPE, COUNTRY). See docs/creative/universal-macros.mdx for full list.')] = None

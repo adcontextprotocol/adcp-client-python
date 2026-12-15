@@ -11,7 +11,7 @@ from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     DictMinProperties1,
-    HostedWireUrl,
+    HostedUrl,
     StrMaxLen253,
     StrMaxLen255,
     StrMaxLen500,
@@ -86,7 +86,7 @@ class Item(AdCPBaseModel):
         Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='brand/search-brands-response.json', pointer='#/definitions/SearchBrandResult/properties/logos/items/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description='URL to the logo asset')]
+    url: Annotated[HostedUrl, Field(description='URL to the logo asset')]
     orientation: Annotated[LogoOrientation | None, Field(description='Logo aspect ratio orientation')] = None
     background: Annotated[Background | None, Field(description='Background compatibility')] = None
     variant: Annotated[LogoVariant | None, Field(description='Logo variant type')] = None

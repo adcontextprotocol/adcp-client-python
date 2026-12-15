@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeInt, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ...enums.daast_tracking_event import DAASTTrackingEvent
 from ...enums.daast_version import DAASTVersion
@@ -41,7 +41,7 @@ class DAASTAsset(BranchDispatchMixin, AdCPBaseModel):
     duration_ms: Annotated[NonNegativeInt | None, Field(description='Expected audio duration in milliseconds (if known)')] = None
     tracking_events: Annotated[list[DAASTTrackingEvent] | None, Field(description='Tracking events supported by this DAAST tag')] = None
     companion_ads: Annotated[StrictBool | None, Field(description='Whether companion display ads are included')] = None
-    transcript_url: Annotated[HostedWireUrl | None, Field(description='URL to text transcript of the audio content')] = None
+    transcript_url: Annotated[HostedUrl | None, Field(description='URL to text transcript of the audio content')] = None
     provenance: Annotated[Provenance | None, Field(description='Provenance metadata for this asset, overrides manifest-level provenance')] = None
     macro_declarations: Annotated[list[MacroDeclaration] | None, Field(description='One declaration per occurrence in a field carried by this asset. URL-delivered assets declare only locator-URL occurrences; receivers do not infer declarations for tokens discovered later in a fetched document.', min_length=1)] = None
 

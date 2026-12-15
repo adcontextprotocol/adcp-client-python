@@ -8,7 +8,7 @@ from pydantic import AfterValidator, ConfigDict, Field, NonNegativeFloat, NonNeg
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import FloatMin0Max1, HostedWireUrl
+from adcp.types.constraints import FloatMin0Max1, HostedUrl
 
 from ..enums.audience_match_rate_basis import AudienceMatchRateBasis
 from ..enums.audience_status import AudienceStatus
@@ -62,7 +62,7 @@ class DeploymentAgent(Deployment):
         Approximation(document='core/deployment.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['agent'], Field(description='Discriminator indicating this is an agent URL-based deployment'), PinnedDefault]
-    agent_url: Annotated[HostedWireUrl, Field(description='URL identifying the deployment agent')]
+    agent_url: Annotated[HostedUrl, Field(description='URL identifying the deployment agent')]
     account: Annotated[str | None, Field(description='Account identifier if applicable')] = None
     is_live: Annotated[StrictBool, Field(description='Whether signal is currently active on this deployment')]
     activation_key: Annotated[ActivationKey | None, Field(description='The key to use for targeting. Only present if is_live=true AND requester has access to this deployment.')] = None

@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 
 class CreativeRejectedDetails(AdCPBaseModel):
@@ -23,7 +23,7 @@ class CreativeRejectedDetails(AdCPBaseModel):
         Approximation(document='error-details/creative-rejected.json', pointer='#/properties/policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     policy_id: Annotated[str | None, Field(description='Identifier for the violated policy')] = None
-    policy_url: Annotated[HostedWireUrl | None, Field(description='URL where the full policy can be reviewed')] = None
+    policy_url: Annotated[HostedUrl | None, Field(description='URL where the full policy can be reviewed')] = None
     reasons: Annotated[list[str] | None, Field(description='Specific reasons the creative was rejected')] = None
 
 

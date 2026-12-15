@@ -10,7 +10,7 @@ from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRe
 from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     EmailAddress,
-    HostedWireUrl,
+    HostedUrl,
     StrMaxLen30,
     StrMaxLen64,
     StrMaxLen100,
@@ -44,7 +44,7 @@ class PrivacyPolicyAcknowledged(AdCPBaseModel):
         Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='sponsored-intelligence/si-identity.json', pointer='#/properties/privacy_policy_acknowledged/properties/brand_policy_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    brand_policy_url: Annotated[HostedWireUrl | None, Field(description="URL to brand's privacy policy")] = None
+    brand_policy_url: Annotated[HostedUrl | None, Field(description="URL to brand's privacy policy")] = None
     brand_policy_version: Annotated[StrMaxLen64 | None, Field(description='Version of policy acknowledged')] = None
 
 

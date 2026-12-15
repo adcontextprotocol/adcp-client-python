@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from .catchment import Catchment
 from .destination_item import ObjLatLng
@@ -35,7 +35,7 @@ class StoreItem(AdCPBaseModel):
     address: Annotated[Address | None, Field(description='Structured address for display and geocoding fallback.')] = None
     catchments: Annotated[list[Catchment] | None, Field(description='Catchment areas for this store. Each defines a reachable area using travel time (isochrone), simple radius, or pre-computed GeoJSON. Multiple catchments allow different modes — e.g., 15-minute drive AND 10-minute walk.', min_length=1)] = None
     phone: Annotated[str | None, Field(description="Store phone number in E.164 format (e.g., '+31201234567').")] = None
-    url: Annotated[HostedWireUrl | None, Field(description='Store-specific page URL (e.g., store locator detail page).')] = None
+    url: Annotated[HostedUrl | None, Field(description='Store-specific page URL (e.g., store locator detail page).')] = None
     hours: Annotated[dict[Literal['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], Value] | None, Field(description='Operating hours. Keys are ISO day names (monday–sunday), values are time ranges.')] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering stores in targeting and creative selection (e.g., 'flagship', 'pickup', 'pharmacy').", min_length=1)] = None
     ext: ExtensionObject | None = None

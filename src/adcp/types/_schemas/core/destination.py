@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from .brand_ref import BrandReference
 
@@ -79,7 +79,7 @@ class DestinationAgent(Destination):
         Approximation(document='core/destination.json', pointer='#/oneOf/1/properties/agent_url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     type: Annotated[Literal['agent'], Field(description='Discriminator indicating this is an agent URL-based deployment'), PinnedDefault]
-    agent_url: Annotated[HostedWireUrl, Field(description='URL identifying the deployment agent (for sales agents, etc.)')]
+    agent_url: Annotated[HostedUrl, Field(description='URL identifying the deployment agent (for sales agents, etc.)')]
     account: Annotated[str | None, Field(description='Optional account identifier on the agent')] = None
     delivery_method: Annotated[DeliveryMethod | None, Field(description='Optional operator pin for provider-initiated delivery to this agent destination. The signal agent MUST use a matching rail or fail this destination with UNSUPPORTED_FEATURE, never falling back. Agents that do not list signals.delivery_methods MUST reject a pin. Without a pin it chooses from the pattern+vendor intersection. Applies to activate_signal only; ignored on get_signals destinations, where it neither filters nor errors. Experimental (signals.delivery_methods).')] = None
 

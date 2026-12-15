@@ -38,7 +38,7 @@ asserting this file's opinion about RFC 3986.
 
 **AND THE POPULATION IS DERIVED, over every portable document, with no list.**  Every
 ``format: uri`` node that states no ``pattern`` -- the patterned ones are
-``adcp-client-python-6eez``'s and take ``AdCPWireUrl``, whose ``allowed_schemes`` is the
+``adcp-client-python-6eez``'s and take ``AdCPUrl``, whose ``allowed_schemes`` is the
 document's own pinned scheme.  Measured: **227 bare nodes in 127 documents**.
 """
 
@@ -54,7 +54,7 @@ from nodeset import claimed
 from pydantic import TypeAdapter, ValidationError
 
 from adcp.types._wire import WireAnyUrl
-from adcp.types.constraints import AdCPWireUrl, HostedWireUrl, HttpUrl
+from adcp.types.constraints import AdCPUrl, HostedUrl, HttpUrl
 from codegen import bundle, constraints
 
 #: One spelling of the bundle, re-exported from ``tests_emit/fresh.py``: a file that spells
@@ -90,7 +90,7 @@ def _bare_uri_nodes() -> dict[tuple[str, str], dict]:
 
     Off the bundle and keyed by ``(document, pointer)``, so the population is the
     predicate's and not a list this file maintains.  A node stating a ``pattern`` is
-    ``adcp-client-python-6eez``'s: there the document pins the scheme and ``AdCPWireUrl``
+    ``adcp-client-python-6eez``'s: there the document pins the scheme and ``AdCPUrl``
     states it, which :func:`test_the_pattern_decides_which_of_the_three_carriers` holds the line on.
     """
     out: dict[tuple[str, str], dict] = {}
@@ -136,7 +136,7 @@ def test_the_named_case() -> None:
     this file was written for: *"It is not any URL.  It is HTTP URL and the reason for that
     is that we don't want other schemes besides HTTP/S"*, and *"for deep link there should
     be the relaxed version.  We have WireAnyUrl - for deep link etc."*  So the general form
-    is ``HostedWireUrl`` -- ``http`` and ``https`` with a host -- and the scheme-free carrier
+    is ``HostedUrl`` -- ``http`` and ``https`` with a host -- and the scheme-free carrier
     is reached where a DOCUMENT STATES the openness.
 
     **THE FILE'S OWN PREMISE SURVIVES THE REVERSAL, WHICH IS WHY IT IS RE-RECORDED RATHER
@@ -147,7 +147,7 @@ def test_the_named_case() -> None:
     description to decide a type, here or in the compiler.
 
     The narrowing this clause was written against is therefore still gated, and still at
-    this node: before the patch the position took ``HostedWireUrl`` and REFUSED
+    this node: before the patch the position took ``HostedUrl`` and REFUSED
     ``acmegames://level/5``, measured live on 2026-12-05.
     """
     document, pointer = THE_NAMED_CASE
@@ -173,23 +173,23 @@ def test_the_named_case() -> None:
     assert got.scheme == "acmegames", got
 
     # (3) THE CARRIERS THAT REFUSE IT, failing -- which is what makes (2) a choice rather
-    # than the only thing that could have happened.  ``HostedWireUrl`` is in this list NOW
+    # than the only thing that could have happened.  ``HostedUrl`` is in this list NOW
     # and was the accepting arm before the ruling: that is the reversal, pinned.
-    for refusing in (HttpUrl, AdCPWireUrl, HostedWireUrl):
+    for refusing in (HttpUrl, AdCPUrl, HostedUrl):
         with pytest.raises(ValidationError):
             TypeAdapter(refusing).validate_python(THE_NAMED_VALUE)
 
     # (4) THE OTHER EDGE: the https branch selects the https carrier, so a universal link
     # is not quietly handed the scheme-free one.
-    assert constraints.url_type(arms[0]).endswith(".AdCPWireUrl"), constraints.url_type(arms[0])
+    assert constraints.url_type(arms[0]).endswith(".AdCPUrl"), constraints.url_type(arms[0])
 
 
 def test_every_bare_uri_node_refuses_the_non_http_scheme_its_document_admits() -> None:
-    """A bare ``format: uri`` takes ``HostedWireUrl``, which REFUSES a non-http scheme the
+    """A bare ``format: uri`` takes ``HostedUrl``, which REFUSES a non-http scheme the
     document admits -- and every such node DECLARES it.
 
     **RE-RECORDED, and the clause changed direction rather than being deleted.**  It read
-    *"admits every non-http scheme its document admits"* and asserted ``HostedWireUrl``
+    *"admits every non-http scheme its document admits"* and asserted ``HostedUrl``
     accepted every hierarchical non-http value the node admitted.  The owner's ruling of
     2026-12-05 reverses the premise -- the general carrier is ``http``/``https`` with a host
     -- so the accepting assertion is now false by decision.
@@ -216,7 +216,7 @@ def test_every_bare_uri_node_refuses_the_non_http_scheme_its_document_admits() -
             except jsonschema.ValidationError:
                 continue
             try:
-                TypeAdapter(HostedWireUrl).validate_python(value)
+                TypeAdapter(HostedUrl).validate_python(value)
             except ValidationError:
                 refused += 1
                 continue
@@ -258,73 +258,6 @@ def _patterned_uri_nodes() -> dict[tuple[str, str], dict]:
     return out
 
 
-def test_the_bundle_states_bare_uri_nodes() -> None:
-    """The population, asserted before anything is asserted over it.
-
-    ``final-state.md``: a reading over an empty set passes every clause below while saying
-    nothing, and the predicate here is two keyword tests over a node walk -- exactly the
-    shape that silently empties when a keyword is renamed.
-    """
-    nodes = claimed("bare format: uri nodes of the portable population", _bare_uri_nodes())
-    assert len({d for d, _ in nodes}) > 1, sorted({d for d, _ in nodes})
-
-
-def test_the_named_case() -> None:
-    """``core/app-item.json``'s ``deep_link_url`` admits ``acmegames://level/5`` -- through a
-    BRANCH its document now states, and no longer by the general form admitting every scheme.
-
-    **RE-RECORDED on the owner's ruling of 2026-12-05**, which reverses the 2026-11-11 one
-    this file was written for: *"It is not any URL.  It is HTTP URL and the reason for that
-    is that we don't want other schemes besides HTTP/S"*, and *"for deep link there should
-    be the relaxed version.  We have WireAnyUrl - for deep link etc."*  So the general form
-    is ``HostedWireUrl`` -- ``http`` and ``https`` with a host -- and the scheme-free carrier
-    is reached where a DOCUMENT STATES the openness.
-
-    **THE FILE'S OWN PREMISE SURVIVES THE REVERSAL, WHICH IS WHY IT IS RE-RECORDED RATHER
-    THAN DELETED.**  "The type is a function of the keyword and not of a document" still
-    holds: ``patches/9354`` states this node's choice in KEYWORDS -- the two-branch ``oneOf``
-    its own description has always described in prose -- and the branch pinning no http
-    scheme selects ``WireAnyUrl`` by ``constraints.ANY_SCHEME``.  Nothing reads a
-    description to decide a type, here or in the compiler.
-
-    The narrowing this clause was written against is therefore still gated, and still at
-    this node: before the patch the position took ``HostedWireUrl`` and REFUSED
-    ``acmegames://level/5``, measured live on 2026-12-05.
-    """
-    document, pointer = THE_NAMED_CASE
-    node = bundle.node_at(bundle.read(BUNDLE, document), pointer)
-
-    # (0) THE DOCUMENT STATES THE CHOICE IN KEYWORDS, which is what makes the rest a
-    # function of the keyword.  `patches/9354`, and the pattern is the signal the compiler
-    # reads -- not the description beside it.
-    arms = node["oneOf"]
-    assert [a.get("pattern") for a in arms] == [constraints.HTTPS_ONLY, constraints.ANY_SCHEME], arms
-    assert "acmegames://level/5" in json.dumps(node), (
-        "the description that supplies this value is the reason this clause is by name; "
-        "if the document stopped stating it, this clause is what should be revisited"
-    )
-
-    # (1) THE DOCUMENT, through its own validator.
-    jsonschema.Draft7Validator(node).validate(THE_NAMED_VALUE)
-
-    # (2) THE CARRIER THE EMITTER SELECTS AT THE OPEN-SCHEME BRANCH, which must agree.
-    assert constraints.url_type(arms[1]).endswith(".WireAnyUrl"), constraints.url_type(arms[1])
-    got = TypeAdapter(WireAnyUrl).validate_python(THE_NAMED_VALUE)
-    assert not isinstance(got, str), type(got)
-    assert got.scheme == "acmegames", got
-
-    # (3) THE CARRIERS THAT REFUSE IT, failing -- which is what makes (2) a choice rather
-    # than the only thing that could have happened.  ``HostedWireUrl`` is in this list NOW
-    # and was the accepting arm before the ruling: that is the reversal, pinned.
-    for refusing in (HttpUrl, AdCPWireUrl, HostedWireUrl):
-        with pytest.raises(ValidationError):
-            TypeAdapter(refusing).validate_python(THE_NAMED_VALUE)
-
-    # (4) THE OTHER EDGE: the https branch selects the https carrier, so a universal link
-    # is not quietly handed the scheme-free one.
-    assert constraints.url_type(arms[0]).endswith(".AdCPWireUrl"), constraints.url_type(arms[0])
-
-
 def _declares_the_scheme(document: str, pointer: str) -> bool:
     """Does the class at this node declare that its carrier narrows the SCHEME?
 
@@ -351,11 +284,11 @@ def _declares_the_scheme(document: str, pointer: str) -> bool:
 
 
 def test_every_bare_uri_node_declares_the_scheme_it_refuses() -> None:
-    """A bare ``format: uri`` takes ``HostedWireUrl``, which REFUSES a non-http scheme the
+    """A bare ``format: uri`` takes ``HostedUrl``, which REFUSES a non-http scheme the
     document admits -- and every such node DECLARES it.
 
     **RE-RECORDED, and the clause changed direction rather than being deleted.**  It read
-    *"admits every non-http scheme its document admits"* and asserted ``HostedWireUrl``
+    *"admits every non-http scheme its document admits"* and asserted ``HostedUrl``
     accepted every hierarchical non-http value the node admitted.  The owner's ruling of
     2026-12-05 reverses the premise -- the general carrier is ``http``/``https`` with a host
     -- so the accepting assertion is now false by decision.
@@ -382,7 +315,7 @@ def test_every_bare_uri_node_declares_the_scheme_it_refuses() -> None:
             except jsonschema.ValidationError:
                 continue
             try:
-                TypeAdapter(HostedWireUrl).validate_python(value)
+                TypeAdapter(HostedUrl).validate_python(value)
             except ValidationError:
                 refused += 1
                 continue

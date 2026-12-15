@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool, StrictFloat, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, SchemaIntegral
+from adcp.types.constraints import HostedUrl, SchemaIntegral
 from adcp.types.envelopes import AdcpResponse
 
 from ..core.context import ContextObject
@@ -52,7 +52,7 @@ class Aggregate(AdCPBaseModel):
     score: Annotated[StrictFloat | None, Field(description='Numeric score (0-100 scale typical, but agent-defined)')] = None
     grade: Annotated[str | None, Field(description="Letter grade or category (e.g., 'A+', 'B-', 'Gold', 'Compliant')")] = None
     label: Annotated[str | None, Field(description="Human-readable summary (e.g., '85% compliant', 'High quality')")] = None
-    methodology_url: Annotated[HostedWireUrl | None, Field(description='URL explaining how this aggregate was calculated')] = None
+    methodology_url: Annotated[HostedUrl | None, Field(description='URL explaining how this aggregate was calculated')] = None
 
 
 class AuthorizationSummary(AdCPBaseModel):

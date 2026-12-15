@@ -12,7 +12,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     FloatGt0,
     FloatMin0Max1,
-    HostedWireUrl,
+    HostedUrl,
     PlansItemEntriesItemPlanHash,
     SchemaIntegral,
     StrMaxLen255,
@@ -332,7 +332,7 @@ class EntriesItem(AdCPBaseModel):
     type: Annotated[ItemType, Field(description='Entry type.')]
     timestamp: Annotated[WireDatetime, Field(description='ISO 8601 timestamp.')]
     plan_id: Annotated[StrMaxLen255 | None, Field(description='Plan this entry belongs to. Present when querying multiple plans or a portfolio.')] = None
-    caller: Annotated[HostedWireUrl | None, Field(description='URL of the agent that made the request. Resolved from the credentials used on the governance callback.')] = None
+    caller: Annotated[HostedUrl | None, Field(description='URL of the agent that made the request. Resolved from the credentials used on the governance callback.')] = None
     tool: Annotated[StrMaxLen500 | None, Field(description='The AdCP tool (present for check entries).')] = None
     verdict: Annotated[GovernanceDecision | None, Field(description='Governance verdict (present for check entries). Renamed from `status` in 3.1 alongside check-governance-response for vocabulary consistency.')] = None
     check_type: Annotated[CheckType | None, Field(description='Whether the check was an intent check (orchestrator) or execution check (seller). Inferred from the fields present on the original check request. Present for check entries.')] = None
@@ -366,7 +366,7 @@ class EntriesItem(AdCPBaseModel):
     adjustment_state: AdjustmentState | None = None
     verified_amount: NonNegativeFloat | None = None
     evidence: Evidence | None = None
-    reviewed_by: HostedWireUrl | None = None
+    reviewed_by: HostedUrl | None = None
     reviewed_at: WireDatetime | None = None
     review_reason: StrMaxLen2000 | None = None
 

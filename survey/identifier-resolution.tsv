@@ -1,7 +1,7 @@
 # survey/identifier-resolution.tsv -- `python -m survey resolution --write`
-# emitted-tree-digest: sha256:f10c7754d5e66996cf735ab3f26b99b1dd1a0a632b47de2447a8bf919c3f7fb0
-# adapter-surface-9.6.1.tsv: survey/adapter_surface.py over upstream adcp 9.6.1 joined at 79523d87939d4352307b7ff4fe22374a095ca7da
-# adapter-surface-10.2.1.tsv: survey/adapter_surface.py over upstream adcp 10.2.1 joined at 79523d87939d4352307b7ff4fe22374a095ca7da
+# emitted-tree-digest: sha256:c66bb0b9144f1543807b1afbf35b69125ca7760c14b941837c4dbadf7af4b5a7
+# adapter-surface-9.6.1.tsv: survey/adapter_surface.py over upstream adcp 9.6.1 joined at e9948c7967b837afcb1e4004367e3453c4e325b1
+# adapter-surface-10.2.1.tsv: survey/adapter_surface.py over upstream adcp 10.2.1 joined at e9948c7967b837afcb1e4004367e3453c4e325b1
 # codegen/published.json: named 2954b258b, bundle schemas/cache/3.2
 # survey/name-table-9.6.1.json: rows 3854 distinct words
 namespace	identifier	module	attribute	claims	verdict	evidence	pending

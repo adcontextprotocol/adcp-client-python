@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar
 from pydantic import Field
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 from ..core.error import Recovery
 
@@ -25,7 +25,7 @@ class VendorsValue(AdCPBaseModel):
         Approximation(document='error-details/vendor-error-codes.json', pointer='#/properties/vendors/additionalProperties/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
     name: Annotated[str, Field(description='Full vendor name')]
-    url: Annotated[HostedWireUrl | None, Field(description='Vendor website or documentation URL')] = None
+    url: Annotated[HostedUrl | None, Field(description='Vendor website or documentation URL')] = None
     codes: Annotated[dict[str, CodesValue], Field(description='Map of code suffix to description and recovery classification')]
 
 

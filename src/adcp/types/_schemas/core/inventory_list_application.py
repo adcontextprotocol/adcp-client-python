@@ -9,7 +9,7 @@ from pydantic import ConfigDict, Field, NonNegativeInt
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, MemberAlias, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, StrMinLen1
+from adcp.types.constraints import HostedUrl, StrMinLen1
 
 from ._vocabularies import _VALUES_INCLUDE_EXCLUDE
 
@@ -72,7 +72,7 @@ class PropertyListApplication(InventoryListApplication):
     )
     list_type: Annotated[Literal['property'], Field(description='The receipt describes a property list.'), PinnedDefault]
     effect: Annotated[PropertyListApplicationEffect, Field(description='Whether matching properties were retained as an allowlist or removed as a blocklist.')]
-    agent_url: Annotated[HostedWireUrl, Field(description='Agent URL from the effective property-list targeting reference.')]
+    agent_url: Annotated[HostedUrl, Field(description='Agent URL from the effective property-list targeting reference.')]
     list_id: Annotated[StrMinLen1, Field(description='Identifier from the effective property-list targeting reference.')]
     resolved_at: Annotated[WireDatetime, Field(description='Timestamp identifying the complete resolved-list snapshot the seller evaluated. If the list response supplied resolved_at, the seller MUST copy it; otherwise the seller records when it completed assembling the snapshot, including all fetched pages.')]
     evaluated_at: Annotated[WireDatetime, Field(description="When the seller intersected that snapshot with this product's then-current inventory.")]
@@ -116,7 +116,7 @@ class CollectionListApplication(InventoryListApplication):
     )
     list_type: Annotated[Literal['collection'], Field(description='The receipt describes a collection list.'), PinnedDefault]
     effect: Annotated[CollectionListApplicationEffect, Field(description='Whether matching collections were retained as an allowlist or removed as a blocklist.')]
-    agent_url: Annotated[HostedWireUrl, Field(description='Agent URL from the effective collection-list targeting reference.')]
+    agent_url: Annotated[HostedUrl, Field(description='Agent URL from the effective collection-list targeting reference.')]
     list_id: Annotated[StrMinLen1, Field(description='Identifier from the effective collection-list targeting reference.')]
     resolved_at: Annotated[WireDatetime, Field(description='Timestamp identifying the complete resolved-list snapshot the seller evaluated. If the list response supplied resolved_at, the seller MUST copy it; otherwise the seller records when it completed assembling the snapshot, including all fetched pages.')]
     evaluated_at: Annotated[WireDatetime, Field(description="When the seller intersected that snapshot with this product's then-current inventory.")]

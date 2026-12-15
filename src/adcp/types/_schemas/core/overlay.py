@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field, NonNegativeFloat, StrictFloat
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
 from adcp.types._runtime import PropertyCount, Rule
-from adcp.types.constraints import HostedWireUrl
+from adcp.types.constraints import HostedUrl
 
 
 class Visual(AdCPBaseModel):
@@ -33,9 +33,9 @@ class Visual(AdCPBaseModel):
         Approximation(document='core/overlay.json', pointer='#/properties/visual/properties/dark', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/overlay.json', pointer='#/properties/visual/properties/dark', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl | None, Field(description='URL to a theme-neutral overlay graphic (SVG or PNG). Use when a single file works for all backgrounds, e.g. an SVG using CSS custom properties or currentColor.')] = None
-    light: Annotated[HostedWireUrl | None, Field(description='URL to the overlay graphic for use on light/bright backgrounds (SVG or PNG)')] = None
-    dark: Annotated[HostedWireUrl | None, Field(description='URL to the overlay graphic for use on dark backgrounds (SVG or PNG)')] = None
+    url: Annotated[HostedUrl | None, Field(description='URL to a theme-neutral overlay graphic (SVG or PNG). Use when a single file works for all backgrounds, e.g. an SVG using CSS custom properties or currentColor.')] = None
+    light: Annotated[HostedUrl | None, Field(description='URL to the overlay graphic for use on light/bright backgrounds (SVG or PNG)')] = None
+    dark: Annotated[HostedUrl | None, Field(description='URL to the overlay graphic for use on dark backgrounds (SVG or PNG)')] = None
 
 
 class Unit(StrEnum):

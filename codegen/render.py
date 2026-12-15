@@ -2490,12 +2490,22 @@ def _with_prose(docstring: str, prose: str) -> str:
 #: re-serialises ``https://x`` as ``https://x/``, which changes the bytes a
 #: ``content_digest`` is taken over (#1610).  So the cap is written out -- ``WireAnyUrl``
 #: carries none -- and it is the same 2,083 that rides on ``HttpUrl``.
+#: **THE BINDINGS ARE THE INDEX'S OWN WORDS.**  ``docs/plan/rebuild-plan.md`` §2 names the
+#: two carriers ``AdCPUrl`` and ``HostedUrl``, and a binding spelled otherwise is an index
+#: row naming a type that does not exist -- which is how the ``AdCPWireUrl`` /
+#: ``HostedWireUrl`` spellings were found and retired: every document of this repository
+#: said one name and the module bound another.  The old spellings get NO compatibility
+#: assignment here, because this is a live module and not a compatibility surface --
+#: measured at the retirement, nothing outside this repository binds them, and the in-repo
+#: readers were re-pointed in the same change.  A consumer that ever did bind one is the
+#: adapter table's to serve (``survey/adapter_surface.py``'s join), never an assignment in
+#: a live module.
 URL_LINE = "\n".join(
     [
-        'HostedWireUrl = Annotated[WireAnyUrl, UrlConstraints('
+        'HostedUrl = Annotated[WireAnyUrl, UrlConstraints('
         'max_length=2083, allowed_schemes=["http", "https"], host_required=True)]',
         "",
-        "AdCPWireUrl = Annotated[HostedWireUrl, UrlConstraints(allowed_schemes=[\"https\"])]",
+        "AdCPUrl = Annotated[HostedUrl, UrlConstraints(allowed_schemes=[\"https\"])]",
         "",
     ]
 )

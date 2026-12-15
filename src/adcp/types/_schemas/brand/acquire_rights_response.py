@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
 from adcp.types._runtime import ForbiddenGroups, Rule
-from adcp.types.constraints import HostedWireUrl, StrMaxLen255, StrMaxLen500, StrMaxLen2000, ZipAssetDigest
+from adcp.types.constraints import HostedUrl, StrMaxLen255, StrMaxLen500, StrMaxLen2000, ZipAssetDigest
 from adcp.types.envelopes import AdcpResponse, FailedResponse
 
 from ..core.brand_ref import BrandReference
@@ -89,7 +89,7 @@ class AcquireRightsAcquired(AcquireRightsResponse):
     restrictions: Annotated[list[StrMaxLen500] | None, Field(description='Usage restrictions and requirements', max_length=100)] = None
     disclosure: Annotated[Disclosure | None, Field(description='Required disclosure for creatives using these rights')] = None
     approval_webhook: Annotated[PushNotificationConfig | None, Field(description='Authenticated webhook for submitting creatives for approval. POST a creative-approval-request to the URL using the provided authentication. The response is a creative-approval-response.')] = None
-    usage_reporting_url: Annotated[HostedWireUrl | None, Field(description='Endpoint for reporting usage against these rights')] = None
+    usage_reporting_url: Annotated[HostedUrl | None, Field(description='Endpoint for reporting usage against these rights')] = None
     rights_constraint: Annotated[AcquireRightsAcquiredRightsConstraint, Field(description='Pre-built rights constraint for embedding in creative manifests. Populated from the agreed terms — the buyer does not need to construct it manually.')]
     context: ContextObject | None = None
     ext: ExtensionObject | None = None

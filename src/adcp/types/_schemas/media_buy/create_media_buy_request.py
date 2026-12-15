@@ -12,7 +12,7 @@ from adcp.types._wire import WireDatetime
 from adcp.types.constraints import (
     FloatMin0Max1,
     GovernanceContext,
-    HostedWireUrl,
+    HostedUrl,
     IoAcceptanceSignatory,
     MediaBuyName,
     StrMaxLen100,
@@ -89,7 +89,7 @@ class ArtifactWebhook(AdCPBaseModel):
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='media-buy/create-media-buy-request.json', pointer='#/properties/artifact_webhook/properties/url', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    url: Annotated[HostedWireUrl, Field(description='Webhook endpoint URL for artifact delivery')]
+    url: Annotated[HostedUrl, Field(description='Webhook endpoint URL for artifact delivery')]
     token: Annotated[StrMinLen16 | None, Field(description="Optional client-provided token. The seller echoes it verbatim in every delivery. A receiver MUST NOT treat a valid token echo as a substitute for verifying the delivery's signature.")] = None
     authentication: Annotated[Authentication | None, Field(deprecated=True, description='Legacy authentication for webhook delivery (A2A-compatible): Bearer or HMAC-SHA256, both deprecated and removed in AdCP 4.0 (#4288). Required on a request served below 3.3. When this block is absent, the seller signs every delivery with `adcp/webhook-signing/v1`, as for a `push_notification_config` that selects no `signing_profile` (docs/building/by-layer/L1/security.mdx#webhook-callbacks).')] = None
     delivery_mode: Annotated[DeliveryMode, Field(description="How artifacts are delivered. 'realtime' pushes artifacts as impressions occur. 'batched' aggregates artifacts and pushes periodically (see batch_frequency).")]

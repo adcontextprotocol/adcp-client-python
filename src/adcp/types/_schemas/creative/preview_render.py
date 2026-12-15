@@ -6,7 +6,7 @@ from typing import Annotated, ClassVar, Literal
 from pydantic import ConfigDict, Field, NonNegativeFloat, StrictBool
 
 from adcp.types._base import AdCPBaseModel, Approximation, BranchDispatchMixin, PinnedDefault, SchemaRef
-from adcp.types.constraints import HostedWireUrl, UnpublishedDefault
+from adcp.types.constraints import HostedUrl, UnpublishedDefault
 
 from ..core.preview_renderer_metadata import PreviewRendererMetadata
 
@@ -67,7 +67,7 @@ class Url(PreviewRender):
     )
     render_id: Annotated[str, Field(description='Unique identifier for this rendered piece within the variant')]
     output_format: Annotated[Literal['url'], Field(description='Discriminator indicating preview_url is provided'), PinnedDefault]
-    preview_url: Annotated[HostedWireUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
+    preview_url: Annotated[HostedUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
     dimensions: Annotated[UrlDimensions | None, Field(description='Dimensions for this rendered piece')] = None
     embedding: Annotated[UrlEmbedding | None, Field(description='Optional security and embedding metadata for safe iframe integration')] = None
@@ -126,7 +126,7 @@ class Both(PreviewRender):
     )
     render_id: Annotated[str, Field(description='Unique identifier for this rendered piece within the variant')]
     output_format: Annotated[Literal['both'], Field(description='Discriminator indicating both preview_url and preview_html are provided'), PinnedDefault]
-    preview_url: Annotated[HostedWireUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
+    preview_url: Annotated[HostedUrl, Field(description='Untrusted URL to an HTML page that renders this piece. Consumers MUST load it only in a cross-origin iframe with an empty sandbox token set and a caller-enforced restrictive CSP. Provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     preview_html: Annotated[str, Field(description='Untrusted HTML. Consumers MUST NOT inject it into the host DOM. Render only as iframe srcdoc with an empty sandbox token set and a caller-enforced restrictive CSP; provider embedding metadata is advisory and MUST NOT loosen that policy.')]
     role: Annotated[str, Field(description="Semantic role of this rendered piece. Use 'primary' for main content, 'companion' for associated banners, descriptive strings for device variants or custom roles.")]
     dimensions: Annotated[BothDimensions | None, Field(description='Dimensions for this rendered piece')] = None

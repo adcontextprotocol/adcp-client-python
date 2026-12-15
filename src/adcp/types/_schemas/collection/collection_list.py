@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, StrictInt
 
 from adcp.types._base import AdCPBaseModel, Approximation, SchemaRef
 from adcp.types._wire import WireDatetime
-from adcp.types.constraints import HostedWireUrl, IntMin1, SchemaIntegral
+from adcp.types.constraints import HostedUrl, IntMin1, SchemaIntegral
 
 from ..core.account_ref import AccountReference
 from ..core.brand_ref import BrandReference
@@ -35,7 +35,7 @@ class CollectionList(AdCPBaseModel):
     base_collections: Annotated[list[BaseCollectionSource] | None, Field(description="Array of collection sources to evaluate. Each entry is a discriminated union: distribution_ids (platform-independent identifiers), publisher_collections (publisher_domain + collection_ids), or publisher_genres (publisher_domain + genres). If omitted, queries the agent's entire collection database.")] = None
     filters: Annotated[CollectionListFilters | None, Field(description='Dynamic filters applied when resolving the list')] = None
     brand: Annotated[BrandReference | None, Field(description='Brand reference used to automatically apply appropriate rules. Resolved to full brand identity at execution time.')] = None
-    webhook_url: Annotated[HostedWireUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
+    webhook_url: Annotated[HostedUrl | None, Field(description='URL to receive notifications when the resolved list changes')] = None
     cache_duration_hours: Annotated[IntMin1 | None, Field(description='Recommended cache duration for resolved list. Consumers should re-fetch after this period. Defaults to 168 (one week) because collection metadata changes less frequently than property metadata.')] = None
     created_at: Annotated[WireDatetime | None, Field(description='When the list was created')] = None
     updated_at: Annotated[WireDatetime | None, Field(description='When the list was last modified')] = None

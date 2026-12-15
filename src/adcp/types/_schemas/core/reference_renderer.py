@@ -8,7 +8,7 @@ from pydantic import ConfigDict, Field
 from adcp.types._base import AdCPBaseModel, Approximation, PinnedDefault, SchemaRef
 from adcp.types.constraints import (
     AdCPAgentsAuthorizationFormatsItemFormatRevision,
-    AdCPWireUrl,
+    AdCPUrl,
     Integrity,
     Package,
     ProvenanceWorkflowPath,
@@ -28,7 +28,7 @@ class ReferenceRendererProvenance(AdCPBaseModel):
         Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='maxLength', kind='NARROWED', rung='KEYWORD', fact={'maxLength': 2083}, reason='the-selected-type-refuses-more-than-the-node'),
         Approximation(document='core/reference-renderer.json', pointer='#/properties/provenance/properties/source_repository', keyword='minLength', kind='NARROWED', rung='KEYWORD', fact={'minLength': 1}, reason='the-selected-type-refuses-more-than-the-node'),
     )
-    source_repository: Annotated[AdCPWireUrl, Field(description='Allowlisted source repository that the npm provenance attestation MUST identify.')]
+    source_repository: Annotated[AdCPUrl, Field(description='Allowlisted source repository that the npm provenance attestation MUST identify.')]
     workflow_path: Annotated[ProvenanceWorkflowPath, Field(description='Repository-relative GitHub Actions workflow path that npm provenance buildDefinition.externalParameters.workflow.path MUST identify.')]
 
 

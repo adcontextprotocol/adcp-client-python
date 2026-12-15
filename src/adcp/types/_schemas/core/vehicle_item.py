@@ -7,7 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import ConfigDict, Field, NonNegativeFloat
 
 from adcp.types._base import AdCPBaseModel, Approximation, MemberAlias, SchemaRef
-from adcp.types.constraints import HostedWireUrl, Year
+from adcp.types.constraints import HostedUrl, Year
 
 from .destination_item import ObjLatLng
 from .ext import ExtensionObject
@@ -131,8 +131,8 @@ class VehicleItem(AdCPBaseModel):
     exterior_color: Annotated[str | None, Field(description='Exterior color.')] = None
     interior_color: Annotated[str | None, Field(description='Interior color.')] = None
     location: Annotated[ObjLatLng | None, Field(description='Dealer or vehicle location.')] = None
-    image_url: Annotated[HostedWireUrl | None, Field(description='Primary vehicle image URL.')] = None
-    url: Annotated[HostedWireUrl | None, Field(description='Vehicle listing page URL.')] = None
+    image_url: Annotated[HostedUrl | None, Field(description='Primary vehicle image URL.')] = None
+    url: Annotated[HostedUrl | None, Field(description='Vehicle listing page URL.')] = None
     tags: Annotated[list[str] | None, Field(description="Tags for filtering (e.g., 'low-mileage', 'one-owner', 'dealer-certified').", min_length=1)] = None
     assets: Annotated[list[OfferingAssetGroup] | None, Field(description="Typed creative asset pools for this vehicle. Uses the same OfferingAssetGroup structure as offering-type catalogs. Standard group IDs: 'images_landscape' (exterior hero), 'images_vertical' (9:16 for Stories), 'images_square' (1:1). Enables formats to declare typed image requirements that map unambiguously to the right asset regardless of platform.", min_length=1)] = None
     ext: ExtensionObject | None = None
