@@ -655,7 +655,8 @@ async def test_actual_a_schema_requires_ownership_maintenance_before_activity(ac
         with pytest.raises(ReportingOwnershipMigrationError):
             await ledger.create_schema()
         async with pool.connection() as conn:
-            with pytest.raises(ReportingNotificationError, match="consumer_id"):
+            assert "column:reporting_configurations.consumer_id" not in await schema_objects(conn)
+            with pytest.raises(ReportingNotificationError, match="media_buy_deltas"):
                 await validate_schema(conn)
             archive = "adcp_reporting_quarantine_activity"
             await migrate_legacy_reporting(conn, archive_schema=archive, workers_stopped=True)
