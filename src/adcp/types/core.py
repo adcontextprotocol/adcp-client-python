@@ -56,3 +56,30 @@ from ..core import is_loopback_http_uri as is_loopback_http_uri
 
 from ._surface.core import *  # noqa: F403
 from ._surface.core import __all__ as __all__
+
+#: **``Format`` NAMES THE CANONICAL DECLARATION AT THIS PATH, and the word is an ALIAS
+#: rather than a class name.**  ``core/format.json`` is titled "Format" and holds the
+#: DEPRECATED v1 named-format definition, so ``codegen/overrides.py`` gives that document
+#: ``LegacyFormat`` and frees the word; the document that needs it is titled "Product
+#: Format Declaration", and §4 forbids minting a public name no document states.  The
+#: override table says where the freed word goes -- *"served by the ALIAS layer and never
+#: by a class name: ``Format`` -> ``ProductFormatDeclaration``"* -- and upstream's own
+#: public ``Format`` already means that subject.
+#:
+#: **BOUND HERE BECAUSE THE DOMAIN PATH IS WHERE THE LIVE WORD LIVES.**  Before this the
+#: only bindings were ``_adapter.py`` and ``legacy_names.py``, both GENERATED compatibility
+#: modules, so a live public name documented in ``CLAUDE.md`` was reachable only through the
+#: layer that exists to serve RETIRED spellings -- and ``adcp.types.core.LegacyFormat``
+#: resolved while ``adcp.types.core.Format`` did not, which is the asymmetry a reader of
+#: either word trips on.
+#:
+#: Outside ``__all__`` on purpose, on the same terms as the machinery names above:
+#: ``__all__`` here is the aggregator's, which is the COMPILER's export set, and
+#: ``tests_emit/test_the_domain_surface.py`` reads it as "every name resolves at exactly one
+#: private path and IS the object that path holds".  An alias answers the second half and
+#: not the first, so it is importable here and advertised where the compiler put it.
+#: ``noqa`` and not an ``__all__`` entry: the ``X as X`` form above is what a type checker
+#: and ruff both read as a re-export, and an ALIAS renames by construction, so the only two
+#: ways to quiet F401 are advertising the word in the compiler's export set or saying here
+#: that the binding is the point.
+from ._surface.core import ProductFormatDeclaration as Format  # noqa: F401

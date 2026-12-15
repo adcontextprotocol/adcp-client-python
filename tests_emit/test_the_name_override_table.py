@@ -199,16 +199,35 @@ def test_the_three_case_c_unions_are_untouched() -> None:
     states a ``format_id`` XOR ``format_kind`` choice at exactly three positions and all
     three emit a base with two children. They are correct and are NOT this row's subject,
     so this clause is here to catch a rename that collaterally moved them.
+
+    **READ BY POINTER AND NOT BY ONE SPELLING**, because the subject of this clause is
+    whether the union still DISPATCHES and a published word is not an acceptance fact.
+    The third position proved the difference: its class is ``CreativesItem`` -- that
+    is the class's own ``__name__``, and it carries two children -- while every public
+    path binds it as ``Creative`` and binds ``CreativesItem`` nowhere. Asserting the word
+    reported a union that is perfectly intact as missing, so the pointer decides and the
+    word is reported beside it.
     """
     expected = {
-        "CreativeAsset": "core/creative-asset.json",
-        "CreativeManifest": "core/creative-manifest.json",
-        "CreativesItem": "creative/list-creatives-response.json",
+        ("core/creative-asset.json", "#"),
+        ("core/creative-manifest.json", "#"),
+        ("creative/list-creatives-response.json", "#/properties/creatives/items"),
     }
     types = importlib.import_module("adcp.types")
-    for symbol, document in expected.items():
-        held = getattr(types, symbol, None)
-        assert held is not None, f"{symbol} is no longer exported"
-        assert held.__adcp_schema__.document == document, held.__adcp_schema__
-        children = [c for c in held.__subclasses__()]
-        assert len(children) >= 2, f"{symbol} has {len(children)} children, expected two"
+    #: Every public word of the flat surface, by the (document, pointer) it reaches --
+    #: so a position is found however it is spelled, and the words are in the failure.
+    reached: dict[tuple[str, str], set[str]] = {}
+    for word in types.__all__:
+        held = getattr(types, word, None)
+        ref = getattr(held, "__adcp_schema__", None)
+        if ref is not None:
+            reached.setdefault((ref.document, ref.pointer), set()).add(word)
+    for position in sorted(expected):
+        words = reached.get(position)
+        assert words, f"no public word reaches {position[0]}{position[1]}"
+        held = getattr(types, sorted(words)[0])
+        children = held.__subclasses__()
+        assert len(children) >= 2, (
+            f"{position[0]}{position[1]} is published as {sorted(words)} and its class "
+            f"{held.__name__} has {len(children)} children, expected two"
+        )
