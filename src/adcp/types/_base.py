@@ -3565,6 +3565,92 @@ class BranchDispatchMixin(_MixedInto):
             ],
         )
 
+    #: Pydantic's own labels for a union member and for a wrapped validator, which are
+    #: RENDERINGS OF OUR MACHINERY and not positions in the payload.
+    #:
+    #: **A ``loc`` IS A WIRE FACT, so a segment naming a lambda is a defect in the wire.**
+    #: ``core/error.json`` types ``Error.field`` as a JSONPath-lite pointer derived from the
+    #: pydantic ``loc``, and a missing ``width`` inside a creative manifest reported::
+    #:
+    #:     ('assets', 'hero', 'function-wrap[<lambda>()]', 'width')
+    #:
+    #: which a consumer serialises as ``assets.hero.function-wrap[<lambda>()].width`` -- a
+    #: path naming nothing in the document and nothing a caller can edit.  The lambda is
+    #: :meth:`__get_pydantic_core_schema__`'s dispatch wrapper and the ``function-after`` is
+    #: ``RuleBound._enforce_adcp_rules``; both sit between the caller's key and the field,
+    #: so dropping them leaves the path the payload actually has.
+    _INTERNAL_LOC = ("function-wrap[", "function-after[", "function-before[", "function-plain[")
+
+    @classmethod
+    def _wire_loc(cls, loc: tuple[Any, ...]) -> tuple[Any, ...]:
+        """``loc`` with our own machinery's rendered names dropped."""
+        return tuple(
+            part
+            for part in loc
+            if not (isinstance(part, str) and part.startswith(cls._INTERNAL_LOC))
+        )
+
+    @classmethod
+    @classmethod
+    def _aimed_at(cls, value: Any, err: ValidationError) -> list[ErrorDetails] | None:
+        """The one branch whose PINNED VALUES the payload matches, reported alone.
+
+        **A UNION CAN BE KEYED ON A COMBINATION OF FIELDS EVEN WHERE NO SINGLE FIELD IS A
+        DISCRIMINATOR**, and that is this method's whole subject.
+        ``codegen.lower.union.discriminator`` requires one property to be SHARED, DISTINCT
+        and GUARANTEED PRESENT across every branch, and ``media-buy/get-products-response
+        .json`` fails the first clause twice: ``GetProductsUnchanged`` is keyed on
+        ``unchanged`` and ``GetProductsResponseSubmitted`` pins nothing, so ``status`` is
+        not a discriminator however clearly the other four pin it.  That derivation is
+        right -- a discriminator is a TOTAL function from the instance to one branch, and
+        these two branches leave it undefined.
+
+        **BUT REPORTING A REFUSAL NEEDS NO TOTALITY.**  It needs only the branch the caller
+        was writing, and the pins say which: a payload carrying ``status: "completed"``
+        matches ``GetProductsSuccess``'s pin and no other branch's, so it is the one branch
+        whose complaint a caller can act on.  Measured on one missing ``cache_scope``::
+
+            before   8 errors over 6 branches, 5 of them about branches the caller never
+                     meant: "#/oneOf/1 (GetProductsRejectedResponse): Field required" for
+                     `reason`, "#/oneOf/2 (GetProductsFailed): Field required" for `errors`
+            after    1 error -- cache_scope, at GetProductsSuccess
+
+        **THE PINS ARE A COMBINATION AND NOT ONE KEY**, which is the generalisation the
+        owner asked for: :func:`the_pins` answers a MAPPING per branch, so a branch keyed on
+        two values (``{"unchanged": True, "cache_scope": …}``) is matched on both, and a
+        branch is the answer only where EVERY pin it states is present in the payload with
+        that value.  Where several branches match, or none does, there is no single branch
+        to name and ``None`` sends the refusal back to the intersection.
+
+        **IT NARROWS THE REPORT AND NEVER THE ACCEPTED SET.**  Every branch has already
+        refused by the time this runs -- it is reached from :meth:`_no_branch`, after
+        ``_branch_adapter().validate_python`` raised -- so no payload is admitted or refused
+        differently.  What changes is which of the refusals a caller is shown, and a row
+        that names the branch it came from is strictly more informative than six that do
+        not.
+        """
+        if not isinstance(value, Mapping):
+            return None
+        matched = [
+            branch
+            for branch in cls._branch_models
+            if (pinned := the_pins(branch))
+            and all(key in value and value[key] == want for key, want in pinned.items())
+        ]
+        if len(matched) != 1:
+            return None
+        #: Pydantic labels each member of an untagged union with its own rendered name --
+        #: ``function-after[_enforce_adcp_rules(), GetProductsSuccess]`` -- so the branch is
+        #: found by its class name INSIDE that label and never by an index into
+        #: ``_branch_models``: the two agree today and the label is what the rows carry.
+        word = matched[0].__name__
+        rows = [
+            row
+            for row in err.errors()
+            if len(row["loc"]) > 1 and word in str(row["loc"][0])
+        ]
+        return [{**row, "loc": cls._wire_loc(tuple(row["loc"][1:]))} for row in rows] or None
+
     @classmethod
     def _agreed(cls, err: ValidationError) -> list[ErrorDetails]:
         """The refusals EVERY branch reports, at the position the branch reports them.
@@ -3613,6 +3699,14 @@ class BranchDispatchMixin(_MixedInto):
         report that labels one arm twice -- can only make the result smaller.  A
         requirement that every union refusal names its position may not be conditional on
         a branch count.
+
+        **AND BEFORE THE INTERSECTION, THE BRANCH THE PAYLOAD AIMED AT** -- which is what
+        :meth:`_aimed_at` answers and the reason it had to exist.  The intersection keys on
+        ``(loc, type, msg)``, so two branches refusing ``status`` at the same position with
+        *"should be 'rejected'"* and *"should be 'failed'"* intersect to NOTHING, every
+        branch's report survives, and one missing ``cache_scope`` was reported as eight
+        errors naming all six branches.  A caller cannot act on that: five of the six
+        branches are not the one they were writing.
         """
         arms: dict[Any, list[ErrorDetails]] = {}
         for row in err.errors():
@@ -3639,7 +3733,7 @@ class BranchDispatchMixin(_MixedInto):
             if shared.get(key):
                 shared[key] -= 1
                 if below:
-                    agreed.append({**row, "loc": below})
+                    agreed.append({**row, "loc": cls._wire_loc(below)})
         return agreed
 
     #: How many branch reasons a refusal carries before it says how many it dropped.
@@ -3989,7 +4083,8 @@ class BranchDispatchMixin(_MixedInto):
             return cls._required(value, absent)
         if cls._BRANCH_PRESENCE and tagged:
             return cls._no_clause(value)
-        agreed = cls._agreed(err)
+        aimed = cls._aimed_at(value, err)
+        agreed = aimed if aimed is not None else cls._agreed(err)
         if agreed:
             #: **THE READING IS NAMED IN THE ROW, because every reading of these refusals so
             #: far has been an inference from the error's SHAPE** (``adcp-client-python-vwgs``).

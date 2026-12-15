@@ -1,0 +1,32 @@
+{
+ "issue": "UNFILED",
+ "issue_state": "unfiled",
+ "against": "adcontextprotocol/adcp schemas bundle 3.3",
+ "summary": "Pin `status` on the create_media_buy success branch, in the document's OWN idiom. The error branch already states `allOf: [{properties: {status: {const: 'failed'}}}]` and the submitted branch inherits 'submitted' through core/task-submitted.json, so the success branch is the only one of the three whose value lives in prose rather than in a keyword -- and a branch class that cannot default a value its document fixes makes a caller supply the only answer there is. One conjunct appended at one node; the branch keeps its address and the accepted set narrows to what the prose already says.",
+ "additions": [
+  {
+   "document": "media-buy/create-media-buy-response.json",
+   "pointer": "/oneOf/0",
+   "keyword": "allOf",
+   "value": [
+    {
+     "properties": {
+      "status": {
+       "type": "string",
+       "const": "completed"
+      }
+     }
+    }
+   ],
+   "defect": "top-level `status` is reserved for the protocol-envelope TaskStatus (`completed` on synchronous success)",
+   "ask": "UNFILED: state the `status` const the branch's sibling description already names. The error branch pins 'failed' and the submitted branch inherits 'submitted' through core/task-submitted.json, so the success branch is the only one of the three whose value is stated in prose rather than as a keyword -- and a branch class that cannot default a value its document fixes makes a caller supply the only answer there is.",
+   "narrows": {
+    "media_buy_id": "mb-1",
+    "packages": [],
+    "confirmed_at": "2026-01-01T00:00:00Z",
+    "revision": 1,
+    "status": "working"
+   }
+  }
+ ]
+}

@@ -262,6 +262,7 @@ BUILD = (
     "patches/9302",
     "patches/9354",
     "patches/reliability-evidence-example",
+    "patches/branch-status-const",
     #: **`patches/trust-untitled-enum-branches` WAS HERE AND IS DELETED, because its ask
     #: cannot be satisfied by a title.**  Its three entries titled
     #: ``trust/v1/trust.json#/definitions/{role,scope,grant_source}/anyOf/N`` so that "the
