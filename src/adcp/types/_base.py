@@ -2042,6 +2042,44 @@ def _as_document(value: Any) -> Any:
     return value
 
 
+def _with_the_pins_it_supplies(branch: type, value: Any) -> Any:
+    """``value`` with the branch's own pinned keys folded in, for the DOCUMENT to read.
+
+    **THE DOCUMENT MUST BE ASKED ABOUT THE PAYLOAD THE BRANCH WOULD BUILD, not about the
+    one the caller typed.**  :data:`PinnedDefault` is the decision that a property the
+    document pins to ONE value may be omitted from a constructor -- the value cannot
+    differ, so nothing is decided for the caller and the branch becomes constructible on
+    its own, which is obligation 4 of the union contract.
+    :meth:`AdCPBaseModel._supply_the_pins_the_document_states` supplies it at the FIELD
+    layer, and that half worked::
+
+        GetProductsSuccess(products=[], cache_scope="public").status    # 'completed'
+
+    :meth:`BranchDispatchMixin._admitted` then asked the document about the payload as
+    GIVEN, so the same construction through the union base refused::
+
+        GetProductsResponse.model_validate({"products": [], "cache_scope": "public"})
+        # -> the branch that matched is #/oneOf/3 (GetProductsSuccess), which the
+        #    document refuses: 'status' is a required property
+
+    The document is right and the question was wrong: ``status`` IS required by
+    ``core/protocol-envelope.json``, the branch pins it to ``completed`` and supplies it,
+    so the object that would exist carries it.  Asking about the payload without it asks
+    about an object this SDK never builds.  So the pins are folded in HERE, at the branch
+    screen, and the answer is the branch's own.
+
+    **``strict_validate`` IS UNTOUCHED, and the guard is the same one the field layer
+    uses.**  Under strict validation a wire payload is graded as somebody wrote it, where
+    an absent ``status`` is absent and the document's rule stands. The fold is the
+    PYTHON construction route only, which is the route ``PinnedDefault`` was decided for.
+    """
+    if _strict_validation() or not isinstance(value, Mapping):
+        return value
+    pins = the_pins(branch)
+    absent = {key: pinned for key, pinned in pins.items() if key not in value} if pins else {}
+    return {**value, **absent} if absent else value
+
+
 def _holds_an_explicit_none(value: Any) -> bool:
     """Does ``value`` carry a key whose value is ``None`` anywhere inside it.
 
@@ -3359,7 +3397,8 @@ class BranchDispatchMixin(_MixedInto):
         if ref is None:
             return None
         try:
-            _refuse_at(ref, value, branch.__name__, module=branch.__module__)
+            _refuse_at(ref, _with_the_pins_it_supplies(branch, value), branch.__name__,
+                       module=branch.__module__)
         except ValidationError as err:
             if not _holds_an_explicit_none(value):
                 return err

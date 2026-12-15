@@ -94,6 +94,40 @@ OVERRIDES: tuple[Override, ...] = (
             "description, so the override takes the document's word for its own subject."
         ),
     ),
+    #: **THE SECOND ENTRY, AND IT IS A COLLIDING TITLE RATHER THAN AN ABSENT ONE.**
+    #:
+    #: ``core/async-response-data.json#/anyOf/0`` states ``title: "GetProductsResponse"``
+    #: beside its ``$ref`` to ``media-buy/get-products-response.json``, and that document's
+    #: own root derives the same word.  Two declarations of one domain want one identifier,
+    #: which §1 forbids, so §4's candidate list falls past the title and the emitted class
+    #: is ``adcp.types.Async`` -- a public word carrying no subject, where every one of this
+    #: document's 42 branches is asynchronous and the word distinguishes none of them.
+    #:
+    #: **A PATCH IS THE FIRST MOVE AT AN UNTITLED NODE AND THIS NODE IS TITLED**, which is
+    #: why the override table answers instead.  ``codegen/patch.additions`` refuses an entry
+    #: whose node already states the keyword, by name and with the value it would overwrite
+    #: -- "the published node already states 'title', so this entry's defect is gone" -- and
+    #: it is right to: an addition adds, and overwriting upstream's word is the thing a patch
+    #: set must not do silently.  The document genuinely cannot carry a different word here
+    #: without upstream editing it, which is the boundary CLAUDE.md draws for this table.
+    #:
+    #: The ask is filed as the defect below quotes it: the document's own root description
+    #: states the division of labour this branch sits in, and the name follows that sentence.
+    Override(
+        document="core/async-response-data.json",
+        pointer="#/anyOf/0",
+        name="AsyncGetProductsResponse",
+        domain="core",
+        defect="For completed/failed statuses, use the main task response schema",
+        because=(
+            "the branch's title is 'GetProductsResponse', which media-buy/get-products-"
+            "response.json's own root already derives, so §4 falls through to 'Async' -- a "
+            "word naming no subject on a surface where 42 branches are all asynchronous. "
+            "The document's root description says which of the statuses this branch carries, "
+            "so the name is the document's sentence applied to the branch: the get_products "
+            "response as the async envelope carries it."
+        ),
+    ),
 )
 
 

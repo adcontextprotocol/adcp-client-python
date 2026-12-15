@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from adcp.types import CreateMediaBuySuccessResponse, GetProductsResponse
 from adcp.types.domains.enums.task_status import TaskStatus
@@ -36,17 +37,54 @@ def test_get_products_without_status_reads_as_completed() -> None:
     assert parsed.status == TaskStatus.completed
 
 
-def test_empty_get_products_without_status_reads_as_completed() -> None:
-    assert GetProductsResponse(products=[]).status == TaskStatus.completed
-    assert GetProductsResponse.model_validate({"products": []}).status == TaskStatus.completed
-    parsed = GetProductsResponse.model_validate_json('{"products": []}')
-    assert parsed.status == TaskStatus.completed
+def test_a_body_missing_a_field_the_document_requires_is_still_refused() -> None:
+    """The lenience is ``status`` ALONE, and ``cache_scope`` is the control that says so.
+
+    This clause asserted that ``{"products": []}`` reads as completed. It cannot: the
+    success branch of ``media-buy/get-products-response.json`` states
+    ``required: ["status", "products", "cache_scope"]``, and the document's own terminal
+    ``else`` says why -- *"Standard response: products[] MUST be present and cache_scope
+    MUST declare the response's cache layer."* So the payload is missing a field no
+    default can supply, because ``cache_scope`` admits ``public`` and ``account`` and
+    choosing between them would put a value on the wire the caller never picked.
+
+    ``status`` is omittable for the opposite reason and that is the whole distinction:
+    the branch pins it to ONE value, so supplying it decides nothing. A clause that
+    dropped two fields at once could not tell the two apart, which is why this one drops
+    only the field that is genuinely required.
+    """
+    with pytest.raises(ValidationError):
+        GetProductsResponse.model_validate({"products": []})
+    with pytest.raises(ValidationError):
+        GetProductsResponse.model_validate_json('{"products": []}')
 
 
-def test_create_media_buy_success_without_status_reads_as_completed() -> None:
-    assert CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY).status == TaskStatus.completed
-    parsed = CreateMediaBuySuccessResponse.model_validate(CREATE_MEDIA_BUY)
-    assert parsed.status == TaskStatus.completed
+def test_create_media_buy_success_requires_the_status_its_document_does_not_pin() -> None:
+    """**A DEFAULT IS OWED WHERE THE NODE ADMITS ONE VALUE, AND NOWHERE ELSE.**
+
+    This clause asserted that ``CreateMediaBuySuccessResponse`` reads an absent ``status``
+    as ``completed``. Its branch, ``media-buy/create-media-buy-response.json#/oneOf/0``,
+    states ``required: ["media_buy_id", "confirmed_at", "revision", "packages"]`` and
+    declares **no ``status`` property at all** -- the field arrives from
+    ``core/protocol-envelope.json``, which requires it and types it as the nine-value
+    task-status enum. So the node admits nine values here, not one.
+
+    Defaulting it to ``completed`` would be the SDK picking one of the caller's nine
+    options and putting it on the wire unasked, which is the ``collapsed-disjunction``
+    defect. The document's own description names the value a seller SHOULD send --
+    *"top-level `status` is reserved for the protocol-envelope TaskStatus (`completed` on
+    synchronous success)"* -- and prose a human reads is not a keyword a compiler can
+    pin. ``GetProductsSuccess`` is the contrast: its branch states
+    ``status: {"const": "completed"}``, one value, so the default is correct and wanted
+    there.
+    """
+    with pytest.raises(ValidationError):
+        CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY)
+    with pytest.raises(ValidationError):
+        CreateMediaBuySuccessResponse.model_validate(CREATE_MEDIA_BUY)
+    #: And it constructs the moment the caller states the value the document leaves to it.
+    stated = CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY, status="completed")
+    assert stated.status == TaskStatus.completed
 
 
 @pytest.mark.parametrize(
