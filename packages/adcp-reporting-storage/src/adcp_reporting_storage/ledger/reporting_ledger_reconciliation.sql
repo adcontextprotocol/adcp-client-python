@@ -20,10 +20,12 @@ BEGIN
     ALTER TABLE reporting_revisions ADD COLUMN IF NOT EXISTS canonical_content_digest JSONB;
     ALTER TABLE reporting_revisions ADD COLUMN IF NOT EXISTS managed_control_totals JSONB;
     ALTER TABLE reporting_adjustments ADD COLUMN IF NOT EXISTS managed_control_total_deltas JSONB;
+    ALTER TABLE reporting_adjustments ADD COLUMN IF NOT EXISTS media_buy_deltas JSONB;
     FOR evidence_table, evidence_column IN VALUES
         ('reporting_revisions', 'canonical_content_digest'),
         ('reporting_revisions', 'managed_control_totals'),
-        ('reporting_adjustments', 'managed_control_total_deltas')
+        ('reporting_adjustments', 'managed_control_total_deltas'),
+        ('reporting_adjustments', 'media_buy_deltas')
     LOOP
         SELECT a.atttypid, pg_get_expr(d.adbin, d.adrelid), NOT a.attnotnull
         INTO evidence_type, evidence_default, evidence_nullable
@@ -55,7 +57,8 @@ BEGIN
     CREATE OR REPLACE FUNCTION reporting_adjustment_evidence_immutable()
     RETURNS TRIGGER LANGUAGE plpgsql AS $function$
     BEGIN
-        IF NEW.managed_control_total_deltas IS DISTINCT FROM OLD.managed_control_total_deltas THEN
+        IF NEW.managed_control_total_deltas IS DISTINCT FROM OLD.managed_control_total_deltas
+           OR NEW.media_buy_deltas IS DISTINCT FROM OLD.media_buy_deltas THEN
             RAISE EXCEPTION 'reporting adjustment evidence is immutable' USING ERRCODE = '23514';
         END IF;
         RETURN NEW;
@@ -65,6 +68,13 @@ BEGIN
                    AND tgname = 'reporting_adjustment_evidence_immutable' AND NOT tgisinternal) THEN
         CREATE TRIGGER reporting_adjustment_evidence_immutable
             BEFORE UPDATE OF managed_control_total_deltas ON reporting_adjustments
+            FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_evidence_immutable();
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'reporting_adjustments'::regclass
+                   AND tgname = 'reporting_adjustment_media_buy_deltas_immutable'
+                   AND NOT tgisinternal) THEN
+        CREATE TRIGGER reporting_adjustment_media_buy_deltas_immutable
+            BEFORE UPDATE OF media_buy_deltas ON reporting_adjustments
             FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_evidence_immutable();
     END IF;
 
@@ -392,6 +402,9 @@ BEGIN
                         'created_at', reporting_iso_utc(adjustment.created_at))
                     || CASE WHEN adjustment.reason_detail IS NOT NULL
                             THEN jsonb_build_object('reason_detail', adjustment.reason_detail)
+                            ELSE '{}'::jsonb END
+                    || CASE WHEN adjustment.media_buy_deltas IS NOT NULL
+                            THEN jsonb_build_object('media_buy_deltas', adjustment.media_buy_deltas)
                             ELSE '{}'::jsonb END) THEN
                 RAISE EXCEPTION 'reporting adjustment acceptance is inconsistent' USING ERRCODE = '23514';
             END IF;
@@ -1030,6 +1043,9 @@ BEGIN
                         'created_at', reporting_iso_utc(adjustment.created_at))
                     || CASE WHEN adjustment.reason_detail IS NOT NULL
                             THEN jsonb_build_object('reason_detail', adjustment.reason_detail)
+                            ELSE '{}'::jsonb END
+                    || CASE WHEN adjustment.media_buy_deltas IS NOT NULL
+                            THEN jsonb_build_object('media_buy_deltas', adjustment.media_buy_deltas)
                             ELSE '{}'::jsonb END) THEN
                 RAISE EXCEPTION 'reporting adjustment acceptance is inconsistent' USING ERRCODE = '23514';
             END IF;

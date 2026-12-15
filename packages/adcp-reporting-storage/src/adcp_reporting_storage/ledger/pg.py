@@ -3284,14 +3284,17 @@ class PgReportingLedgerStore:
                 connection, _obligation_from_row(obligation).generation_key
             )
             validate_adjustment_currency(_obligation_from_row(obligation), adjustment)
+            from adcp.reporting.adjustment_breakdown import validate_adjustment_media_buy_deltas
+
+            validate_adjustment_media_buy_deltas(adjustment, _obligation_from_row(obligation))
             inserted = await (
                 await connection.execute(
                     "INSERT INTO reporting_adjustments"
                     " (reporting_adjustment_id, account_id, adjusts_reporting_revision_id,"
                     "  reason_code, reason_detail, accounting_period_start,"
                     "  accounting_period_end, control_total_deltas, correction_observed_at,"
-                    "  created_at, managed_control_total_deltas)"
-                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s::jsonb)"
+                    "  created_at, managed_control_total_deltas, media_buy_deltas)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s::jsonb, %s::jsonb)"
                     " ON CONFLICT (reporting_adjustment_id) DO NOTHING"
                     " RETURNING reporting_adjustment_id",
                     (
@@ -3310,6 +3313,11 @@ class PgReportingLedgerStore:
                                 [item.to_wire() for item in adjustment.managed_control_total_deltas]
                             )
                             if adjustment.managed_control_total_deltas is not None
+                            else None
+                        ),
+                        (
+                            _json([item.to_wire() for item in adjustment.media_buy_deltas])
+                            if adjustment.media_buy_deltas is not None
                             else None
                         ),
                     ),

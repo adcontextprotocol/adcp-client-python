@@ -30,6 +30,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 from zoneinfo import ZoneInfo
 
+from adcp.reporting.adjustment_breakdown import ReportingMediaBuyDelta
 from adcp.reporting.currency import validate_currency, validate_currency_units
 from adcp.reporting.evidence import (
     ReportingCanonicalDigest,
@@ -835,6 +836,7 @@ class ReportingAdjustmentRecord:
     created_at: datetime
     reason_detail: str | None = None
     managed_control_total_deltas: tuple[ReportingControlTotalRecord, ...] | None = None
+    media_buy_deltas: tuple[ReportingMediaBuyDelta, ...] | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -846,6 +848,12 @@ class ReportingAdjustmentRecord:
                 "managed_control_total_deltas",
                 freeze_control_totals(self.managed_control_total_deltas, self.control_total_deltas),
             )
+        if self.media_buy_deltas is not None:
+            if not isinstance(self.media_buy_deltas, (tuple, list)) or any(
+                type(item) is not ReportingMediaBuyDelta for item in self.media_buy_deltas
+            ):
+                raise ValueError("media buy deltas require immutable typed entries")
+            object.__setattr__(self, "media_buy_deltas", tuple(self.media_buy_deltas))
 
 
 @dataclass(frozen=True)

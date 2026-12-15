@@ -684,6 +684,8 @@ def adjustment_payload(adjustment: ReportingAdjustmentRecord) -> dict[str, Any]:
     }
     if adjustment.reason_detail is not None:
         result["reason_detail"] = adjustment.reason_detail
+    if adjustment.media_buy_deltas is not None:
+        result["media_buy_deltas"] = [item.to_wire() for item in adjustment.media_buy_deltas]
     return result
 
 

@@ -2001,6 +2001,9 @@ class InMemoryReportingLedgerStore:
             validate_adjustment_currency(
                 self._obligations[revision.reporting_obligation_id], adjustment
             )
+            from adcp.reporting.adjustment_breakdown import validate_adjustment_media_buy_deltas
+
+            validate_adjustment_media_buy_deltas(adjustment, obligation)
             self._adjustments[adjustment.reporting_adjustment_id] = adjustment
             self._append(
                 adjustment.account_id,
