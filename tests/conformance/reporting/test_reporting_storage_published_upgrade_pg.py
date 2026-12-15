@@ -279,7 +279,7 @@ def _rest(*, contract: bool = True) -> list[str]:
 #: The contract steps: applied to an expanded ledger only with ``contract=True``.
 CONTRACT_VERSIONS = ["0007"]
 #: Additive migrations after the contract step: applied even while it is held.
-ADDITIVE_AFTER_CONTRACT = ["0008", "0009", "0010", "0011", "0012"]
+ADDITIVE_AFTER_CONTRACT = ["0008", "0009", "0010", "0011", "0012", "0013"]
 #: The objects that exist only while a ledger is expanded (catalog lines).
 EXPANDED_LEDGER = {
     "constraint reporting_configurations reporting_configurations_generation_key",
@@ -577,7 +577,7 @@ async def test_adcp_b4_fails_on_the_published_storage_and_upgrades_with_this_one
     b4_with_this_storage: Path,
     workspace: Path,
 ) -> None:
-    """The reported failure; this storage (contract 5) then refuses adcp 10.0.0b4 (contract 2)."""
+    """The reported failure; this storage (contract 6) then refuses adcp 10.0.0b4 (contract 2)."""
     storage, python = published
     if storage != "0.2.0b0":
         pytest.skip("the 10.0.0b4 pairing concerns the 0.2.0b0 ledger")
@@ -588,7 +588,7 @@ async def test_adcp_b4_fails_on_the_published_storage_and_upgrades_with_this_one
         )
         assert "offering_id" in failed.get("error", ""), failed  # #1763, reproduced
         versions = await _versions(pool)
-        with pytest.raises(AssertionError, match="implements contract 5"):
+        with pytest.raises(AssertionError, match="implements contract 6"):
             await asyncio.to_thread(
                 _run, b4_with_this_storage, _settings(pool, "upgrade"), cwd=workspace
             )
@@ -1053,6 +1053,7 @@ async def test_a_ledger_the_published_0_2_0b1_widened_counts_as_contracted(
             or "adcp_reporting_stabilization_checkpoints" in line
             or "adcp_reporting_period_leases" in line
             or "data_through_precision" in line
+            or "media_buy_deltas" in line
             for line in set(booted) - set(before)
         ), sorted(set(booted) - set(before))
         before = booted
