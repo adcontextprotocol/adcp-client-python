@@ -64,10 +64,16 @@ from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
 # ReportingStatusScope.checkpoint_key, in column order: offering_id is '' for
 # an account-level generation and names a subscription generation's offering.
-_KEY = (
-    "account_id, consumer_namespace, delivery_config_id, version, scope_kind,"
-    " obligation_namespace, offering_id"
+_KEY_COLUMNS = (
+    "account_id",
+    "consumer_namespace",
+    "delivery_config_id",
+    "version",
+    "scope_kind",
+    "obligation_namespace",
+    "offering_id",
 )
+_KEY = ", ".join(_KEY_COLUMNS)
 _WHERE = (
     "account_id=%s AND consumer_namespace=%s AND delivery_config_id=%s AND version=%s"
     " AND scope_kind=%s AND obligation_namespace=%s AND offering_id=%s"
@@ -233,13 +239,46 @@ class _PreparedStatusBoundary:
     snapshot: ReportingStatusSnapshot
     lifecycle_writes: ReportingStatusSnapshot
     checkpoints_before: tuple[StatusCheckpoint | None, ...]
-    checkpoints_after: tuple[StatusCheckpoint, ...]
+    missing: tuple[ReportingStatusScope, ...]
+    checkpoint_batches: tuple[tuple[str, int], ...]
     events: tuple[ReportingDomainEvent | None, ...]
     enqueue: bool
     replay_storage: str
     rebuilding: bool
     complete_rebuild: bool
     requires_no_boundary: bool
+
+
+_CHECKPOINT_BATCH_SIZE = 256
+
+
+def _checkpoint_batches(
+    checkpoints: tuple[StatusCheckpoint, ...],
+) -> tuple[tuple[str, int], ...]:
+    """Serialize bounded batches before the account transaction begins."""
+    batches = []
+    for start in range(0, len(checkpoints), _CHECKPOINT_BATCH_SIZE):
+        rows = []
+        for checkpoint in checkpoints[start : start + _CHECKPOINT_BATCH_SIZE]:
+            rows.append(
+                {
+                    **dict(zip(_KEY_COLUMNS, checkpoint.scope.checkpoint_key, strict=True)),
+                    "scope": ledger_asdict(checkpoint.scope),
+                    "fingerprint": checkpoint.fingerprint,
+                    "generation": checkpoint.generation,
+                    "snapshot": checkpoint.snapshot,
+                    "next_due_at": (
+                        checkpoint.next_due_at.isoformat() if checkpoint.next_due_at else None
+                    ),
+                    "source_sequence": checkpoint.source_sequence,
+                    "baseline": checkpoint.baseline,
+                    "publishable": checkpoint.publishable,
+                    "selector_semantics_version": checkpoint.selector_semantics_version,
+                    "selector_writer_floor": checkpoint.selector_writer_floor,
+                }
+            )
+        batches.append((json.dumps(rows), len(rows)))
+    return tuple(batches)
 
 
 def _prepare_status_boundary(
@@ -295,7 +334,12 @@ def _prepare_status_boundary(
             ),
         ),
         value.checkpoints,
-        tuple(item[0] for item in advanced),
+        tuple(
+            scope
+            for scope, previous in zip(value.scopes, value.checkpoints, strict=True)
+            if previous is None
+        ),
+        _checkpoint_batches(tuple(item[0] for item in advanced)),
         tuple(item[1] for item in advanced),
         value.enqueue,
         _replay_storage(snapshot),
@@ -818,6 +862,7 @@ class PgStatusNotificationStore:
                 ).fetchone()
                 complete_rebuild = due is None or due[0] is None
                 if not complete_rebuild:
+                    assert due is not None
                     snapshot = replace(snapshot, as_of=due[0])
                 through = cursor
                 dirty: tuple[ReportingStatusDirty, ...] = ()
@@ -980,14 +1025,7 @@ class PgStatusNotificationStore:
         self, connection: Any, value: _PreparedStatusBoundary
     ) -> int | None:
         """Write a prepared status fanout if its checkpoints still match."""
-        missing = tuple(
-            checkpoint.scope
-            for checkpoint, previous in zip(
-                value.checkpoints_after, value.checkpoints_before, strict=True
-            )
-            if previous is None
-        )
-        await self._lock_prepared_scopes_on(connection, value.snapshot.account_id, missing)
+        await self._lock_prepared_scopes_on(connection, value.snapshot.account_id, value.missing)
         rows = await (
             await connection.execute(
                 f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
@@ -998,9 +1036,27 @@ class PgStatusNotificationStore:
         if tuple(_checkpoint(row) for row in rows) != value.checkpoints_before:
             return None
         await persist_replay_lifecycles_on(self.ledger, connection, value.lifecycle_writes)
+        for batch, expected in value.checkpoint_batches:
+            updated = await connection.execute(
+                "UPDATE reporting_status_scope_checkpoints AS c SET"
+                " scope=b.scope, fingerprint=b.fingerprint, generation=b.generation,"
+                " snapshot=b.snapshot, next_due_at=b.next_due_at,"
+                " source_sequence=b.source_sequence,"
+                " baseline=b.baseline, publishable=b.publishable, initialized=TRUE,"
+                " selector_semantics_version=b.selector_semantics_version,"
+                " selector_writer_floor=b.selector_writer_floor"
+                " FROM jsonb_populate_recordset(NULL::reporting_status_scope_checkpoints,"
+                " %s::jsonb) AS b WHERE c.account_id=b.account_id"
+                " AND c.consumer_namespace=b.consumer_namespace"
+                " AND c.delivery_config_id=b.delivery_config_id AND c.version=b.version"
+                " AND c.scope_kind=b.scope_kind AND c.obligation_namespace=b.obligation_namespace"
+                " AND c.offering_id=b.offering_id",
+                (batch,),
+            )
+            if updated.rowcount != expected:
+                raise ReportingNotificationError("status_projection_fence_lost")
         count = 0
-        for checkpoint, event in zip(value.checkpoints_after, value.events, strict=True):
-            await self._write_on(connection, checkpoint)
+        for event in value.events:
             if event is not None and value.enqueue:
                 await self._enqueue_status_on(connection, event)
                 count += 1

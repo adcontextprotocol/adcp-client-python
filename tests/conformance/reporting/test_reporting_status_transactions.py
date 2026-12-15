@@ -1075,3 +1075,105 @@ async def test_database_clock_exact_expiry_reclaims_but_never_acknowledges():
             assert (status_operation_9).events == 2
             status_operation_10 = await ReportingStatusSweeper(status).run_once(account_id="acct_a")
             assert not (status_operation_10).did_work
+
+
+@pytest.mark.parametrize("deadline", [False, True])
+async def test_checkpoint_round_trips_do_not_starve_account_writer(
+    deadline: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with _status_backlog() as (ledger, status, clock, configs, obligations):
+        clock.live = True
+        if deadline:
+            lease = await status.claim_due(account_id="acct_a")
+            assert lease is not None
+            turn = status.complete_due(lease)
+        else:
+            revision, rows = revision_for(obligations[0])
+            await ledger.commit_revision(revision, rows)
+            turn = status.project_one(account_id="acct_a")
+
+        # Model per-statement latency on the server. Twelve separate checkpoint
+        # updates exceed the writer's budget even though each fits comfortably.
+        async with ledger._pool.connection() as connection:
+            await connection.execute(
+                "CREATE FUNCTION slow_checkpoint() RETURNS trigger LANGUAGE plpgsql AS $$"
+                " BEGIN PERFORM pg_sleep(0.1); RETURN NULL; END $$"
+            )
+            await connection.execute(
+                "CREATE TRIGGER slow_checkpoint BEFORE UPDATE ON reporting_status_scope_checkpoints"
+                " FOR EACH STATEMENT EXECUTE FUNCTION slow_checkpoint()"
+            )
+
+        locked = asyncio.Event()
+        commit = status._commit_prepared_status_on
+
+        async def committing(connection: Any, prepared: Any) -> int | None:
+            locked.set()
+            return await commit(connection, prepared)
+
+        monkeypatch.setattr(status, "_commit_prepared_status_on", committing)
+        projection = asyncio.create_task(turn)
+        try:
+            await asyncio.wait_for(locked.wait(), 5)
+            async with ledger.transaction(), ledger._connection() as writer:
+                await writer.execute("SET LOCAL lock_timeout = '600ms'")
+                if deadline:
+                    config = configs[0]
+                    period = derive_period(
+                        config.schedule, account_timezone=config.account_timezone, ordinal=1
+                    )
+                    contender = replace(
+                        obligations[0],
+                        reporting_obligation_id="rpo-concurrent",
+                        period=period,
+                        scope_resolved_at=period.end,
+                        automated_recovery_deadline_at=period.expected_at
+                        + config.automated_recovery_window,
+                        created_at=period.end,
+                    )
+                    write = ledger.commit_obligation_with_status
+                    record = contender
+                else:
+                    write = ledger.record_consumer_status
+                    record = statement(obligations[0])
+                assert await write(record) == (record, True)
+        finally:
+            assert (await asyncio.wait_for(projection, 5)).did_work
+        assert await write(record) == (record, False)
+        assert (await status.project_one(account_id="acct_a")).did_work
+        assert not (await status.project_one(account_id="acct_a")).did_work
+
+
+async def test_incomplete_checkpoint_batch_rolls_back_the_whole_boundary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.outbox import status_pg
+
+    from adcp.reporting.outbox import ReportingNotificationError
+
+    async with _status_backlog(count=2) as (ledger, status, _, _, obligations):
+        before = await status.checkpoints(account_id="acct_a")
+        revision, rows = revision_for(obligations[0])
+        await ledger.commit_revision(revision, rows)
+        monkeypatch.setattr(status_pg, "_CHECKPOINT_BATCH_SIZE", 2)
+        async with ledger._pool.connection() as connection:
+            await connection.execute(
+                "CREATE FUNCTION omit_checkpoint() RETURNS trigger LANGUAGE plpgsql AS $$"
+                " BEGIN RETURN NULL; END $$"
+            )
+            await connection.execute(
+                "CREATE TRIGGER omit_checkpoint BEFORE UPDATE ON reporting_status_scope_checkpoints"
+                " FOR EACH ROW WHEN (NEW.delivery_config_id='daily-1')"
+                " EXECUTE FUNCTION omit_checkpoint()"
+            )
+        with pytest.raises(ReportingNotificationError, match="status_projection_fence_lost"):
+            await status.project_one(account_id="acct_a")
+        assert await status.checkpoints(account_id="acct_a") == before
+        assert not await status.outbox.list_events(account_id="acct_a")
+        async with ledger._pool.connection() as connection:
+            await connection.execute(
+                "DROP TRIGGER omit_checkpoint ON reporting_status_scope_checkpoints"
+            )
+        turn = await status.project_one(account_id="acct_a")
+        assert turn.did_work and turn.events == 2
+        assert not (await status.project_one(account_id="acct_a")).did_work
