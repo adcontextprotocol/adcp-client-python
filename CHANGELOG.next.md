@@ -1,5 +1,13 @@
 # Changelog
 
+## [10.4.4](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.3...v10.4.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **reporting-storage:** batch status checkpoint updates under the account lock ([#2098](https://github.com/adcontextprotocol/adcp-client-python/issues/2098)) ([f1e387e](https://github.com/adcontextprotocol/adcp-client-python/commit/f1e387efb882feb87298da37cf91808e64d3c4bd))
+* **reporting:** reuse snapshot lookups across status scopes ([#2103](https://github.com/adcontextprotocol/adcp-client-python/issues/2103)) ([1043d88](https://github.com/adcontextprotocol/adcp-client-python/commit/1043d8876df04501de979536a861bcd0a17aa4ea))
+
 ## [10.4.3](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.2...v10.4.3) (2026-12-14)
 
 
