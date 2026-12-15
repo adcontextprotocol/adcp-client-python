@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
+from adcp.reporting.adjustment_breakdown import ReportingMediaBuyDelta
 from adcp.reporting.evidence import ReportingCanonicalDigest, ReportingControlTotalRecord
 from adcp.reporting.ledger.coverage import ReportingCoverageRecord
 from adcp.reporting.ledger.finality import reporting_finality_policy_from_storage
@@ -71,7 +72,7 @@ _REVISION_COLUMNS = (
 _ADJUSTMENT_COLUMNS = (
     "reporting_adjustment_id, account_id, adjusts_reporting_revision_id, reason_code,"
     " reason_detail, accounting_period_start, accounting_period_end, control_total_deltas,"
-    " correction_observed_at, created_at, managed_control_total_deltas"
+    " correction_observed_at, created_at, managed_control_total_deltas, media_buy_deltas"
 )
 
 
@@ -316,6 +317,11 @@ def _adjustment_from_row(row: Sequence[Any]) -> ReportingAdjustmentRecord:
         managed_control_total_deltas=(
             tuple(ReportingControlTotalRecord.from_wire(item) for item in row[10])
             if row[10] is not None
+            else None
+        ),
+        media_buy_deltas=(
+            tuple(ReportingMediaBuyDelta.from_wire(item) for item in row[11])
+            if row[11] is not None
             else None
         ),
     )

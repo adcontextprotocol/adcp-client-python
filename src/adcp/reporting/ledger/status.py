@@ -1725,7 +1725,7 @@ def _legacy_total_to_wire(
 
 
 def _adjustment_to_wire(adjustment: ReportingAdjustmentRecord) -> dict[str, Any]:
-    return {
+    result = {
         "reporting_adjustment_id": adjustment.reporting_adjustment_id,
         "adjusts_reporting_revision_id": adjustment.adjusts_reporting_revision_id,
         "reason_code": adjustment.reason_code,
@@ -1741,6 +1741,9 @@ def _adjustment_to_wire(adjustment: ReportingAdjustmentRecord) -> dict[str, Any]
         "correction_observed_at": _iso(adjustment.correction_observed_at),
         "created_at": _iso(adjustment.created_at),
     }
+    if adjustment.media_buy_deltas is not None:
+        result["media_buy_deltas"] = [item.to_wire() for item in adjustment.media_buy_deltas]
+    return result
 
 
 def _consumer_status_to_wire(status: ConsumerStatusRecord) -> dict[str, Any]:
