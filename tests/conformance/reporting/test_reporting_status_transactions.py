@@ -325,3 +325,57 @@ async def test_database_clock_exact_expiry_reclaims_but_never_acknowledges():
             assert (status_operation_9).events == 2
             status_operation_10 = await ReportingStatusSweeper(status).run_once(account_id="acct_a")
             assert not (status_operation_10).did_work
+
+
+async def test_checkpoint_round_trips_do_not_starve_account_writer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from typing import Any
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        ledger = PgReportingLedgerStore(pool=pool, notifications=True)
+        status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        for i in range(10):
+            await ledger.put_configuration(
+                replace(config, delivery_config_id=f"daily-{i}", media_buy_ids=(f"mb-{i}",))
+            )
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        await status.baseline(account_id="acct_a")
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        record = replace(statement(obligation), consumer_status="unreadable")
+
+        # Model per-statement latency on the server. Twelve separate checkpoint
+        # updates exceed the writer's budget even though each fits comfortably.
+        async with ledger._pool.connection() as connection:
+            await connection.execute(
+                "CREATE FUNCTION slow_checkpoint() RETURNS trigger LANGUAGE plpgsql AS $$"
+                " BEGIN PERFORM pg_sleep(0.1); RETURN NULL; END $$"
+            )
+            await connection.execute(
+                "CREATE TRIGGER slow_checkpoint BEFORE UPDATE ON reporting_status_scope_checkpoints"
+                " FOR EACH STATEMENT EXECUTE FUNCTION slow_checkpoint()"
+            )
+
+        locked = asyncio.Event()
+        apply = status._apply_on
+
+        async def applying(*args: Any, **kwargs: Any) -> int:
+            locked.set()
+            return await apply(*args, **kwargs)
+
+        monkeypatch.setattr(status, "_apply_on", applying)
+        projection = asyncio.create_task(status.project_one(account_id="acct_a"))
+        try:
+            await asyncio.wait_for(locked.wait(), 5)
+            async with ledger.transaction(), ledger._connection() as writer:
+                await writer.execute("SET LOCAL lock_timeout = '600ms'")
+                assert await ledger.record_consumer_status(record) == (record, True)
+        finally:
+            assert (await asyncio.wait_for(projection, 5)).did_work
+        assert await ledger.record_consumer_status(record) == (record, False)
+        assert (await status.project_one(account_id="acct_a")).did_work
+        assert not (await status.project_one(account_id="acct_a")).did_work
