@@ -851,8 +851,8 @@ def test_a_ref_conjunct_becomes_a_base_in_the_documents_own_conjunct_order(
         name="s4base",
         own={"label": {"type": "string", "minLength": 2}},
     )
-    assert [b.__name__ for b in cls.__bases__] == ["ProbeMarker", "AdCPVersionEnvelope"]
-    assert "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope):" in text
+    assert [b.__name__ for b in cls.__bases__] == ["ProbeMarker", "AdCPVersionEnvelope", "AdcpResponse"]
+    assert "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope, AdcpResponse):" in text
     # AdCPBaseModel arrives THROUGH the bases and is not named a second time.
     assert "AdCPBaseModel" not in text
     assert issubclass(cls, _base.AdCPBaseModel)
@@ -1118,7 +1118,7 @@ def test_a_documents_own_declaration_carries_the_description_at_its_own_pointer(
         own=AUTHORITY_OWN,
         shared=AUTHORITY_SHARED,
     )
-    assert "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope):" in text, text
+    assert "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope, AdcpResponse):" in text, text
     # The subclass states both keys, and the base's text is in NEITHER of them.
     assert "THE DOCUMENT SAYS THIS" in text, text
     assert "THE BASE SAYS" not in text, text
@@ -1801,7 +1801,7 @@ def test_breaking_the_shared_reader_reddens_the_product_row_and_the_union_row(
     # being bound and not a probe that never bound one.
     whole = emit.emit(product_at, documents(product_at))
     assert (
-        "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope):"
+        "class ProbeComposing(ProbeMarker, AdCPVersionEnvelope, AdcpResponse):"
         in (whole.files["core/probe_composing.py"])
     ), whole.files["core/probe_composing.py"]
     arm = emit.emit(union_at, documents(union_at))
