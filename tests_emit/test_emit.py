@@ -4462,36 +4462,37 @@ def test_the_serializer_is_set_on_the_schema_the_wrapper_holds_and_not_on_a_defi
     claimed("union bases carrying the root's own fields", with_fields)
 
 
-def test_a_branch_with_no_derivable_identity_takes_its_index_and_the_document_emits() -> None:
-    """D3's last rule, which is a FALLBACK and not a refusal
-    (``adcp-client-python-10l.41``).
+def test_a_branch_whose_candidates_all_answer_nothing_refuses_the_document() -> None:
+    """**§4's candidate list ends in a REFUSAL and never in an index.**
 
-    A branch is named by its ``title``, else by the discriminator ``const``, else by its
-    sorted required set, else by its INDEX among the branches -- ``<Base>Branch<i>``.
-    This test asserted the refusal §4's fourth rung retires: a name is not an acceptance
-    fact, so deriving one from the branch's own position neither widens nor narrows, and
-    the refusal was minting a verdict where the section states a terminus.
+    The six candidates are the branch's own ``title``, the ``const``s it pins, its sorted
+    ``required`` set, the target's derived name where the branch is a bare ``$ref``, the
+    leading word of its ``description``, and the keys its own ``properties`` map states.
+    Where every one of them answers nothing the compiler refuses the document, because
+    ``rebuild-plan.md`` §4 states that ``<Base>Branch<i>`` IS NOT A NAME AND IS NOT
+    EMITTED: an index says only where the branch sat in a list, so
+    ``isinstance(req, AssetRequirementsBranch7)`` obliges a caller to count a document's
+    branches to learn what the branch means.
 
-    What the index must NOT be is a reading of the neighbourhood.  The rule a previous
-    generator reached for -- name the sole classed branch after its PARENT -- makes a
-    class name a function of what its siblings happen to be, so adding a branch renames
-    an unrelated class.  An index is a fact of the branch's own position, so the control
-    below adds a THIRD branch and asserts the first two keep their names;
-    ``tests/test_names_collision.py`` grades the same property on the rule alone.
+    **THIS CLAUSE PINNED THE OPPOSITE AND WAS WRONG ABOUT THE SECTION, NOT ABOUT THE
+    EMITTER.**  It asserted ``class NamelessBranch0(Nameless)`` and
+    ``class NamelessB(Nameless)``, which §4 prohibits and
+    ``tests_emit/test_no_positional_name_is_public.py`` is the gate against -- so the two
+    clauses asserted opposite outcomes and the emitter could not satisfy both.  The index
+    was a real terminus for one revision of §4, between an earlier refusal and the
+    present one; this clause states the present one, and the emitted tree carries no
+    class matching ``class <Word>Branch<digit>``.
 
-    Graded on a bundle of its own, because the fallback has to be reachable with every
-    OTHER keyword satisfied: in the 3.2 bundle an identity-less branch usually sits beside
-    a keyword that refuses first.  The second control is the same document with a title
-    on the first arm, which takes rung 1 and proves the index is reached only last.
+    **THE FIXTURE SEPARATES THE TWO ANSWERS, because the first branch here is NAMED.**
+    ``{"properties": {"a": ...}}`` answers candidate six with its own key, so the branch is
+    ``A`` and nothing is refused -- which is why a fixture meaning to reach the refusal
+    must state a branch carrying no declaration fact at all.  ``additionalProperties:
+    False`` on that branch is what separates the pair: with both branches open and the
+    first requiring nothing, ``{"b": ...}`` satisfies both and the dispatch refuses at
+    ``/`` before any branch is named.
 
-    **The first branch is CLOSED, and that is one of the "other keywords satisfied".**
-    §4's third dispatch source reached this fixture at ``salesagent-j3k2l.67``: with both
-    branches open and the first requiring nothing, ``{"b": ...}`` satisfies BOTH, so the
-    branches overlap and the dispatch refuses at ``/`` before any branch is named.
-    ``additionalProperties: false`` on the first branch makes it forbid the ``b`` the
-    second requires, which separates the pair -- and it adds no identity, so the branch
-    still has no ``title``, no ``const`` pin and no ``required`` set, which is what this
-    test is about.
+    A name is a fact of the branch's own declaration, so a branch APPENDED to the
+    combinator adds a class and moves no existing name; the control below asserts that.
     """
     nameless = {
         "title": "Nameless",
@@ -4516,13 +4517,13 @@ def test_a_branch_with_no_derivable_identity_takes_its_index_and_the_document_em
     out = emit.emit(BUNDLE_FIXTURE, ["x.json"])
     assert out.refusals == {}, out.refusals
     assert out.emitted == {"x.json": "adcp.types._schemas.x"}, out.emitted
-    # The FIRST arm has no identity and takes the index; the SECOND states ``required``,
-    # which is rung 3 and outranks it -- so the two rungs are visible in one module.
-    assert "class NamelessBranch0(Nameless)" in out.files["x.py"], out.files["x.py"]
-    assert "class NamelessB(Nameless)" in out.files["x.py"], out.files["x.py"]
+    # Candidate six on the first branch, candidate three on the second -- its `required`
+    # set outranks the property key, so the two candidates are visible in one module.
+    assert "class A(Nameless)" in out.files["x.py"], out.files["x.py"]
+    assert "class B(Nameless)" in out.files["x.py"], out.files["x.py"]
+    assert "Branch0" not in out.files["x.py"], out.files["x.py"]
 
-    # The row's acceptance criterion through the whole emitter: a branch APPENDED to the
-    # combinator adds a class and moves no existing name.
+    # A branch APPENDED adds a class and moves no existing name.
     grown = json.loads(json.dumps(nameless))
     grown["oneOf"].append(
         {"type": "object", "properties": {"c": {"type": "string"}}, "required": ["c"]}
@@ -4530,19 +4531,26 @@ def test_a_branch_with_no_derivable_identity_takes_its_index_and_the_document_em
     (BUNDLE_FIXTURE / "x.json").write_text(json.dumps(grown))
     added = emit.emit(BUNDLE_FIXTURE, ["x.json"])
     assert added.refusals == {}, added.refusals
-    assert "class NamelessBranch0(Nameless)" in added.files["x.py"], added.files["x.py"]
-    assert "class NamelessB(Nameless)" in added.files["x.py"], added.files["x.py"]
-    assert "class NamelessC(Nameless)" in added.files["x.py"], added.files["x.py"]
+    for word in ("class A(Nameless)", "class B(Nameless)", "class C(Nameless)"):
+        assert word in added.files["x.py"], added.files["x.py"]
 
-    # And the index is the LAST rung: a title on the same branch takes rung 1 and the
-    # positional name is not emitted at all.
+    # The FIRST candidate outranks the sixth: a title on the same branch takes it.
     titled = json.loads(json.dumps(nameless))
-    titled["oneOf"][0]["title"] = "The First Arm"
+    titled["oneOf"][0]["title"] = "The First Branch"
     (BUNDLE_FIXTURE / "x.json").write_text(json.dumps(titled))
     control = emit.emit(BUNDLE_FIXTURE, ["x.json"])
     assert control.refusals == {}, control.refusals
-    assert "TheFirstArm" in control.files["x.py"], control.files["x.py"]
-    assert "Branch0" not in control.files["x.py"], control.files["x.py"]
+    assert "TheFirstBranch" in control.files["x.py"], control.files["x.py"]
+
+    # AND THE TERMINUS: a branch stating no title, no const, no required set, no $ref,
+    # no description and no properties answers every candidate with nothing, and §4's
+    # own sentence is that the compiler REFUSES the document rather than indexing it.
+    anonymous = json.loads(json.dumps(nameless))
+    anonymous["oneOf"][0] = {"type": "object", "additionalProperties": False}
+    (BUNDLE_FIXTURE / "x.json").write_text(json.dumps(anonymous))
+    terminus = emit.emit(BUNDLE_FIXTURE, ["x.json"])
+    assert "x.json" in terminus.refusals, terminus.refusals
+    assert "Branch0" not in "".join(terminus.files.values()), terminus.files
     shutil.rmtree(BUNDLE_FIXTURE)
 
 
@@ -9017,11 +9025,13 @@ def test_a_const_node_is_a_literal_over_the_value_it_pins() -> None:
     }
     model, text = _constructed(doc)
     # the import is the COMPILER's: the row adds none, and dmcg reports the one its
-    # own rendering needs.
-    assert "from typing import ClassVar, Literal" in text, text
-    assert "typed: Literal['collection_list_changed']" in text, text
-    assert "typeless: Literal['asap']" in text, text
-    assert "flag: Literal[True]" in text, text
+    # own rendering needs.  `Annotated` joined that set when a node admitting exactly one
+    # value gained `PinnedDefault`, which CLAUDE.md states as the intent -- the value
+    # cannot differ, so the default decides nothing for the caller.
+    assert "from typing import Annotated, ClassVar, Literal" in text, text
+    assert "typed: Annotated[Literal['collection_list_changed'], PinnedDefault]" in text, text
+    assert "typeless: Annotated[Literal['asap'], PinnedDefault]" in text, text
+    assert "flag: Annotated[Literal[True], PinnedDefault]" in text, text
 
     # and the Literal is the accepted set, not an annotation: the pinned value in,
     # anything else out.

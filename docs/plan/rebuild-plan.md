@@ -191,7 +191,9 @@ says which.
 **Two more are banned for the same reason.** *"Arm"* is a **branch** — a
 member of a `oneOf` or `anyOf` is a branch, the class emitted for it is a branch class, and §4's
 dispatch sources already say *branch*. Nothing is gained by a second word for one concept, and
-`_branch_models`, `_BRANCH_DISCRIMINATOR` and `…Branch<N>` all say which word the code uses.
+`_branch_models` and `_BRANCH_DISCRIMINATOR` both say which word the code uses. `…Branch<N>` is
+**not** a third witness: §4 states that `<Base>Branch<i>` is not a name and is not emitted, and the
+tree carries no class matching it, so citing it here as a code spelling contradicts §4.
 *"Set"* is a **set** — the portable set, the declared set, the set a check ranges over.
 A count is stated over a set, and `bundle.portable` returns one.
 

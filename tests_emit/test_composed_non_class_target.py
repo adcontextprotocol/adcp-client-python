@@ -390,7 +390,7 @@ def test_a_mapping_beside_declared_fields_emits_a_class_with_a_typed_store() -> 
     assert declared["/properties/profiles"], declared
     assert "extra='allow'" in text, text
     assert "__pydantic_extra__: dict[" in text, text
-    assert "adcp: Annotated[Adcp | None" in text, text
+    assert "adcp: Annotated[AdcpProfile | None" in text, text
     # §6 clause 3, "silence inherits": the composed node states no description of its own
     # and the composed document states the target's at this pointer.
     assert "Per-protocol data keyed by namespace." in text, text
