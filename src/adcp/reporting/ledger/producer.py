@@ -39,6 +39,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequenc
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
+from time import perf_counter
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -179,6 +180,18 @@ __all__ = [
 ]
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def _acquisition_timing() -> AsyncIterator[None]:
+    start = perf_counter()
+    try:
+        yield
+    finally:
+        logger.info(
+            "reporting_task_timing",
+            extra={"phase": "acquisition", "elapsed_ms": (perf_counter() - start) * 1000},
+        )
 
 
 @dataclass(frozen=True)
@@ -1423,6 +1436,7 @@ class ReportingProducer:
         ) as acquired:
             yield acquired
 
+    @_acquisition_timing()
     async def _acquire_pending(
         self,
         configuration: ReportingConfiguration,
