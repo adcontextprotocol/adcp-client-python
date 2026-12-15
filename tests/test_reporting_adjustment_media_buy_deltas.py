@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from adcp_reporting_storage import PgReportingReconciliationStore
 from adcp_reporting_storage.migrations import migrate, migrations
+from adcp_reporting_storage.outbox._schema import REQUIRED_OBJECTS, _digest, schema_objects
 
 from adcp.reporting import ReportingReconciliationError
 from adcp.reporting._reconcile import _validate_read_ledger
@@ -271,6 +272,88 @@ async def test_additive_upgrade_preserves_existing_adjustment_row() -> None:
                     " WHERE reporting_adjustment_id = %s",
                     (adjustment.reporting_adjustment_id,),
                 )
+
+
+async def test_delta_receipt_keeps_published_guard_and_full_digest() -> None:
+    async with isolated_reporting_pool() as pool:
+        store = PgReportingReconciliationStore(pool=pool, clock=lambda: NOW)
+        await store.create_schema()
+        state = await scenario(store)
+        adjustment = _adjustment(
+            state.revision.reporting_revision_id,
+            deltas=(_entry(state.obligation.media_buy_ids[0], "6", "3.00"),),
+        )
+        await store.commit_adjustment(adjustment)
+        async with pool.connection() as connection:
+            objects = await schema_objects(connection)
+            trigger_names = [
+                row[0]
+                for row in await (
+                    await connection.execute(
+                        "SELECT tgname FROM pg_trigger"
+                        " WHERE tgrelid = 'reporting_reconciliation_records'::regclass"
+                        " AND NOT tgisinternal AND tgname IN"
+                        " ('reporting_adjustment_digest_prepare_v2',"
+                        " 'reporting_reconciliation_guard',"
+                        " 'reporting_z_adjustment_digest_restore_v2')"
+                        " ORDER BY tgname"
+                    )
+                ).fetchall()
+            ]
+        assert (
+            objects[
+                "function:reporting_reconciliation_evidence(r reporting_reconciliation_records)"
+            ]["fingerprint"]
+            == "a4da1979850b457d288924c30e1b8c6494d88a0fbc872c421d3aee7916159971"
+        )
+        added_objects = {
+            "column:reporting_adjustments.media_buy_deltas",
+            "function:reporting_adjustment_digest_prepare_v2()",
+            "function:reporting_adjustment_digest_restore_v2()",
+            "function:reporting_adjustment_digest_v2(adjustment reporting_adjustments,"
+            " include_media_buy_deltas boolean)",
+            "function:reporting_adjustment_media_buy_deltas_immutable()",
+            "trigger:reporting_adjustments.reporting_adjustment_media_buy_deltas_immutable",
+            "trigger:reporting_reconciliation_records.reporting_adjustment_digest_prepare_v2",
+            "trigger:reporting_reconciliation_records.reporting_z_adjustment_digest_restore_v2",
+        }
+        assert added_objects <= REQUIRED_OBJECTS.keys()
+        published_objects = {
+            key: value for key, value in REQUIRED_OBJECTS.items() if key not in added_objects
+        }
+        assert _digest(published_objects) == (
+            "84b39abcb30b4867dd80ce39f1dc7d9e02d7ea951e54f3c449d2cab54785f95a"
+        )
+        assert all(objects[key] == expected for key, expected in published_objects.items())
+        assert trigger_names == [
+            "reporting_adjustment_digest_prepare_v2",
+            "reporting_reconciliation_guard",
+            "reporting_z_adjustment_digest_restore_v2",
+        ]
+
+        digest = adjustment_to_wire(adjustment)["canonical_adjustment_sha256"]
+        await store.record_adjustment_receipt(
+            ReportingAdjustmentReceiptRecord(
+                state.attempt.scope,
+                "receipt-versioned-digest",
+                adjustment.reporting_adjustment_id,
+                state.revision.reporting_revision_id,
+                "accepted",
+                digest,
+                END + timedelta(seconds=7),
+            )
+        )
+        async with pool.connection() as connection:
+            row = await (
+                await connection.execute(
+                    "SELECT payload, content_sha256 FROM reporting_reconciliation_records"
+                    " WHERE account_id = %s AND record_kind = 'adjustment_receipt'",
+                    (adjustment.account_id,),
+                )
+            ).fetchone()
+        assert row is not None
+        assert row[0]["observed_adjustment_sha256"] == digest
+        assert row[1] == hashlib.sha256(canonical_json_utf8_v1(row[0])).hexdigest()
 
 
 async def test_reconciliation_reads_breakdown_and_refuses_wrong_sum() -> None:
