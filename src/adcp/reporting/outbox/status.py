@@ -6,9 +6,13 @@ projector nor the sweeper performs HTTP or supplies a second persistence seam.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Protocol, runtime_checkable
+from time import perf_counter
+from typing import Any, Literal, Protocol, runtime_checkable
 from uuid import uuid4
 
 from adcp.reporting.ledger.models import ReportingDeliveryEscalation
@@ -22,10 +26,34 @@ from adcp.reporting.ledger.notification_models import (
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusProjectionResult,
+    _projection_timing,
+    _ProjectionTiming,
     apply_intents_to_snapshot,
     lifecycle_intents,
 )
 from adcp.reporting.revision_selection import REPORTING_SELECTOR_VERSION
+
+logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _status_timing(phase: Literal["projection", "sweep"]) -> Iterator[None]:
+    timing = _ProjectionTiming()
+    token = _projection_timing.set(timing)
+    start = perf_counter()
+    try:
+        yield
+    finally:
+        _projection_timing.reset(token)
+        logger.info(
+            "reporting_task_timing",
+            extra={
+                "phase": phase,
+                "elapsed_ms": (perf_counter() - start) * 1000,
+                "projection_cpu_ms": timing.cpu_ns / 1_000_000,
+                "scopes": timing.scopes,
+            },
+        )
 
 
 @dataclass(frozen=True)
@@ -191,7 +219,8 @@ class ReportingStatusProjector:
     store: StatusNotificationStore
 
     async def run_once(self, *, account_id: str) -> StatusTurn:
-        return await self.store.project_one(account_id=account_id)
+        with _status_timing("projection"):
+            return await self.store.project_one(account_id=account_id)
 
     async def rebuild_once(self) -> StatusTurn:
         """Reproject one populated old scope's account, without an account list."""
@@ -214,10 +243,13 @@ class ReportingStatusSweeper:
     lease_seconds: float = 30
 
     async def run_once(self, *, account_id: str) -> StatusTurn:
-        lease = await self.store.claim_due(account_id=account_id, lease_seconds=self.lease_seconds)
-        if lease is None:
-            return StatusTurn(False)
-        return await self.store.complete_due(lease)
+        with _status_timing("sweep"):
+            lease = await self.store.claim_due(
+                account_id=account_id, lease_seconds=self.lease_seconds
+            )
+            if lease is None:
+                return StatusTurn(False)
+            return await self.store.complete_due(lease)
 
 
 def advance_checkpoint(

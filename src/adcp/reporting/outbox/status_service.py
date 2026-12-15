@@ -2,41 +2,14 @@
 
 from __future__ import annotations
 
-import logging
-from collections.abc import Iterator
-from contextlib import contextmanager
-from time import perf_counter
-from typing import Literal, Protocol
+from typing import Protocol
 
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
-from adcp.reporting.ledger.status_projection import _projection_timing, _ProjectionTiming
 from adcp.reporting.outbox.status import StatusSelectorRebuildStore, StatusTurn
 from adcp.reporting.outbox.status_support import (
     ReportingStatusAccountSurface,
     ReportingStatusSupport,
 )
-
-logger = logging.getLogger(__name__)
-
-
-@contextmanager
-def _status_timing(phase: Literal["projection", "sweep"]) -> Iterator[None]:
-    timing = _ProjectionTiming()
-    token = _projection_timing.set(timing)
-    start = perf_counter()
-    try:
-        yield
-    finally:
-        _projection_timing.reset(token)
-        logger.info(
-            "reporting_task_timing",
-            extra={
-                "phase": phase,
-                "elapsed_ms": (perf_counter() - start) * 1000,
-                "projection_cpu_ms": timing.cpu_ns / 1_000_000,
-                "scopes": timing.scopes,
-            },
-        )
 
 
 class ReportingStatusNotificationLifecycle(Protocol):
@@ -115,8 +88,7 @@ class ReportingStatusService:
         self._require_account(account_id=account_id, surface=surface)
         if self.support.projector is None:
             raise ReportingNotificationError("status_projector_unavailable")
-        with _status_timing("projection"):
-            return await self.support.projector.run_once(account_id=account_id)
+        return await self.support.projector.run_once(account_id=account_id)
 
     async def rebuild_selector_once(self) -> StatusTurn:
         """Indexed C cutover, including retained accounts outside current registrations."""
@@ -136,8 +108,7 @@ class ReportingStatusService:
         self._require_account(account_id=account_id, surface=surface)
         if self.support.sweeper is None:
             raise ReportingNotificationError("status_sweeper_unavailable")
-        with _status_timing("sweep"):
-            return await self.support.sweeper.run_once(account_id=account_id)
+        return await self.support.sweeper.run_once(account_id=account_id)
 
     async def expand_once(self, *, account_id: str) -> bool:
         surface = await self._account_surface()

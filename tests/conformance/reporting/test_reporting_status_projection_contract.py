@@ -616,7 +616,8 @@ def test_snapshot_fanout_preserves_complete_projections_across_replay() -> None:
         )
 
 
-async def test_reporting_task_timings(status_harness, caplog) -> None:
+@pytest.mark.parametrize("via_service", [False, True])
+async def test_reporting_task_timings(status_harness, caplog, via_service: bool) -> None:
     from adcp.reporting.ledger.producer import ProducerOfferings, ReportingProducer
     from adcp.reporting.outbox import (
         ReportingStatusProjector,
@@ -631,16 +632,20 @@ async def test_reporting_task_timings(status_harness, caplog) -> None:
     config = configuration()
     await h.ledger.put_configuration(config)
     await h.status.baseline(account_id=config.account_id)
+    projector = ReportingStatusProjector(h.status)
+    sweeper = ReportingStatusSweeper(h.status)
     service = ReportingStatusService(
         ReportingStatusSupport(
             store=h.status,
             worker=NotificationHarness(h.reliable).worker(),
-            projector=ReportingStatusProjector(h.status),
-            sweeper=ReportingStatusSweeper(h.status),
+            projector=projector,
+            sweeper=sweeper,
             account_ids=(config.account_id,),
             account_surface_complete=True,
         )
     )
+    project = service.project_dirty_once if via_service else projector.run_once
+    sweep = service.sweep_due_once if via_service else sweeper.run_once
     producer = ReportingProducer(
         source=UncalledSource(), offerings=ProducerOfferings(), store=h.ledger
     )
@@ -648,9 +653,9 @@ async def test_reporting_task_timings(status_harness, caplog) -> None:
         await producer.run_configuration(config, now=START)
         h.clock.now = END
         await h.ledger.commit_obligation(obligation_for(config))
-        await service.project_dirty_once(account_id=config.account_id)
+        await project(account_id=config.account_id)
         h.clock.now = END + timedelta(days=1)
-        await service.sweep_due_once(account_id=config.account_id)
+        await sweep(account_id=config.account_id)
     records = [record for record in caplog.records if record.msg == "reporting_task_timing"]
     assert [record.phase for record in records] == ["acquisition", "projection", "sweep"]
     for record in records:
