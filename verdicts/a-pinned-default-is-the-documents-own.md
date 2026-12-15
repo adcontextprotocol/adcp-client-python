@@ -131,3 +131,92 @@ what keeps `0z0u` closed.
 `SyncReportingReceiptsResponse.status` is pinned to `'completed'`. Correcting those 28
 payloads by writing `"status": "completed"` into them would be writing the document back
 into its own instances — correct, and noise. They are not payload defects.
+
+---
+
+# The sibling rule: a branch carries the task state its own SHAPE says it is
+
+**Decided by the owner on 2026-12-15, and it extends the line above rather than crossing
+it.** *"A branch defined by a discriminator should carry that field set to the value that
+defines the branch — asset types, responses, all of that sort."*
+
+The rule above is keyed on **cardinality**: the node admits one value, so a default decides
+nothing. It answers 820 `(branch, field)` pairs. It answers nothing for a response branch
+whose document declares no `status` property at all, and 54 branches are in that position:
+
+```
+media-buy/create-media-buy-response.json#/oneOf/0   title: CreateMediaBuySuccess
+  required: ['media_buy_id', 'confirmed_at', 'revision', 'packages']
+  properties: no `status` key
+```
+
+`status` arrives from `core/protocol-envelope.json`, which **requires** it and types it as
+the nine-value `enums/task-status.json`. So the node admits nine values, the rule above
+declines, and the field stayed required:
+
+```python
+CreateMediaBuySuccessResponse(media_buy_id="mb-1", packages=[],
+                              confirmed_at="2026-01-01T00:00:00Z", revision=1)
+# ValidationError: status  Field required
+```
+
+The caller had to write `status="completed"` — the only answer a synchronous success has.
+
+## What decides the value, and it is never the branch's name
+
+Two facts of the branch's own declaration:
+
+| the branch's own `required` set | the derived state | count |
+|---|---|---|
+| contains `errors` | `failed` | 8 |
+| anything else | `completed` | 46 |
+
+`core/async-response-data.json`'s root description is the normative sentence behind the
+split: *"For completed/failed statuses, use the main task response schema. For rejected
+get_products outcomes and working/input-required/submitted statuses, use the
+status-specific schemas."* A branch of a main task response therefore carries `completed`
+or `failed` and never `working` or `submitted`, and which of the two is the `errors`
+question.
+
+## The annotation is the screen, and it is what keeps the rule off six branches
+
+The field must be typed as `TaskStatus` **exactly**. Measured over the 34 candidates a
+name-keyed reading would have taken, that one test excludes every case it got wrong:
+
+| excluded | why |
+|---|---|
+| `InFlight` (two of them) | the branch is a bare `$ref` to a six-branch union and has no shape of its own, so `status` is the TARGET's type |
+| `GetProductsInFlight` | pins the five-member in-flight enum, so the node admits several and no default is owed |
+| `ListedCreativeNamedFormatReference`, `ListedCreativeCanonicalFormatKind` | `status` is `CreativeStatus` on a creative ITEM, not a task state |
+| `VerifyBrandClaimsResultSuccess` | likewise not the envelope's field |
+
+A rule keyed on the property NAME would have written `completed` onto a creative's approval
+state and onto a response that is still working. That is the `collapsed-disjunction` defect
+and worse: it is wrong on the wire.
+
+## Three properties, and each is asserted
+
+* **The type is NOT narrowed.** The annotation stays `TaskStatus`, so every value the
+  branch's document admits is still constructible —
+  `CreateMediaBuySuccessResponse(**body, status="working")` builds. Narrowing to
+  `Literal['completed']` would refuse a payload the document accepts, which
+  `docs/plan/final-state.md` reading 1 forbids outright. **This is the difference from the
+  rule above**: there the annotation already states the pin, here it must not.
+* **The JSON route still refuses.** `info.mode` and `_strict_validation()` gate the supply
+  exactly as they gate the document-stated pins, so a seller omitting a property its
+  document requires is still told.
+* **A document-stated pin always wins.** `the_branch_status` returns `{}` for any class
+  `the_pins` already answers `status` for, so the two cannot disagree.
+
+## Where it goes, and why it is NOT the emitter
+
+`src/adcp/types/_base.py` — `the_branch_status`, folded in by
+`AdCPBaseModel._supply_the_pins_the_document_states` beside the document-stated pins.
+
+The emitter was the first candidate and is the wrong seam. The emitter supplies a default by
+narrowing `codegen.ir.TypeRef.literals` to a 1-tuple, which `codegen/render.py`'s
+`_admits_one_value` then reads — and that renders `Literal['completed']`, refusing every
+other state the branch admits. The value here is DERIVED from the branch's shape rather than
+STATED by its node, so it belongs where a route can be distinguished and an annotation need
+not move. It is also derivable entirely from facts the class already carries, so no
+re-emission is owed for it.
