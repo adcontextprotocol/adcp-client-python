@@ -9,6 +9,7 @@ MIGRATION_v9_to_v10.md ("Parsing a response does not require ``status``").
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -59,32 +60,43 @@ def test_a_body_missing_a_field_the_document_requires_is_still_refused() -> None
         GetProductsResponse.model_validate_json('{"products": []}')
 
 
-def test_create_media_buy_success_requires_the_status_its_document_does_not_pin() -> None:
-    """**A DEFAULT IS OWED WHERE THE NODE ADMITS ONE VALUE, AND NOWHERE ELSE.**
+def test_a_branch_derives_the_task_state_its_own_shape_says_it_is() -> None:
+    """**A BRANCH CARRIES THE VALUE THAT DEFINES IT, and that holds where the document
+    states no ``const`` as well as where it does** (the owner, 2026-12-15).
 
-    This clause asserted that ``CreateMediaBuySuccessResponse`` reads an absent ``status``
-    as ``completed``. Its branch, ``media-buy/create-media-buy-response.json#/oneOf/0``,
-    states ``required: ["media_buy_id", "confirmed_at", "revision", "packages"]`` and
-    declares **no ``status`` property at all** -- the field arrives from
-    ``core/protocol-envelope.json``, which requires it and types it as the nine-value
-    task-status enum. So the node admits nine values here, not one.
+    ``media-buy/create-media-buy-response.json#/oneOf/0`` requires
+    ``['media_buy_id', 'confirmed_at', 'revision', 'packages']`` and declares no ``status``
+    property, so the field arrives from ``core/protocol-envelope.json`` as the nine-value
+    ``TaskStatus``.  :func:`adcp.types._base.the_pins` therefore answers nothing for it, and
+    this clause asserted the construction was refused -- which was right about the keyword
+    and wrong about the developer experience: a synchronous success has exactly one task
+    state and making a caller write it is asking them to repeat the branch back to the SDK.
 
-    Defaulting it to ``completed`` would be the SDK picking one of the caller's nine
-    options and putting it on the wire unasked, which is the ``collapsed-disjunction``
-    defect. The document's own description names the value a seller SHOULD send --
-    *"top-level `status` is reserved for the protocol-envelope TaskStatus (`completed` on
-    synchronous success)"* -- and prose a human reads is not a keyword a compiler can
-    pin. ``GetProductsSuccess`` is the contrast: its branch states
-    ``status: {"const": "completed"}``, one value, so the default is correct and wanted
-    there.
+    :func:`adcp.types._base.the_branch_status` derives it from the branch's own shape,
+    never from its name: ``errors`` among its required fields means ``failed``, anything
+    else means ``completed``.  ``core/async-response-data.json``'s root description is the
+    normative sentence behind the split -- *"For completed/failed statuses, use the main
+    task response schema.  For rejected get_products outcomes and
+    working/input-required/submitted statuses, use the status-specific schemas."*
+
+    The two controls below are what keep it honest: the JSON route still refuses the
+    omission on the document's own ``required`` keyword, and the field still ADMITS every
+    value the document admits, because the annotation is untouched.
     """
+    built = CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY)
+    assert built.status == TaskStatus.completed
+    assert CreateMediaBuySuccessResponse.model_validate(CREATE_MEDIA_BUY).status == (
+        TaskStatus.completed
+    )
+    #: **THE WIRE ROUTE IS UNTOUCHED.**  A seller that omits a property its document
+    #: requires is sending a non-conforming payload, and the SDK says so.
     with pytest.raises(ValidationError):
-        CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY)
-    with pytest.raises(ValidationError):
-        CreateMediaBuySuccessResponse.model_validate(CREATE_MEDIA_BUY)
-    #: And it constructs the moment the caller states the value the document leaves to it.
-    stated = CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY, status="completed")
-    assert stated.status == TaskStatus.completed
+        CreateMediaBuySuccessResponse.model_validate_json(json.dumps(CREATE_MEDIA_BUY))
+    #: **AND THE TYPE IS NOT NARROWED.**  Deriving a default is not pinning a value: every
+    #: state the branch's document admits is still constructible, which is the one
+    #: direction `docs/plan/final-state.md` reading 1 forbids moving.
+    other = CreateMediaBuySuccessResponse(**CREATE_MEDIA_BUY, status="working")
+    assert other.status == TaskStatus.working
 
 
 @pytest.mark.parametrize(

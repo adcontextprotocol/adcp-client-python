@@ -962,6 +962,80 @@ def pins_default(field: FieldInfo) -> bool:
     return any(isinstance(item, _ThePinIsSupplied) for item in field.metadata)
 
 
+@functools.cache
+def the_branch_status(cls: type[BaseModel]) -> Mapping[str, Any]:
+    """``{"status": the task state this BRANCH is}``, derived from the branch's own shape.
+
+    **THE OWNER'S RULE, 2026-12-15: "a branch defined by a discriminator should carry that
+    field set to the value that defines the branch -- asset types, responses, all of that
+    sort."**  :func:`the_pins` already does that wherever the document PINS the value, at
+    820 ``(branch, field)`` pairs.  This covers the response branches where the document
+    pins nothing and the value is still not the caller's to choose: ``status`` arrives from
+    ``core/protocol-envelope.json``, which requires it and types it as the nine-value
+    ``TaskStatus``, so ``CreateMediaBuySuccess(media_buy_id=…, packages=…, revision=1,
+    confirmed_at=…)`` refused until the caller wrote ``status="completed"`` -- the only
+    answer a synchronous success has.
+
+    **DERIVED FROM THE BRANCH'S SHAPE AND NEVER FROM ITS NAME.**  Two facts decide it and
+    both are the class's own:
+
+    * ``errors`` is a required field of this branch -> ``failed``.  A branch that cannot be
+      built without an error array is the failure branch, and the six that answer here are
+      exactly the six the bundle titles ``*Errors``.
+    * otherwise -> ``completed``.
+
+    ``core/async-response-data.json``'s own root description is the normative sentence
+    behind the division: *"For completed/failed statuses, use the main task response
+    schema.  For rejected get_products outcomes and working/input-required/submitted
+    statuses, use the status-specific schemas."*  So a branch of a MAIN task response
+    carries ``completed`` or ``failed`` and never ``working`` or ``submitted``, and which of
+    the two is the ``errors`` question above.
+
+    **THE ANNOTATION IS THE SCREEN, and it is what keeps the rule off the six it would be
+    wrong for.**  The field has to be typed as ``TaskStatus`` exactly.  Measured over the
+    34 candidates, that one test excludes every case a shape-only reading got wrong:
+
+        InFlight (x2)                       status is the TARGET union's type, because the
+                                            branch is a bare ``$ref`` to a six-branch union
+                                            and has no shape of its own
+        GetProductsInFlight                 pins the five-member in-flight enum, so the node
+                                            admits several and no default is owed
+        ListedCreativeNamedFormatReference  ``status`` is ``CreativeStatus`` on a creative
+        ListedCreativeCanonicalFormatKind   ITEM, not a task state at all
+        VerifyBrandClaimsResultSuccess      likewise not the envelope's field
+
+    A rule keyed on the property NAME would have written ``completed`` onto a creative's
+    approval state and onto a response that is still working, which is the
+    ``collapsed-disjunction`` defect and worse -- it would be wrong on the wire.
+
+    **IT DOES NOT NARROW THE TYPE.**  The annotation stays ``TaskStatus``, so every value
+    the document admits at the branch is still admitted; what changes is only that omitting
+    it on the PYTHON route yields the branch's own state instead of ``Field required``.
+    Narrowing the annotation to ``Literal['completed']`` would refuse a payload the branch's
+    document accepts, which ``docs/plan/final-state.md`` reading 1 forbids outright.
+
+    **AND A DOCUMENT-STATED PIN ALWAYS WINS.**  :func:`the_pins` is consulted first by the
+    caller, so a branch whose document does pin ``status`` takes the document's value and
+    never reaches here -- this answers only where the document is silent.
+    """
+    field = cls.model_fields.get("status")
+    if field is None or not field.is_required():
+        return {}
+    #: Imported here and not at module scope: ``adcp.types.domains`` is the generated tree
+    #: and ``_base`` is below it, so a module-scope import would invert the layering the
+    #: facade's laziness rests on.
+    from adcp.types.domains.enums.task_status import TaskStatus
+
+    if field.annotation is not TaskStatus:
+        return {}
+    if the_pins(cls).get("status") is not None:
+        return {}
+    failed = "errors" in {
+        name for name, one in cls.model_fields.items() if one.is_required()
+    }
+    return {"status": TaskStatus.failed if failed else TaskStatus.completed}
+
+
 def the_pins(cls: type[BaseModel]) -> Mapping[str, Any]:
     """``{the document's property name: the one value it admits}`` for ``cls``'s pinned
     required properties, and ``{}`` for every class that has none.
@@ -2619,8 +2693,13 @@ class AdCPBaseModel(SchemaBound, _UpstreamBaseModel, metaclass=_Dispatching):
         A payload that is not a mapping -- an instance being re-validated, a positional
         root -- has no key set to fold into and is handed on untouched.
         """
-        pins = the_pins(cls)
-        if not pins or info.mode != "python" or _strict_validation():
+        if info.mode != "python" or _strict_validation():
+            return payload
+        #: The document's own pins first, then the branch state :func:`the_branch_status`
+        #: derives where the document states none -- which cannot collide, because that
+        #: function returns ``{}`` for any class ``the_pins`` already answers ``status`` for.
+        pins = {**the_branch_status(cls), **the_pins(cls)}
+        if not pins:
             return payload
         if not isinstance(payload, Mapping):
             return payload
