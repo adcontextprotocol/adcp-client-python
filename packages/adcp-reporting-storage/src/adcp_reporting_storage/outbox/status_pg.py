@@ -52,9 +52,15 @@ from adcp_reporting_storage.ledger.status_snapshot import (
 from adcp_reporting_storage.migration import schema_ahead_error
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
-_KEY = (
-    "account_id, consumer_namespace, delivery_config_id, version, scope_kind, obligation_namespace"
+_KEY_COLUMNS = (
+    "account_id",
+    "consumer_namespace",
+    "delivery_config_id",
+    "version",
+    "scope_kind",
+    "obligation_namespace",
 )
+_KEY = ", ".join(_KEY_COLUMNS)
 _WHERE = (
     "account_id=%s AND consumer_namespace=%s AND delivery_config_id=%s AND version=%s"
     " AND scope_kind=%s AND obligation_namespace=%s"
@@ -193,6 +199,38 @@ def _checkpoint(row: Any) -> StatusCheckpoint | None:
     if row is None or not row[-1]:
         return None
     return StatusCheckpoint(decode_status_scope(row[0]), *row[1:-1])
+
+
+_CHECKPOINT_BATCH_SIZE = 256
+
+
+def _checkpoint_batches(
+    checkpoints: tuple[StatusCheckpoint, ...],
+) -> tuple[tuple[str, int], ...]:
+    """Bound the number of checkpoint snapshots per UPDATE."""
+    batches = []
+    for start in range(0, len(checkpoints), _CHECKPOINT_BATCH_SIZE):
+        rows = []
+        for checkpoint in checkpoints[start : start + _CHECKPOINT_BATCH_SIZE]:
+            rows.append(
+                {
+                    **dict(zip(_KEY_COLUMNS, checkpoint.scope.checkpoint_key, strict=True)),
+                    "scope": asdict(checkpoint.scope),
+                    "fingerprint": checkpoint.fingerprint,
+                    "generation": checkpoint.generation,
+                    "snapshot": checkpoint.snapshot,
+                    "next_due_at": (
+                        checkpoint.next_due_at.isoformat() if checkpoint.next_due_at else None
+                    ),
+                    "source_sequence": checkpoint.source_sequence,
+                    "baseline": checkpoint.baseline,
+                    "publishable": checkpoint.publishable,
+                    "selector_semantics_version": checkpoint.selector_semantics_version,
+                    "selector_writer_floor": checkpoint.selector_writer_floor,
+                }
+            )
+        batches.append((json.dumps(rows), len(rows)))
+    return tuple(batches)
 
 
 class PgStatusNotificationStore:
@@ -347,23 +385,17 @@ class PgStatusNotificationStore:
     ) -> int:
         await self._lock_scopes_on(connection, snapshot)
         snapshot = settled_replay(snapshot)
-        count = 0
+        checkpoints = []
+        events = []
         rows = await (
             await connection.execute(
-                "SELECT scope FROM reporting_status_scope_checkpoints WHERE account_id=%s"
-                " ORDER BY account_id, consumer_namespace, delivery_config_id, version,"
-                " scope_kind, obligation_namespace",
+                f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
+                f" WHERE account_id=%s ORDER BY {_KEY} FOR UPDATE",
                 (snapshot.account_id,),
             )
         ).fetchall()
-        for scope in (decode_status_scope(row[0]) for row in rows):
-            row = await (
-                await connection.execute(
-                    f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints WHERE {_WHERE}"  # nosec B608
-                    " FOR UPDATE",
-                    scope.checkpoint_key,
-                )
-            ).fetchone()
+        for row in rows:
+            scope = decode_status_scope(row[0])
             result = project_status_scope(
                 StatusProjectionInput(
                     snapshot,
@@ -380,11 +412,30 @@ class PgStatusNotificationStore:
                 source_sequence=through,
                 baseline=baseline,
             )
-            await self._write_on(connection, checkpoint)
+            checkpoints.append(checkpoint)
             if event is not None and enqueue:
-                await self._enqueue_status_on(connection, event)
-                count += 1
-        return count
+                events.append(event)
+        for batch, expected in _checkpoint_batches(tuple(checkpoints)):
+            updated = await connection.execute(
+                "UPDATE reporting_status_scope_checkpoints AS c SET"
+                " scope=b.scope, fingerprint=b.fingerprint, generation=b.generation,"
+                " snapshot=b.snapshot, next_due_at=b.next_due_at,"
+                " source_sequence=b.source_sequence,"
+                " baseline=b.baseline, publishable=b.publishable, initialized=TRUE,"
+                " selector_semantics_version=b.selector_semantics_version,"
+                " selector_writer_floor=b.selector_writer_floor"
+                " FROM jsonb_populate_recordset(NULL::reporting_status_scope_checkpoints,"
+                " %s::jsonb) AS b WHERE c.account_id=b.account_id"
+                " AND c.consumer_namespace=b.consumer_namespace"
+                " AND c.delivery_config_id=b.delivery_config_id AND c.version=b.version"
+                " AND c.scope_kind=b.scope_kind AND c.obligation_namespace=b.obligation_namespace",
+                (batch,),
+            )
+            if updated.rowcount != expected:
+                raise ReportingNotificationError("status_projection_fence_lost")
+        for event in events:
+            await self._enqueue_status_on(connection, event)
+        return len(events)
 
     async def _enqueue_status_on(self, connection: Any, event: ReportingDomainEvent) -> None:
         await _enqueue_on(connection, event)

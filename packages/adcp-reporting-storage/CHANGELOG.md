@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* **reporting-storage:** Batch PostgreSQL checkpoint reads and updates to reduce account lock waits during reporting status projection and deadline sweeps.
+
 ## [0.1.0-beta.5](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.1.0-beta.4...adcp-reporting-storage-v0.1.0-beta.5) (2026-11-08)
 
 
