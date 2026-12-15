@@ -56,7 +56,11 @@ from adcp.reporting.outbox.status import (
     revision_transition_from_dirty,
     settled_replay,
 )
-from adcp_reporting_storage.ledger.pg import PG_AVAILABLE, PgReportingLedgerStore
+from adcp_reporting_storage.ledger.pg import (
+    PG_AVAILABLE,
+    PgReportingLedgerStore,
+    _AccountLockTiming,
+)
 from adcp_reporting_storage.ledger.status_snapshot import (
     persist_replay_lifecycles_on,
     read_snapshot_on,
@@ -447,18 +451,34 @@ class PgStatusNotificationStore:
             verify=validate_status_schema,
         )
 
-    async def _lock_status_account(self, connection: Any, account: str | _SweepLock) -> bool:
+    async def _lock_status_account(
+        self,
+        connection: Any,
+        account: str | _SweepLock,
+        *,
+        timing: _AccountLockTiming | None = None,
+    ) -> bool:
         if isinstance(account, _SweepLock):
-            return await self.ledger._lock_account(connection, account.account_id, wait=False)
-        return await self.ledger._lock_account(connection, account)
+            return await self.ledger._lock_account(
+                connection, account.account_id, wait=False, timing=timing
+            )
+        return await self.ledger._lock_account(connection, account, timing=timing)
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str | _SweepLock) -> AsyncIterator[Any]:
-        async with self.ledger._pool.connection() as connection, connection.transaction():
+    async def _transaction(
+        self, account_id: str | _SweepLock, *, phase: str | None = None
+    ) -> AsyncIterator[Any]:
+        locked_account_id = (
+            account_id.account_id if isinstance(account_id, _SweepLock) else account_id
+        )
+        async with (
+            self.ledger._pool.connection() as connection,
+            self.ledger._timed_account_transaction(connection, locked_account_id, phase) as timing,
+        ):
             await connection.execute(
                 "SELECT set_config('adcp.reporting.selector_semantics_version', '2', true)"
             )
-            locked = await self._lock_status_account(connection, account_id)
+            locked = await self._lock_status_account(connection, account_id, timing=timing)
             yield connection if locked else None
 
     async def oldest_due_age_seconds(self, *, account_id: str) -> float | None:
@@ -479,13 +499,15 @@ class PgStatusNotificationStore:
             return age.total_seconds()
 
     @asynccontextmanager
-    async def _sweep_transaction(self, account_id: str, phase: str) -> AsyncIterator[Any]:
+    async def _sweep_transaction(
+        self, account_id: str, phase: str, *, timing_phase: str | None = None
+    ) -> AsyncIterator[Any]:
         # A savepoint cannot release an adopter's outer transaction for backoff.
         attempts = 1 if self.ledger._bound_connection() is not None else _SWEEP_ATTEMPTS
         for attempt in range(attempts):
             if attempt:
                 await sleep((_SWEEP_RETRY_MS + randbelow(_SWEEP_RETRY_MS)) / 1000)
-            async with self._transaction(_SweepLock(account_id)) as connection:
+            async with self._transaction(_SweepLock(account_id), phase=timing_phase) as connection:
                 if connection is not None:
                     yield connection
                     return
@@ -503,11 +525,11 @@ class PgStatusNotificationStore:
         yield None
 
     def _commit_transaction(
-        self, account_id: str, lease: StatusDueLease | None
+        self, account_id: str, lease: StatusDueLease | None, *, phase: str | None = None
     ) -> AbstractAsyncContextManager[Any]:
         if lease is None:
-            return self._transaction(account_id)
-        return self._sweep_transaction(account_id, "commit")
+            return self._transaction(account_id, phase=phase)
+        return self._sweep_transaction(account_id, "commit", timing_phase=phase)
 
     async def _account_on(self, connection: Any, account_id: str) -> int:
         row = await (
@@ -1030,7 +1052,9 @@ class PgStatusNotificationStore:
         *,
         lease: StatusDueLease | None = None,
     ) -> StatusTurn | None:
-        async with self._commit_transaction(value.snapshot.account_id, lease) as connection:
+        async with self._commit_transaction(
+            value.snapshot.account_id, lease, phase="status_projection_commit"
+        ) as connection:
             if connection is None:
                 return StatusTurn(False)
             if lease is not None and not await self._owned_on(connection, lease):
@@ -1052,8 +1076,7 @@ class PgStatusNotificationStore:
         if rebuilding:
             transition = await (
                 await connection.execute(
-                    "SELECT selector_transition FROM reporting_status_accounts"
-                    " WHERE account_id=%s",
+                    "SELECT selector_transition FROM reporting_status_accounts WHERE account_id=%s",
                     (value.snapshot.account_id,),
                 )
             ).fetchone()
@@ -1136,7 +1159,9 @@ class PgStatusNotificationStore:
             try:
                 boundary = await self._boundary_input(account_id)
             except _StatusRebuildRequiredError:
-                async with self._transaction(account_id) as connection:
+                async with self._transaction(
+                    account_id, phase="status_projection_commit"
+                ) as connection:
                     transition = await (
                         await connection.execute(
                             "SELECT selector_transition FROM reporting_status_accounts"
