@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
+from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import cached_property
+from time import thread_time_ns
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
@@ -100,6 +102,19 @@ _IssueScopeKey = tuple[
 ]
 
 
+def _group_configurations(
+    configurations: Sequence[ReportingConfiguration],
+) -> dict[ReportingConfigurationGenerationKey, list[ReportingConfiguration]]:
+    configurations_by_generation: dict[
+        ReportingConfigurationGenerationKey, list[ReportingConfiguration]
+    ] = {}
+    for configuration in configurations:
+        configurations_by_generation.setdefault(configuration.generation_key, []).append(
+            configuration
+        )
+    return configurations_by_generation
+
+
 class _SnapshotIndex:
     """Lookups over one snapshot that a projection would otherwise rescan.
 
@@ -144,6 +159,31 @@ class _SnapshotIndex:
         self._statuses_by_id = statuses_by_id
         self._statuses_by_period = statuses_by_period
         self._owners = tuple(owners)
+
+    @cached_property
+    def configurations_by_generation(
+        self,
+    ) -> dict[ReportingConfigurationGenerationKey, list[ReportingConfiguration]]:
+        return _group_configurations(self._snapshot.configurations)
+
+    @cached_property
+    def official_obligation_ids(self) -> frozenset[str]:
+        return frozenset(
+            revision.reporting_obligation_id
+            for revision in self._snapshot.revisions
+            if revision.finality == "official"
+        )
+
+    @cached_property
+    def closed_periods(
+        self,
+    ) -> dict[ReportingConfigurationGenerationKey, set[tuple[datetime, datetime]]]:
+        closed: dict[ReportingConfigurationGenerationKey, set[tuple[datetime, datetime]]] = {}
+        for obligation in self._snapshot.obligations:
+            closed.setdefault(obligation.generation_key, set()).add(
+                (obligation.period.start, obligation.period.end)
+            )
+        return closed
 
     def obligations_with_id(self, obligation_id: str) -> tuple[ReportingObligationRecord, ...]:
         """The snapshot's obligations with this ID, in snapshot order."""
@@ -642,6 +682,18 @@ def _sorted_issues(issues: Sequence[ReportingIssue]) -> tuple[ReportingIssue, ..
     )
 
 
+@dataclass
+class _ProjectionTiming:
+    scopes: int = 0
+    cpu_ns: int = 0
+
+
+# asyncio.to_thread propagates the turn's context into boundary preparation.
+_projection_timing: ContextVar[_ProjectionTiming | None] = ContextVar(
+    "reporting_projection_timing", default=None
+)
+
+
 def project_status_scope(
     value: StatusProjectionInput, *, find_next_due_at: bool = True
 ) -> StatusProjectionResult:
@@ -656,6 +708,20 @@ def project_status_scope(
     scope of an account grows with scopes x deadline candidates. Each
     reprojection reuses the snapshot's index rather than rebuilding it.
     """
+    timing = _projection_timing.get()
+    if timing is None:
+        return _project_with_deadlines(value, find_next_due_at)
+    start = thread_time_ns()
+    try:
+        return _project_with_deadlines(value, find_next_due_at)
+    finally:
+        timing.cpu_ns += thread_time_ns() - start
+        timing.scopes += 1
+
+
+def _project_with_deadlines(
+    value: StatusProjectionInput, find_next_due_at: bool
+) -> StatusProjectionResult:
     result, candidates = _project(value)
     if result.intents or not find_next_due_at:
         return result
@@ -801,13 +867,7 @@ def project_obligation_status_scopes(
     """Project obligation wire health from an existing account projection."""
     index = value.snapshot._index
     issue_scopes = dict(value.snapshot.issue_scopes)
-    configurations_by_generation: dict[
-        ReportingConfigurationGenerationKey, list[ReportingConfiguration]
-    ] = {}
-    for configuration in result.configurations:
-        configurations_by_generation.setdefault(configuration.generation_key, []).append(
-            configuration
-        )
+    configurations_by_generation = _group_configurations(result.configurations)
     scoped = {}
     for item in result.obligations:
         obligation_id = item.obligation.reporting_obligation_id
@@ -845,11 +905,7 @@ def _missing_obligation_issues(
     if value.scope.reporting_obligation_id is not None:
         return (), set()
     snapshot = value.snapshot
-    closed: dict[ReportingConfigurationGenerationKey, set[tuple[datetime, datetime]]] = {}
-    for obligation in snapshot.obligations:
-        closed.setdefault(obligation.generation_key, set()).add(
-            (obligation.period.start, obligation.period.end)
-        )
+    closed = snapshot._index.closed_periods
     issues: list[ReportingIssue] = []
     deadlines: set[datetime] = set()
     for configuration in configurations:
@@ -867,6 +923,7 @@ def _missing_obligation_issues(
             retained_from,
             value.period_start or retained_from,
         )
+        closed_periods = closed.get(configuration.generation_key, set())
         for period in committed_periods(configuration, near_start=scan_from):
             if value.period_end is not None and period.start >= value.period_end:
                 break
@@ -874,7 +931,7 @@ def _missing_obligation_issues(
                 period.start, period.end, value.period_start, value.period_end
             ):
                 continue
-            if (period.start, period.end) in closed.get(configuration.generation_key, set()):
+            if (period.start, period.end) in closed_periods:
                 continue
             visible_at = period.end + value.period_close_grace
             deadlines.add(visible_at)
@@ -918,9 +975,12 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
     index = snapshot._index
     configurations = tuple(
         c
-        for c in snapshot.configurations
-        if (scope.generation_key is None or c.generation_key == scope.generation_key)
-        and (scope.feed_purpose is None or c.feed_purpose == scope.feed_purpose)
+        for c in (
+            snapshot.configurations
+            if scope.generation_key is None
+            else index.configurations_by_generation.get(scope.generation_key, ())
+        )
+        if (scope.feed_purpose is None or c.feed_purpose == scope.feed_purpose)
         and configuration_selected(
             c,
             delivery_config_ids=value.delivery_config_ids,
@@ -929,11 +989,6 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         )
     )
     generations = {c.generation_key: c for c in configurations}
-    official_obligation_ids = {
-        revision.reporting_obligation_id
-        for revision in snapshot.revisions
-        if revision.finality == "official"
-    }
     obligations = tuple(
         o
         for o in (
@@ -959,7 +1014,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             scope.reporting_obligation_id is not None
             or (generation := generations.get(o.generation_key)) is None
             or period_precedes_cutover(o.period.start, generation.deactivated_at)
-            or o.reporting_obligation_id in official_obligation_ids
+            or o.reporting_obligation_id in index.official_obligation_ids
         )
     )
     intents = tuple(
@@ -1033,7 +1088,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             scope.reporting_obligation_id == obligation.reporting_obligation_id
             and generation is not None
             and not period_precedes_cutover(obligation.period.start, generation.deactivated_at)
-            and obligation.reporting_obligation_id not in official_obligation_ids
+            and not any(revision.finality == "official" for revision in revisions)
         ):
             projection = replace(
                 projection,

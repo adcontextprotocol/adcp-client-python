@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, fields, replace
 from datetime import timedelta
+from types import ModuleType
 
 import pytest
 from adcp_reporting_storage import PgStatusNotificationStore
 
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
+    ReportingAdjustmentRecord,
     ReportingSubscriptionGeneration,
     revision_content_sha256,
+    status_projection,
 )
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
@@ -21,6 +24,8 @@ from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusProjectionInput,
     project_status_scope,
+    projection_scopes,
+    with_replay_lifecycles,
 )
 from adcp.reporting.outbox import (
     InMemoryStatusNotificationStore,
@@ -36,7 +41,7 @@ from adcp.reporting.outbox.status import (
 )
 
 from ._generation_support import END, START, configuration, obligation_for, revision_for
-from ._reliable_support import reliable_factory
+from ._reliable_support import NotificationHarness, reliable_factory
 from .test_reporting_notification_outbox import statement
 
 
@@ -486,3 +491,171 @@ def test_account_level_checkpoint_identity_is_unchanged():
     assert offering.checkpoint_key[:6] == scope.checkpoint_key[:6]
     assert offering.checkpoint_key[-1] == "pkg"
     assert offering.checkpoint_digest != scope.checkpoint_digest
+
+
+class _CountedRecords(tuple):
+    scans = 0
+
+    def __iter__(self):
+        self.scans += 1
+        return super().__iter__()
+
+
+def test_scope_fanout_bounds_account_scans() -> None:
+    config = replace(configuration(), deactivated_at=START)
+    obligation = obligation_for(config)
+    revision, _ = revision_for(obligation)
+    revisions = _CountedRecords((revision,))
+    configs = _CountedRecords((config,))
+    obligations = _CountedRecords((obligation,))
+    snapshot = ReportingStatusSnapshot("acct_a", END, configs, obligations, revisions)
+    single = StatusProjectionInput(snapshot, ReportingStatusScope.for_obligation(obligation))
+    broad = replace(single, scope=replace(single.scope, reporting_obligation_id=None))
+    project_status_scope(single)
+    # Only the revision buckets need an account scan for an obligation.
+    assert revisions.scans == 1
+    for _ in range(3):
+        project_status_scope(single)
+    assert revisions.scans == 1
+    config_scans = configs.scans
+    for _ in range(3):
+        project_status_scope(broad, find_next_due_at=False)
+    assert revisions.scans <= 2
+    assert configs.scans == config_scans
+    # One pass for indexing, one for closed periods, one selection per broad view.
+    assert obligations.scans <= 5
+
+
+def _projection_history() -> tuple[ReportingStatusSnapshot, ...]:
+    current = replace(configuration(), delivery_config_version=2, deactivated_at=None)
+    retired = replace(configuration(), deactivated_at=START)
+    pending = configuration(consumer_id="other")
+    first = obligation_for(retired)
+    second = replace(obligation_for(current), reporting_obligation_id="rpo_current")
+    original, _ = revision_for(second)
+    restatement, _ = revision_for(second, suffix="restated")
+    restatement = replace(
+        restatement,
+        created_at=END + timedelta(minutes=1),
+        supersedes_reporting_revision_id=original.reporting_revision_id,
+    )
+    official, _ = revision_for(first, suffix="official")
+    official = replace(
+        official,
+        finality="official",
+        finality_basis="source_final",
+        finality_policy_id="close",
+        finalized_at=END,
+        readable=False,
+    )
+    correction = ReportingAdjustmentRecord(
+        "adj_1",
+        first.account_id,
+        official.reporting_revision_id,
+        "source_correction",
+        END,
+        END + timedelta(days=1),
+        (("impressions", "-1"),),
+        END,
+        END,
+    )
+    initial = ReportingStatusSnapshot(
+        first.account_id,
+        END,
+        (retired, current, pending),
+        (first, second, obligation_for(pending)),
+        (original,),
+    )
+    revised = replace(
+        initial,
+        as_of=END + timedelta(hours=2),
+        revisions=(restatement, official, original),
+        adjustments=(correction,),
+        statuses=(statement(second), statement(second, consumer="other")),
+    )
+    return initial, revised, replace(revised, as_of=END + timedelta(days=2))
+
+
+def _assert_replay_equivalence(reference: ModuleType) -> None:
+    """Compare every result field against isolated projections from a reference module."""
+    prior = None
+    for captured in _projection_history():
+        snapshot = with_replay_lifecycles(captured, prior)
+        records = {f.name: getattr(snapshot, f.name) for f in fields(snapshot)}
+        for scope in (*projection_scopes(snapshot), ReportingStatusScope(snapshot.account_id)):
+            for enabled in (True, False):
+                for history in (None, ()):
+                    value = StatusProjectionInput(
+                        snapshot, scope, consumer_status_enabled=enabled, reconciliation=history
+                    )
+                    for request in (
+                        value,
+                        replace(
+                            value, period_start=START, period_end=END, media_buy_ids=("mb_acct_a",)
+                        ),
+                        replace(value, delivery_config_ids=("missing",)),
+                    ):
+                        isolated = reference.ReportingStatusSnapshot(**records)
+                        expected = reference.project_status_scope(
+                            replace(request, snapshot=isolated)
+                        )
+                        assert asdict(project_status_scope(request)) == asdict(expected)
+        prior = snapshot
+
+
+def test_snapshot_fanout_preserves_complete_projections_across_replay() -> None:
+    _assert_replay_equivalence(status_projection)
+    initial, revised, _ = _projection_history()
+    single = ReportingStatusScope.for_obligation(initial.obligations[0])
+    broad = replace(single, reporting_obligation_id=None)
+    assert not project_status_scope(StatusProjectionInput(initial, broad)).obligations
+    assert project_status_scope(StatusProjectionInput(initial, single)).health == "complete"
+    for scope in (single, broad):
+        assert (
+            project_status_scope(StatusProjectionInput(revised, scope)).health == "action_required"
+        )
+
+
+async def test_reporting_task_timings(status_harness, caplog) -> None:
+    from adcp.reporting.ledger.producer import ProducerOfferings, ReportingProducer
+    from adcp.reporting.outbox import (
+        ReportingStatusProjector,
+        ReportingStatusService,
+        ReportingStatusSupport,
+    )
+
+    from ._generation_support import UncalledSource
+
+    h = status_harness
+    h.clock.now = START
+    config = configuration()
+    await h.ledger.put_configuration(config)
+    await h.status.baseline(account_id=config.account_id)
+    service = ReportingStatusService(
+        ReportingStatusSupport(
+            store=h.status,
+            worker=NotificationHarness(h.reliable).worker(),
+            projector=ReportingStatusProjector(h.status),
+            sweeper=ReportingStatusSweeper(h.status),
+            account_ids=(config.account_id,),
+            account_surface_complete=True,
+        )
+    )
+    producer = ReportingProducer(
+        source=UncalledSource(), offerings=ProducerOfferings(), store=h.ledger
+    )
+    with caplog.at_level("INFO"):
+        await producer.run_configuration(config, now=START)
+        h.clock.now = END
+        await h.ledger.commit_obligation(obligation_for(config))
+        await service.project_dirty_once(account_id=config.account_id)
+        h.clock.now = END + timedelta(days=1)
+        await service.sweep_due_once(account_id=config.account_id)
+    records = [record for record in caplog.records if record.msg == "reporting_task_timing"]
+    assert [record.phase for record in records] == ["acquisition", "projection", "sweep"]
+    for record in records:
+        assert record.elapsed_ms >= 0
+        assert not hasattr(record, "account_id")
+    for record in records[1:]:
+        assert record.projection_cpu_ms > 0
+        assert record.scopes > 0
