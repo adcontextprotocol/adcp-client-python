@@ -11,8 +11,8 @@
   ``backfill_on_regrant``, ``dimensions``) is present when and only when
   ``configuration_tasks`` lists ``sync_principal``.
 * Advertising subscriptions also requires the ``media_buy.reporting_subscriptions``
-  experimental feature and ``reporting_subscriptions`` in
-  ``adcp.principal.supported_sections``.
+  experimental feature and ``reporting_subscriptions`` in the ``supported_sections`` list of the
+  ``adcp.principal`` capability block.
 
 A seller that does not serve subscriptions keeps its existing block: these
 helpers leave it byte-for-byte unchanged when ``support`` is ``None``.
@@ -29,7 +29,7 @@ from adcp.reporting.subscriptions.resolution import STANDARD_REPORTING_DIMENSION
 
 #: Experimental feature id for principal-level reporting subscriptions.
 REPORTING_SUBSCRIPTIONS_FEATURE = "media_buy.reporting_subscriptions"
-#: ``adcp.principal.supported_sections`` value for the section.
+#: ``supported_sections`` value of the ``adcp.principal`` block, for the section.
 REPORTING_SUBSCRIPTIONS_SECTION = "reporting_subscriptions"
 _DIMENSION = re.compile(r"[a-z][a-z0-9_]*")
 

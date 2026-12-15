@@ -64,6 +64,7 @@ from __future__ import annotations
 import ast
 import functools
 import importlib
+import pkgutil
 import re
 import subprocess
 from dataclasses import fields as dataclass_fields
@@ -325,6 +326,49 @@ def _resolves_somewhere(token: str, scope: str | None = None) -> bool | None:
     return False if any(a is False for a in answers) else None
 
 
+@functools.cache
+def _submodules() -> frozenset[str]:
+    """The top-level submodule names of ``adcp``, asked of the package's own path."""
+    import adcp
+
+    return frozenset(module.name for module in pkgutil.iter_modules(adcp.__path__))
+
+
+def _is_an_import_claim(dotted: str) -> bool:
+    """Is this ``adcp``-rooted path something a consumer can TYPE AS AN IMPORT?
+
+    **THE ADCP WIRE NAMESPACE IS ALSO ROOTED AT ``adcp.``, so a dotted path is not
+    evidence of an import on its own.**  ``get_adcp_capabilities`` answers an ``adcp``
+    object, and its keys are spelled the way this package's modules are:
+
+        src/adcp/server/implementation.py:1
+            '''Self-reported ``adcp.implementation.sdks[]`` for ``get_adcp_capabilities``.
+
+        src/adcp/compat/versions.py:233
+            ``adcp.supported_versions`` is optional in ``get_adcp_capabilities``.
+
+    Both name a JSON key, neither names a module, and both are correct prose.  Grading
+    them as imports reported seven shipped sentences as defects whose repair -- "either
+    the path arrives or the sentence goes" -- would have deleted accurate documentation
+    of a response the SDK emits.
+
+    **THE TEST IS THE SECOND SEGMENT, because that is what an import needs.**
+    ``import adcp.types`` works and ``import adcp.supported_versions`` cannot, so a path
+    whose second segment is not a submodule of the package is not an import claim however
+    it is punctuated.  This keeps the coverage the clause exists for: the defect
+    ``constraints.py`` shipped for its whole life named ``adcp.types.*``, and ``types``
+    is a submodule.
+
+    A path of ONE segment is not graded here either -- bare ``adcp`` imports by
+    definition and the regex cannot produce it.  A ``codegen``-rooted path is graded
+    whole, since no wire namespace collides with it.
+    """
+    parts = dotted.split(".")
+    if parts[0] != "adcp":
+        return True
+    return len(parts) > 1 and parts[1] in _submodules()
+
+
 def prose(path: Path) -> list[str]:
     """Every docstring and every comment in one module, as text.
 
@@ -392,6 +436,8 @@ def test_every_import_path_the_shipped_prose_names_resolves(path: Path) -> None:
             token = match.group(0)
             if "<" in token:
                 continue  # clause 2's, and it reports them with its own reason
+            if not _is_an_import_claim(token):
+                continue  # the AdCP WIRE namespace, which this clause cannot grade
             if resolve(token) is not False:
                 continue
             assert not mine, (

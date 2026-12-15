@@ -114,7 +114,7 @@ def json_pointer(*tokens: str | int) -> str:
 def principal_ref_for(
     principal: PrincipalRef | str | Any | None, *, tenant_id: str | None = None
 ) -> PrincipalRef | None:
-    """The :class:`~adcp.PrincipalRef` of a caller, or ``None`` when it is unknown.
+    """The :class:`~adcp._principal_ref.PrincipalRef` of a caller, or ``None`` when it is unknown.
 
     Accepts a ``PrincipalRef``, a principal id string (scoped to ``tenant_id``)
     or a :class:`~adcp.server.ToolContext`-shaped object exposing
