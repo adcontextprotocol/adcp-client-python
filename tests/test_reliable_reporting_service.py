@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -38,8 +39,10 @@ from adcp.reporting.service import (
     ReliableReportingService,
     ReliableReportingState,
     ReportingAccountContext,
+    _current_daily_due,
 )
 from adcp.reporting.source import (
+    ReportingFinalityEvidenceV1,
     ReportingSourceCapabilitiesV1,
     reporting_source_capabilities_sha256_v1,
 )
@@ -1353,6 +1356,162 @@ async def test_latest_subday_service_filters_definitions_without_the_turn_lock()
         assert len(adapter.calls) == 1
     finally:
         await service.close()
+
+
+async def test_due_daily_official_runs_before_bounded_subday_catch_up() -> None:
+    subday = replace(
+        _configuration("aaa-history"),
+        schedule=ReportingScheduleSpec(
+            period_duration="PT5M", delivery_sla="PT2M", alignment="utc"
+        ),
+        activated_at=NOW - timedelta(days=8),
+    )
+    daily = replace(
+        _configuration("zzz-daily"),
+        schedule=ReportingScheduleSpec(period_duration="P1D", delivery_sla="PT5M", alignment="utc"),
+        required_finality="official",
+        activated_at=NOW - timedelta(days=2),
+        definition=replace(
+            DEFINITION,
+            finality_policy=ReportingSourceFinalPolicy("daily-close", "delivery.is_final"),
+        ),
+    )
+    subday_public = _capability_offering("aaa-history")
+    subday_public["schedule"] = {
+        "period_duration": "PT5M",
+        "delivery_sla": "PT2M",
+        "alignment": "utc",
+    }
+    daily_public = _capability_offering("zzz-daily")
+    daily_public.update(
+        schedule={
+            "period_duration": "P1D",
+            "delivery_sla": "PT5M",
+            "alignment": "utc",
+        },
+        supported_finality=["official"],
+    )
+    contexts = {
+        subday.delivery_config_id: replace(
+            _account_context(subday), capability_offering=subday_public
+        ),
+        daily.delivery_config_id: replace(
+            _account_context(daily),
+            snapshot_offering_id=None,
+            official_offering_id=OFFICIAL_OFFERING_ID,
+            capability_offering=daily_public,
+        ),
+    }
+    service = ReliableReportingService.memory(
+        account_context=lambda configuration: contexts[configuration.delivery_config_id],
+        clock=lambda: NOW,
+    )
+    catch_up_blocked = asyncio.Event()
+    release_catch_up = asyncio.Event()
+    call_order: list[str] = []
+
+    class BlockingSubdayAdapter(ScriptedReportingAdapter):
+        async def fetch_slice(self, request: Any) -> Any:
+            self.calls.append(request)
+            call_order.append("subday")
+            catch_up_blocked.set()
+            await release_catch_up.wait()
+            return self._next()
+
+    class DailyAdapter(ScriptedReportingAdapter):
+        async def fetch_slice(self, request: Any) -> Any:
+            self.calls.append(request)
+            call_order.append("daily")
+            return self._next()
+
+    subday_adapter = BlockingSubdayAdapter(
+        redacted_capabilities(), [_rows(1)] * 64, asynchronous=True
+    )
+    daily_capabilities_payload = redacted_capabilities().model_dump(mode="json")
+    daily_offering = next(
+        offering
+        for offering in daily_capabilities_payload["offerings"]
+        if offering["offering_id"] == OFFICIAL_OFFERING_ID
+    )
+    daily_offering.update(
+        source_timezone="UTC",
+        product_ids=[daily.report_definition_id],
+        source_local_ready_time="00:05",
+        days_after_period_end=0,
+        expected_availability_lag="PT5M",
+        worst_case_availability_lag="PT1H",
+    )
+    daily_capabilities_payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(
+        daily_capabilities_payload
+    )
+    daily_capabilities = ReportingSourceCapabilitiesV1.model_validate(daily_capabilities_payload)
+    daily_adapter = DailyAdapter(
+        daily_capabilities,
+        [
+            InlineFetchResult(
+                rows=_rows(10),
+                finality_evidence=ReportingFinalityEvidenceV1(
+                    basis="provider_declared",
+                    observed_at=NOW,
+                    evidence_ref="delivery.is_final",
+                ),
+            )
+        ],
+        asynchronous=True,
+    )
+    service.sources.register("aaa-history", subday_adapter, capability_offerings=[subday_public])
+    service.sources.register("zzz-daily", daily_adapter, capability_offerings=[daily_public])
+    await service.configure(subday)
+    await service.configure(daily)
+
+    turn = asyncio.create_task(service.run_worker(now=NOW))
+    try:
+        await asyncio.wait_for(catch_up_blocked.wait(), 10)
+        release_catch_up.set()
+        completed = await asyncio.wait_for(turn, 10)
+        assert completed.configuration_errors == {}
+        assert call_order[0] == "daily"
+        daily_obligations = await service.store.list_generation_obligations(daily.generation_key)
+        assert len(daily_obligations) == 1
+        daily_revisions = await service.store.list_revisions(
+            account_id=daily.account_id,
+            reporting_obligation_id=daily_obligations[0].reporting_obligation_id,
+        )
+        assert len(daily_revisions) == 1
+        assert daily_revisions[0].finality == "official"
+        subday_obligations = await service.store.list_generation_obligations(subday.generation_key)
+        assert len(subday_obligations) == 64
+        assert completed.configurations[subday.generation_key].revisions_committed
+    finally:
+        release_catch_up.set()
+        if not turn.done():
+            await asyncio.wait_for(turn, 10)
+        await service.close()
+
+
+def test_daily_priority_keeps_malformed_schedule_in_ordinary_order(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    configuration = replace(
+        _configuration(),
+        required_finality="official",
+        schedule=replace(SCHEDULE, period_duration="invalid"),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="adcp.reporting.service"):
+        assert not _current_daily_due(configuration, now=NOW)
+    assert "daily priority classification failed; using ordinary order" in caplog.text
+
+
+def test_daily_priority_includes_due_snapshot() -> None:
+    configuration = replace(
+        _configuration(),
+        required_finality="snapshot",
+        schedule=replace(SCHEDULE, period_duration="P1D", delivery_sla="PT5M"),
+        activated_at=NOW - timedelta(days=2),
+    )
+
+    assert _current_daily_due(configuration, now=NOW)
 
 
 async def test_latest_subday_service_runs_only_the_requested_generation(

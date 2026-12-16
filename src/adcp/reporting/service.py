@@ -78,6 +78,7 @@ from adcp.reporting.ledger.producer import (
 )
 from adcp.reporting.ledger.provisional import ProvisionalPolicy
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
+from adcp.reporting.ledger.schedule import committed_periods
 from adcp.reporting.ledger.store import (
     LedgerConflictError,
     ReportingWorkerRetryPolicy,
@@ -101,6 +102,26 @@ from adcp.reporting.source import (
     iso_duration_milliseconds_v1,
 )
 from adcp.types import ReportingDeliveryOffering
+
+
+def _current_daily_due(configuration: ReportingConfiguration, *, now: datetime) -> bool:
+    try:
+        if iso_duration_to_timedelta(configuration.schedule.period_duration) != timedelta(days=1):
+            return False
+        latest_closed = None
+        for period in committed_periods(configuration, near=now):
+            if period.end > now:
+                break
+            latest_closed = period
+        return latest_closed is not None and latest_closed.expected_at <= now
+    except Exception:
+        # The ordinary binding run owns configuration-error isolation and reporting.
+        logger.warning(
+            "Reliable Reporting daily priority classification failed; using ordinary order",
+            exc_info=True,
+        )
+        return False
+
 
 if TYPE_CHECKING:
     from adcp.reporting.issue_events import (
@@ -2700,11 +2721,13 @@ class ReliableReportingService:
                         await self._report_planning_failure(failure)
                 # Plan first, so newly frozen obligations run in this turn.
                 await self._plan_subscriptions(turn, now=instant)
+            priority_instant = now or self._clock()
             with source_turn():
                 for key, binding in sorted(
                     self._bindings.items(),
                     key=lambda item: (
                         item[0].account_id,
+                        not _current_daily_due(item[1].configuration, now=priority_instant),
                         item[0].delivery_config_id,
                         item[0].delivery_config_version,
                         item[0].consumer_id,
