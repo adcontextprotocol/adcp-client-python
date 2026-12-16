@@ -803,6 +803,9 @@ async def backfill_legacy_reporting(
                     elif column == "coverage" and column not in row:
                         # Legacy obligations retained only their coverage status.
                         selected.append(sql.SQL("NULL"))
+                    elif column == "media_buy_deltas" and column not in row:
+                        # Adjustments before storage contract 6 have no per-buy split.
+                        selected.append(sql.SQL("NULL"))
                     elif column in row:
                         selected.append(sql.Identifier(column))
                     else:
