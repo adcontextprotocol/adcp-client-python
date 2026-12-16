@@ -720,8 +720,8 @@ async def test_staging_sized_projection_bounds_account_lock_hold(
         original = status._transaction
 
         @asynccontextmanager
-        async def measured_transaction(account_id):
-            async with original(account_id) as connection:
+        async def measured_transaction(account_id, *, phase=None):
+            async with original(account_id, phase=phase) as connection:
                 started = time.perf_counter()
                 yield connection
             lock_holds.append(time.perf_counter() - started)

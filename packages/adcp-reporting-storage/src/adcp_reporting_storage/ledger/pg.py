@@ -77,6 +77,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -95,6 +96,9 @@ _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
 _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
+_ACCOUNT_LOCK_TIMING_THRESHOLD_MS = 1_000.0
+
+logger = logging.getLogger(__name__)
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -236,6 +240,30 @@ class _PeriodLease:
     generation_key: ReportingConfigurationGenerationKey
     period_start: datetime
     period_end: datetime
+
+
+@dataclass(slots=True)
+class _AccountLockTiming:
+    account_id: str
+    phase: str
+    wait_ms: float = 0.0
+    acquired_at: float | None = None
+
+    def log_if_slow(self, *, hold_complete: bool) -> None:
+        hold_ms = (monotonic() - self.acquired_at) * 1_000 if self.acquired_at is not None else 0.0
+        if max(self.wait_ms, hold_ms) < _ACCOUNT_LOCK_TIMING_THRESHOLD_MS:
+            return
+        logger.warning(
+            "Reporting account lock slow",
+            extra={
+                "phase": self.phase,
+                "account_hash": hashlib.sha256(self.account_id.encode()).hexdigest()[:16],
+                "wait_ms": round(self.wait_ms, 3),
+                "hold_ms": round(hold_ms, 3),
+                "hold_complete": hold_complete,
+                "outcome": "acquired" if self.acquired_at is not None else "not_acquired",
+            },
+        )
 
 
 _PERIOD_LEASE: ContextVar[_PeriodLease | None] = ContextVar("reporting_period_lease", default=None)
@@ -1037,7 +1065,13 @@ class PgReportingLedgerStore:
             from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
             from adcp_reporting_storage.outbox.pg import mark_dirty
 
-            await settle_snapshot_on(self, connection, account_id=scope.account_id)
+            timing = _AccountLockTiming(
+                scope.account_id, "dirty_status_settlement", acquired_at=monotonic()
+            )
+            try:
+                await settle_snapshot_on(self, connection, account_id=scope.account_id)
+            finally:
+                timing.log_if_slow(hold_complete=False)
             await mark_dirty(
                 connection, scope, reason, await self._notification_now(connection), before, after
             )
@@ -1237,6 +1271,37 @@ class PgReportingLedgerStore:
             yield connection
 
     @staticmethod
+    @asynccontextmanager
+    async def _timed_account_transaction(
+        connection: Any, account_id: str, phase: str | None
+    ) -> AsyncIterator[_AccountLockTiming | None]:
+        from psycopg.pq import TransactionStatus
+
+        timing = _AccountLockTiming(account_id, phase) if phase is not None else None
+        hold_complete = connection.info.transaction_status == TransactionStatus.IDLE
+        try:
+            async with connection.transaction():
+                yield timing
+        finally:
+            if timing is not None:
+                timing.log_if_slow(hold_complete=hold_complete)
+
+    @staticmethod
+    async def _advisory_account_lock(
+        connection: Any, account_id: str, timing: _AccountLockTiming | None
+    ) -> None:
+        started = monotonic() if timing is not None else 0.0
+        try:
+            await connection.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", (f"adcp.reporting:{account_id}",)
+            )
+        finally:
+            if timing is not None:
+                timing.wait_ms = (monotonic() - started) * 1_000
+        if timing is not None:
+            timing.acquired_at = monotonic()
+
+    @staticmethod
     async def _lock_account(
         connection: Any,
         account_id: str,
@@ -1244,6 +1309,7 @@ class PgReportingLedgerStore:
         producer: bool = False,
         producer_lock_timeout_ms: int = _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS,
         wait: bool = True,
+        timing: _AccountLockTiming | None = None,
     ) -> bool:
         """Serialize this account's feed appends so seq order == commit order.
 
@@ -1270,20 +1336,25 @@ class PgReportingLedgerStore:
                 (f"{producer_lock_timeout_ms}ms",),
             )
             await connection.execute("SELECT set_config('statement_timeout', '0', true)")
-            await connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", key)
+            await PgReportingLedgerStore._advisory_account_lock(connection, account_id, timing)
             await connection.execute("SELECT set_config('lock_timeout', %s, true)", (previous[0],))
             await connection.execute(
                 "SELECT set_config('statement_timeout', %s, true)", (previous[1],)
             )
         elif wait:
             await PgReportingLedgerStore._bound_lock_waits(connection)
-            await connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", key)
+            await PgReportingLedgerStore._advisory_account_lock(connection, account_id, timing)
         else:
+            started = monotonic() if timing is not None else 0.0
             locked = await (
                 await connection.execute("SELECT pg_try_advisory_xact_lock(hashtext(%s))", key)
             ).fetchone()
+            if timing is not None:
+                timing.wait_ms = (monotonic() - started) * 1_000
             if not locked[0]:
                 return False
+            if timing is not None:
+                timing.acquired_at = monotonic()
         await PgReportingLedgerStore._bound_lock_waits(connection)
         # Optional C lock order: account, boundary cursor, canonical typed scopes,
         # then source evidence. A/B schemas and custom stores need no C methods.
@@ -3382,8 +3453,13 @@ class PgReportingLedgerStore:
                     pass
                 else:
                     prepared = evidence
-        async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, status.account_id)
+        async with (
+            self._connection() as connection,
+            self._timed_account_transaction(
+                connection, status.account_id, "consumer_status"
+            ) as timing,
+        ):
+            await self._lock_account(connection, status.account_id, timing=timing)
             replay = await self._replay(connection, status, digest)
             if replay is not None:
                 return replay, False

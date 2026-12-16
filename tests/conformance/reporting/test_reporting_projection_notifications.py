@@ -90,8 +90,8 @@ def _measure_account_locks(monkeypatch, projection):
     transaction = projection._transaction
 
     @asynccontextmanager
-    async def measured(account_id):
-        async with transaction(account_id) as connection:
+    async def measured(account_id, *, phase=None):
+        async with transaction(account_id, phase=phase) as connection:
             started = time.perf_counter()
             yield connection
         held.append(time.perf_counter() - started)
