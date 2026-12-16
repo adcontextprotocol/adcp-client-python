@@ -1016,12 +1016,22 @@ class ReportingProducer:
                     # The selected latest period bypasses generation progress so a
                     # gap cannot delay fresh production. Advance the durable cursor
                     # through a bounded historical prefix after the fresh read.
-                    await self._close_elapsed_periods(
-                        configuration,
-                        turn,
-                        now=latest.start,
-                        roster_deadline=self._roster_deadline(),
-                    )
+                    try:
+                        await self._close_elapsed_periods(
+                            configuration,
+                            turn,
+                            now=latest.start,
+                            roster_deadline=self._roster_deadline(),
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Reporting obligation gap recovery failed",
+                            extra={
+                                "account_id": configuration.account_id,
+                                "delivery_config_id": configuration.delivery_config_id,
+                                "delivery_config_version": configuration.delivery_config_version,
+                            },
+                        )
             except _SourceAuthorizationRevokedError:
                 return turn
         return turn
