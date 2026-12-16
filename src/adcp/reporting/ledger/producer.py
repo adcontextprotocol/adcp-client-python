@@ -906,7 +906,8 @@ class ReportingProducer:
     async def run_latest_closed_period(
         self, configuration: ReportingConfiguration, *, now: datetime
     ) -> WorkerTurn:
-        """Write the latest closed sub-day period without traversing earlier periods."""
+        """Write the latest closed sub-day period before bounded gap recovery."""
+        from adcp.reporting.ledger.producer_progress import ReportingProducerProgress
         from adcp.reporting.ledger.schedule import committed_periods
         from adcp.reporting.production.contracts import _SourceAuthorizationRevokedError
 
@@ -1011,6 +1012,16 @@ class ReportingProducer:
                     revision_committed_at=committed_at,
                     failure_code=failure_code,
                 )
+                if isinstance(self._store, ReportingProducerProgress):
+                    # The selected latest period bypasses generation progress so a
+                    # gap cannot delay fresh production. Advance the durable cursor
+                    # through a bounded historical prefix after the fresh read.
+                    await self._close_elapsed_periods(
+                        configuration,
+                        turn,
+                        now=latest.start,
+                        roster_deadline=self._roster_deadline(),
+                    )
             except _SourceAuthorizationRevokedError:
                 return turn
         return turn

@@ -15,7 +15,10 @@ from adcp.reporting.ledger import (
     ReportingProducer,
     ReportingScheduleSpec,
 )
+from adcp.reporting.ledger.models import ReportingConfiguration, ReportingObligationRecord
 from adcp.reporting.source import (
+    MediaBuyConstituentV1,
+    ReportingConstituent,
     ReportingSourceCapabilitiesV1,
     reporting_source_capabilities_sha256_v1,
 )
@@ -181,6 +184,94 @@ async def test_latest_period_does_not_traverse_history(monkeypatch: pytest.Monke
     assert len(source.requests) == 1
     assert source.requests[0].period.start == datetime(2026, 11, 1, 4, 5, tzinfo=UTC)
     assert source.requests[0].period.end == datetime(2026, 11, 1, 4, 10, tzinfo=UTC)
+
+
+async def test_latest_period_recovers_obligations_past_the_recovery_deadline() -> None:
+    class ProgressStore(InMemoryReportingLedgerStore):
+        def __init__(self) -> None:
+            super().__init__()
+            self.closed_through: datetime | None = None
+
+        async def producer_closed_through(
+            self, configuration: ReportingConfiguration
+        ) -> datetime | None:
+            return self.closed_through
+
+        async def producer_constituents(
+            self,
+            configuration: ReportingConfiguration,
+            obligation: ReportingObligationRecord,
+        ) -> tuple[ReportingConstituent, ...]:
+            return tuple(
+                MediaBuyConstituentV1(
+                    constituent_id=media_buy_id,
+                    product_id=configuration.report_definition_id,
+                    media_buy_id=media_buy_id,
+                )
+                for media_buy_id in obligation.media_buy_ids
+            )
+
+        async def commit_producer_period(
+            self,
+            configuration: ReportingConfiguration,
+            obligation: ReportingObligationRecord,
+            *,
+            previous_end: datetime | None,
+        ) -> ReportingObligationRecord:
+            assert previous_end == self.closed_through
+            stored = await self.commit_obligation(obligation)
+            self.closed_through = obligation.period.end
+            return stored
+
+        async def next_producer_obligations(
+            self, configuration: ReportingConfiguration, *, now: datetime, limit: int
+        ) -> tuple[str, ...]:
+            return ()
+
+        async def finish_producer_acquisition(
+            self,
+            configuration: ReportingConfiguration,
+            *,
+            reporting_obligation_id: str,
+        ) -> None:
+            raise AssertionError("latest-period recovery only closes obligations")
+
+    now = datetime(2026, 11, 1, 12, 5, 1, tzinfo=UTC)
+    config = replace(
+        configuration(),
+        schedule=ReportingScheduleSpec("PT5M", "PT1M", "utc"),
+        activated_at=datetime(2026, 11, 1, 4, 0, tzinfo=UTC),
+    )
+    store = ProgressStore()
+    await store.put_configuration(config)
+    source = _subday_source()
+    worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
+
+    turn = await worker.run_latest_closed_period(config, now=now)
+
+    missed = await store.find_obligation(
+        account_id=config.account_id,
+        consumer_id=config.consumer_id,
+        delivery_config_id=config.delivery_config_id,
+        delivery_config_version=config.delivery_config_version,
+        period_start=datetime(2026, 11, 1, 4, 0, tzinfo=UTC),
+        period_end=datetime(2026, 11, 1, 4, 5, tzinfo=UTC),
+    )
+    assert missed is not None
+    assert missed.automated_recovery_deadline_at < now
+    assert turn.latest_period is not None
+    assert turn.latest_period.period_end == datetime(2026, 11, 1, 12, 5, tzinfo=UTC)
+    assert turn.obligations_committed[0] == turn.latest_period.reporting_obligation_id
+    assert missed.reporting_obligation_id in turn.obligations_committed[1:]
+    assert len(turn.obligations_committed) == 65
+    assert store.closed_through == datetime(2026, 11, 1, 9, 20, tzinfo=UTC)
+    assert [request.period.end for request in source.requests] == [turn.latest_period.period_end]
+
+    next_turn = await worker.run_latest_closed_period(config, now=now)
+
+    assert len(next_turn.obligations_committed) == 32
+    assert store.closed_through == datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
+    assert len(await store.list_generation_obligations(config.generation_key)) == 97
 
 
 async def test_latest_period_keeps_not_ready_without_publishing_an_estimate() -> None:
