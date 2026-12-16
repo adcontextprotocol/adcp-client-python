@@ -35,6 +35,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
+from time import thread_time
 from typing import Any, Literal, cast
 
 from adcp._version import (
@@ -670,7 +671,14 @@ class ReportingStatusHandler:
         )
         # A read renders this snapshot and schedules nothing, so no projection
         # here searches for the next deadline (next_due_at).
+        started = thread_time()
         result = project_status_scope(value, find_next_due_at=False)
+        projection_cpu_ms = (thread_time() - started) * 1000
+        if view != "periods":
+            logger.info(
+                "reporting_status_projection",
+                extra={"view": view, "projection_cpu_ms": projection_cpu_ms},
+            )
         if result.intents:
             raise LedgerConflictError(
                 "STATUS_PROJECTION_UNAVAILABLE", "status lifecycle is pending"
@@ -805,9 +813,9 @@ class ReportingStatusHandler:
                 "obligation_counts": counts,
                 "issues": _issues_to_wire(result.issues),
             }, None
+        walk_started = thread_time()
         owners = {o.reporting_obligation_id: o for o in obligations}
         projections = {item.obligation.reporting_obligation_id: item for item in result.obligations}
-        projection_statuses = project_obligation_status_scopes(value, result)
         coverage_by_obligation_id: dict[str, dict[str, Any]] = {}
 
         def wire_coverage(obligation: ReportingObligationRecord) -> dict[str, Any]:
@@ -840,6 +848,15 @@ class ReportingStatusHandler:
             for seq, kind, record_id, _ in sorted(snapshot.changes)
             if seq > lower and (kind, record_id) in records
         ]
+        # A saved walk needs every changed obligation, including those on later pages.
+        # Revisions can name unchanged owners and still need their coverage.
+        projection_statuses = project_obligation_status_scopes(
+            value,
+            result,
+            obligation_ids={
+                record.reporting_obligation_id for kind, record in selected if kind == "obligation"
+            },
+        )
         header: dict[str, Any] = {
             **common,
             "health": result.health,
@@ -915,6 +932,16 @@ class ReportingStatusHandler:
             caller=caller,
             page=ReportingStatusWalkPage(page_walk, len(rendered)),
             offset=offset,
+        )
+        logger.info(
+            "reporting_status_render",
+            extra={
+                "view": view,
+                "projection_cpu_ms": projection_cpu_ms,
+                "walk_cpu_ms": (thread_time() - walk_started) * 1000,
+                "selected_count": len(selected),
+                "obligation_count": len(projection_statuses),
+            },
         )
         return payload, walk if materialize_walk else None
 

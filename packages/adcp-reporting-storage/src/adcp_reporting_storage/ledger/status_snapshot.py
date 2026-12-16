@@ -9,8 +9,10 @@ bound read shares the adopter's transaction boundary.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
@@ -42,6 +44,7 @@ __all__ = [
 ]
 
 
+logger = logging.getLogger(__name__)
 _TABLES = {
     "configurations": "reporting_configurations",
     "obligations": "reporting_obligations",
@@ -237,12 +240,14 @@ async def read_snapshot_on(
     clock: Callable[[], datetime] | None = None,
     as_of: datetime | None = None,
     include_issue_scopes: bool = True,
+    timings: dict[str, Any] | None = None,
 ) -> ReportingStatusSnapshot:
     from adcp_reporting_storage.ledger.pg import _waiver_storage_on
     from adcp_reporting_storage.outbox.pg import database_now
 
     at = as_of or await database_now(connection, clock)
     raw: dict[str, Any] = {"account_id": account_id, "as_of": at.isoformat()}
+    started = perf_counter()
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
             continue
@@ -266,7 +271,16 @@ async def read_snapshot_on(
     ).fetchall()
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
-    return snapshot_from_storage(raw)
+    fetched = perf_counter()
+    snapshot = snapshot_from_storage(raw)
+    if timings is not None:
+        timings["fetch_ms"] = (fetched - started) * 1000
+        timings["decode_ms"] = (perf_counter() - fetched) * 1000
+        timings["row_counts"] = {
+            **{table: len(raw[key]) for key, table in _TABLES.items() if key in raw},
+            "adcp_reporting_owed_set_progress": len(owed),
+        }
+    return snapshot
 
 
 async def project_snapshot_on(
@@ -279,15 +293,20 @@ async def project_snapshot_on(
     """
     from adcp.reporting.outbox.status import settled_replay
 
+    timings: dict[str, Any] = {}
     snapshot = await read_snapshot_on(
         connection,
         account_id=account_id,
         clock=store._clock,
         include_issue_scopes=await store._issue_scope_storage_on(connection),
+        timings=timings,
     )
-    if any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
-        return snapshot
-    return settled_replay(snapshot)
+    started = perf_counter()
+    if not any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
+        snapshot = settled_replay(snapshot)
+    timings["lifecycle_ms"] = (perf_counter() - started) * 1000
+    logger.info("reporting_status_snapshot", extra=timings)
+    return snapshot
 
 
 async def apply_intents_on(

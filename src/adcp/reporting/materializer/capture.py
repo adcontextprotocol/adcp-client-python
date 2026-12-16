@@ -149,7 +149,7 @@ def private_snapshot(
         | {a.reporting_adjustment_id for a in adjustments}
         | {s.reporting_status_id for s in statuses}
     )
-    return replace(
+    visible = replace(
         snapshot,
         configurations=configurations,
         obligations=obligations,
@@ -163,6 +163,8 @@ def private_snapshot(
             c for c in snapshot.changes if c[3] == caller.consumer_id and c[2] in visible_ids
         ),
     )
+    # Only an unchanged view can retain projection state from this exact boundary.
+    return snapshot if visible == snapshot else visible
 
 
 class MaterializerNotificationState(NotificationState):

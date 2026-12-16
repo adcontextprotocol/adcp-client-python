@@ -863,14 +863,20 @@ def _configuration_required_issues(
 def project_obligation_status_scopes(
     value: StatusProjectionInput,
     result: StatusProjectionResult,
+    *,
+    obligation_ids: set[str] | None = None,
 ) -> dict[str, tuple[ReportingHealth, tuple[ReportingIssue, ...]]]:
     """Project obligation wire health from an existing account projection."""
+    if obligation_ids is not None and not obligation_ids:
+        return {}
     index = value.snapshot._index
     issue_scopes = dict(value.snapshot.issue_scopes)
     configurations_by_generation = _group_configurations(result.configurations)
     scoped = {}
     for item in result.obligations:
         obligation_id = item.obligation.reporting_obligation_id
+        if obligation_ids is not None and obligation_id not in obligation_ids:
+            continue
         scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
         configurations = tuple(configurations_by_generation.get(item.obligation.generation_key, ()))
         issues = _sorted_issues(
