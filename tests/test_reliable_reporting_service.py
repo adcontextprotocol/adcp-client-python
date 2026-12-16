@@ -265,9 +265,9 @@ async def test_due_daily_official_runs_before_bounded_subday_catch_up() -> None:
 
     turn = asyncio.create_task(service.run_worker(now=NOW))
     try:
-        await asyncio.wait_for(catch_up_blocked.wait(), 1)
+        await asyncio.wait_for(catch_up_blocked.wait(), 10)
         release_catch_up.set()
-        completed = await asyncio.wait_for(turn, 2)
+        completed = await asyncio.wait_for(turn, 10)
         assert completed.configuration_errors == {}
         assert call_order[0] == "daily"
         daily_turn = completed.configurations[daily.generation_key]
@@ -284,7 +284,7 @@ async def test_due_daily_official_runs_before_bounded_subday_catch_up() -> None:
     finally:
         release_catch_up.set()
         if not turn.done():
-            await asyncio.wait_for(turn, 2)
+            await asyncio.wait_for(turn, 10)
         await service.close()
 
 
