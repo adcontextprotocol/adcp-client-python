@@ -118,6 +118,10 @@ def _current_daily_official_due(configuration: ReportingConfiguration, *, now: d
         return latest_closed is not None and latest_closed.expected_at <= now
     except Exception:
         # The ordinary binding run owns configuration-error isolation and reporting.
+        logger.warning(
+            "Reliable Reporting daily priority classification failed; using ordinary order",
+            exc_info=True,
+        )
         return False
 
 
