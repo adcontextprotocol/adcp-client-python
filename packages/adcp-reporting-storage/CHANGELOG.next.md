@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **reporting-storage:** Limit each status readiness pool checkout to one second or the pool’s shorter timeout. When the pool is busy, capability discovery omits the optional status notification claim.
 * **reporting-storage:** Decode account status snapshots off the event loop during obligation commits, keeping status settlement in the same transaction.
 * **reporting-storage:** Record bounded acquisition subphase timings and execution locations in the producer timing event.
 * **reporting-storage:** Isolate status projection CPU in a reusable, bounded worker process so async service endpoints remain responsive during large fanouts and recover from wedged projections.

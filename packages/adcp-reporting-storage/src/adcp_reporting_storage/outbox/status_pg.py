@@ -67,6 +67,7 @@ from adcp_reporting_storage.outbox.status_projection_worker import run_status_pr
 _logger = logging.getLogger(__name__)
 _ACCOUNT_LOCK_ATTEMPTS = 3
 _ACCOUNT_LOCK_RETRY_MS = 25
+_READINESS_CHECKOUT_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -373,8 +374,9 @@ async def _readiness_read() -> AsyncIterator[None]:
     response instead of failing the buyer's call.
     """
     from psycopg.errors import LockNotAvailable, QueryCanceled
+    from psycopg_pool import PoolTimeout
 
-    busy = (LockNotAvailable, QueryCanceled)
+    busy = (PoolTimeout, LockNotAvailable, QueryCanceled)
     try:
         yield
     except busy as error:
@@ -405,6 +407,12 @@ class PgStatusNotificationStore:
 
     # -- adcp.reporting.outbox.durable.ReportingDurableStatusStore -------------
 
+    def _readiness_connection(self) -> AbstractAsyncContextManager[Any]:
+        # Proving an optional capability must leave time for the rest of discovery.
+        # Respect shorter pool limits without changing the budget for ledger operations.
+        pool = self.ledger._pool
+        return pool.connection(timeout=min(pool.timeout, _READINESS_CHECKOUT_SECONDS))
+
     async def status_queue_durable(self, worker: ReportingNotificationWorker) -> bool:
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
@@ -418,14 +426,14 @@ class PgStatusNotificationStore:
         ):
             return False
         try:
-            async with self.ledger._pool.connection() as connection:
+            async with _readiness_read(), self._readiness_connection() as connection:
                 await validate_status_schema(connection, activity=worker.activity is not None)
         except ReportingNotificationError:
             return False
         return True
 
     async def managed_delivery_recorded(self, *, account_id: str) -> bool:
-        async with _readiness_read(), self.ledger._pool.connection() as connection:
+        async with _readiness_read(), self._readiness_connection() as connection:
             managed = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_reconciliation_records"
@@ -729,7 +737,7 @@ class PgStatusNotificationStore:
 
         async with (
             _readiness_read(),
-            self.ledger._pool.connection() as connection,
+            self._readiness_connection() as connection,
             self.ledger._snapshot_read(connection),
         ):
             await validate_status_schema(connection)
