@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+from asyncio import sleep
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from secrets import token_hex
+from secrets import randbelow, token_hex
 from typing import TYPE_CHECKING, Any
 
 from pydantic import TypeAdapter
@@ -61,6 +63,18 @@ from adcp_reporting_storage.ledger.status_snapshot import (
     settle_snapshot_on,
 )
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
+
+_logger = logging.getLogger(__name__)
+_SWEEP_ATTEMPTS = 3
+_SWEEP_RETRY_MS = 25
+
+
+@dataclass(frozen=True)
+class _SweepLock:
+    """Request a nonblocking account acquisition for one sweep transaction."""
+
+    account_id: str
+
 
 # ReportingStatusScope.checkpoint_key, in column order: offering_id is '' for
 # an account-level generation and names a subscription generation's offering.
@@ -433,14 +447,67 @@ class PgStatusNotificationStore:
             verify=validate_status_schema,
         )
 
+    async def _lock_status_account(self, connection: Any, account: str | _SweepLock) -> bool:
+        if isinstance(account, _SweepLock):
+            return await self.ledger._lock_account(connection, account.account_id, wait=False)
+        return await self.ledger._lock_account(connection, account)
+
     @asynccontextmanager
-    async def _transaction(self, account_id: str) -> AsyncIterator[Any]:
+    async def _transaction(self, account_id: str | _SweepLock) -> AsyncIterator[Any]:
         async with self.ledger._pool.connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.selector_semantics_version', '2', true)"
             )
-            await self.ledger._lock_account(connection, account_id)
-            yield connection
+            locked = await self._lock_status_account(connection, account_id)
+            yield connection if locked else None
+
+    async def oldest_due_age_seconds(self, *, account_id: str) -> float | None:
+        """Age of the oldest due checkpoint, including leased work, or None if caught up."""
+        async with self.ledger._connection() as connection, connection.transaction():
+            await self.ledger._bound_lock_waits(connection)
+            at = await database_now(connection, self.ledger._clock)
+            row = await (
+                await connection.execute(
+                    "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
+                    " WHERE account_id=%s AND next_due_at<=%s",
+                    (account_id, at),
+                )
+            ).fetchone()
+            if row[0] is None:
+                return None
+            age: timedelta = at - row[0]
+            return age.total_seconds()
+
+    @asynccontextmanager
+    async def _sweep_transaction(self, account_id: str, phase: str) -> AsyncIterator[Any]:
+        # A savepoint cannot release an adopter's outer transaction for backoff.
+        attempts = 1 if self.ledger._bound_connection() is not None else _SWEEP_ATTEMPTS
+        for attempt in range(attempts):
+            if attempt:
+                await sleep((_SWEEP_RETRY_MS + randbelow(_SWEEP_RETRY_MS)) / 1000)
+            async with self._transaction(_SweepLock(account_id)) as connection:
+                if connection is not None:
+                    yield connection
+                    return
+
+        _logger.info(
+            "reporting_sweep_deferred",
+            extra={
+                "account_id": account_id,
+                "phase": phase,
+                "attempts": attempts,
+                "deferrals": 1,
+                "oldest_due_age_seconds": await self.oldest_due_age_seconds(account_id=account_id),
+            },
+        )
+        yield None
+
+    def _commit_transaction(
+        self, account_id: str, lease: StatusDueLease | None
+    ) -> AbstractAsyncContextManager[Any]:
+        if lease is None:
+            return self._transaction(account_id)
+        return self._sweep_transaction(account_id, "commit")
 
     async def _account_on(self, connection: Any, account_id: str) -> int:
         row = await (
@@ -963,7 +1030,9 @@ class PgStatusNotificationStore:
         *,
         lease: StatusDueLease | None = None,
     ) -> StatusTurn | None:
-        async with self._transaction(value.snapshot.account_id) as connection:
+        async with self._commit_transaction(value.snapshot.account_id, lease) as connection:
+            if connection is None:
+                return StatusTurn(False)
             if lease is not None and not await self._owned_on(connection, lease):
                 return StatusTurn(False)
             committed = await self._commit_boundary_on(connection, value)
@@ -1091,7 +1160,9 @@ class PgStatusNotificationStore:
     ) -> StatusDueLease | None:
         if lease_seconds <= 0:
             raise ValueError("lease_seconds must be positive")
-        async with self._transaction(account_id) as connection:
+        async with self._sweep_transaction(account_id, "claim") as connection:
+            if connection is None:
+                return None
             if await self._needs_rebuild_on(connection, account_id):
                 return None
             await self._account_on(connection, account_id)
@@ -1137,8 +1208,8 @@ class PgStatusNotificationStore:
         at = await database_now(connection, self.ledger._clock)
         cursor = await connection.execute(
             "UPDATE reporting_status_scope_checkpoints SET lease_token=NULL, lease_expires_at=NULL"
-            f" WHERE {_WHERE} AND lease_token=%s AND lease_expires_at > %s",  # nosec B608
-            (*lease.scope.checkpoint_key, lease.token, at),
+            f" WHERE {_WHERE} AND lease_token=%s AND lease_expires_at=%s AND lease_expires_at > %s",  # nosec B608
+            (*lease.scope.checkpoint_key, lease.token, lease.expires_at, at),
         )
         return bool(cursor.rowcount)
 
@@ -1176,7 +1247,9 @@ class PgStatusNotificationStore:
 
     async def complete_due(self, lease: StatusDueLease) -> StatusTurn:
         try:
-            async with self._transaction(lease.scope.account_id) as connection:
+            async with self._sweep_transaction(lease.scope.account_id, "recheck") as connection:
+                if connection is None:
+                    return StatusTurn(False)
                 if await self._needs_rebuild_on(connection, lease.scope.account_id):
                     return StatusTurn(False)
                 await self._account_on(connection, lease.scope.account_id)
@@ -1194,7 +1267,11 @@ class PgStatusNotificationStore:
                 if boundary is None:
                     boundary = await self._deadline_input(lease.scope.account_id)
                     if boundary is None:
-                        async with self._transaction(lease.scope.account_id) as connection:
+                        async with self._sweep_transaction(
+                            lease.scope.account_id, "empty"
+                        ) as connection:
+                            if connection is None:
+                                return StatusTurn(False)
                             if not await self._owned_on(connection, lease):
                                 return StatusTurn(False)
                             if not await self._finish_on(connection, lease):
