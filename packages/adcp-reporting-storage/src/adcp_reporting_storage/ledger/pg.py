@@ -29,8 +29,9 @@ The raw DDL ships in :file:`reporting_ledger.sql` followed by
 :file:`reporting_ledger_account_generations.sql`,
 :file:`reporting_ledger_obligation_currency.sql`,
 :file:`reporting_ledger_data_through_precision.sql`,
+:file:`reporting_ledger_revision_coverage.sql`,
 :file:`reporting_ledger_reconciliation.sql`, and
-:file:`reporting_notification_outbox.sql`; run all six in one transaction
+:file:`reporting_notification_outbox.sql`; run all seven in one transaction
 when using Alembic, Flyway, or psql. See :file:`docs/reporting-ledger-migration.md`
 for deployment and compatibility notes.
 
@@ -1703,7 +1704,7 @@ class PgReportingLedgerStore:
                             obligation.consumer_id,
                             obligation.offering_id or "",
                             (
-                                _json(obligation.coverage.to_wire())
+                                _json(obligation.coverage.to_storage_wire())
                                 if obligation.coverage is not None
                                 else None
                             ),
@@ -1917,6 +1918,7 @@ class PgReportingLedgerStore:
         digest = _fingerprint(_revision_payload(revision))
         from adcp.reporting.ledger.store import (
             revision_data_through_evidence_matches,
+            validate_revision_coverage,
             validate_revision_data_through,
         )
 
@@ -1979,6 +1981,7 @@ class PgReportingLedgerStore:
                 )
             validate_revision_currency(stored_obligation, revision, rows)
             validate_revision_data_through(stored_obligation, revision)
+            validate_revision_coverage(stored_obligation, revision)
             revision_history = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_revisions"
@@ -2033,9 +2036,9 @@ class PgReportingLedgerStore:
                     "  supersedes_reporting_revision_id,"
                     "  finality_basis, finality_policy_id, finalized_at, readable,"
                     "  readable_at_commit, source_publication_id, source_manifest_sha256,"
-                    "  content_sha256, canonical_content_digest, managed_control_totals)"
+                    "  content_sha256, canonical_content_digest, managed_control_totals, coverage)"
                     " VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s,"
-                    "         %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb)",
+                    "         %s, %s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb)",
                     (
                         revision.reporting_revision_id,
                         revision.account_id,
@@ -2065,6 +2068,11 @@ class PgReportingLedgerStore:
                         (
                             _json([item.to_wire() for item in revision.managed_control_totals])
                             if revision.managed_control_totals is not None
+                            else None
+                        ),
+                        (
+                            _json(revision.coverage.to_wire())
+                            if revision.coverage is not None
                             else None
                         ),
                     ),

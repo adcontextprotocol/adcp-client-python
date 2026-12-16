@@ -771,8 +771,11 @@ class ReportingRevisionRecord:
     # destination work. Core neither computes nor requires this contract.
     canonical_content_digest: ReportingCanonicalDigest | None = None
     managed_control_totals: tuple[ReportingControlTotalRecord, ...] | None = None
+    coverage: ReportingCoverageRecord | None = None
 
     def __post_init__(self) -> None:
+        if self.coverage is not None and type(self.coverage) is not ReportingCoverageRecord:
+            raise ValueError("revision coverage must be a reporting coverage record")
         object.__setattr__(
             self,
             "data_through_precision",

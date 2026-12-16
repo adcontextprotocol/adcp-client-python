@@ -24,7 +24,8 @@ def _valid(record: ReportingCoverageRecord) -> dict:
     validator = get_named_validator("core/reporting-coverage.json")
     assert validator is not None
     assert list(validator.iter_errors(wire)) == []
-    assert ReportingCoverageRecord.from_wire(wire) == record
+    assert ReportingCoverageRecord.from_wire(wire).to_wire() == wire
+    assert ReportingCoverageRecord.from_wire(record.to_storage_wire()) == record
     return wire
 
 
