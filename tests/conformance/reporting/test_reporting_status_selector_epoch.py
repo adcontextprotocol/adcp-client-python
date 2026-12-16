@@ -11,7 +11,7 @@ from adcp.reporting.outbox import ReportingStatusScope, ReportingStatusSweeper
 
 from . import test_reporting_status_projection_contract as contract
 from ._generation_support import configuration, obligation_for, revision_for
-from ._reliable_support import SimulatedCrash
+from ._reliable_support import SimulatedCrash, run_projection_in_test_interpreter
 
 status_harness = contract.status_harness
 
@@ -294,6 +294,7 @@ async def test_checkpoint_event_failure_rolls_back_epoch_turn_and_restart_is_onc
     with monkeypatch.context() as patch:
         patch.setattr(status_memory, "advance_checkpoint", crash)
         patch.setattr(status_pg, "advance_checkpoint", crash)
+        patch.setattr(status_pg, "run_status_projection", run_projection_in_test_interpreter)
         with pytest.raises(SimulatedCrash):
             await h.status.rebuild_one()
     assert await h.status.checkpoints(account_id="acct_a") == before
@@ -371,6 +372,7 @@ async def test_retained_scopes_outside_current_discovery_are_reprojected_without
     with monkeypatch.context() as patch:
         patch.setattr(status_memory, "projection_scopes", lambda snapshot: ())
         patch.setattr(status_pg, "projection_scopes", lambda snapshot: ())
+        patch.setattr(status_pg, "run_status_projection", run_projection_in_test_interpreter)
         await h.drain()
     after = await h.status.checkpoints(account_id="acct_a")
     assert len(after) == len(before)

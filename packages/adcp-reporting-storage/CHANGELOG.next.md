@@ -3,6 +3,7 @@
 ## Unreleased
 
 * **reporting-storage:** Record bounded acquisition subphase timings and execution locations in the producer timing event.
+* **reporting-storage:** Isolate status projection CPU in a reusable worker process so async service endpoints remain responsive during large fanouts.
 * **reporting-storage:** Defer PostgreSQL deadline sweeps after bounded retries on a busy account. Report deferrals and the age of the oldest due checkpoint, including leased work.
 * **reporting-storage:** Batch PostgreSQL checkpoint updates so projection and deadline sweeps spend less time holding the account lock while producers and consumer status writers wait.
 

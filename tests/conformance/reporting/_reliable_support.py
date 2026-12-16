@@ -110,6 +110,14 @@ if TYPE_CHECKING:
 Store = InMemoryReportingReconciliationStore | PgReportingReconciliationStore
 Backend = Literal["memory", "postgres"]
 METRICS = ("impressions", "clicks", "spend")
+_ProjectionResultT = TypeVar("_ProjectionResultT")
+
+
+async def run_projection_in_test_interpreter(
+    operation: Callable[..., _ProjectionResultT], *arguments: object
+) -> _ProjectionResultT:
+    """Keep interpreter-local fault injection visible to projection tests."""
+    return await asyncio.to_thread(operation, *arguments)
 
 
 @dataclass

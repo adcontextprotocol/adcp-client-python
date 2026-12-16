@@ -6,7 +6,6 @@ uses a closed table adapter; no SQL or table name comes from caller input.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from asyncio import sleep
@@ -63,6 +62,7 @@ from adcp_reporting_storage.ledger.status_snapshot import (
     settle_snapshot_on,
 )
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
+from adcp_reporting_storage.outbox.status_projection_worker import run_status_projection
 
 _logger = logging.getLogger(__name__)
 _SWEEP_ATTEMPTS = 3
@@ -1149,7 +1149,9 @@ class PgStatusNotificationStore:
                     return await self._rebuild_on(connection, account_id)
             if boundary is None:
                 return StatusTurn(False)
-            prepared = await asyncio.to_thread(_prepare_status_boundary, boundary, self.escalation)
+            prepared = await run_status_projection(
+                _prepare_status_boundary, boundary, self.escalation
+            )
             committed = await self._commit_boundary(prepared)
             if committed is not None:
                 return committed
@@ -1277,7 +1279,7 @@ class PgStatusNotificationStore:
                             if not await self._finish_on(connection, lease):
                                 raise _ExpiredStatusLeaseError
                             return StatusTurn(True)
-                prepared = await asyncio.to_thread(
+                prepared = await run_status_projection(
                     _prepare_status_boundary, boundary, self.escalation
                 )
                 committed = await self._commit_boundary(prepared, lease=lease)
