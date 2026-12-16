@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -42,12 +42,12 @@ from adcp_reporting_storage.outbox.pg import database_now
 from adcp_reporting_storage.outbox.status_pg import _CHECKPOINT as _LEGACY_CHECKPOINT
 from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
+    _DeferredAccountLock,
     _enqueue_on,
     _prepare_status_boundary,
     _PreparedStatusBoundary,
     _readiness_read,
     _StatusBoundaryInput,
-    _SweepLock,
 )
 from adcp_reporting_storage.outbox.status_pg import _checkpoint as _legacy_checkpoint
 from adcp_reporting_storage.projection.notifications import (
@@ -263,7 +263,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         await self.ledger.create_schema()
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str | _SweepLock) -> AsyncIterator[Any]:
+    async def _transaction(
+        self, account_id: str | _DeferredAccountLock, *, defer_lock_timeout: bool = False
+    ) -> AsyncIterator[Any]:
         async with self.ledger._connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_version','2',true)"
@@ -274,7 +276,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_internal','on',true)"
             )
-            if not await self._lock_status_account(connection, account_id):
+            if not await self._lock_status_account(
+                connection, account_id, defer_lock_timeout=defer_lock_timeout
+            ):
                 yield None
                 return
             if self.ledger._clock is not None:
@@ -353,10 +357,13 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                 state = await self._read_state_on(connection, account_id)
             if state[4] is not None:
                 return started
-            await self.project_one(account_id=account_id)
+            if not (await self.project_one(account_id=account_id, activation=True)).did_work:
+                raise ReportingNotificationError("status_baseline_deferred")
 
     async def _begin_activation(self, *, account_id: str) -> bool:
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "baseline") as connection:
+            if connection is None:
+                raise ReportingNotificationError("status_baseline_deferred")
             await validate_projection_schema(
                 connection, notifications=self.ledger._notifications_enabled
             )
@@ -678,15 +685,25 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         )
         return _PreparedActivationReplay(value, tuple(steps))
 
+    def _projection_commit_transaction(
+        self, account_id: str, lease: StatusDueLease | None, *, activation: bool
+    ) -> AbstractAsyncContextManager[Any]:
+        if activation and lease is None:
+            return self._status_transaction(account_id, "baseline")
+        return self._commit_transaction(account_id, lease)
+
     async def _commit_replay(
         self,
         prepared: _PreparedActivationReplay,
         *,
         lease: StatusDueLease | None = None,
+        activation: bool = False,
     ) -> StatusTurn | None:
         value = prepared.value
         account_id = value.boundary.caller.account_id
-        async with self._commit_transaction(account_id, lease) as connection:
+        async with self._projection_commit_transaction(
+            account_id, lease, activation=activation
+        ) as connection:
             if connection is None:
                 return StatusTurn(False)
             if await self._state_on(connection, account_id) != value.state:
@@ -763,9 +780,12 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         prepared: _PreparedProjectionTurn,
         *,
         lease: StatusDueLease | None = None,
+        activation: bool = False,
     ) -> StatusTurn | None:
         account_id = prepared.value.core.account_id
-        async with self._commit_transaction(account_id, lease) as connection:
+        async with self._projection_commit_transaction(
+            account_id, lease, activation=activation
+        ) as connection:
             if connection is None:
                 return StatusTurn(False)
             if await self._state_on(connection, account_id) != prepared.state:
@@ -789,14 +809,14 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                 raise ReportingNotificationError("status_lease_lost")
             return StatusTurn(True, count)
 
-    async def project_one(self, *, account_id: str) -> StatusTurn:
+    async def project_one(self, *, account_id: str, activation: bool = False) -> StatusTurn:
         for _ in range(3):
             value = await self._turn_input(account_id)
             if value is None:
                 return StatusTurn(False)
             if isinstance(value, _ActivationReplayInput):
                 prepared_replay = await asyncio.to_thread(self._prepare_replay, value)
-                replayed = await self._commit_replay(prepared_replay)
+                replayed = await self._commit_replay(prepared_replay, activation=activation)
                 if replayed is not None:
                     return replayed
                 continue
@@ -806,7 +826,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                 value.value,
                 await asyncio.to_thread(_prepare_status_boundary, value.status, self.escalation),
             )
-            committed = await self._commit_projection(prepared)
+            committed = await self._commit_projection(prepared, activation=activation)
             if committed is not None:
                 return committed
         raise ReportingNotificationError("status_projection_fence_lost")

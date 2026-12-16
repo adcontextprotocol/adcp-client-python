@@ -19,6 +19,7 @@ from ._generation_support import END, configuration, obligation_for, revision_fo
 from ._projection_support import drain, projection_harness
 from ._receipt_support import receipt_case, request_for
 from .test_reporting_notification_outbox import statement
+from .test_reporting_status_transactions import wait_for_account_lock_waiter
 
 
 def _revision(obligation, *, empty, finality="snapshot", suffix="status"):
@@ -68,7 +69,7 @@ async def _events(h, account_id):
     return await h.projection.outbox.list_events(account_id=account_id)
 
 
-def _slow_once(monkeypatch, module, name):
+def _slow_once(monkeypatch, module, name, *, release: Event | None = None):
     entered = Event()
     original = getattr(module, name)
     paused = False
@@ -78,7 +79,10 @@ def _slow_once(monkeypatch, module, name):
         if not paused:
             paused = True
             entered.set()
-            time.sleep(0.75)
+            if release is None:
+                time.sleep(0.75)
+            else:
+                assert release.wait(5)
         return original(*args, **kwargs)
 
     monkeypatch.setattr(module, name, slow)
@@ -90,8 +94,8 @@ def _measure_account_locks(monkeypatch, projection):
     transaction = projection._transaction
 
     @asynccontextmanager
-    async def measured(account_id):
-        async with transaction(account_id) as connection:
+    async def measured(account_id, **options):
+        async with transaction(account_id, **options) as connection:
             started = time.perf_counter()
             yield connection
         held.append(time.perf_counter() - started)
@@ -100,8 +104,8 @@ def _measure_account_locks(monkeypatch, projection):
     return held
 
 
-async def _wait_for_projection_work(entered, task):
-    deadline = asyncio.get_running_loop().time() + 0.5
+async def _wait_for_projection_work(entered, task, *, timeout=0.5):
+    deadline = asyncio.get_running_loop().time() + timeout
     while not entered.is_set():
         if task.done():
             await task
@@ -245,6 +249,35 @@ async def test_v2_activation_replay_builds_outside_the_account_lock(monkeypatch)
         assert held and max(held) < 0.5
         await drain(h.projection, account)
         await _assert_projection_caught_up(h, account, written.reporting_status_id)
+
+
+async def test_v2_activation_replay_waits_for_busy_account(monkeypatch):
+    from adcp_reporting_storage.projection import pg
+
+    async with projection_harness("postgres", notifications=True, feedback=True) as h:
+        case = await receipt_case(h)
+        account = case.obligation.account_id
+        await h.store.ingest_receipt_batch(request_for(case), caller=case.binding.principal)
+        proceed = Event()
+        entered = _slow_once(monkeypatch, pg, "project_boundary", release=proceed)
+
+        activation = asyncio.create_task(h.projection.activate(account_id=account))
+        try:
+            await _wait_for_projection_work(entered, activation, timeout=3)
+            async with h.pool.connection() as holder, holder.transaction():
+                await holder.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext(%s))",
+                    (f"adcp.reporting:{account}",),
+                )
+                proceed.set()
+                await wait_for_account_lock_waiter(h.pool, activation)
+            assert await asyncio.wait_for(activation, 5)
+            assert await h.projection.baseline_ready(account_id=account)
+        finally:
+            proceed.set()
+            if not activation.done():
+                activation.cancel()
+                await asyncio.gather(activation, return_exceptions=True)
 
 
 @pytest.mark.parametrize("backend", ["memory", "postgres"])
