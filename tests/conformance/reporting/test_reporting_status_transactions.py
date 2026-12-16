@@ -18,6 +18,7 @@ from adcp_reporting_storage.projection.pg import (
 
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger import derive_period
+from adcp.reporting.ledger.notification_models import ReportingNotificationError
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
 from adcp.reporting.ledger.status_projection import (
     StatusProjectionInput,
@@ -41,6 +42,77 @@ from .test_reporting_notification_outbox import statement
 status_harness = _contract.status_harness
 
 
+def _status_storage(
+    pool: Any, *, versioned: bool, clock: Any = None, consumer_status_enabled: bool = False
+) -> tuple[Any, Any]:
+    ledger = (
+        PgReportingProjectionStore(pool=pool, notifications=True, clock=clock)
+        if versioned
+        else PgReportingLedgerStore(pool=pool, notifications=True, clock=clock)
+    )
+    status = (
+        PgReportingStatusProjection(ledger, consumer_status_enabled=consumer_status_enabled)
+        if versioned
+        else PgStatusNotificationStore(ledger)
+    )
+    return ledger, status
+
+
+@pytest.mark.parametrize("versioned", [False, True], ids=["status", "projection"])
+@pytest.mark.parametrize("phase", ["baseline", "projection"])
+async def test_busy_status_work_preserves_pending_state(versioned, phase, caplog):
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        ledger, status = _status_storage(pool, versioned=versioned, consumer_status_enabled=True)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        revision, rows = revision_for(obligation)
+        await ledger.commit_revision(revision, rows)
+        if phase == "projection":
+            assert await status.baseline(account_id="acct_a")
+            await ledger.record_consumer_status(
+                replace(statement(obligation), consumer_status="unreadable")
+            )
+        before = (
+            await status.checkpoints(account_id="acct_a"),
+            await status.outbox.list_events(account_id="acct_a"),
+        )
+
+        caplog.set_level("INFO", logger="adcp_reporting_storage.outbox.status_pg")
+        async with pool.connection() as holder, holder.transaction():
+            await holder.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
+            )
+            if phase == "baseline":
+                with pytest.raises(ReportingNotificationError, match="status_baseline_deferred"):
+                    await asyncio.wait_for(status.baseline(account_id="acct_a"), 2)
+            else:
+                turn = await asyncio.wait_for(status.project_one(account_id="acct_a"), 2)
+                assert not turn.did_work
+            assert (
+                await status.checkpoints(account_id="acct_a"),
+                await status.outbox.list_events(account_id="acct_a"),
+            ) == before
+
+        deferred = [
+            record for record in caplog.records if record.message == "reporting_status_deferred"
+        ]
+        assert len(deferred) == 1
+        assert deferred[0].phase == phase
+        assert deferred[0].attempts == 3
+        if phase == "baseline":
+            assert await status.baseline(account_id="acct_a")
+            assert await status.checkpoints(account_id="acct_a")
+            assert not await status.baseline(account_id="acct_a")
+        else:
+            assert (await status.project_one(account_id="acct_a")).did_work
+            events = await status.outbox.list_events(account_id="acct_a")
+            assert len(events) == 2
+            assert not (await status.project_one(account_id="acct_a")).did_work
+            assert await status.outbox.list_events(account_id="acct_a") == events
+
+
 @pytest.mark.parametrize("versioned", [False, True])
 @pytest.mark.parametrize("phase", ["claim", "recheck", "empty", "commit"])
 async def test_busy_sweep_defers_without_advancing_or_acknowledging(
@@ -48,12 +120,7 @@ async def test_busy_sweep_defers_without_advancing_or_acknowledging(
 ) -> None:
     clock = ManualClock()
     async with isolated_reporting_pool(autocommit=True) as pool:
-        if versioned:
-            ledger = PgReportingProjectionStore(pool=pool, notifications=True, clock=clock)
-            status = PgReportingStatusProjection(ledger)
-        else:
-            ledger = PgReportingLedgerStore(pool=pool, notifications=True, clock=clock)
-            status = PgStatusNotificationStore(ledger)
+        ledger, status = _status_storage(pool, versioned=versioned, clock=clock)
         await status.create_schema()
         config = configuration()
         await ledger.put_configuration(config)
@@ -948,7 +1015,7 @@ async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatc
             assert len({pid for pid, _ in queries}) == 1
             sql = [query for _, query in queries]
             boundary = next(i for i, q in enumerate(sql) if "reporting_status_boundaries" in q)
-            lock = next(i for i, q in enumerate(sql) if "pg_advisory_xact_lock" in q)
+            lock = next(i for i, q in enumerate(sql) if "pg_try_advisory_xact_lock" in q)
             cursor = next(
                 i
                 for i, q in enumerate(sql)

@@ -15,7 +15,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from secrets import randbelow, token_hex
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import TypeAdapter
 
@@ -65,13 +65,13 @@ from adcp_reporting_storage.ledger.status_snapshot import (
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
 _logger = logging.getLogger(__name__)
-_SWEEP_ATTEMPTS = 3
-_SWEEP_RETRY_MS = 25
+_ACCOUNT_LOCK_ATTEMPTS = 3
+_ACCOUNT_LOCK_RETRY_MS = 25
 
 
 @dataclass(frozen=True)
-class _SweepLock:
-    """Request a nonblocking account acquisition for one sweep transaction."""
+class _DeferredAccountLock:
+    """Request a nonblocking account acquisition for deferred status work."""
 
     account_id: str
 
@@ -447,13 +447,15 @@ class PgStatusNotificationStore:
             verify=validate_status_schema,
         )
 
-    async def _lock_status_account(self, connection: Any, account: str | _SweepLock) -> bool:
-        if isinstance(account, _SweepLock):
+    async def _lock_status_account(
+        self, connection: Any, account: str | _DeferredAccountLock
+    ) -> bool:
+        if isinstance(account, _DeferredAccountLock):
             return await self.ledger._lock_account(connection, account.account_id, wait=False)
         return await self.ledger._lock_account(connection, account)
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str | _SweepLock) -> AsyncIterator[Any]:
+    async def _transaction(self, account_id: str | _DeferredAccountLock) -> AsyncIterator[Any]:
         async with self.ledger._pool.connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.selector_semantics_version', '2', true)"
@@ -479,34 +481,42 @@ class PgStatusNotificationStore:
             return age.total_seconds()
 
     @asynccontextmanager
-    async def _sweep_transaction(self, account_id: str, phase: str) -> AsyncIterator[Any]:
+    async def _deferred_transaction(
+        self, account_id: str, phase: str, *, operation: Literal["status", "sweep"]
+    ) -> AsyncIterator[Any]:
         # A savepoint cannot release an adopter's outer transaction for backoff.
-        attempts = 1 if self.ledger._bound_connection() is not None else _SWEEP_ATTEMPTS
+        attempts = 1 if self.ledger._bound_connection() is not None else _ACCOUNT_LOCK_ATTEMPTS
         for attempt in range(attempts):
             if attempt:
-                await sleep((_SWEEP_RETRY_MS + randbelow(_SWEEP_RETRY_MS)) / 1000)
-            async with self._transaction(_SweepLock(account_id)) as connection:
+                await sleep((_ACCOUNT_LOCK_RETRY_MS + randbelow(_ACCOUNT_LOCK_RETRY_MS)) / 1000)
+            async with self._transaction(_DeferredAccountLock(account_id)) as connection:
                 if connection is not None:
                     yield connection
                     return
 
+        context: dict[str, Any] = {"account_id": account_id, "phase": phase, "attempts": attempts}
+        if operation == "sweep":
+            context["deferrals"] = 1
+            context["oldest_due_age_seconds"] = await self.oldest_due_age_seconds(
+                account_id=account_id
+            )
         _logger.info(
-            "reporting_sweep_deferred",
-            extra={
-                "account_id": account_id,
-                "phase": phase,
-                "attempts": attempts,
-                "deferrals": 1,
-                "oldest_due_age_seconds": await self.oldest_due_age_seconds(account_id=account_id),
-            },
+            "reporting_sweep_deferred" if operation == "sweep" else "reporting_status_deferred",
+            extra=context,
         )
         yield None
+
+    def _sweep_transaction(self, account_id: str, phase: str) -> AbstractAsyncContextManager[Any]:
+        return self._deferred_transaction(account_id, phase, operation="sweep")
+
+    def _status_transaction(self, account_id: str, phase: str) -> AbstractAsyncContextManager[Any]:
+        return self._deferred_transaction(account_id, phase, operation="status")
 
     def _commit_transaction(
         self, account_id: str, lease: StatusDueLease | None
     ) -> AbstractAsyncContextManager[Any]:
         if lease is None:
-            return self._transaction(account_id)
+            return self._status_transaction(account_id, "projection")
         return self._sweep_transaction(account_id, "commit")
 
     async def _account_on(self, connection: Any, account_id: str) -> int:
@@ -644,7 +654,9 @@ class PgStatusNotificationStore:
         # and otherwise locks the status tables before the ledger tables too.
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "baseline") as connection:
+            if connection is None:
+                raise ReportingNotificationError("status_baseline_deferred")
             await validate_status_schema(connection)
             row = await (
                 await connection.execute(
@@ -1136,7 +1148,9 @@ class PgStatusNotificationStore:
             try:
                 boundary = await self._boundary_input(account_id)
             except _StatusRebuildRequiredError:
-                async with self._transaction(account_id) as connection:
+                async with self._status_transaction(account_id, "projection") as connection:
+                    if connection is None:
+                        return StatusTurn(False)
                     transition = await (
                         await connection.execute(
                             "SELECT selector_transition FROM reporting_status_accounts"

@@ -42,12 +42,12 @@ from adcp_reporting_storage.outbox.pg import database_now
 from adcp_reporting_storage.outbox.status_pg import _CHECKPOINT as _LEGACY_CHECKPOINT
 from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
+    _DeferredAccountLock,
     _enqueue_on,
     _prepare_status_boundary,
     _PreparedStatusBoundary,
     _readiness_read,
     _StatusBoundaryInput,
-    _SweepLock,
 )
 from adcp_reporting_storage.outbox.status_pg import _checkpoint as _legacy_checkpoint
 from adcp_reporting_storage.projection.notifications import (
@@ -263,7 +263,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         await self.ledger.create_schema()
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str | _SweepLock) -> AsyncIterator[Any]:
+    async def _transaction(self, account_id: str | _DeferredAccountLock) -> AsyncIterator[Any]:
         async with self.ledger._connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_version','2',true)"
@@ -353,10 +353,13 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
                 state = await self._read_state_on(connection, account_id)
             if state[4] is not None:
                 return started
-            await self.project_one(account_id=account_id)
+            if not (await self.project_one(account_id=account_id)).did_work:
+                raise ReportingNotificationError("status_baseline_deferred")
 
     async def _begin_activation(self, *, account_id: str) -> bool:
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "baseline") as connection:
+            if connection is None:
+                raise ReportingNotificationError("status_baseline_deferred")
             await validate_projection_schema(
                 connection, notifications=self.ledger._notifications_enabled
             )
