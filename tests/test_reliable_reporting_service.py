@@ -1355,6 +1355,64 @@ async def test_latest_subday_service_filters_definitions_without_the_turn_lock()
         await service.close()
 
 
+async def test_latest_subday_service_runs_only_the_requested_generation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class ConstrainedStore(InMemoryReportingLedgerStore):
+        latest_period_batch_capacity = 1
+
+    service = ReliableReportingService(
+        store=ConstrainedStore(), account_context=_account_context, clock=lambda: NOW
+    )
+    configurations = (_configuration("gam"), _configuration("freewheel"))
+    for route, configuration in zip(("gam", "freewheel"), configurations):
+        service.sources.register(
+            route, ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)])
+        )
+        await service.configure(configuration)
+    unrelated = service._bindings[configurations[0].generation_key].producer
+    unrelated_called = asyncio.Event()
+
+    async def block_unrelated(
+        _configuration: ReportingConfiguration, *, now: datetime
+    ) -> WorkerTurn:
+        unrelated_called.set()
+        await asyncio.Event().wait()
+        return WorkerTurn()
+
+    monkeypatch.setattr(unrelated, "run_latest_closed_period", block_unrelated)
+    try:
+        stalled = asyncio.create_task(
+            service.run_latest_closed_subday_periods(
+                NOW, definition_ids=[configurations[1].report_definition_id]
+            )
+        )
+        await asyncio.wait_for(unrelated_called.wait(), timeout=1)
+        assert (
+            await service.store.list_generation_obligations(configurations[1].generation_key) == ()
+        )
+        stalled.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await stalled
+        unrelated_called.clear()
+
+        result = await asyncio.wait_for(
+            service.run_latest_closed_subday_periods(
+                NOW,
+                definition_ids=[configurations[1].report_definition_id],
+                generation_keys=[configurations[1].generation_key],
+            ),
+            timeout=1,
+        )
+        assert not unrelated_called.is_set()
+        assert set(result.configurations) == {configurations[1].generation_key}
+        assert (
+            len(result.configurations[configurations[1].generation_key].obligations_committed) == 1
+        )
+    finally:
+        await service.close()
+
+
 async def test_latest_subday_service_respects_store_batch_capacity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
