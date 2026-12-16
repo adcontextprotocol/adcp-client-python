@@ -1,5 +1,17 @@
 # Changelog
 
+## [10.4.6](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.5...v10.4.6) (2026-12-16)
+
+
+### Bug Fixes
+
+* **reporting-storage:** bound pool checkout for status capability probes ([#2118](https://github.com/adcontextprotocol/adcp-client-python/issues/2118)) ([a76b33a](https://github.com/adcontextprotocol/adcp-client-python/commit/a76b33a51f86760faecfe311f8d22df5a3189401))
+* **reporting-storage:** decode status snapshots off the event loop ([#2114](https://github.com/adcontextprotocol/adcp-client-python/issues/2114)) ([a95b015](https://github.com/adcontextprotocol/adcp-client-python/commit/a95b01513d35ffd2dda6f9ee8c120308327f1a5d))
+* **reporting-storage:** defer contended status baselines and projections ([#2111](https://github.com/adcontextprotocol/adcp-client-python/issues/2111)) ([2719cd4](https://github.com/adcontextprotocol/adcp-client-python/commit/2719cd4187ea2540fdf3113c42abb796c00eeb8d))
+* **reporting-storage:** isolate status projection CPU ([#2110](https://github.com/adcontextprotocol/adcp-client-python/issues/2110)) ([e30ae9e](https://github.com/adcontextprotocol/adcp-client-python/commit/e30ae9e3a80c5df343fac7bf0522af0e4fdd23e6))
+* **reporting:** prioritize due daily obligations ([#2116](https://github.com/adcontextprotocol/adcp-client-python/issues/2116)) ([9943ed4](https://github.com/adcontextprotocol/adcp-client-python/commit/9943ed42e7996da4982bfafcdc7393b7d80219f2))
+* **reporting:** recover overdue sub-day obligation gaps ([#2113](https://github.com/adcontextprotocol/adcp-client-python/issues/2113)) ([d5d1594](https://github.com/adcontextprotocol/adcp-client-python/commit/d5d159406e5bb357920c2eb05c99db8a0b1cb25b))
+
 ## [10.4.5](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.4...v10.4.5) (2026-12-16)
 
 
