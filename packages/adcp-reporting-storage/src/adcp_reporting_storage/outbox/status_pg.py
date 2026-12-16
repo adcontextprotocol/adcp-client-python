@@ -306,13 +306,30 @@ class PgStatusNotificationStore:
             )
             await validate_status_schema(connection)
 
+    async def _lock_status_account(
+        self, connection: Any, account_id: str, *, wait: bool, defer_lock_timeout: bool
+    ) -> bool:
+        if defer_lock_timeout:
+            from psycopg.errors import LockNotAvailable
+
+            try:
+                async with connection.transaction():
+                    return await self.ledger._lock_account(connection, account_id, wait=wait)
+            except LockNotAvailable:
+                return False
+        return await self.ledger._lock_account(connection, account_id, wait=wait)
+
     @asynccontextmanager
-    async def _transaction(self, account_id: str, *, wait: bool = True) -> AsyncIterator[Any]:
+    async def _transaction(
+        self, account_id: str, *, wait: bool = True, defer_lock_timeout: bool = False
+    ) -> AsyncIterator[Any]:
         async with self.ledger._pool.connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.selector_semantics_version', '2', true)"
             )
-            locked = await self.ledger._lock_account(connection, account_id, wait=wait)
+            locked = await self._lock_status_account(
+                connection, account_id, wait=wait, defer_lock_timeout=defer_lock_timeout
+            )
             yield connection if locked else None
 
     async def oldest_due_age_seconds(self, *, account_id: str) -> float | None:
