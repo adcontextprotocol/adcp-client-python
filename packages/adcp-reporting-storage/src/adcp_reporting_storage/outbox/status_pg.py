@@ -66,7 +66,6 @@ from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
 _logger = logging.getLogger(__name__)
 _ACCOUNT_LOCK_ATTEMPTS = 3
-_BASELINE_LOCK_ATTEMPTS = 32
 _ACCOUNT_LOCK_RETRY_MS = 25
 
 
@@ -449,19 +448,35 @@ class PgStatusNotificationStore:
         )
 
     async def _lock_status_account(
-        self, connection: Any, account: str | _DeferredAccountLock
+        self,
+        connection: Any,
+        account: str | _DeferredAccountLock,
+        *,
+        defer_lock_timeout: bool = False,
     ) -> bool:
+        if defer_lock_timeout:
+            from psycopg.errors import LockNotAvailable
+
+            try:
+                async with connection.transaction():
+                    return await self._lock_status_account(connection, account)
+            except LockNotAvailable:
+                return False
         if isinstance(account, _DeferredAccountLock):
             return await self.ledger._lock_account(connection, account.account_id, wait=False)
         return await self.ledger._lock_account(connection, account)
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str | _DeferredAccountLock) -> AsyncIterator[Any]:
+    async def _transaction(
+        self, account_id: str | _DeferredAccountLock, *, defer_lock_timeout: bool = False
+    ) -> AsyncIterator[Any]:
         async with self.ledger._pool.connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.selector_semantics_version', '2', true)"
             )
-            locked = await self._lock_status_account(connection, account_id)
+            locked = await self._lock_status_account(
+                connection, account_id, defer_lock_timeout=defer_lock_timeout
+            )
             yield connection if locked else None
 
     async def oldest_due_age_seconds(self, *, account_id: str) -> float | None:
@@ -486,19 +501,18 @@ class PgStatusNotificationStore:
         self, account_id: str, phase: str, *, operation: Literal["status", "sweep"]
     ) -> AsyncIterator[Any]:
         # A savepoint cannot release an adopter's outer transaction for backoff.
-        attempts = (
-            1
-            if self.ledger._bound_connection() is not None
-            else (
-                _BASELINE_LOCK_ATTEMPTS
-                if operation == "status" and phase == "baseline"
-                else _ACCOUNT_LOCK_ATTEMPTS
-            )
-        )
+        standalone = self.ledger._bound_connection() is None
+        queued = standalone and operation == "status" and phase == "baseline"
+        attempts = _ACCOUNT_LOCK_ATTEMPTS if standalone else 1
         for attempt in range(attempts):
             if attempt:
                 await sleep((_ACCOUNT_LOCK_RETRY_MS + randbelow(_ACCOUNT_LOCK_RETRY_MS)) / 1000)
-            async with self._transaction(_DeferredAccountLock(account_id)) as connection:
+            transaction = (
+                self._transaction(account_id, defer_lock_timeout=True)
+                if queued
+                else self._transaction(_DeferredAccountLock(account_id))
+            )
+            async with transaction as connection:
                 if connection is not None:
                     yield connection
                     return

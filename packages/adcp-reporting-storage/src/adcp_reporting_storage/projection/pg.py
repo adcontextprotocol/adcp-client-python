@@ -263,7 +263,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         await self.ledger.create_schema()
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str | _DeferredAccountLock) -> AsyncIterator[Any]:
+    async def _transaction(
+        self, account_id: str | _DeferredAccountLock, *, defer_lock_timeout: bool = False
+    ) -> AsyncIterator[Any]:
         async with self.ledger._connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_version','2',true)"
@@ -274,7 +276,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_internal','on',true)"
             )
-            if not await self._lock_status_account(connection, account_id):
+            if not await self._lock_status_account(
+                connection, account_id, defer_lock_timeout=defer_lock_timeout
+            ):
                 yield None
                 return
             if self.ledger._clock is not None:

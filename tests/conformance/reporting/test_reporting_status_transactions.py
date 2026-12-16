@@ -86,7 +86,7 @@ async def test_busy_status_work_preserves_pending_state(versioned, phase, caplog
             )
             if phase == "baseline":
                 with pytest.raises(ReportingNotificationError, match="status_baseline_deferred"):
-                    await asyncio.wait_for(status.baseline(account_id="acct_a"), 5)
+                    await asyncio.wait_for(status.baseline(account_id="acct_a"), 20)
             else:
                 turn = await asyncio.wait_for(status.project_one(account_id="acct_a"), 2)
                 assert not turn.did_work
@@ -100,7 +100,7 @@ async def test_busy_status_work_preserves_pending_state(versioned, phase, caplog
         ]
         assert len(deferred) == 1
         assert deferred[0].phase == phase
-        assert deferred[0].attempts == (32 if phase == "baseline" else 3)
+        assert deferred[0].attempts == 3
         if phase == "baseline":
             assert await status.baseline(account_id="acct_a")
             assert await status.checkpoints(account_id="acct_a")
@@ -942,9 +942,7 @@ async def test_staging_sized_source_ingest_bounds_lock_and_keeps_concurrent_writ
 
 
 @pytest.mark.parametrize("versioned", [False, True], ids=["status", "projection"])
-async def test_baseline_waits_for_short_account_contention(versioned, monkeypatch, caplog):
-    from adcp_reporting_storage.outbox import status_pg
-
+async def test_baseline_queues_behind_busy_account(versioned):
     async with isolated_reporting_pool() as pool:
         ledger, status = _status_storage(pool, versioned=versioned)
         await status.create_schema()
@@ -956,22 +954,31 @@ async def test_baseline_waits_for_short_account_contention(versioned, monkeypatc
             await holder.execute(
                 "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
             )
-            calls = 0
-            original_sleep = status_pg.sleep
-
-            async def release_after_three_backoffs(delay):
-                nonlocal calls
-                calls += 1
-                if calls == 3:
-                    await holder.commit()
-                await original_sleep(delay)
-
-            monkeypatch.setattr(status_pg, "sleep", release_after_three_backoffs)
-            caplog.set_level("INFO", logger=status_pg.__name__)
-            assert await status.baseline(account_id="acct_a")
-            assert calls == 3
+            baseline = asyncio.create_task(status.baseline(account_id="acct_a"))
+            waiting = False
+            try:
+                for _ in range(200):
+                    async with pool.connection() as observer:
+                        row = await (
+                            await observer.execute(
+                                "SELECT count(*) FROM pg_stat_activity"
+                                " WHERE wait_event_type='Lock' AND wait_event='advisory'"
+                                " AND state='active' AND pid<>pg_backend_pid()"
+                                " AND query LIKE 'SELECT pg_advisory_xact_lock%'"
+                            )
+                        ).fetchone()
+                    if row[0]:
+                        waiting = True
+                        break
+                    if baseline.done():
+                        break
+                    await asyncio.sleep(0.01)
+            finally:
+                await holder.commit()
+            completed = await asyncio.wait_for(baseline, 5)
+            assert waiting
+            assert completed
             assert await status.baseline_ready(account_id="acct_a")
-            assert all(record.message != "reporting_status_deferred" for record in caplog.records)
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):
