@@ -230,7 +230,7 @@ async def test_real_clock_checkpoint_event_crash_restart_converges_once(crash):
     async with isolated_reporting_pool(autocommit=True) as pool:
         ledger, status, _, _ = await database_seed(pool, "zero_recovery")
         async with service_process(pool, "status_clock_sweeper", pause=crash) as child:
-            await child.event(crash)
+            await child.event(crash, timeout_seconds=60)
             before = await status.outbox.list_events(account_id="acct_a")
             assert len(before) == (2 if crash == "after_checkpoint_event_commit_pre_ack" else 0)
             await child.kill()

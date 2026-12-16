@@ -1,5 +1,18 @@
 # Changelog
 
+## [10.4.5](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.4...v10.4.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* **reporting-storage:** defer busy account sweeps across prepared commits ([#2105](https://github.com/adcontextprotocol/adcp-client-python/issues/2105)) ([d3bb931](https://github.com/adcontextprotocol/adcp-client-python/commit/d3bb9315b34649870083ad06dde4fc8aa41bbc66))
+* **reporting:** target exact sub-day periods by generation ([#2108](https://github.com/adcontextprotocol/adcp-client-python/issues/2108)) ([be7d151](https://github.com/adcontextprotocol/adcp-client-python/commit/be7d1515c93bf54d7527e71beee0c14b1326f3fc))
+
+
+### Performance Improvements
+
+* **reporting:** time producer acquisition subphases ([#2107](https://github.com/adcontextprotocol/adcp-client-python/issues/2107)) ([c7cd6e8](https://github.com/adcontextprotocol/adcp-client-python/commit/c7cd6e8702e77ef6cad9608f2358bec499b6b0a1))
+
 ## [10.4.4](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.3...v10.4.4) (2026-12-15)
 
 

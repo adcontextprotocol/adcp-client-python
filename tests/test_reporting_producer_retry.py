@@ -1,5 +1,6 @@
 """Producer retry scheduling protects an unavailable reporting source."""
 
+import logging
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
@@ -203,7 +204,7 @@ async def test_post_deadline_failure_uses_configured_slow_cadence():
     assert skipped.earliest_retry_at == turn.earliest_retry_at
 
 
-async def test_unanswered_slice_is_deferred_on_worker_turn():
+async def test_unanswered_slice_is_deferred_on_worker_turn(caplog):
     store = InMemoryReportingLedgerStore()
     calls = []
 
@@ -221,10 +222,26 @@ async def test_unanswered_slice_is_deferred_on_worker_turn():
     await store.put_configuration(config)
     worker = producer(source, store)
 
-    first = await worker.run_configuration(config, now=NOW)
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.producer"):
+        first = await worker.run_configuration(config, now=NOW)
     assert len(calls) == 1
     assert len(first.slices_failed) == 1
     assert first.earliest_retry_at is not None
+    timings = [
+        record
+        for record in caplog.records
+        if record.msg == "reporting_task_timing" and record.phase == "acquisition"
+    ]
+    assert len(timings) == 1
+    timing = timings[0]
+    assert timing.elapsed_ms >= 0
+    assert timing.subphase_calls["source_execute"] == 1
+    assert timing.subphase_work_location["source_execute"] == "await"
+    assert timing.subphase_calls["retry_db_write"] >= 1
+    assert (
+        timing.subphase_max_call_ms["source_execute"]
+        <= timing.subphase_elapsed_ms["source_execute"]
+    )
 
     second = await worker.run_configuration(config, now=NOW + timedelta(seconds=30))
     assert len(calls) == 1

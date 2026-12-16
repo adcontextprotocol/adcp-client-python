@@ -24,6 +24,8 @@ def _storage_split():
 import asyncio
 import hashlib
 import json
+import os
+import signal
 import threading
 from collections import defaultdict, deque
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
@@ -110,6 +112,14 @@ if TYPE_CHECKING:
 Store = InMemoryReportingReconciliationStore | PgReportingReconciliationStore
 Backend = Literal["memory", "postgres"]
 METRICS = ("impressions", "clicks", "spend")
+_ProjectionResultT = TypeVar("_ProjectionResultT")
+
+
+async def run_projection_in_test_interpreter(
+    operation: Callable[..., _ProjectionResultT], *arguments: object
+) -> _ProjectionResultT:
+    """Keep interpreter-local fault injection visible to projection tests."""
+    return await asyncio.to_thread(operation, *arguments)
 
 
 @dataclass
@@ -1190,6 +1200,7 @@ class ServiceProcess:
     role: str
     last_point: str = "spawned"
     lifetime_expired: bool = False
+    _process_group_termination_claimed: bool = field(default=False, init=False, repr=False)
 
     def diagnostic(self, action: str) -> str:
         return (
@@ -1247,13 +1258,20 @@ class ServiceProcess:
         assert actual == code, self.diagnostic(f"expected_exit:{code}")
         self.trace("exited")
 
+    def _claim_process_group_termination(self) -> bool:
+        if self._process_group_termination_claimed or self.process.returncode is not None:
+            return False
+        self._process_group_termination_claimed = True
+        return True
+
     async def kill(self) -> None:
-        if self.process.returncode is None:
+        if self._claim_process_group_termination():
             self.trace("kill_owned_process")
             try:
-                self.process.kill()
+                os.killpg(self.process.pid, signal.SIGKILL)
             except ProcessLookupError:
-                # The child exited during the kill race; still close stdin and reap it below.
+                # The process group exited during the kill race; still close stdin
+                # and reap it below.
                 pass
         if self.process.stdin is not None:
             self.process.stdin.close()
@@ -1290,6 +1308,7 @@ async def service_process(
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            start_new_session=True,
         ),
         10,
     )
@@ -1300,6 +1319,8 @@ async def service_process(
         await service.send(conninfo=pool.conninfo, pool_kwargs=pool.kwargs, **settings)
         yield service
     finally:
-        await service.kill()
-        watchdog.cancel()
-        await asyncio.gather(watchdog, return_exceptions=True)
+        try:
+            await service.kill()
+        finally:
+            watchdog.cancel()
+            await asyncio.gather(watchdog, return_exceptions=True)

@@ -2581,26 +2581,40 @@ class ReliableReportingService:
         return await self._lifecycle.call(lambda: self._run_worker(now=now))
 
     async def run_latest_closed_subday_periods(
-        self, now: datetime, definition_ids: Sequence[str] | None = None
+        self,
+        now: datetime,
+        definition_ids: Sequence[str] | None = None,
+        *,
+        generation_keys: Sequence[ReportingConfigurationGenerationKey] | None = None,
     ) -> ReliableReportingTurn:
-        """Write the latest closed period for each selected sub-day definition."""
+        """Write the latest closed period for selected sub-day generations."""
         if self._production is not None or self._production_options is not None:
             raise ReliableReportingConfigurationError("production workers are owned by start/close")
         await self.initialize()
         await self._lifecycle.activate()
         return await self._lifecycle.call(
-            lambda: self._run_latest_closed_subday_periods(now, definition_ids=definition_ids)
+            lambda: self._run_latest_closed_subday_periods(
+                now, definition_ids=definition_ids, generation_keys=generation_keys
+            )
         )
 
     async def _run_latest_closed_subday_periods(
-        self, now: datetime, *, definition_ids: Sequence[str] | None
+        self,
+        now: datetime,
+        *,
+        definition_ids: Sequence[str] | None,
+        generation_keys: Sequence[ReportingConfigurationGenerationKey] | None,
     ) -> ReliableReportingTurn:
         self._lifecycle.require_ready()
         selected = frozenset(definition_ids) if definition_ids is not None else None
+        selected_generations = frozenset(generation_keys) if generation_keys is not None else None
 
-        def selected_subday(configuration: ReportingConfiguration) -> bool:
+        def selected_subday(
+            key: ReportingConfigurationGenerationKey, configuration: ReportingConfiguration
+        ) -> bool:
             return (
-                configuration.schedule.period_duration.startswith("PT")
+                (selected_generations is None or key in selected_generations)
+                and configuration.schedule.period_duration.startswith("PT")
                 and iso_duration_to_timedelta(configuration.schedule.period_duration)
                 < timedelta(days=1)
                 and (selected is None or configuration.report_definition_id in selected)
@@ -2610,12 +2624,12 @@ class ReliableReportingService:
             bindings = tuple(
                 (key, binding)
                 for key, binding in self._bindings.items()
-                if selected_subday(binding.configuration)
+                if selected_subday(key, binding.configuration)
             )
             failed_bindings = tuple(
                 (key, configuration, self._initialization_errors[key])
                 for key, configuration in self._initialization_error_configurations.items()
-                if selected_subday(configuration)
+                if selected_subday(key, configuration)
             )
         turn = ReliableReportingTurn()
         turn.configuration_errors.update((key, error) for key, _, error in failed_bindings)

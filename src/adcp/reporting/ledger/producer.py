@@ -60,6 +60,11 @@ from adcp.reporting.currency import (
     validate_currency,
 )
 from adcp.reporting.evidence import ReportingControlTotalRecord, freeze_control_totals
+from adcp.reporting.inline_source import (
+    _acquisition_subphases,
+    _AcquisitionSubphases,
+    _timed_acquisition_subphase,
+)
 from adcp.reporting.ledger.coverage import _covered_subset_publishable, build_reporting_coverage
 from adcp.reporting.ledger.coverage_guard import (
     ReportingRowCoverageError,
@@ -185,12 +190,22 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def _acquisition_timing() -> AsyncIterator[None]:
     start = perf_counter()
+    timings = _AcquisitionSubphases()
+    token = _acquisition_subphases.set(timings)
     try:
         yield
     finally:
+        _acquisition_subphases.reset(token)
         logger.info(
             "reporting_task_timing",
-            extra={"phase": "acquisition", "elapsed_ms": (perf_counter() - start) * 1000},
+            extra={
+                "phase": "acquisition",
+                "elapsed_ms": (perf_counter() - start) * 1000,
+                "subphase_elapsed_ms": timings.elapsed_ms,
+                "subphase_max_call_ms": timings.max_call_ms,
+                "subphase_calls": timings.calls,
+                "subphase_work_location": timings.work_location,
+            },
         )
 
 
@@ -350,16 +365,17 @@ def revision_content_sha256(
     # accept any JCS number in a stored row, so a row a peer SDK wrote with a
     # fractional or exponent number still verifies. The two encodings are
     # byte-identical for every value the profile accepts.
-    return hashlib.sha256(
-        rfc8785.dumps(
-            {
-                "reporting_revision_id": reporting_revision_id,
-                "row_count": row_count,
-                "control_totals": totals,
-                "reporting_rows": [dict(row) for row in reporting_rows],
-            }
-        )
-    ).hexdigest()
+    with _timed_acquisition_subphase("revision_canonical_hash", work_location="event_loop"):
+        return hashlib.sha256(
+            rfc8785.dumps(
+                {
+                    "reporting_revision_id": reporting_revision_id,
+                    "row_count": row_count,
+                    "control_totals": totals,
+                    "reporting_rows": [dict(row) for row in reporting_rows],
+                }
+            )
+        ).hexdigest()
 
 
 def _constituent_keys(
@@ -890,7 +906,8 @@ class ReportingProducer:
     async def run_latest_closed_period(
         self, configuration: ReportingConfiguration, *, now: datetime
     ) -> WorkerTurn:
-        """Write the latest closed sub-day period without traversing earlier periods."""
+        """Write the latest closed sub-day period before bounded gap recovery."""
+        from adcp.reporting.ledger.producer_progress import ReportingProducerProgress
         from adcp.reporting.ledger.schedule import committed_periods
         from adcp.reporting.production.contracts import _SourceAuthorizationRevokedError
 
@@ -995,6 +1012,26 @@ class ReportingProducer:
                     revision_committed_at=committed_at,
                     failure_code=failure_code,
                 )
+                if isinstance(self._store, ReportingProducerProgress):
+                    # The selected latest period bypasses generation progress so a
+                    # gap cannot delay fresh production. Advance the durable cursor
+                    # through a bounded historical prefix after the fresh read.
+                    try:
+                        await self._close_elapsed_periods(
+                            configuration,
+                            turn,
+                            now=latest.start,
+                            roster_deadline=self._roster_deadline(),
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Reporting obligation gap recovery failed",
+                            extra={
+                                "account_id": configuration.account_id,
+                                "delivery_config_id": configuration.delivery_config_id,
+                                "delivery_config_version": configuration.delivery_config_version,
+                            },
+                        )
             except _SourceAuthorizationRevokedError:
                 return turn
         return turn
@@ -2268,7 +2305,8 @@ class ReportingProducer:
         return await self._retry_store.get_retry_schedule(scope_key=key)
 
     async def _record_retry(self, entry: RetryScheduleEntry) -> RetryScheduleEntry:
-        return await self._retry_store.record_retry_schedule(entry)
+        with _timed_acquisition_subphase("retry_db_write", work_location="await"):
+            return await self._retry_store.record_retry_schedule(entry)
 
     @staticmethod
     def _refresh_retry(turn: WorkerTurn, *, now: datetime) -> None:
@@ -2504,7 +2542,8 @@ class ReportingProducer:
                 self._check_source_authorization(
                     configuration, request.offering_id, admitted_constituents
                 )
-                return await self._source.execute(request, cancel=cancel)
+                with _timed_acquisition_subphase("source_execute", work_location="await"):
+                    return await self._source.execute(request, cancel=cancel)
         except InlineStorageError as error:
             return _InlineStorageFailure(
                 error.code, isinstance(error, _InlineStorageLockContentionError)
@@ -2674,21 +2713,25 @@ class ReportingProducer:
         rows: list[dict[str, Any]] = []
         cancel = asyncio.Event()
         for staged in manifest.objects:
-            payload = await self._object_reader.read(
-                object_ref=staged.object_ref,
-                object_generation=staged.object_generation,
-                account_id=request.identity.account_id,
-                source_scope=request.identity.source_scope,
-                cancel=cancel,
-            )
-            if hashlib.sha256(payload).hexdigest() != staged.sha256 or (
-                require_staged and len(payload) != staged.byte_count
-            ):
-                raise LedgerConflictError(
-                    "STAGED_OBJECT_MISMATCH",
-                    f"staged object {staged.ordinal} does not match its manifest evidence",
+            with _timed_acquisition_subphase("staged_object_read", work_location="await"):
+                payload = await self._object_reader.read(
+                    object_ref=staged.object_ref,
+                    object_generation=staged.object_generation,
+                    account_id=request.identity.account_id,
+                    source_scope=request.identity.source_scope,
+                    cancel=cancel,
                 )
-            rows.extend(_staged_object_rows(staged, payload))
+            with _timed_acquisition_subphase(
+                "staged_object_parse_validate", work_location="event_loop"
+            ):
+                if hashlib.sha256(payload).hexdigest() != staged.sha256 or (
+                    require_staged and len(payload) != staged.byte_count
+                ):
+                    raise LedgerConflictError(
+                        "STAGED_OBJECT_MISMATCH",
+                        f"staged object {staged.ordinal} does not match its manifest evidence",
+                    )
+                rows.extend(_staged_object_rows(staged, payload))
         return rows
 
     async def commit_revision_from_manifest(
@@ -2789,7 +2832,8 @@ class ReportingProducer:
                         "a new snapshot cannot follow the official revision",
                     )
             if acquisition is None:
-                committed = await self._store.commit_revision(revision, rows)
+                with _timed_acquisition_subphase("revision_db_write", work_location="await"):
+                    committed = await self._store.commit_revision(revision, rows)
             else:
                 # ``now`` is the publication anchor, sampled after row acquisition.
                 # The bounds check above already rejects acquired_at after now.
@@ -2801,16 +2845,17 @@ class ReportingProducer:
                         revision,
                         retained_revision_id=retained_revision_id,
                     )
-                committed = await self._observation_store().commit_provisional_observation(
-                    ProvisionalObservation.from_manifest(
-                        acquisition,
-                        retained_revision_id or revision.reporting_revision_id,
-                        now,
-                        manifest,
-                    ),
-                    revision,
-                    rows,
-                )
+                with _timed_acquisition_subphase("revision_db_write", work_location="await"):
+                    committed = await self._observation_store().commit_provisional_observation(
+                        ProvisionalObservation.from_manifest(
+                            acquisition,
+                            retained_revision_id or revision.reporting_revision_id,
+                            now,
+                            manifest,
+                        ),
+                        revision,
+                        rows,
+                    )
         return committed, replay is not None
 
     async def _stored_obligation(
@@ -3957,7 +4002,8 @@ class ReportingProducer:
             )
             return None
 
-        manifest = self._verified_manifest(result)
+        with _timed_acquisition_subphase("manifest_parse_validate", work_location="event_loop"):
+            manifest = self._verified_manifest(result)
         if request.coverage.expected == "full" and manifest.coverage.status != "full":
             raise LedgerConflictError(
                 "MANIFEST_MISMATCH",
@@ -3970,15 +4016,19 @@ class ReportingProducer:
                 raise LedgerConflictError(
                     "MANIFEST_MISMATCH", "source response identity differs from its request"
                 )
-            self._validate_source_manifest(
-                obligation,
-                request,
-                manifest,
-                cutoff_ceiling=now,
-                acquisition=acquisition,
-            )
+            with _timed_acquisition_subphase(
+                "source_manifest_validate", work_location="event_loop"
+            ):
+                self._validate_source_manifest(
+                    obligation,
+                    request,
+                    manifest,
+                    cutoff_ceiling=now,
+                    acquisition=acquisition,
+                )
         try:
-            rows = await self._read_rows(request, manifest, require_staged=full_authority)
+            with _timed_acquisition_subphase("staged_rows_read", work_location="await"):
+                rows = await self._read_rows(request, manifest, require_staged=full_authority)
         except LedgerConflictError:
             raise
         except Exception:
@@ -4040,20 +4090,21 @@ class ReportingProducer:
             finality == "snapshot" and manual_observation and acquisition is None
         )
         try:
-            committed = await self._commit_revision_from_manifest(
-                obligation,
-                manifest,
-                rows=rows,
-                finality=finality,
-                finality_proof=proof,
-                now=published_at,
-                turn=turn,
-                acquisition=acquisition,
-                verified_source_rows=True,
-                first_core_obligation=first_core_obligation,
-                suppress_untracked_unchanged=untracked_restatement,
-                admit_tracked_stabilization=admit_tracked_stabilization,
-            )
+            with _timed_acquisition_subphase("revision_prepare_commit", work_location="await"):
+                committed = await self._commit_revision_from_manifest(
+                    obligation,
+                    manifest,
+                    rows=rows,
+                    finality=finality,
+                    finality_proof=proof,
+                    now=published_at,
+                    turn=turn,
+                    acquisition=acquisition,
+                    verified_source_rows=True,
+                    first_core_obligation=first_core_obligation,
+                    suppress_untracked_unchanged=untracked_restatement,
+                    admit_tracked_stabilization=admit_tracked_stabilization,
+                )
         except LedgerConflictError as error:
             if error.code == "OFFICIAL_REVISION_TERMINAL" and untracked_restatement:
                 return None
@@ -4863,7 +4914,8 @@ class ReportingProducer:
                 retained = predecessor
                 if acquisition is None:
                     return retained
-        staged = staging is not None and bool(await staging.stage_revision_rows(revision, rows))
+        with _timed_acquisition_subphase("revision_row_stage", work_location="await"):
+            staged = staging is not None and bool(await staging.stage_revision_rows(revision, rows))
         try:
             committed, replayed = await self._commit_publication(
                 obligation,

@@ -30,6 +30,8 @@ from adcp.reporting.inline_source import (
     InlineReportingSource,
     InMemorySealStore,
     InMemoryStagingStore,
+    _acquisition_subphases,
+    _AcquisitionSubphases,
 )
 from adcp.reporting.source import (
     ReportingSourceCapabilitiesV1,
@@ -357,9 +359,12 @@ async def test_a_sync_fetch_does_not_block_the_event_loop() -> None:
 
     source = _source(blocking)
     ticker = asyncio.ensure_future(heartbeat_loop())
+    timings = _AcquisitionSubphases()
+    token = _acquisition_subphases.set(timings)
     try:
         result = await _run(source, request)
     finally:
+        _acquisition_subphases.reset(token)
         ticker.cancel()
         await asyncio.gather(ticker, return_exceptions=True)
 
@@ -373,6 +378,12 @@ async def test_a_sync_fetch_does_not_block_the_event_loop() -> None:
     assert fetch_thread == [fetch_thread[0]] and fetch_thread[0] != main_thread
     # The loop kept running while the fetch slept, so the sleep was in a thread.
     assert ticks > 5
+    assert timings.calls["source_fetch"] == 1
+    assert timings.work_location["source_fetch"] == "thread"
+    assert timings.work_location["source_thread_hop"] == "await"
+    assert timings.max_call_ms["source_fetch"] >= 100
+    assert timings.calls["source_stage_write"] == 1
+    assert timings.calls["source_seal_write"] == 1
 
 
 async def test_a_plain_sync_callable_is_supported() -> None:
