@@ -407,11 +407,14 @@ class PgStatusNotificationStore:
 
     # -- adcp.reporting.outbox.durable.ReportingDurableStatusStore -------------
 
-    def _readiness_connection(self) -> AbstractAsyncContextManager[Any]:
+    @asynccontextmanager
+    async def _readiness_connection(self) -> AsyncIterator[Any]:
         # Proving an optional capability must leave time for the rest of discovery.
         # Respect shorter pool limits without changing the budget for ledger operations.
         pool = self.ledger._pool
-        return pool.connection(timeout=min(pool.timeout, _READINESS_CHECKOUT_SECONDS))
+        timeout = min(pool.timeout, _READINESS_CHECKOUT_SECONDS)
+        async with _readiness_read(), pool.connection(timeout=timeout) as connection:
+            yield connection
 
     async def status_queue_durable(self, worker: ReportingNotificationWorker) -> bool:
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
@@ -426,14 +429,14 @@ class PgStatusNotificationStore:
         ):
             return False
         try:
-            async with _readiness_read(), self._readiness_connection() as connection:
+            async with self._readiness_connection() as connection:
                 await validate_status_schema(connection, activity=worker.activity is not None)
         except ReportingNotificationError:
             return False
         return True
 
     async def managed_delivery_recorded(self, *, account_id: str) -> bool:
-        async with _readiness_read(), self._readiness_connection() as connection:
+        async with self._readiness_connection() as connection:
             managed = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_reconciliation_records"
@@ -736,7 +739,6 @@ class PgStatusNotificationStore:
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
         async with (
-            _readiness_read(),
             self._readiness_connection() as connection,
             self.ledger._snapshot_read(connection),
         ):
