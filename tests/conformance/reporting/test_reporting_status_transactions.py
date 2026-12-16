@@ -6,7 +6,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from threading import Event
 from typing import Any
 
 import pytest
@@ -35,7 +34,12 @@ from ._generation_support import (
     obligation_for,
     revision_for,
 )
-from ._reliable_support import ManualClock, NotificationHarness, SimulatedCrash
+from ._reliable_support import (
+    ManualClock,
+    NotificationHarness,
+    SimulatedCrash,
+    run_projection_in_test_interpreter,
+)
 from .test_reporting_notification_outbox import statement
 
 status_harness = _contract.status_harness
@@ -373,22 +377,21 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
         revision, rows = revision_for(obligation)
         await ledger.commit_revision(revision, rows)
         clock.live = True
-        original = status_pg.project_status_scope
-        projecting = Event()
+        original = status_pg.run_status_projection
+        projecting = asyncio.Event()
         resumed = False
 
-        def slow_projection(*args, **kwargs):
+        async def slow_projection(*args, **kwargs):
             nonlocal resumed
             if not resumed:
                 resumed = True
                 projecting.set()
-                time.sleep(0.5)
-            return original(*args, **kwargs)
+                await asyncio.sleep(0.5)
+            return await original(*args, **kwargs)
 
-        monkeypatch.setattr(status_pg, "project_status_scope", slow_projection)
+        monkeypatch.setattr(status_pg, "run_status_projection", slow_projection)
         projection = asyncio.create_task(status.project_one(account_id="acct_a"))
-        while not projecting.is_set():
-            await asyncio.sleep(0.01)
+        await projecting.wait()
         write = asyncio.create_task(
             ledger.record_consumer_status(
                 replace(
@@ -400,7 +403,7 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
         )
         await asyncio.wait_for(write, 0.4)
         assert not projection.done()
-        assert (await asyncio.wait_for(projection, 2)).did_work
+        assert (await asyncio.wait_for(projection, 30)).did_work
         assert (await status.project_one(account_id="acct_a")).did_work
         async with ledger._pool.connection() as connection:
             cursor = await (
@@ -608,22 +611,21 @@ async def test_consumer_status_write_commits_while_due_turn_projects_a_boundary(
         obligation = obligations[0]
         revision, rows = revision_for(obligation)
         await ledger.commit_revision(revision, rows)
-        original = status_pg.project_status_scope
-        projecting = Event()
+        original = status_pg.run_status_projection
+        projecting = asyncio.Event()
         resumed = False
 
-        def slow_projection(*args, **kwargs):
+        async def slow_projection(*args, **kwargs):
             nonlocal resumed
             if not resumed:
                 resumed = True
                 projecting.set()
-                time.sleep(0.5)
-            return original(*args, **kwargs)
+                await asyncio.sleep(0.5)
+            return await original(*args, **kwargs)
 
-        monkeypatch.setattr(status_pg, "project_status_scope", slow_projection)
+        monkeypatch.setattr(status_pg, "run_status_projection", slow_projection)
         projection = asyncio.create_task(status.complete_due(lease))
-        while not projecting.is_set():
-            await asyncio.sleep(0.01)
+        await projecting.wait()
         write = asyncio.create_task(
             ledger.record_consumer_status(
                 replace(
@@ -635,7 +637,7 @@ async def test_consumer_status_write_commits_while_due_turn_projects_a_boundary(
         )
         await asyncio.wait_for(write, 0.4)
         assert not projection.done()
-        assert (await asyncio.wait_for(projection, 2)).did_work
+        assert (await asyncio.wait_for(projection, 30)).did_work
 
 
 async def test_concurrent_projectors_fence_stale_checkpoint_writes(monkeypatch) -> None:
@@ -644,27 +646,26 @@ async def test_concurrent_projectors_fence_stale_checkpoint_writes(monkeypatch) 
     async with _status_backlog(count=1) as (ledger, status, _, _, obligations):
         revision, rows = revision_for(obligations[0])
         await ledger.commit_revision(revision, rows)
-        entered = Event()
-        release = Event()
+        entered = asyncio.Event()
+        release = asyncio.Event()
         blocked = False
-        original = status_pg._prepare_status_boundary
+        original = status_pg.run_status_projection
 
-        def pause_first(*args, **kwargs):
+        async def pause_first(*args, **kwargs):
             nonlocal blocked
             if not blocked:
                 blocked = True
                 entered.set()
-                assert release.wait(2)
-            return original(*args, **kwargs)
+                await asyncio.wait_for(release.wait(), 2)
+            return await original(*args, **kwargs)
 
-        monkeypatch.setattr(status_pg, "_prepare_status_boundary", pause_first)
+        monkeypatch.setattr(status_pg, "run_status_projection", pause_first)
         stale = asyncio.create_task(status.project_one(account_id="acct_a"))
-        while not entered.is_set():
-            await asyncio.sleep(0.01)
+        await entered.wait()
         winner = PgStatusNotificationStore(ledger)
         assert (await winner.project_one(account_id="acct_a")).did_work
         release.set()
-        assert not (await asyncio.wait_for(stale, 2)).did_work
+        assert not (await asyncio.wait_for(stale, 30)).did_work
         events = await status.outbox.list_events(account_id="acct_a")
         assert len(events) == 2
         assert len({event.cause_id for event in events}) == 2
@@ -1046,6 +1047,7 @@ async def test_fanout_failure_cannot_advance_half_a_source_transaction(status_ha
     with monkeypatch.context() as patch:
         patch.setattr(status_pg, "advance_checkpoint", fail)
         patch.setattr(status_memory, "advance_checkpoint", fail)
+        patch.setattr(status_pg, "run_status_projection", run_projection_in_test_interpreter)
         with pytest.raises(SimulatedCrash):
             await h.status.project_one(account_id="acct_a")
     assert await h.status.checkpoints(account_id="acct_a") == before
@@ -1090,6 +1092,7 @@ async def test_expiry_during_checkpoint_event_work_still_commits_the_held_turn(
     with monkeypatch.context() as patch:
         patch.setattr(status_pg, "advance_checkpoint", expire)
         patch.setattr(status_memory, "advance_checkpoint", expire)
+        patch.setattr(status_pg, "run_status_projection", run_projection_in_test_interpreter)
         status_operation_6 = await h.status.complete_due(lease)
         assert (status_operation_6).events == 2
     assert len(await h.status.outbox.list_events(account_id="acct_a")) == 2
@@ -1140,6 +1143,7 @@ async def test_database_clock_unit_longer_than_its_lease_commits(monkeypatch):
         assert lease is not None
         with monkeypatch.context() as patch:
             patch.setattr(status_pg, "advance_checkpoint", slow)
+            patch.setattr(status_pg, "run_status_projection", run_projection_in_test_interpreter)
             status_operation_1 = await status.complete_due(lease)
         assert slept
         assert (status_operation_1).events == 2

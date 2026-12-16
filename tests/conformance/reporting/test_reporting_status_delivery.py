@@ -27,7 +27,11 @@ from adcp.reporting.outbox.status_support import validate_status_claims
 
 from . import test_reporting_status_projection_contract as _contract
 from ._generation_support import configuration
-from ._reliable_support import NotificationHarness, notification_subscription
+from ._reliable_support import (
+    NotificationHarness,
+    notification_subscription,
+    run_projection_in_test_interpreter,
+)
 from .test_reporting_notification_outbox import statement
 
 status_harness = _contract.status_harness
@@ -119,11 +123,14 @@ async def test_colliding_notification_ids_isolate_reemit_fanout_delivery_restart
             reporting_revision_id=revision.reporting_revision_id,
             readable=False,
         )
+    from adcp_reporting_storage.outbox import status_pg
+
     import adcp.reporting.outbox.status as status_module
 
     identifiers = cycle(("collision-configuration", "collision-obligation"))
     with monkeypatch.context() as patch:
         patch.setattr(status_module, "uuid4", lambda: next(identifiers))
+        patch.setattr(status_pg, "run_status_projection", run_projection_in_test_interpreter)
         await h.drain()
     events = await h.status.outbox.list_events(account_id="acct_a")
     assert len(events) == 4 and len({e.notification_id for e in events}) == 2
@@ -261,7 +268,7 @@ async def test_status_capability_requires_each_component_independently_of_activi
                 "status_task": "get_reporting_status",
                 "status_notification": "reporting.status_changed",
             }
-        }
+        },
     }
     if expected:
         await validate_status_claims(claim, support=support)
