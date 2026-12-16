@@ -38,6 +38,7 @@ from adcp.reporting.service import (
     ReliableReportingService,
     ReliableReportingState,
     ReportingAccountContext,
+    _current_daily_official_due,
 )
 from adcp.reporting.source import (
     ReportingFinalityEvidenceV1,
@@ -1485,6 +1486,16 @@ async def test_due_daily_official_runs_before_bounded_subday_catch_up() -> None:
         if not turn.done():
             await asyncio.wait_for(turn, 2)
         await service.close()
+
+
+def test_daily_priority_keeps_malformed_schedule_in_ordinary_order() -> None:
+    configuration = replace(
+        _configuration(),
+        required_finality="official",
+        schedule=replace(SCHEDULE, period_duration="invalid"),
+    )
+
+    assert not _current_daily_official_due(configuration, now=NOW)
 
 
 async def test_latest_subday_service_runs_only_the_requested_generation(
