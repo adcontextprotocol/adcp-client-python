@@ -19,6 +19,7 @@ _logger = logging.getLogger(__name__)
 _ResultT = TypeVar("_ResultT")
 _PROJECTION_TIMEOUT_SECONDS = 60.0
 _PROCESS_REAP_TIMEOUT_SECONDS = 0.1
+_ASYNC_PROCESS_REAP_TIMEOUT_SECONDS = 1.0
 _EXECUTION_LANE_POLL_SECONDS = 0.01
 
 
@@ -116,7 +117,10 @@ def _record_timing(result: _ProjectionResult) -> None:
         timing.cpu_ns += result.cpu_ns
 
 
-def _stop_executor(executor: ProcessPoolExecutor) -> None:
+def _stop_executor(
+    executor: ProcessPoolExecutor,
+    reap_timeout_seconds: float = _PROCESS_REAP_TIMEOUT_SECONDS,
+) -> None:
     # ProcessPoolExecutor has no public force-stop API before Python 3.14.
     processes = tuple((executor._processes or {}).values())
     executor.shutdown(wait=False, cancel_futures=True)
@@ -126,22 +130,41 @@ def _stop_executor(executor: ProcessPoolExecutor) -> None:
         except OSError:
             pass
     for process in processes:
-        process.join(timeout=_PROCESS_REAP_TIMEOUT_SECONDS)
+        process.join(timeout=reap_timeout_seconds)
         if process.exitcode is None:
             _logger.warning(
                 "reporting_status_projection_process_reap_timed_out",
                 extra={
                     "pid": process.pid,
-                    "timeout_seconds": _PROCESS_REAP_TIMEOUT_SECONDS,
+                    "timeout_seconds": reap_timeout_seconds,
                 },
             )
 
 
-def _retire_executor(executor: ProcessPoolExecutor) -> bool:
+async def _stop_executor_off_loop(executor: ProcessPoolExecutor) -> None:
+    cleanup = asyncio.create_task(
+        asyncio.to_thread(
+            _stop_executor,
+            executor,
+            _ASYNC_PROCESS_REAP_TIMEOUT_SECONDS,
+        )
+    )
+    cancellation: asyncio.CancelledError | None = None
+    while not cleanup.done():
+        try:
+            await asyncio.shield(cleanup)
+        except asyncio.CancelledError as error:
+            cancellation = error
+    cleanup.result()
+    if cancellation is not None:
+        raise cancellation
+
+
+async def _retire_executor(executor: ProcessPoolExecutor) -> bool:
     detached = _detach_executor(executor)
     if detached is None:
         return False
-    _stop_executor(detached)
+    await _stop_executor_off_loop(detached)
     return True
 
 
@@ -169,14 +192,14 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
             try:
                 future = loop.run_in_executor(executor, _run_projection, operation, arguments)
             except (BrokenProcessPool, OSError, RuntimeError) as error:
-                if not _retire_executor(executor):
+                if not await _retire_executor(executor):
                     raise
                 failure = error
             else:
                 try:
                     result = await asyncio.wait_for(future, timeout=_PROJECTION_TIMEOUT_SECONDS)
                 except asyncio.TimeoutError:
-                    _retire_executor(executor)
+                    await _retire_executor(executor)
                     _logger.warning(
                         "reporting_status_projection_process_timed_out",
                         extra={"timeout_seconds": _PROJECTION_TIMEOUT_SECONDS},
@@ -184,10 +207,10 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
                     )
                     raise
                 except asyncio.CancelledError:
-                    _retire_executor(executor)
+                    await _retire_executor(executor)
                     raise
                 except BrokenProcessPool as error:
-                    if not _retire_executor(executor):
+                    if not await _retire_executor(executor):
                         raise
                     failure = error
                 else:

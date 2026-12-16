@@ -9,10 +9,12 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
 from multiprocessing.process import BaseProcess
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from adcp_reporting_storage.outbox import status_projection_worker
@@ -74,6 +76,91 @@ def _assert_process_reaped(process: BaseProcess) -> None:
     assert process._popen is not None
     assert process._popen.returncode is not None
     assert process.exitcode is not None
+
+
+class _DelayedReapProcess:
+    def __init__(self, delay: float) -> None:
+        self.pid = 12345
+        self.exitcode: int | None = None
+        self._delay = delay
+        self._killed = False
+
+    def kill(self) -> None:
+        self._killed = True
+
+    def join(self, timeout: float | None = None) -> None:
+        assert self._killed
+        time.sleep(self._delay if timeout is None else min(timeout, self._delay))
+        if timeout is None or timeout >= self._delay:
+            self.exitcode = -signal.SIGKILL
+
+
+def _executor_with_process(
+    monkeypatch: pytest.MonkeyPatch,
+    process: _DelayedReapProcess,
+) -> ProcessPoolExecutor:
+    executor = object.__new__(ProcessPoolExecutor)
+    cast(Any, executor)._processes = {process.pid: process}
+    monkeypatch.setattr(
+        executor,
+        "shutdown",
+        lambda *, wait, cancel_futures: None,
+    )
+    return executor
+
+
+@pytest.mark.asyncio
+async def test_retire_executor_reaps_delayed_process_off_event_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    process = _DelayedReapProcess(delay=0.2)
+    executor = _executor_with_process(monkeypatch, process)
+    monkeypatch.setattr(status_projection_worker, "_executor", executor)
+    interval = 0.01
+    heartbeat_lag: list[float] = []
+    stopped = asyncio.Event()
+
+    async def heartbeat() -> None:
+        loop = asyncio.get_running_loop()
+        target = loop.time() + interval
+        while not stopped.is_set():
+            await asyncio.sleep(max(0.0, target - loop.time()))
+            now = loop.time()
+            heartbeat_lag.append(max(0.0, now - target))
+            target = now + interval
+
+    heartbeat_task = asyncio.create_task(heartbeat())
+    await asyncio.sleep(0)
+    started_at = time.monotonic()
+
+    retired = await status_projection_worker._retire_executor(executor)
+
+    elapsed = time.monotonic() - started_at
+    stopped.set()
+    await heartbeat_task
+    assert retired
+    assert elapsed >= 0.2
+    assert process.exitcode == -signal.SIGKILL
+    assert heartbeat_lag
+    assert max(heartbeat_lag) < 0.05
+
+
+@pytest.mark.asyncio
+async def test_retire_executor_process_reap_wait_is_bounded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    process = _DelayedReapProcess(delay=1.0)
+    executor = _executor_with_process(monkeypatch, process)
+    monkeypatch.setattr(status_projection_worker, "_executor", executor)
+    monkeypatch.setattr(status_projection_worker, "_ASYNC_PROCESS_REAP_TIMEOUT_SECONDS", 0.05)
+    started_at = time.monotonic()
+
+    retired = await status_projection_worker._retire_executor(executor)
+
+    elapsed = time.monotonic() - started_at
+    assert retired
+    assert 0.05 <= elapsed < 0.2
+    assert process.exitcode is None
 
 
 @pytest.fixture(autouse=True)
