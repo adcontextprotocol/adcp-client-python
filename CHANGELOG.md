@@ -192,6 +192,15 @@
   change public consumer defaults. See
   [format-kind migration](docs/canonical-format-kinds-migration.md).
 
+## [9.7.2](https://github.com/adcontextprotocol/adcp-client-python/compare/v9.7.1...v9.7.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **reporting-storage:** batch status checkpoint updates under the account lock ([#2099](https://github.com/adcontextprotocol/adcp-client-python/issues/2099)) ([97b1a41](https://github.com/adcontextprotocol/adcp-client-python/commit/97b1a41724cecbcea993af7e3e2886dfae0ea433))
+* **reporting-storage:** defer deadline sweeps on busy account locks ([#2104](https://github.com/adcontextprotocol/adcp-client-python/issues/2104)) ([4b60576](https://github.com/adcontextprotocol/adcp-client-python/commit/4b605766bac9c6a00222d5d32275d13543a90f7f))
+* **reporting:** stop superseded obligations at cutover ([#2081](https://github.com/adcontextprotocol/adcp-client-python/issues/2081)) ([1edae3f](https://github.com/adcontextprotocol/adcp-client-python/commit/1edae3fb5af878b78b7250cbb9127af2df60c6cf))
+
 ## [9.7.1](https://github.com/adcontextprotocol/adcp-client-python/compare/v9.7.0...v9.7.1) (2026-11-22)
 
 
