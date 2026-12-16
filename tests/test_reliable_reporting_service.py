@@ -32,7 +32,7 @@ from adcp.reporting.service import (
     ReliableReportingService,
     ReliableReportingState,
     ReportingAccountContext,
-    _current_daily_official_due,
+    _current_daily_due,
 )
 from adcp.reporting.source import (
     ReportingSourceCapabilitiesV1,
@@ -298,8 +298,19 @@ def test_daily_priority_keeps_malformed_schedule_in_ordinary_order(
     )
 
     with caplog.at_level(logging.WARNING, logger="adcp.reporting.service"):
-        assert not _current_daily_official_due(configuration, now=NOW)
+        assert not _current_daily_due(configuration, now=NOW)
     assert "daily priority classification failed; using ordinary order" in caplog.text
+
+
+def test_daily_priority_includes_due_snapshot() -> None:
+    configuration = replace(
+        _configuration(),
+        required_finality="snapshot",
+        schedule=replace(SCHEDULE, period_duration="P1D", delivery_sla="PT5M"),
+        activated_at=NOW - timedelta(days=2),
+    )
+
+    assert _current_daily_due(configuration, now=NOW)
 
 
 @pytest.mark.parametrize("window", [None, timedelta(0), timedelta(minutes=2)])

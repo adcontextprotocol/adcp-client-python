@@ -71,9 +71,7 @@ from adcp.reporting.source import (
 from adcp.types import ReportingDeliveryOffering
 
 
-def _current_daily_official_due(configuration: ReportingConfiguration, *, now: datetime) -> bool:
-    if configuration.required_finality != "official":
-        return False
+def _current_daily_due(configuration: ReportingConfiguration, *, now: datetime) -> bool:
     try:
         if iso_duration_to_timedelta(configuration.schedule.period_duration) != timedelta(days=1):
             return False
@@ -1063,9 +1061,7 @@ class ReliableReportingService:
                     self._bindings.items(),
                     key=lambda item: (
                         item[0].account_id,
-                        not _current_daily_official_due(
-                            item[1].configuration, now=priority_instant
-                        ),
+                        not _current_daily_due(item[1].configuration, now=priority_instant),
                         item[0].delivery_config_id,
                         item[0].delivery_config_version,
                     ),

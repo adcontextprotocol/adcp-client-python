@@ -145,7 +145,7 @@
 
 ### Bug Fixes
 
-* **reporting:** prioritize due daily Official publication before sub-day catch-up.
+* **reporting:** prioritize due daily publication before sub-day catch-up.
 * **router:** Optional legacy creative and compact lifecycle tools now follow
   child implementation declarations. Eager routers derive the union; lazy and
   registry routers default to none. Sellers exposing these tools should pass
