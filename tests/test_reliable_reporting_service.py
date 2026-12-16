@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -31,6 +32,7 @@ from adcp.reporting.service import (
     ReliableReportingService,
     ReliableReportingState,
     ReportingAccountContext,
+    _current_daily_official_due,
 )
 from adcp.reporting.source import (
     ReportingSourceCapabilitiesV1,
@@ -284,6 +286,20 @@ async def test_due_daily_official_runs_before_bounded_subday_catch_up() -> None:
         if not turn.done():
             await asyncio.wait_for(turn, 2)
         await service.close()
+
+
+def test_daily_priority_keeps_malformed_schedule_in_ordinary_order(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    configuration = replace(
+        _configuration(),
+        required_finality="official",
+        schedule=replace(SCHEDULE, period_duration="invalid"),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="adcp.reporting.service"):
+        assert not _current_daily_official_due(configuration, now=NOW)
+    assert "daily priority classification failed; using ordinary order" in caplog.text
 
 
 @pytest.mark.parametrize("window", [None, timedelta(0), timedelta(minutes=2)])
