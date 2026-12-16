@@ -6,6 +6,10 @@ from datetime import timedelta
 
 import pytest
 from adcp_reporting_storage import PgReportingLedgerStore, PgStatusNotificationStore
+from adcp_reporting_storage.projection.pg import (
+    PgReportingProjectionStore,
+    PgReportingStatusProjection,
+)
 
 from adcp.reporting.ledger import ReportingStatusCaller as OwnershipCaller
 from adcp.reporting.ledger.status import ReportingStatusCaller, ReportingStatusHandler
@@ -23,10 +27,128 @@ from ._generation_support import (
     obligation_for,
     revision_for,
 )
-from ._reliable_support import NotificationHarness, SimulatedCrash
+from ._reliable_support import ManualClock, NotificationHarness, SimulatedCrash
 from .test_reporting_notification_outbox import statement
 
 status_harness = _contract.status_harness
+
+
+@pytest.mark.parametrize("phase", ["claim", "replaced", "empty", "commit", "projection"])
+async def test_busy_sweep_defers_without_advancing_or_acknowledging(phase, caplog):
+    clock = ManualClock()
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        if phase == "projection":
+            ledger = PgReportingProjectionStore(pool=pool, notifications=True, clock=clock)
+            status = PgReportingStatusProjection(ledger)
+        else:
+            ledger = PgReportingLedgerStore(pool=pool, notifications=True, clock=clock)
+            status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        clock.now = obligation.period.expected_at - timedelta(seconds=1)
+        await status.baseline(account_id="acct_a")
+        clock.advance(timedelta(seconds=8))
+        lease = None
+        if phase != "claim":
+            lease = await status.claim_due(account_id="acct_a")
+            assert lease is not None
+        if phase == "empty":
+            # The sibling scope's sweep processes both deadlines, leaving only
+            # our lease to acknowledge. Its identity must survive contention.
+            sibling = await status.claim_due(account_id="acct_a")
+            assert sibling is not None
+            assert (await status.complete_due(sibling)).events == 2
+
+        async def state():
+            async with pool.connection() as reader:
+                cursor = await (
+                    await reader.execute(
+                        "SELECT dirty_sequence FROM reporting_status_accounts"
+                        " WHERE account_id='acct_a'"
+                    )
+                ).fetchone()
+            return (
+                cursor,
+                await status.checkpoints(account_id="acct_a"),
+                await status.outbox.list_events(account_id="acct_a"),
+            )
+
+        before = await state()
+        caplog.set_level("INFO", logger="adcp_reporting_storage.outbox.status_pg")
+        async with pool.connection() as holder, holder.transaction():
+            await holder.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
+            )
+            if lease is None:
+                assert await status.claim_due(account_id="acct_a") is None
+            else:
+                assert not (await status.complete_due(lease)).did_work
+            assert await state() == before
+
+        deferred = [r for r in caplog.records if r.message == "reporting_sweep_deferred"]
+        assert len(deferred) == 1
+        assert deferred[0].deferrals == 1
+        assert deferred[0].attempts == 3
+        assert deferred[0].phase == ("claim" if lease is None else "complete")
+        assert deferred[0].oldest_due_age_seconds == (None if phase == "empty" else 7)
+        if phase == "replaced":
+            clock.now = lease.expires_at
+            replacement = await status.claim_due(account_id="acct_a")
+            assert replacement is not None and replacement.scope == lease.scope
+            assert replacement.token != lease.token
+            claimed = await state()
+            assert not (await status.complete_due(lease)).did_work
+            assert not await status.release_due(replace(replacement, expires_at=lease.expires_at))
+            assert await state() == claimed
+            lease = replacement
+        if lease is None:
+            lease = await status.claim_due(account_id="acct_a")
+            assert lease is not None
+        assert (await status.complete_due(lease)).did_work
+        assert not (await status.complete_due(lease)).did_work
+        assert await status.claim_due(account_id="acct_a") is None
+        events = await status.outbox.list_events(account_id="acct_a")
+        # Exactly one event for each of the obligation and aggregate scopes.
+        assert len(events) == 2
+        assert len({e.cause.scope.checkpoint_key for e in events}) == 2
+        assert all(c.lease_token is None for c in await status.checkpoints(account_id="acct_a"))
+        assert await status.oldest_due_age_seconds(account_id="acct_a") is None
+
+
+async def test_sweep_retries_after_returning_the_connection(monkeypatch, caplog):
+    from adcp_reporting_storage.outbox import status_pg
+
+    clock = ManualClock()
+    async with isolated_reporting_pool() as pool:
+        ledger = PgReportingLedgerStore(pool=pool, notifications=True, clock=clock)
+        status = PgStatusNotificationStore(ledger)
+        await status.create_schema()
+        config = configuration()
+        await ledger.put_configuration(config)
+        obligation = await ledger.commit_obligation(obligation_for(config))
+        clock.now = obligation.period.expected_at - timedelta(seconds=1)
+        await status.baseline(account_id="acct_a")
+        clock.advance(timedelta(seconds=1))
+        async with pool.connection() as holder:
+            await holder.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
+            )
+            delays = []
+
+            async def release_during_backoff(delay):
+                stats = pool.get_stats()
+                assert stats["pool_available"] == stats["pool_size"] - 1
+                delays.append(delay)
+                await holder.commit()
+
+            caplog.set_level("INFO", logger=status_pg.__name__)
+            monkeypatch.setattr(status_pg, "sleep", release_during_backoff)
+            turn = await ReportingStatusSweeper(status).run_once(account_id="acct_a")
+            assert turn.did_work and turn.events == 2
+            assert len(delays) == 1 and 0.025 <= delays[0] < 0.050
+            assert all(r.message != "reporting_sweep_deferred" for r in caplog.records)
 
 
 async def test_pool_of_one_uses_one_backend_and_no_nested_acquisition(monkeypatch):

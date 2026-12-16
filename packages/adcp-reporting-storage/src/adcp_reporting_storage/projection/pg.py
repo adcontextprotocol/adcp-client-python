@@ -218,7 +218,7 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         await self.ledger.create_schema()
 
     @asynccontextmanager
-    async def _transaction(self, account_id: str) -> AsyncIterator[Any]:
+    async def _transaction(self, account_id: str, *, wait: bool = True) -> AsyncIterator[Any]:
         async with self.ledger._connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_version','2',true)"
@@ -229,7 +229,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
             await connection.execute(
                 "SELECT set_config('adcp.reporting.projection_internal','on',true)"
             )
-            await self.ledger._lock_account(connection, account_id)
+            if not await self.ledger._lock_account(connection, account_id, wait=wait):
+                yield None
+                return
             if self.ledger._clock is not None:
                 await connection.execute(
                     "SELECT set_config('adcp.reporting.projection_clock',%s,true)",
@@ -606,7 +608,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         return await self.project_one(account_id=row[0]) if row else StatusTurn(False)
 
     async def complete_due(self, lease: StatusDueLease) -> StatusTurn:
-        async with self._transaction(lease.scope.account_id) as connection:
+        async with self._sweep_transaction(lease.scope.account_id, "complete") as connection:
+            if connection is None:
+                return StatusTurn(False)
             await self._state_on(connection, lease.scope.account_id)
             if not await self._held_on(connection, lease):
                 return StatusTurn(False)
