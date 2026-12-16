@@ -236,42 +236,51 @@ async def test_latest_period_recovers_obligations_past_the_recovery_deadline() -
         ) -> None:
             raise AssertionError("latest-period recovery only closes obligations")
 
-    now = datetime(2026, 11, 1, 12, 5, 1, tzinfo=UTC)
+    now = datetime(2026, 12, 16, 12, 35, tzinfo=UTC)
     config = replace(
         configuration(),
         schedule=ReportingScheduleSpec("PT5M", "PT1M", "utc"),
-        activated_at=datetime(2026, 11, 1, 4, 0, tzinfo=UTC),
+        activated_at=datetime(2026, 12, 16, 4, 0, tzinfo=UTC),
     )
+    missing_starts = (
+        datetime(2026, 12, 16, 4, 5, tzinfo=UTC),
+        datetime(2026, 12, 16, 5, 0, tzinfo=UTC),
+        datetime(2026, 12, 16, 5, 15, tzinfo=UTC),
+    )
+    seed_store = InMemoryReportingLedgerStore()
+    await seed_store.put_configuration(config)
+    all_obligations = await producer(
+        _subday_source(), seed_store, max_periods_per_turn=200
+    ).close_elapsed_periods(config, now=now)
+    missing = tuple(
+        obligation for obligation in all_obligations if obligation.period.start in missing_starts
+    )
+    assert tuple(obligation.period.start for obligation in missing) == missing_starts
+
     store = ProgressStore()
     await store.put_configuration(config)
+    for obligation in all_obligations:
+        if obligation not in missing:
+            await store.commit_obligation(obligation)
+    store.closed_through = missing_starts[0]
     source = _subday_source()
     worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
 
-    turn = await worker.run_latest_closed_period(config, now=now)
+    turns = tuple([await worker.run_latest_closed_period(config, now=now) for _ in missing])
 
-    missed = await store.find_obligation(
-        account_id=config.account_id,
-        consumer_id=config.consumer_id,
-        delivery_config_id=config.delivery_config_id,
-        delivery_config_version=config.delivery_config_version,
-        period_start=datetime(2026, 11, 1, 4, 0, tzinfo=UTC),
-        period_end=datetime(2026, 11, 1, 4, 5, tzinfo=UTC),
+    assert tuple(turn.obligations_committed for turn in turns) == tuple(
+        [obligation.reporting_obligation_id] for obligation in missing
     )
-    assert missed is not None
-    assert missed.automated_recovery_deadline_at < now
-    assert turn.latest_period is not None
-    assert turn.latest_period.period_end == datetime(2026, 11, 1, 12, 5, tzinfo=UTC)
-    assert turn.obligations_committed[0] == turn.latest_period.reporting_obligation_id
-    assert missed.reporting_obligation_id in turn.obligations_committed[1:]
-    assert len(turn.obligations_committed) == 65
-    assert store.closed_through == datetime(2026, 11, 1, 9, 20, tzinfo=UTC)
-    assert [request.period.end for request in source.requests] == [turn.latest_period.period_end]
-
-    next_turn = await worker.run_latest_closed_period(config, now=now)
-
-    assert len(next_turn.obligations_committed) == 32
-    assert store.closed_through == datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
-    assert len(await store.list_generation_obligations(config.generation_key)) == 97
+    assert all(obligation.automated_recovery_deadline_at < now for obligation in missing)
+    assert all(turn.latest_period is not None for turn in turns)
+    assert {turn.latest_period.period_end for turn in turns if turn.latest_period is not None} == {
+        now
+    }
+    assert store.closed_through == datetime(2026, 12, 16, 5, 20, tzinfo=UTC)
+    assert len(await store.list_generation_obligations(config.generation_key)) == len(
+        all_obligations
+    )
+    assert [request.period.end for request in source.requests] == [now]
 
 
 async def test_latest_period_keeps_not_ready_without_publishing_an_estimate() -> None:
