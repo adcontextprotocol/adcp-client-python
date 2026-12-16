@@ -123,6 +123,35 @@ async def test_capability_readiness_does_not_wait_on_the_account_lock(pg_status)
         await service.close()
 
 
+@pytest.mark.parametrize("pool_timeout", [30.0, 0.1])
+async def test_capability_readiness_bounds_pool_checkout_and_omits_claims(
+    monkeypatch, pool_timeout
+):
+    from adcp_reporting_storage import PgReportingLedgerStore
+
+    psycopg_pool = pytest.importorskip("psycopg_pool")
+    pool = psycopg_pool.AsyncConnectionPool(open=False, timeout=pool_timeout)
+    waits = []
+
+    async def exhausted(*, timeout=None):
+        waits.append(timeout)
+        raise psycopg_pool.PoolTimeout("pool exhausted")
+
+    monkeypatch.setattr(pool, "getconn", exhausted)
+    ledger = PgReportingLedgerStore(pool=pool, notifications=True)
+    status = PgStatusNotificationStore(ledger)
+    async with reliable_factory("memory", notifications=True) as reliable:
+        h = StatusHarness(replace(reliable, store=ledger), status)
+        _, support = await support_for(h)
+        assert await support.advertised_notifications() == {}
+        for probe in (status.baseline_ready, status.managed_delivery_recorded):
+            with pytest.raises(ReportingNotificationError, match="^status_storage_busy$"):
+                await probe(account_id="acct_a")
+
+    assert waits == [min(1.0, pool_timeout)] * 3
+    assert pool.timeout == pool_timeout
+
+
 async def test_capability_readiness_reports_busy_storage_as_not_ready(pg_status):
     h = pg_status
     await h.seed(readable=True)
