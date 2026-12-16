@@ -9,6 +9,7 @@ bound read shares the adopter's transaction boundary.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -266,7 +267,7 @@ async def read_snapshot_on(
     ).fetchall()
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
-    return snapshot_from_storage(raw)
+    return await asyncio.to_thread(snapshot_from_storage, raw)
 
 
 async def project_snapshot_on(
