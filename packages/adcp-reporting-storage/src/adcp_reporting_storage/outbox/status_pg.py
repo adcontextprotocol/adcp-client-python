@@ -66,6 +66,7 @@ from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
 _logger = logging.getLogger(__name__)
 _ACCOUNT_LOCK_ATTEMPTS = 3
+_BASELINE_LOCK_ATTEMPTS = 32
 _ACCOUNT_LOCK_RETRY_MS = 25
 
 
@@ -485,7 +486,15 @@ class PgStatusNotificationStore:
         self, account_id: str, phase: str, *, operation: Literal["status", "sweep"]
     ) -> AsyncIterator[Any]:
         # A savepoint cannot release an adopter's outer transaction for backoff.
-        attempts = 1 if self.ledger._bound_connection() is not None else _ACCOUNT_LOCK_ATTEMPTS
+        attempts = (
+            1
+            if self.ledger._bound_connection() is not None
+            else (
+                _BASELINE_LOCK_ATTEMPTS
+                if operation == "status" and phase == "baseline"
+                else _ACCOUNT_LOCK_ATTEMPTS
+            )
+        )
         for attempt in range(attempts):
             if attempt:
                 await sleep((_ACCOUNT_LOCK_RETRY_MS + randbelow(_ACCOUNT_LOCK_RETRY_MS)) / 1000)
