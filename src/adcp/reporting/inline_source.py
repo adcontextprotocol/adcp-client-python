@@ -65,12 +65,17 @@ import json
 import os
 import tempfile
 import threading
-from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
+from _thread import LockType
+from collections.abc import Awaitable, Callable, Collection, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from threading import Lock
+from time import perf_counter
 from typing import Any, Literal, Protocol, TypeAlias, runtime_checkable
 
 from pydantic import TypeAdapter, ValidationError
@@ -112,6 +117,41 @@ from adcp.reporting.source import (
     source_batch_manifest_reference_v1,
     source_batch_object_set_sha256_v1,
 )
+
+
+@dataclass
+class _AcquisitionSubphases:
+    elapsed_ms: dict[str, float] = field(default_factory=dict)
+    max_call_ms: dict[str, float] = field(default_factory=dict)
+    calls: dict[str, int] = field(default_factory=dict)
+    work_location: dict[str, str] = field(default_factory=dict)
+    lock: LockType = field(default_factory=Lock)
+
+    def record(self, name: str, elapsed_ms: float, work_location: str) -> None:
+        with self.lock:
+            self.elapsed_ms[name] = self.elapsed_ms.get(name, 0.0) + elapsed_ms
+            self.max_call_ms[name] = max(self.max_call_ms.get(name, 0.0), elapsed_ms)
+            self.calls[name] = self.calls.get(name, 0) + 1
+            self.work_location[name] = work_location
+
+
+_acquisition_subphases: ContextVar[_AcquisitionSubphases | None] = ContextVar(
+    "reporting_acquisition_subphases", default=None
+)
+
+
+@contextmanager
+def _timed_acquisition_subphase(name: str, *, work_location: str) -> Iterator[None]:
+    timings = _acquisition_subphases.get()
+    if timings is None:
+        yield
+        return
+    start = perf_counter()
+    try:
+        yield
+    finally:
+        timings.record(name, (perf_counter() - start) * 1000, work_location)
+
 
 __all__ = [
     "FileSystemStagingStore",
@@ -799,23 +839,26 @@ class InlineReportingSource:
         try:
             answer = await self._invoke(request, heartbeat)
             if answer is not None:
-                # Coerce inside the guard: a fetch that returns something
-                # unrecognizable is a source failure like any other, not an
-                # exception escaping the executor.
-                answer = _coerce(answer, currency=request.currency)
-                # Retain the rows we checked across staging awaits. A fetch
-                # may return a shared cache whose mappings later change.
-                answer = replace(answer, rows=tuple(deepcopy(dict(row)) for row in answer.rows))
-                if (
-                    answer.currency is not None
-                    and validate_currency(answer.currency) != request.currency
+                with _timed_acquisition_subphase(
+                    "source_parse_validate", work_location="event_loop"
                 ):
-                    raise ReportingCurrencyError(
-                        "CURRENCY_MISMATCH",
-                        "inline source currency disagrees with the frozen request",
-                    )
-                # Before staging and, crucially, before _control_totals aggregates.
-                validate_row_currencies(request.currency, answer.rows)
+                    # Coerce inside the guard: a fetch that returns something
+                    # unrecognizable is a source failure like any other, not an
+                    # exception escaping the executor.
+                    answer = _coerce(answer, currency=request.currency)
+                    # Retain the rows we checked across staging awaits. A fetch
+                    # may return a shared cache whose mappings later change.
+                    answer = replace(answer, rows=tuple(deepcopy(dict(row)) for row in answer.rows))
+                    if (
+                        answer.currency is not None
+                        and validate_currency(answer.currency) != request.currency
+                    ):
+                        raise ReportingCurrencyError(
+                            "CURRENCY_MISMATCH",
+                            "inline source currency disagrees with the frozen request",
+                        )
+                    # Before staging and, crucially, before _control_totals aggregates.
+                    validate_row_currencies(request.currency, answer.rows)
         except ReportingCurrencyError as error:
             return ReportingSourceExecutorResult.failed(
                 ReportingSourceErrorV1(
@@ -868,19 +911,31 @@ class InlineReportingSource:
             heartbeat()
         answer: Any
         if _is_async_callable(self._fetch):
-            answer = await self._fetch(request)
+            with _timed_acquisition_subphase("source_fetch", work_location="event_loop"):
+                answer = await self._fetch(request)
         else:
             # Keep both the thread and a dynamically returned awaitable owned
             # until they settle. Shield alone abandons the wait on cancellation.
             async def run_sync() -> Any:
-                result = await asyncio.to_thread(self._fetch, request)
-                return await result if isinstance(result, Awaitable) else result
+                def fetch_sync() -> Any:
+                    with _timed_acquisition_subphase("source_fetch", work_location="thread"):
+                        return self._fetch(request)
+
+                with _timed_acquisition_subphase("source_thread_hop", work_location="await"):
+                    result = await asyncio.to_thread(fetch_sync)
+                if isinstance(result, Awaitable):
+                    with _timed_acquisition_subphase(
+                        "source_fetch_awaitable", work_location="event_loop"
+                    ):
+                        return await result
+                return result
 
             answer = await settle_task(asyncio.create_task(run_sync()))
         if isinstance(answer, Awaitable):
             # A plain callable that hands back a coroutine; await it here
             # rather than letting it reach the coercion step unfinished.
-            answer = await answer
+            with _timed_acquisition_subphase("source_fetch_awaitable", work_location="event_loop"):
+                answer = await answer
         return answer  # narrowed by _coerce
 
     def _unclassified(self, error: Exception) -> ReportingSourceErrorV1:
@@ -1064,52 +1119,57 @@ class InlineReportingSource:
             and cell.metric in overrides.get(cell.constituent_id, {})
             and (not result.rows or rows_by_constituent[cell.constituent_id])
         }
-        control_totals = _control_totals(request, result.rows, declared_incomplete)
-        payload = _encode_rows(result.rows)
-        object_ref, object_generation = await self._staging.stage(
-            account_id=request.identity.account_id,
-            source_execution_key=request.identity.source_execution_key,
-            ordinal=0,
-            payload=payload,
-        )
-        staged = SourceBatchObjectV1(
-            ordinal=0,
-            object_ref=object_ref,
-            object_generation=object_generation,
-            media_type="application/x-ndjson",
-            compression="none",
-            sha256=hashlib.sha256(payload).hexdigest(),
-            byte_count=len(payload),
-            row_count=len(result.rows),
-        )
+        with _timed_acquisition_subphase("source_canonical_hash", work_location="event_loop"):
+            control_totals = _control_totals(request, result.rows, declared_incomplete)
+            payload = _encode_rows(result.rows)
+        with _timed_acquisition_subphase("source_stage_write", work_location="await"):
+            object_ref, object_generation = await self._staging.stage(
+                account_id=request.identity.account_id,
+                source_execution_key=request.identity.source_execution_key,
+                ordinal=0,
+                payload=payload,
+            )
+        with _timed_acquisition_subphase("source_canonical_hash", work_location="event_loop"):
+            staged = SourceBatchObjectV1(
+                ordinal=0,
+                object_ref=object_ref,
+                object_generation=object_generation,
+                media_type="application/x-ndjson",
+                compression="none",
+                sha256=hashlib.sha256(payload).hexdigest(),
+                byte_count=len(payload),
+                row_count=len(result.rows),
+            )
 
         async with inline_publication(request.identity.account_id, self._seals) as publish_seal:
-            manifest = self._seal_manifest(
-                request,
-                observed_at=observed_at,
-                data_through=data_through,
-                data_through_precision=result.data_through_precision,
-                event_time_through=event_time_through,
-                staged=staged,
-                constituents=constituents,
-                cells=cells,
-                coverage_status=coverage_status,
-                explicit_zero=explicit_zero,
-                row_count=len(result.rows),
-                control_totals=control_totals,
-                warnings=warnings,
-                provisional_until=result.provisional_until,
-                finality_evidence=result.finality_evidence,
-            )
+            with _timed_acquisition_subphase("source_canonical_hash", work_location="event_loop"):
+                manifest = self._seal_manifest(
+                    request,
+                    observed_at=observed_at,
+                    data_through=data_through,
+                    data_through_precision=result.data_through_precision,
+                    event_time_through=event_time_through,
+                    staged=staged,
+                    constituents=constituents,
+                    cells=cells,
+                    coverage_status=coverage_status,
+                    explicit_zero=explicit_zero,
+                    row_count=len(result.rows),
+                    control_totals=control_totals,
+                    warnings=warnings,
+                    provisional_until=result.provisional_until,
+                    finality_evidence=result.finality_evidence,
+                )
 
-            manifest_bytes = encode_source_batch_manifest_v1(manifest)
-            reference = source_batch_manifest_reference_v1(
-                f"{self._staged_commit_prefix}.{manifest.publication_id}", manifest_bytes
-            )
-            winner = await publish_seal(
-                request.identity.source_execution_key,
-                SealedSlice(reference=reference, manifest_bytes=manifest_bytes),
-            )
+                manifest_bytes = encode_source_batch_manifest_v1(manifest)
+                reference = source_batch_manifest_reference_v1(
+                    f"{self._staged_commit_prefix}.{manifest.publication_id}", manifest_bytes
+                )
+            with _timed_acquisition_subphase("source_seal_write", work_location="await"):
+                winner = await publish_seal(
+                    request.identity.source_execution_key,
+                    SealedSlice(reference=reference, manifest_bytes=manifest_bytes),
+                )
             # A concurrent worker may have sealed first; its bytes are the
             # publication, and returning ours instead would make the same key
             # resolve two ways.

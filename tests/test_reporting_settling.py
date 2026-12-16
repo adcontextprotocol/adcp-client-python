@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -276,6 +277,50 @@ async def test_source_final_publication_uses_selected_policy_and_provider_signal
     assert revision.finality_policy_id == policy.finality_policy_id
     assert revision.finalized_at == clock[0]
     assert fetch.calls == ["AUTHORITATIVE"]
+
+
+async def test_acquisition_timing_separates_source_validation_hashing_and_commit(caplog) -> None:
+    producer, _, fetch, clock = await _harness(
+        _capabilities(restatement_window=None),
+        finality_policy=SOURCE_FINAL_POLICY,
+        required_finality="official",
+    )
+    fetch.finality_evidence = ReportingFinalityEvidenceV1(
+        basis="provider_declared",
+        observed_at=clock[0],
+        evidence_ref="seller-close-signal",
+    )
+
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.producer"):
+        turn = await producer.run_worker()
+
+    assert len(turn.revisions_committed) == 1
+    timings = [
+        record
+        for record in caplog.records
+        if record.msg == "reporting_task_timing" and record.phase == "acquisition"
+    ]
+    assert len(timings) == 1
+    timing = timings[0]
+    assert timing.elapsed_ms >= 0
+    for name in (
+        "source_execute",
+        "source_fetch",
+        "source_parse_validate",
+        "source_canonical_hash",
+        "source_stage_write",
+        "source_seal_write",
+        "manifest_parse_validate",
+        "staged_object_read",
+        "staged_object_parse_validate",
+        "revision_canonical_hash",
+        "revision_db_write",
+    ):
+        assert timing.subphase_calls[name] >= 1
+        assert timing.subphase_elapsed_ms[name] >= timing.subphase_max_call_ms[name] >= 0
+    assert timing.subphase_work_location["revision_canonical_hash"] == "event_loop"
+    assert timing.subphase_work_location["source_fetch"] == "thread"
+    assert timing.subphase_work_location["source_canonical_hash"] == "event_loop"
 
 
 async def test_source_final_publication_rejects_another_provider_signal() -> None:
