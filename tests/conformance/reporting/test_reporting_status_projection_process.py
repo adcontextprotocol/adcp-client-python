@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import os
+import signal
+import subprocess
 import sys
+import time
 from collections.abc import Iterator
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
+from multiprocessing.process import BaseProcess
 from pathlib import Path
 
 import pytest
@@ -33,6 +38,42 @@ def _exit_first_worker(marker: str) -> int:
         path.write_text("started")
         os._exit(17)
     return os.getpid()
+
+
+def _sleep_in_worker(seconds: float) -> int:
+    time.sleep(seconds)
+    return os.getpid()
+
+
+def _mark_and_sleep_in_worker(marker: str, seconds: float) -> int:
+    Path(marker).write_text(str(os.getpid()))
+    return _sleep_in_worker(seconds)
+
+
+def _record_and_sleep_in_worker(directory: str, seconds: float) -> int:
+    pid = os.getpid()
+    Path(directory, str(pid)).write_text("started")
+    return _sleep_in_worker(seconds)
+
+
+def _record_order_in_worker(path: str, label: str, seconds: float) -> int:
+    with Path(path).open("a") as order:
+        order.write(f"{label}\n")
+    return _sleep_in_worker(seconds)
+
+
+def _worker_process() -> BaseProcess:
+    executor = status_projection_worker._executor
+    assert executor is not None
+    processes = tuple((executor._processes or {}).values())
+    assert len(processes) == 1
+    return processes[0]
+
+
+def _assert_process_reaped(process: BaseProcess) -> None:
+    assert process._popen is not None
+    assert process._popen.returncode is not None
+    assert process.exitcode is not None
 
 
 @pytest.fixture(autouse=True)
@@ -156,3 +197,232 @@ async def test_projection_worker_shutdown_closes_process() -> None:
     assert first_pid != os.getpid()
     assert second_pid != os.getpid()
     assert second_pid != first_pid
+
+
+@pytest.mark.asyncio
+async def test_projection_timeout_retires_child(monkeypatch: pytest.MonkeyPatch) -> None:
+    first_pid = await status_projection_worker.run_status_projection(_worker_pid)
+    first_process = _worker_process()
+    started_at = time.monotonic()
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            status_projection_worker,
+            "_PROJECTION_TIMEOUT_SECONDS",
+            0.05,
+        )
+        with pytest.raises(asyncio.TimeoutError):
+            await status_projection_worker.run_status_projection(_sleep_in_worker, 1.0)
+    elapsed = time.monotonic() - started_at
+    assert elapsed < 0.5
+    _assert_process_reaped(first_process)
+    second_pid = await asyncio.wait_for(
+        status_projection_worker.run_status_projection(_worker_pid),
+        timeout=10.0,
+    )
+
+    assert first_pid != os.getpid()
+    assert second_pid != os.getpid()
+    assert second_pid != first_pid
+
+
+@pytest.mark.asyncio
+async def test_projection_timeout_starts_after_waiting_for_execution_lane(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await status_projection_worker.run_status_projection(_worker_pid)
+    with monkeypatch.context() as patch:
+        patch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.35)
+        first_pid, second_pid = await asyncio.wait_for(
+            asyncio.gather(
+                status_projection_worker.run_status_projection(_sleep_in_worker, 0.25),
+                status_projection_worker.run_status_projection(_sleep_in_worker, 0.25),
+            ),
+            timeout=2.0,
+        )
+
+    assert first_pid == second_pid
+
+
+@pytest.mark.asyncio
+async def test_projection_execution_lane_serves_callers_in_arrival_order(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    await status_projection_worker.run_status_projection(_worker_pid)
+    order = tmp_path / "projection-order"
+    with monkeypatch.context() as patch:
+        patch.setattr(status_projection_worker, "_EXECUTION_LANE_POLL_SECONDS", 0.5)
+        first = asyncio.create_task(
+            status_projection_worker.run_status_projection(
+                _record_order_in_worker,
+                str(order),
+                "first",
+                0.1,
+            )
+        )
+
+        async def wait_until_first_started() -> None:
+            while not order.exists():
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(wait_until_first_started(), timeout=1.0)
+        second = asyncio.create_task(
+            status_projection_worker.run_status_projection(
+                _record_order_in_worker,
+                str(order),
+                "second",
+                0.0,
+            )
+        )
+        await asyncio.sleep(0)
+        await first
+        third = asyncio.create_task(
+            status_projection_worker.run_status_projection(
+                _record_order_in_worker,
+                str(order),
+                "third",
+                0.0,
+            )
+        )
+        await asyncio.wait_for(asyncio.gather(second, third), timeout=2.0)
+
+    assert order.read_text().splitlines() == ["first", "second", "third"]
+
+
+@pytest.mark.asyncio
+async def test_projection_execution_lane_advances_past_cancelled_caller(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    await status_projection_worker.run_status_projection(_worker_pid)
+    order = tmp_path / "projection-order"
+    with monkeypatch.context() as patch:
+        patch.setattr(status_projection_worker, "_EXECUTION_LANE_POLL_SECONDS", 0.5)
+        first = asyncio.create_task(
+            status_projection_worker.run_status_projection(
+                _record_order_in_worker,
+                str(order),
+                "first",
+                0.1,
+            )
+        )
+
+        async def wait_until_first_started() -> None:
+            while not order.exists():
+                await asyncio.sleep(0.01)
+
+        await asyncio.wait_for(wait_until_first_started(), timeout=1.0)
+        cancelled = asyncio.create_task(
+            status_projection_worker.run_status_projection(
+                _record_order_in_worker,
+                str(order),
+                "cancelled",
+                0.0,
+            )
+        )
+        await asyncio.sleep(0)
+        third = asyncio.create_task(
+            status_projection_worker.run_status_projection(
+                _record_order_in_worker,
+                str(order),
+                "third",
+                0.0,
+            )
+        )
+        await asyncio.sleep(0)
+        cancelled.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await cancelled
+        await asyncio.wait_for(asyncio.gather(first, third), timeout=2.0)
+
+    assert order.read_text().splitlines() == ["first", "third"]
+
+
+@pytest.mark.asyncio
+async def test_projection_cancellation_retires_running_child(tmp_path: Path) -> None:
+    first_pid = await status_projection_worker.run_status_projection(_worker_pid)
+    first_process = _worker_process()
+    marker = tmp_path / "projection-started"
+    projection = asyncio.create_task(
+        status_projection_worker.run_status_projection(
+            _mark_and_sleep_in_worker,
+            str(marker),
+            2.0,
+        )
+    )
+
+    async def wait_until_started() -> None:
+        while not marker.exists():
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(wait_until_started(), timeout=1.0)
+    projection.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await projection
+
+    _assert_process_reaped(first_process)
+    second_pid = await asyncio.wait_for(
+        status_projection_worker.run_status_projection(_worker_pid),
+        timeout=10.0,
+    )
+    assert second_pid != first_pid
+
+
+@pytest.mark.asyncio
+async def test_projection_worker_shutdown_does_not_wait_for_running_projection(
+    tmp_path: Path,
+) -> None:
+    first_pid = await status_projection_worker.run_status_projection(_worker_pid)
+    first_process = _worker_process()
+    starts = tmp_path / "projection-starts"
+    starts.mkdir()
+    projection = asyncio.create_task(
+        status_projection_worker.run_status_projection(
+            _record_and_sleep_in_worker,
+            str(starts),
+            1.0,
+        )
+    )
+
+    async def wait_until_started() -> None:
+        while not tuple(starts.iterdir()):
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(wait_until_started(), timeout=1.0)
+
+    started_at = asyncio.get_running_loop().time()
+    status_projection_worker.shutdown_status_projection_worker()
+    elapsed = asyncio.get_running_loop().time() - started_at
+    _assert_process_reaped(first_process)
+    with pytest.raises(BrokenProcessPool):
+        await asyncio.wait_for(projection, timeout=2.0)
+
+    assert elapsed < 0.5
+    assert [path.name for path in starts.iterdir()] == [str(first_pid)]
+    assert status_projection_worker._executor is None
+
+
+def test_projection_worker_stops_before_concurrent_futures_exit_hook() -> None:
+    script = """
+import time
+from adcp_reporting_storage.outbox import status_projection_worker
+
+executor = status_projection_worker._executor_for_call()
+executor.submit(time.sleep, 30.0)
+time.sleep(0.5)
+"""
+    process = subprocess.Popen(
+        [sys.executable, "-c", script],
+        start_new_session=True,
+        stderr=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        stdout, stderr = process.communicate(timeout=10.0)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.communicate()
+        raise
+
+    assert process.returncode == 0, (stdout, stderr)
