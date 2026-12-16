@@ -58,6 +58,26 @@ def _status_storage(
     return ledger, status
 
 
+async def wait_for_account_lock_waiter(pool: Any, task: asyncio.Task[Any]) -> None:
+    for _ in range(200):
+        async with pool.connection() as observer:
+            row = await (
+                await observer.execute(
+                    "SELECT count(*) FROM pg_stat_activity"
+                    " WHERE wait_event_type='Lock' AND wait_event='advisory'"
+                    " AND state='active' AND pid<>pg_backend_pid()"
+                    " AND query LIKE 'SELECT pg_advisory_xact_lock%'"
+                )
+            ).fetchone()
+        if row[0]:
+            return
+        if task.done():
+            await task
+            raise AssertionError("account lock operation completed before waiting")
+        await asyncio.sleep(0.01)
+    raise AssertionError("account lock waiter not observed")
+
+
 @pytest.mark.parametrize("versioned", [False, True], ids=["status", "projection"])
 @pytest.mark.parametrize("phase", ["baseline", "projection"])
 async def test_busy_status_work_preserves_pending_state(versioned, phase, caplog):
@@ -955,28 +975,11 @@ async def test_baseline_queues_behind_busy_account(versioned):
                 "SELECT pg_advisory_xact_lock(hashtext(%s))", ("adcp.reporting:acct_a",)
             )
             baseline = asyncio.create_task(status.baseline(account_id="acct_a"))
-            waiting = False
             try:
-                for _ in range(200):
-                    async with pool.connection() as observer:
-                        row = await (
-                            await observer.execute(
-                                "SELECT count(*) FROM pg_stat_activity"
-                                " WHERE wait_event_type='Lock' AND wait_event='advisory'"
-                                " AND state='active' AND pid<>pg_backend_pid()"
-                                " AND query LIKE 'SELECT pg_advisory_xact_lock%'"
-                            )
-                        ).fetchone()
-                    if row[0]:
-                        waiting = True
-                        break
-                    if baseline.done():
-                        break
-                    await asyncio.sleep(0.01)
+                await wait_for_account_lock_waiter(pool, baseline)
             finally:
                 await holder.commit()
             completed = await asyncio.wait_for(baseline, 5)
-            assert waiting
             assert completed
             assert await status.baseline_ready(account_id="acct_a")
 

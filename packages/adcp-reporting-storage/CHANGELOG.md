@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* **reporting-storage:** Defer contended status baselines and projections while preserving their pending work.
+* **reporting-storage:** Queue baseline activation behind account writers and defer contended status projections while preserving pending work.
 
 ## [0.1.0-beta.5](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.1.0-beta.4...adcp-reporting-storage-v0.1.0-beta.5) (2026-11-08)
 
