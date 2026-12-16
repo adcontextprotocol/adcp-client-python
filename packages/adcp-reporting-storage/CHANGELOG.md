@@ -5,6 +5,19 @@
 * **reporting-storage:** Defer PostgreSQL deadline sweeps after bounded retries on a busy account. Report deferrals and the age of the oldest due checkpoint, including leased work.
 * **reporting-storage:** Batch PostgreSQL checkpoint reads and updates to reduce account lock waits during reporting status projection and deadline sweeps.
 
+## [0.1.0-beta.6](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.1.0-beta.5...adcp-reporting-storage-v0.1.0-beta.6) (2026-12-16)
+
+
+### Bug Fixes
+
+* **reporting-storage:** batch status checkpoint updates under the account lock ([#2099](https://github.com/adcontextprotocol/adcp-client-python/issues/2099)) ([97b1a41](https://github.com/adcontextprotocol/adcp-client-python/commit/97b1a41724cecbcea993af7e3e2886dfae0ea433))
+* **reporting-storage:** defer deadline sweeps on busy account locks ([#2104](https://github.com/adcontextprotocol/adcp-client-python/issues/2104)) ([4b60576](https://github.com/adcontextprotocol/adcp-client-python/commit/4b605766bac9c6a00222d5d32275d13543a90f7f))
+* **reporting:** keep snapshot finality source-owned ([e58a00f](https://github.com/adcontextprotocol/adcp-client-python/commit/e58a00ffbf26593bfe01bee8e012a7811b2d80d8))
+* **reporting:** keep snapshot finality source-owned ([1f85f4a](https://github.com/adcontextprotocol/adcp-client-python/commit/1f85f4a887f8f76a916ca7897d47616c010b3787))
+* **reporting:** stop superseded obligations at cutover ([#2081](https://github.com/adcontextprotocol/adcp-client-python/issues/2081)) ([1edae3f](https://github.com/adcontextprotocol/adcp-client-python/commit/1edae3fb5af878b78b7250cbb9127af2df60c6cf))
+* **reporting:** suppress unchanged revisions and require stable close evidence ([881607b](https://github.com/adcontextprotocol/adcp-client-python/commit/881607bc43275d08b7d420482c1ea335306a66f7))
+* **reporting:** suppress unchanged revisions and require stable close evidence ([885af86](https://github.com/adcontextprotocol/adcp-client-python/commit/885af86b3881ef62cfbd1bd544dbf5c35351d549))
+
 ## [0.1.0-beta.5](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.1.0-beta.4...adcp-reporting-storage-v0.1.0-beta.5) (2026-11-08)
 
 
