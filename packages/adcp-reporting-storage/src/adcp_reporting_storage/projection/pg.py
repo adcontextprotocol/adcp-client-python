@@ -285,14 +285,18 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         """
         started = await self._begin_activation(account_id=account_id)
         while True:
-            async with self._transaction(account_id) as connection:
+            async with self._status_transaction(account_id, "baseline") as connection:
+                if connection is None:
+                    raise ReportingNotificationError("status_baseline_deferred")
                 state = await self._state_on(connection, account_id)
                 if state[4] is not None:
                     return started
                 await self._activation_step_on(connection, account_id)
 
     async def _begin_activation(self, *, account_id: str) -> bool:
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "baseline") as connection:
+            if connection is None:
+                raise ReportingNotificationError("status_baseline_deferred")
             await validate_projection_schema(
                 connection, notifications=self.ledger._notifications_enabled
             )
@@ -593,7 +597,9 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         return StatusTurn(True, count)
 
     async def project_one(self, *, account_id: str) -> StatusTurn:
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "projection") as connection:
+            if connection is None:
+                return StatusTurn(False)
             return await self._project_version_on(connection, account_id)
 
     async def rebuild_one(self) -> StatusTurn:
