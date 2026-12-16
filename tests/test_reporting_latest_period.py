@@ -15,7 +15,10 @@ from adcp.reporting.ledger import (
     ReportingProducer,
     ReportingScheduleSpec,
 )
+from adcp.reporting.ledger.models import ReportingConfiguration, ReportingObligationRecord
 from adcp.reporting.source import (
+    MediaBuyConstituentV1,
+    ReportingConstituent,
     ReportingSourceCapabilitiesV1,
     reporting_source_capabilities_sha256_v1,
 )
@@ -181,6 +184,179 @@ async def test_latest_period_does_not_traverse_history(monkeypatch: pytest.Monke
     assert len(source.requests) == 1
     assert source.requests[0].period.start == datetime(2026, 11, 1, 4, 5, tzinfo=UTC)
     assert source.requests[0].period.end == datetime(2026, 11, 1, 4, 10, tzinfo=UTC)
+
+
+async def test_latest_period_recovers_obligations_past_the_recovery_deadline() -> None:
+    class ProgressStore(InMemoryReportingLedgerStore):
+        def __init__(self) -> None:
+            super().__init__()
+            self.closed_through: datetime | None = None
+
+        async def producer_closed_through(
+            self, configuration: ReportingConfiguration
+        ) -> datetime | None:
+            return self.closed_through
+
+        async def producer_constituents(
+            self,
+            configuration: ReportingConfiguration,
+            obligation: ReportingObligationRecord,
+        ) -> tuple[ReportingConstituent, ...]:
+            return tuple(
+                MediaBuyConstituentV1(
+                    constituent_id=media_buy_id,
+                    product_id=configuration.report_definition_id,
+                    media_buy_id=media_buy_id,
+                )
+                for media_buy_id in obligation.media_buy_ids
+            )
+
+        async def commit_producer_period(
+            self,
+            configuration: ReportingConfiguration,
+            obligation: ReportingObligationRecord,
+            *,
+            previous_end: datetime | None,
+        ) -> ReportingObligationRecord:
+            assert previous_end == self.closed_through
+            stored = await self.commit_obligation(obligation)
+            self.closed_through = obligation.period.end
+            return stored
+
+        async def next_producer_obligations(
+            self, configuration: ReportingConfiguration, *, now: datetime, limit: int
+        ) -> tuple[str, ...]:
+            return ()
+
+        async def finish_producer_acquisition(
+            self,
+            configuration: ReportingConfiguration,
+            *,
+            reporting_obligation_id: str,
+        ) -> None:
+            raise AssertionError("latest-period recovery only closes obligations")
+
+    now = datetime(2026, 12, 16, 12, 35, tzinfo=UTC)
+    config = replace(
+        configuration(),
+        schedule=ReportingScheduleSpec("PT5M", "PT1M", "utc"),
+        activated_at=datetime(2026, 12, 16, 4, 0, tzinfo=UTC),
+    )
+    missing_starts = (
+        datetime(2026, 12, 16, 4, 5, tzinfo=UTC),
+        datetime(2026, 12, 16, 5, 0, tzinfo=UTC),
+        datetime(2026, 12, 16, 5, 15, tzinfo=UTC),
+    )
+    seed_store = InMemoryReportingLedgerStore()
+    await seed_store.put_configuration(config)
+    all_obligations = await producer(
+        _subday_source(), seed_store, max_periods_per_turn=200
+    ).close_elapsed_periods(config, now=now)
+    missing = tuple(
+        obligation for obligation in all_obligations if obligation.period.start in missing_starts
+    )
+    assert tuple(obligation.period.start for obligation in missing) == missing_starts
+
+    store = ProgressStore()
+    await store.put_configuration(config)
+    for obligation in all_obligations:
+        if obligation not in missing:
+            await store.commit_obligation(obligation)
+    store.closed_through = missing_starts[0]
+    source = _subday_source()
+    worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
+
+    turns = tuple([await worker.run_latest_closed_period(config, now=now) for _ in missing])
+
+    assert tuple(turn.obligations_committed for turn in turns) == tuple(
+        [obligation.reporting_obligation_id] for obligation in missing
+    )
+    assert all(obligation.automated_recovery_deadline_at < now for obligation in missing)
+    assert all(turn.latest_period is not None for turn in turns)
+    assert {turn.latest_period.period_end for turn in turns if turn.latest_period is not None} == {
+        now
+    }
+    assert store.closed_through == datetime(2026, 12, 16, 5, 20, tzinfo=UTC)
+    assert len(await store.list_generation_obligations(config.generation_key)) == len(
+        all_obligations
+    )
+    assert [request.period.end for request in source.requests] == [now]
+
+
+async def test_latest_period_keeps_fresh_outcome_when_gap_recovery_fails(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    class ProgressStore(InMemoryReportingLedgerStore):
+        async def producer_closed_through(
+            self, configuration: ReportingConfiguration
+        ) -> datetime | None:
+            raise AssertionError("recovery fails before reading progress")
+
+        async def producer_constituents(
+            self,
+            configuration: ReportingConfiguration,
+            obligation: ReportingObligationRecord,
+        ) -> tuple[ReportingConstituent, ...]:
+            return tuple(
+                MediaBuyConstituentV1(
+                    constituent_id=media_buy_id,
+                    product_id=configuration.report_definition_id,
+                    media_buy_id=media_buy_id,
+                )
+                for media_buy_id in obligation.media_buy_ids
+            )
+
+        async def commit_producer_period(
+            self,
+            configuration: ReportingConfiguration,
+            obligation: ReportingObligationRecord,
+            *,
+            previous_end: datetime | None,
+        ) -> ReportingObligationRecord:
+            raise AssertionError("recovery fails before committing a period")
+
+        async def next_producer_obligations(
+            self, configuration: ReportingConfiguration, *, now: datetime, limit: int
+        ) -> tuple[str, ...]:
+            raise AssertionError("recovery only closes obligations")
+
+        async def finish_producer_acquisition(
+            self,
+            configuration: ReportingConfiguration,
+            *,
+            reporting_obligation_id: str,
+        ) -> None:
+            raise AssertionError("recovery only closes obligations")
+
+    now = datetime(2026, 12, 16, 12, 35, tzinfo=UTC)
+    config = replace(
+        configuration(),
+        schedule=ReportingScheduleSpec("PT5M", "PT1M", "utc"),
+        activated_at=now - timedelta(hours=8),
+    )
+    store = ProgressStore()
+    await store.put_configuration(config)
+    source = _subday_source()
+    worker = producer(source, store, clock=lambda: now, read_jitter_window=timedelta(0))
+    original_close = worker._close_elapsed_periods
+    close_calls = 0
+
+    async def close_with_failed_recovery(*args, **kwargs):
+        nonlocal close_calls
+        close_calls += 1
+        if close_calls == 2:
+            raise RuntimeError("recovery failed")
+        return await original_close(*args, **kwargs)
+
+    monkeypatch.setattr(worker, "_close_elapsed_periods", close_with_failed_recovery)
+
+    with caplog.at_level("ERROR", logger="adcp.reporting.ledger.producer"):
+        turn = await worker.run_latest_closed_period(config, now=now)
+
+    assert turn.latest_period is not None
+    assert turn.latest_period.period_end == now
+    assert len(source.requests) == 1
+    assert "Reporting obligation gap recovery failed" in caplog.text
 
 
 async def test_latest_period_keeps_not_ready_without_publishing_an_estimate() -> None:
