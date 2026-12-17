@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from adcp_reporting_storage.outbox import status_projection_worker
+from adcp_reporting_storage.outbox import status_pg, status_projection_worker
 from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
     _PreparedStatusBoundary,
@@ -261,6 +261,55 @@ async def test_staging_sized_projection_keeps_event_loop_lag_below_250ms(
         sys.setswitchinterval(original_switch_interval)
 
     assert committed_scope_counts == [1_176]
+    assert max(lag_seconds) < 0.25
+
+
+@pytest.mark.asyncio
+async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class EmptyCheckpointRows:
+        async def fetchall(self) -> list[Any]:
+            return []
+
+    class Connection:
+        async def execute(self, *args: Any, **kwargs: Any) -> EmptyCheckpointRows:
+            return EmptyCheckpointRows()
+
+    original = projection_scopes
+
+    def build_scopes(snapshot: ReportingStatusSnapshot) -> tuple[Any, ...]:
+        scopes = original(snapshot)
+        deadline = time.perf_counter() + 0.35
+        while time.perf_counter() < deadline:
+            pass
+        return scopes
+
+    monkeypatch.setattr(status_pg, "projection_scopes", build_scopes)
+    status = object.__new__(PgStatusNotificationStore)
+    snapshot = _staging_sized_boundary().snapshot
+    interval = 0.01
+    lag_seconds: list[float] = []
+    stopped = asyncio.Event()
+
+    async def heartbeat() -> None:
+        loop = asyncio.get_running_loop()
+        target = loop.time() + interval
+        while not stopped.is_set():
+            await asyncio.sleep(max(0.0, target - loop.time()))
+            now = loop.time()
+            lag_seconds.append(max(0.0, now - target))
+            target += interval
+
+    heartbeat_task = asyncio.create_task(heartbeat())
+    try:
+        await asyncio.sleep(0)
+        scopes, checkpoints = await status._checkpoint_input_on(Connection(), snapshot)
+    finally:
+        stopped.set()
+        await heartbeat_task
+
+    assert len(scopes) == len(checkpoints) == 1_176
     assert max(lag_seconds) < 0.25
 
 

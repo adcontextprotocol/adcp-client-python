@@ -1314,7 +1314,7 @@ async def test_scheduled_retry_commits_after_real_postgres_row_lock_timeout(monk
             await service.close()
 
 
-async def test_latest_subday_service_filters_definitions_without_the_turn_lock() -> None:
+async def test_latest_subday_service_filters_definitions_and_waits_for_the_turn_lock() -> None:
     service = ReliableReportingService.memory(account_context=_account_context, clock=lambda: NOW)
     adapter = ScriptedReportingAdapter(redacted_capabilities(), [_rows(10)])
     service.sources.register("gam", adapter)
@@ -1328,12 +1328,14 @@ async def test_latest_subday_service_filters_definitions_without_the_turn_lock()
         assert adapter.calls == []
 
         async with service._turn_lock:
-            completed = await asyncio.wait_for(
+            pending = asyncio.create_task(
                 service.run_latest_closed_subday_periods(
                     NOW, definition_ids=[configuration.report_definition_id]
-                ),
-                timeout=2,
+                )
             )
+            await asyncio.sleep(0)
+            assert not pending.done()
+        completed = await asyncio.wait_for(pending, timeout=2)
         assert set(completed.configurations) == {configuration.generation_key}
         assert completed.configuration_definition_ids == {
             configuration.generation_key: configuration.report_definition_id
@@ -1486,6 +1488,185 @@ async def test_due_daily_official_runs_before_bounded_subday_catch_up() -> None:
         release_catch_up.set()
         if not turn.done():
             await asyncio.wait_for(turn, 10)
+        await service.close()
+
+
+async def test_due_daily_worker_preempts_remaining_latest_subday_bindings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    subday = replace(
+        _configuration("aaa-history"),
+        schedule=ReportingScheduleSpec(
+            period_duration="PT5M", delivery_sla="PT2M", alignment="utc"
+        ),
+        activated_at=NOW - timedelta(days=8),
+    )
+    second_subday = replace(
+        _configuration("bbb-history"),
+        schedule=ReportingScheduleSpec(
+            period_duration="PT5M", delivery_sla="PT2M", alignment="utc"
+        ),
+        activated_at=NOW - timedelta(days=8),
+    )
+    daily = replace(
+        _configuration("zzz-daily"),
+        schedule=ReportingScheduleSpec(period_duration="P1D", delivery_sla="PT5M", alignment="utc"),
+        required_finality="official",
+        activated_at=NOW - timedelta(days=2),
+        definition=replace(
+            DEFINITION,
+            finality_policy=ReportingSourceFinalPolicy("daily-close", "delivery.is_final"),
+        ),
+    )
+    subday_public = _capability_offering("aaa-history")
+    subday_public["schedule"] = {
+        "period_duration": "PT5M",
+        "delivery_sla": "PT2M",
+        "alignment": "utc",
+    }
+    second_subday_public = _capability_offering("bbb-history")
+    second_subday_public["schedule"] = dict(subday_public["schedule"])
+    daily_public = _capability_offering("zzz-daily")
+    daily_public.update(
+        schedule={
+            "period_duration": "P1D",
+            "delivery_sla": "PT5M",
+            "alignment": "utc",
+        },
+        supported_finality=["official"],
+    )
+    contexts = {
+        subday.delivery_config_id: replace(
+            _account_context(subday), capability_offering=subday_public
+        ),
+        second_subday.delivery_config_id: replace(
+            _account_context(second_subday), capability_offering=second_subday_public
+        ),
+        daily.delivery_config_id: replace(
+            _account_context(daily),
+            snapshot_offering_id=None,
+            official_offering_id=OFFICIAL_OFFERING_ID,
+            capability_offering=daily_public,
+        ),
+    }
+    service = ReliableReportingService.memory(
+        account_context=lambda configuration: contexts[configuration.delivery_config_id],
+        clock=lambda: NOW,
+    )
+    service.sources.register(
+        "aaa-history",
+        ScriptedReportingAdapter(redacted_capabilities(), [_rows(1)], asynchronous=True),
+        capability_offerings=[subday_public],
+    )
+    service.sources.register(
+        "bbb-history",
+        ScriptedReportingAdapter(redacted_capabilities(), [_rows(1)], asynchronous=True),
+        capability_offerings=[second_subday_public],
+    )
+    daily_capabilities_payload = redacted_capabilities().model_dump(mode="json")
+    daily_offering = next(
+        offering
+        for offering in daily_capabilities_payload["offerings"]
+        if offering["offering_id"] == OFFICIAL_OFFERING_ID
+    )
+    daily_offering.update(
+        source_timezone="UTC",
+        product_ids=[daily.report_definition_id],
+        source_local_ready_time="00:05",
+        days_after_period_end=0,
+        expected_availability_lag="PT5M",
+        worst_case_availability_lag="PT1H",
+    )
+    daily_capabilities_payload["capabilities_sha256"] = reporting_source_capabilities_sha256_v1(
+        daily_capabilities_payload
+    )
+    service.sources.register(
+        "zzz-daily",
+        ScriptedReportingAdapter(
+            ReportingSourceCapabilitiesV1.model_validate(daily_capabilities_payload),
+            [_rows(1)],
+            asynchronous=True,
+        ),
+        capability_offerings=[daily_public],
+    )
+    await service.configure(subday)
+    await service.configure(second_subday)
+    await service.configure(daily)
+
+    daily_started = asyncio.Event()
+    release_daily = asyncio.Event()
+    first_latest_started = asyncio.Event()
+    release_first_latest = asyncio.Event()
+    second_latest_started = asyncio.Event()
+    order: list[str] = []
+    daily_producer = service._bindings[daily.generation_key].producer
+    subday_producer = service._bindings[subday.generation_key].producer
+    second_subday_producer = service._bindings[second_subday.generation_key].producer
+
+    async def run_daily(*args: Any, **kwargs: Any) -> WorkerTurn:
+        order.append("daily")
+        daily_started.set()
+        await release_daily.wait()
+        return WorkerTurn()
+
+    async def run_first_subday_configuration(*args: Any, **kwargs: Any) -> WorkerTurn:
+        order.append("ordinary-first-subday")
+        return WorkerTurn()
+
+    async def run_second_subday_configuration(*args: Any, **kwargs: Any) -> WorkerTurn:
+        order.append("ordinary-second-subday")
+        return WorkerTurn()
+
+    async def run_first_latest(*args: Any, **kwargs: Any) -> WorkerTurn:
+        order.append("first-latest-subday")
+        first_latest_started.set()
+        await release_first_latest.wait()
+        return WorkerTurn()
+
+    async def run_second_latest(*args: Any, **kwargs: Any) -> WorkerTurn:
+        order.append("second-latest-subday")
+        second_latest_started.set()
+        return WorkerTurn()
+
+    monkeypatch.setattr(daily_producer, "run_configuration", run_daily)
+    monkeypatch.setattr(subday_producer, "run_configuration", run_first_subday_configuration)
+    monkeypatch.setattr(
+        second_subday_producer, "run_configuration", run_second_subday_configuration
+    )
+    monkeypatch.setattr(subday_producer, "run_latest_closed_period", run_first_latest)
+    monkeypatch.setattr(second_subday_producer, "run_latest_closed_period", run_second_latest)
+
+    latest = asyncio.create_task(
+        service.run_latest_closed_subday_periods(
+            NOW,
+            generation_keys=[subday.generation_key, second_subday.generation_key],
+        )
+    )
+    worker = None
+    try:
+        await asyncio.wait_for(first_latest_started.wait(), 1)
+        worker = asyncio.create_task(service.run_worker(now=NOW))
+        with pytest.raises(asyncio.TimeoutError):
+            await asyncio.wait_for(daily_started.wait(), 0.05)
+        release_first_latest.set()
+        await asyncio.wait_for(daily_started.wait(), 1)
+        assert not second_latest_started.is_set()
+        release_daily.set()
+        await asyncio.wait_for(worker, 1)
+        await asyncio.wait_for(latest, 1)
+        assert order == [
+            "first-latest-subday",
+            "daily",
+            "ordinary-first-subday",
+            "ordinary-second-subday",
+            "second-latest-subday",
+        ]
+    finally:
+        release_first_latest.set()
+        release_daily.set()
+        for task in (latest, worker):
+            if task is not None and not task.done():
+                task.cancel()
         await service.close()
 
 

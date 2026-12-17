@@ -5,6 +5,7 @@
 
 ### Bug Fixes
 
+* **reporting:** keep due daily turns ahead of latest sub-day catch-up
 * **reporting-storage:** bound pool checkout for status capability probes ([#2118](https://github.com/adcontextprotocol/adcp-client-python/issues/2118)) ([a76b33a](https://github.com/adcontextprotocol/adcp-client-python/commit/a76b33a51f86760faecfe311f8d22df5a3189401))
 * **reporting-storage:** decode status snapshots off the event loop ([#2114](https://github.com/adcontextprotocol/adcp-client-python/issues/2114)) ([a95b015](https://github.com/adcontextprotocol/adcp-client-python/commit/a95b01513d35ffd2dda6f9ee8c120308327f1a5d))
 * **reporting-storage:** defer contended status baselines and projections ([#2111](https://github.com/adcontextprotocol/adcp-client-python/issues/2111)) ([2719cd4](https://github.com/adcontextprotocol/adcp-client-python/commit/2719cd4187ea2540fdf3113c42abb796c00eeb8d))

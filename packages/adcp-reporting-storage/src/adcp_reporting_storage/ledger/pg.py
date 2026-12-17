@@ -1034,13 +1034,25 @@ class PgReportingLedgerStore:
         after: ReportingStatusEvidence | None = None,
     ) -> None:
         if self._notifications_enabled:
-            from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
             from adcp_reporting_storage.outbox.pg import mark_dirty
 
-            await settle_snapshot_on(self, connection, account_id=scope.account_id)
             await mark_dirty(
                 connection, scope, reason, await self._notification_now(connection), before, after
             )
+
+    async def _settle_and_dirty_status(
+        self,
+        connection: Any,
+        scope: ReportingStatusScope,
+        reason: DirtyReason,
+        before: ReportingStatusEvidence | None = None,
+        after: ReportingStatusEvidence | None = None,
+    ) -> None:
+        if self._notifications_enabled:
+            from adcp_reporting_storage.ledger.status_snapshot import settle_snapshot_on
+
+            await settle_snapshot_on(self, connection, account_id=scope.account_id)
+            await self._dirty_status(connection, scope, reason, before, after)
 
     async def _dirty_issue(
         self,
@@ -1132,7 +1144,7 @@ class PgReportingLedgerStore:
             (issue.account_id, issue.issue_id, _json(ledger_asdict(scope))),
         )
         if enqueue and (before != issue or existing != scope):
-            await self._dirty_status(
+            await self._settle_and_dirty_status(
                 connection,
                 scope,
                 "issue",
@@ -3483,7 +3495,7 @@ class PgReportingLedgerStore:
                 consumer_id=status.consumer_id,
             )
             if self._notifications_enabled:
-                await self._dirty_status(
+                await self._settle_and_dirty_status(
                     connection,
                     ReportingStatusScope(
                         status.account_id,
