@@ -1,5 +1,12 @@
 # Changelog
 
+## [10.4.7](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.6...v10.4.7) (2026-12-17)
+
+
+### Bug Fixes
+
+* **reporting:** keep daily production responsive ([#2122](https://github.com/adcontextprotocol/adcp-client-python/issues/2122)) ([7bef559](https://github.com/adcontextprotocol/adcp-client-python/commit/7bef559b3220126eb3d163dfd18831b5423bb96c))
+
 ## [10.4.6](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.5...v10.4.6) (2026-12-16)
 
 
