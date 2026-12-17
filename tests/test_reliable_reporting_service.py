@@ -1646,7 +1646,7 @@ async def test_due_daily_worker_preempts_remaining_latest_subday_bindings(
     try:
         await asyncio.wait_for(first_latest_started.wait(), 1)
         worker = asyncio.create_task(service.run_worker(now=NOW))
-        with pytest.raises(TimeoutError):
+        with pytest.raises(asyncio.TimeoutError):
             await asyncio.wait_for(daily_started.wait(), 0.05)
         release_first_latest.set()
         await asyncio.wait_for(daily_started.wait(), 1)
