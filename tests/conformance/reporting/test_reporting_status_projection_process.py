@@ -78,6 +78,18 @@ def _assert_process_reaped(process: BaseProcess) -> None:
     assert process.exitcode is not None
 
 
+async def _wait_for_process_reaped(process: BaseProcess) -> None:
+    popen = process._popen
+    assert popen is not None
+
+    async def wait_until_reaped() -> None:
+        while popen.returncode is None:
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(wait_until_reaped(), timeout=1.0)
+    _assert_process_reaped(process)
+
+
 class _DelayedReapProcess:
     def __init__(self, delay: float) -> None:
         self.pid = 12345
@@ -458,6 +470,7 @@ async def test_projection_cancellation_retires_running_child(tmp_path: Path) -> 
 @pytest.mark.asyncio
 async def test_projection_worker_shutdown_does_not_wait_for_running_projection(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     first_pid = await status_projection_worker.run_status_projection(_worker_pid)
     first_process = _worker_process()
@@ -477,10 +490,20 @@ async def test_projection_worker_shutdown_does_not_wait_for_running_projection(
 
     await asyncio.wait_for(wait_until_started(), timeout=1.0)
 
+    stop_executor = status_projection_worker._stop_executor
+
+    def stop_without_wait(executor: ProcessPoolExecutor) -> None:
+        stop_executor(executor, reap_timeout_seconds=0.0)
+
+    monkeypatch.setattr(
+        status_projection_worker,
+        "_stop_executor",
+        stop_without_wait,
+    )
     started_at = asyncio.get_running_loop().time()
     status_projection_worker.shutdown_status_projection_worker()
     elapsed = asyncio.get_running_loop().time() - started_at
-    _assert_process_reaped(first_process)
+    await _wait_for_process_reaped(first_process)
     with pytest.raises(BrokenProcessPool):
         await asyncio.wait_for(projection, timeout=2.0)
 
