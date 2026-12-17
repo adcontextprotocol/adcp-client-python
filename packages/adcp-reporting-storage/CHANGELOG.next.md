@@ -9,6 +9,21 @@
 * **reporting-storage:** Defer PostgreSQL deadline sweeps after bounded retries on a busy account. Report deferrals and the age of the oldest due checkpoint, including leased work.
 * **reporting-storage:** Batch PostgreSQL checkpoint updates so projection and deadline sweeps spend less time holding the account lock while producers and consumer status writers wait.
 
+## [0.2.0-beta.26](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.25...adcp-reporting-storage-v0.2.0-beta.26) (2026-12-17)
+
+
+### Bug Fixes
+
+* **reporting-storage:** bound pool checkout for status capability probes ([#2118](https://github.com/adcontextprotocol/adcp-client-python/issues/2118)) ([a76b33a](https://github.com/adcontextprotocol/adcp-client-python/commit/a76b33a51f86760faecfe311f8d22df5a3189401))
+* **reporting-storage:** decode status snapshots off the event loop ([#2114](https://github.com/adcontextprotocol/adcp-client-python/issues/2114)) ([a95b015](https://github.com/adcontextprotocol/adcp-client-python/commit/a95b01513d35ffd2dda6f9ee8c120308327f1a5d))
+* **reporting-storage:** defer contended status baselines and projections ([#2111](https://github.com/adcontextprotocol/adcp-client-python/issues/2111)) ([2719cd4](https://github.com/adcontextprotocol/adcp-client-python/commit/2719cd4187ea2540fdf3113c42abb796c00eeb8d))
+* **reporting-storage:** isolate status projection CPU ([#2110](https://github.com/adcontextprotocol/adcp-client-python/issues/2110)) ([e30ae9e](https://github.com/adcontextprotocol/adcp-client-python/commit/e30ae9e3a80c5df343fac7bf0522af0e4fdd23e6))
+
+
+### Performance Improvements
+
+* **reporting:** time producer acquisition subphases ([#2107](https://github.com/adcontextprotocol/adcp-client-python/issues/2107)) ([c7cd6e8](https://github.com/adcontextprotocol/adcp-client-python/commit/c7cd6e8702e77ef6cad9608f2358bec499b6b0a1))
+
 ## [0.2.0-beta.25](https://github.com/adcontextprotocol/adcp-client-python/compare/adcp-reporting-storage-v0.2.0-beta.24...adcp-reporting-storage-v0.2.0-beta.25) (2026-12-16)
 
 
