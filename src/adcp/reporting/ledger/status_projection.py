@@ -160,7 +160,7 @@ class _SnapshotIndex:
         self._statuses_by_period = statuses_by_period
         self._owners = tuple(owners)
         self._mismatch_occurrences: dict[
-            tuple[str, str | None, str | None, bool],
+            tuple[str, str, str | None, str | None, bool],
             tuple[str, ReportingIssueLifecycle | None],
         ] = {}
 
@@ -240,6 +240,7 @@ class _SnapshotIndex:
         include_retired: bool = False,
     ) -> tuple[str, ReportingIssueLifecycle | None]:
         key = (
+            status.consumer_id,
             status.reporting_status_id,
             obligation.reporting_obligation_id if obligation is not None else None,
             required.reporting_revision_id if required is not None else None,
