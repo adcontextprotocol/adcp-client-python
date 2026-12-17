@@ -49,6 +49,15 @@ def _project_all(snapshot: ReportingStatusSnapshot) -> list[StatusProjectionResu
     ]
 
 
+class _CountedRecords(tuple):
+    def __init__(self, _values: Any) -> None:
+        self.scans = 0
+
+    def __iter__(self):
+        self.scans += 1
+        return super().__iter__()
+
+
 def _fresh(snapshot: ReportingStatusSnapshot, as_of: Any) -> ReportingStatusSnapshot:
     return replace(snapshot, as_of=as_of)
 
@@ -109,3 +118,27 @@ async def test_deadline_candidates_reuse_one_index(monkeypatch: pytest.MonkeyPat
     assert large[2] > small[2] >= 10
     # One index and one intents plan per snapshot, however many candidates.
     assert small[:2] == large[:2] == (1, 1)
+
+
+async def test_scope_deadlines_bound_account_scans_and_mismatch_outcomes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = await _ledger_with_statuses(100)
+    captured = memory_snapshot(store, ACCOUNT)
+    obligations = _CountedRecords(captured.obligations)
+    snapshot = replace(captured, as_of=_instants(captured)[1], obligations=obligations)
+    mismatch_calls = 0
+    mismatch_key = projection_module.mismatch_key
+
+    def counted_mismatch_key(status: Any) -> str:
+        nonlocal mismatch_calls
+        mismatch_calls += 1
+        return mismatch_key(status)
+
+    monkeypatch.setattr(projection_module, "mismatch_key", counted_mismatch_key)
+
+    projected = _project_all(snapshot)
+
+    assert len(projected) == len(projection_scopes(snapshot)) == 101
+    assert obligations.scans <= 5
+    assert mismatch_calls <= len(snapshot.statuses) * 3

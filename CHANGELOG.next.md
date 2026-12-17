@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
+
 ## [10.4.7](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.6...v10.4.7) (2026-12-17)
 
 

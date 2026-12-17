@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import signal
 import subprocess
@@ -20,10 +21,12 @@ import pytest
 from adcp_reporting_storage.outbox import status_pg, status_projection_worker
 from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
+    _prepare_status_boundary,
     _PreparedStatusBoundary,
     _StatusBoundaryInput,
 )
 
+from adcp.reporting.ledger.models import ledger_asdict
 from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot, projection_scopes
 from adcp.reporting.outbox import StatusTurn
 
@@ -217,6 +220,17 @@ def _staging_sized_boundary() -> _StatusBoundaryInput:
     )
 
 
+def test_staging_sized_boundary_preparation_finishes_within_five_seconds(record_property) -> None:
+    started = time.perf_counter()
+
+    prepared = _prepare_status_boundary(_staging_sized_boundary(), None)
+
+    elapsed = time.perf_counter() - started
+    record_property("status_projection_prepare_seconds", elapsed)
+    assert len(prepared.events) == 1_176
+    assert elapsed < 5
+
+
 @pytest.mark.asyncio
 async def test_staging_sized_projection_keeps_event_loop_lag_below_250ms(
     monkeypatch: pytest.MonkeyPatch,
@@ -268,13 +282,40 @@ async def test_staging_sized_projection_keeps_event_loop_lag_below_250ms(
 async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class EmptyCheckpointRows:
+    snapshot = _staging_sized_boundary().snapshot
+    raw_rows = tuple(
+        (
+            json.dumps(ledger_asdict(scope)),
+            "fingerprint",
+            1,
+            "{}",
+            None,
+            1,
+            False,
+            True,
+            None,
+            None,
+            2,
+            2,
+            True,
+        )
+        for scope in projection_scopes(snapshot)
+    )
+
+    class CheckpointRows:
+        def __init__(self, query: str) -> None:
+            self.query = query
+
         async def fetchall(self) -> list[Any]:
-            return []
+            if "::text" in self.query:
+                return list(raw_rows)
+            return [
+                (json.loads(row[0]), *row[1:3], json.loads(row[3]), *row[4:]) for row in raw_rows
+            ]
 
     class Connection:
-        async def execute(self, *args: Any, **kwargs: Any) -> EmptyCheckpointRows:
-            return EmptyCheckpointRows()
+        async def execute(self, query: str, *args: Any, **kwargs: Any) -> CheckpointRows:
+            return CheckpointRows(query)
 
     original = projection_scopes
 
@@ -287,7 +328,19 @@ async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
 
     monkeypatch.setattr(status_pg, "projection_scopes", build_scopes)
     status = object.__new__(PgStatusNotificationStore)
-    snapshot = _staging_sized_boundary().snapshot
+    original_loads = json.loads
+    delayed = False
+
+    def decode(value: str) -> Any:
+        nonlocal delayed
+        if not delayed:
+            delayed = True
+            deadline = time.perf_counter() + 0.35
+            while time.perf_counter() < deadline:
+                pass
+        return original_loads(value)
+
+    monkeypatch.setattr(json, "loads", decode)
     interval = 0.01
     lag_seconds: list[float] = []
     stopped = asyncio.Event()
