@@ -10,12 +10,12 @@ import json
 import logging
 from asyncio import sleep
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import asdict, replace
 from datetime import timedelta
 from importlib.resources import files
 from secrets import randbelow, token_hex
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import TypeAdapter
 
@@ -55,8 +55,8 @@ from adcp_reporting_storage.migration import schema_ahead_error
 from adcp_reporting_storage.outbox.pg import PgReportingOutbox, database_now
 
 _logger = logging.getLogger(__name__)
-_SWEEP_ATTEMPTS = 3
-_SWEEP_RETRY_MS = 25
+_ACCOUNT_LOCK_ATTEMPTS = 3
+_ACCOUNT_LOCK_RETRY_MS = 25
 
 _KEY_COLUMNS = (
     "account_id",
@@ -306,13 +306,30 @@ class PgStatusNotificationStore:
             )
             await validate_status_schema(connection)
 
+    async def _lock_status_account(
+        self, connection: Any, account_id: str, *, wait: bool, defer_lock_timeout: bool
+    ) -> bool:
+        if defer_lock_timeout:
+            from psycopg.errors import LockNotAvailable
+
+            try:
+                async with connection.transaction():
+                    return await self.ledger._lock_account(connection, account_id, wait=wait)
+            except LockNotAvailable:
+                return False
+        return await self.ledger._lock_account(connection, account_id, wait=wait)
+
     @asynccontextmanager
-    async def _transaction(self, account_id: str, *, wait: bool = True) -> AsyncIterator[Any]:
+    async def _transaction(
+        self, account_id: str, *, wait: bool = True, defer_lock_timeout: bool = False
+    ) -> AsyncIterator[Any]:
         async with self.ledger._pool.connection() as connection, connection.transaction():
             await connection.execute(
                 "SELECT set_config('adcp.reporting.selector_semantics_version', '2', true)"
             )
-            locked = await self.ledger._lock_account(connection, account_id, wait=wait)
+            locked = await self._lock_status_account(
+                connection, account_id, wait=wait, defer_lock_timeout=defer_lock_timeout
+            )
             yield connection if locked else None
 
     async def oldest_due_age_seconds(self, *, account_id: str) -> float | None:
@@ -333,28 +350,49 @@ class PgStatusNotificationStore:
             return age.total_seconds()
 
     @asynccontextmanager
-    async def _sweep_transaction(self, account_id: str, phase: str) -> AsyncIterator[Any]:
+    async def _deferred_transaction(
+        self, account_id: str, phase: str, *, operation: Literal["status", "sweep"]
+    ) -> AsyncIterator[Any]:
         # A savepoint cannot release an adopter's outer transaction for backoff.
-        attempts = 1 if self.ledger._bound_connection() is not None else _SWEEP_ATTEMPTS
+        standalone = self.ledger._bound_connection() is None
+        queued = standalone and operation == "status" and phase == "baseline"
+        attempts = _ACCOUNT_LOCK_ATTEMPTS if standalone else 1
         for attempt in range(attempts):
             if attempt:
-                await sleep((_SWEEP_RETRY_MS + randbelow(_SWEEP_RETRY_MS)) / 1000)
-            async with self._transaction(account_id, wait=False) as connection:
+                await sleep(
+                    (_ACCOUNT_LOCK_RETRY_MS + randbelow(_ACCOUNT_LOCK_RETRY_MS)) / 1000
+                )
+            transaction = (
+                self._transaction(account_id, defer_lock_timeout=True)
+                if queued
+                else self._transaction(account_id, wait=False)
+            )
+            async with transaction as connection:
                 if connection is not None:
                     yield connection
                     return
 
+        context: dict[str, Any] = {
+            "account_id": account_id,
+            "phase": phase,
+            "attempts": attempts,
+        }
+        if operation == "sweep":
+            context["deferrals"] = 1
+            context["oldest_due_age_seconds"] = await self.oldest_due_age_seconds(
+                account_id=account_id
+            )
         _logger.info(
-            "reporting_sweep_deferred",
-            extra={
-                "account_id": account_id,
-                "phase": phase,
-                "attempts": attempts,
-                "deferrals": 1,
-                "oldest_due_age_seconds": await self.oldest_due_age_seconds(account_id=account_id),
-            },
+            "reporting_sweep_deferred" if operation == "sweep" else "reporting_status_deferred",
+            extra=context,
         )
         yield None
+
+    def _sweep_transaction(self, account_id: str, phase: str) -> AbstractAsyncContextManager[Any]:
+        return self._deferred_transaction(account_id, phase, operation="sweep")
+
+    def _status_transaction(self, account_id: str, phase: str) -> AbstractAsyncContextManager[Any]:
+        return self._deferred_transaction(account_id, phase, operation="status")
 
     async def _account_on(self, connection: Any, account_id: str) -> int:
         row = await (
@@ -490,7 +528,9 @@ class PgStatusNotificationStore:
     async def baseline(self, *, account_id: str) -> bool:
         from adcp_reporting_storage.outbox.status_schema import validate_status_schema
 
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "baseline") as connection:
+            if connection is None:
+                raise ReportingNotificationError("status_baseline_deferred")
             await validate_status_schema(connection)
             row = await (
                 await connection.execute(
@@ -678,7 +718,9 @@ class PgStatusNotificationStore:
         return StatusTurn(True, count)
 
     async def project_one(self, *, account_id: str) -> StatusTurn:
-        async with self._transaction(account_id) as connection:
+        async with self._status_transaction(account_id, "projection") as connection:
+            if connection is None:
+                return StatusTurn(False)
             rebuilt = await self._rebuild_on(connection, account_id)
             if rebuilt.did_work:
                 return rebuilt
