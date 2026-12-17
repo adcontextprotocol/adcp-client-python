@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
-from asyncio import sleep
+from asyncio import sleep, to_thread
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
@@ -226,6 +226,25 @@ def _checkpoint(row: Any) -> StatusCheckpoint | None:
     if row is None or not row[-1]:
         return None
     return StatusCheckpoint(decode_status_scope(row[0]), *row[1:-1])
+
+
+def _status_scope_input(
+    snapshot: ReportingStatusSnapshot, checkpoint_rows: tuple[Any, ...]
+) -> tuple[tuple[ReportingStatusScope, ...], tuple[StatusCheckpoint | None, ...]]:
+    by_key = {
+        decode_status_scope(checkpoint_row[0]).checkpoint_key: _checkpoint(checkpoint_row)
+        for checkpoint_row in checkpoint_rows
+    }
+    scopes = tuple(
+        sorted(
+            {
+                *(decode_status_scope(checkpoint_row[0]) for checkpoint_row in checkpoint_rows),
+                *projection_scopes(snapshot),
+            },
+            key=lambda scope: scope.checkpoint_key,
+        )
+    )
+    return scopes, tuple(by_key.get(scope.checkpoint_key) for scope in scopes)
 
 
 @dataclass(frozen=True)
@@ -870,7 +889,7 @@ class PgStatusNotificationStore:
         ).fetchone()
         if row is None:
             return StatusTurn(False)
-        snapshot = snapshot_from_storage(row[2])
+        snapshot = await to_thread(snapshot_from_storage, row[2])
         dirty_rows = await (
             await connection.execute(
                 "SELECT snapshot FROM reporting_status_dirty WHERE account_id=%s"
@@ -911,20 +930,7 @@ class PgStatusNotificationStore:
                 (snapshot.account_id,),
             )
         ).fetchall()
-        by_key = {
-            decode_status_scope(checkpoint_row[0]).checkpoint_key: _checkpoint(checkpoint_row)
-            for checkpoint_row in checkpoint_rows
-        }
-        scopes = tuple(
-            sorted(
-                {
-                    *(decode_status_scope(checkpoint_row[0]) for checkpoint_row in checkpoint_rows),
-                    *projection_scopes(snapshot),
-                },
-                key=lambda scope: scope.checkpoint_key,
-            )
-        )
-        return scopes, tuple(by_key.get(scope.checkpoint_key) for scope in scopes)
+        return await to_thread(_status_scope_input, snapshot, tuple(checkpoint_rows))
 
     async def _boundary_input(self, account_id: str) -> _StatusBoundaryInput | None:
         async with (
@@ -979,7 +985,7 @@ class PgStatusNotificationStore:
                 through = cursor
                 dirty: tuple[ReportingStatusDirty, ...] = ()
             else:
-                snapshot = _with_replay(snapshot_from_storage(row[2]), account[3])
+                snapshot = _with_replay(await to_thread(snapshot_from_storage, row[2]), account[3])
                 persisted = await read_snapshot_on(
                     connection,
                     account_id=account_id,

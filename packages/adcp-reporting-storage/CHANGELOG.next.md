@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **reporting-storage:** Defer lifecycle settlement after producer ledger commits and keep captured status preparation off the event loop.
 * **reporting-storage:** Limit each status readiness pool checkout to one second or the pool’s shorter timeout. When the pool is busy, capability discovery omits the optional status notification claim.
 * **reporting-storage:** Decode account status snapshots off the event loop during obligation commits, keeping status settlement in the same transaction.
 * **reporting-storage:** Record bounded acquisition subphase timings and execution locations in the producer timing event.

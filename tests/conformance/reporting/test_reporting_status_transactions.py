@@ -509,6 +509,27 @@ async def test_consumer_status_write_commits_while_status_projection_is_running(
         assert not (await status.project_one(account_id="acct_a")).did_work
 
 
+async def test_revision_commit_defers_lifecycle_settlement(monkeypatch) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with _status_backlog(count=1) as (ledger, status, clock, _, obligations):
+        clock.live = True
+        calls = 0
+        original = status_snapshot.settle_snapshot_on
+
+        async def counted_settlement(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            return await original(*args, **kwargs)
+
+        monkeypatch.setattr(status_snapshot, "settle_snapshot_on", counted_settlement)
+        revision, rows = revision_for(obligations[0])
+        await ledger.commit_revision(revision, rows)
+
+        assert calls == 0
+        assert (await status.project_one(account_id="acct_a")).did_work
+
+
 async def test_consumer_status_ingest_settles_once_before_dirtying(monkeypatch) -> None:
     from adcp_reporting_storage.ledger import status_snapshot
 

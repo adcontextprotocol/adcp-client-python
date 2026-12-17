@@ -2665,28 +2665,32 @@ class ReliableReportingService:
             raise ReliableReportingConfigurationError(
                 "latest period production requires positive batch capacity"
             )
-        capacity = asyncio.Semaphore(min(8, store_capacity))
 
         async def run_binding(key: ReportingConfigurationGenerationKey, binding: _Binding) -> None:
-            async with capacity:
-                if self._lifecycle.stopping:
-                    return
-                try:
-                    with source_turn():
-                        result = await binding.producer.run_latest_closed_period(
-                            binding.configuration, now=now
+            async with self._turn_lock:
+                self._lifecycle.require_ready()
+                async with self._generation_turn(key):
+                    if self._lifecycle.stopping:
+                        return
+                    try:
+                        with source_turn():
+                            result = await binding.producer.run_latest_closed_period(
+                                binding.configuration, now=now
+                            )
+                    except Exception as error:
+                        turn.configuration_errors[key] = error
+                        await self._report_worker_error(
+                            "latest_period:"
+                            f"{key.account_id}:{key.delivery_config_id}@"
+                            f"{key.delivery_config_version}",
+                            error,
                         )
-                except Exception as error:
-                    turn.configuration_errors[key] = error
-                    await self._report_worker_error(
-                        "latest_period:"
-                        f"{key.account_id}:{key.delivery_config_id}@{key.delivery_config_version}",
-                        error,
-                    )
-                else:
-                    turn.configurations[key] = result
+                    else:
+                        turn.configurations[key] = result
 
-        await asyncio.gather(*(run_binding(key, binding) for key, binding in bindings))
+        for key, binding in bindings:
+            await run_binding(key, binding)
+            await asyncio.sleep(0)
         return turn
 
     async def _run_worker(self, *, now: datetime | None) -> ReliableReportingTurn:

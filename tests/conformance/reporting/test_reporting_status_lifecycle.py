@@ -85,6 +85,7 @@ async def test_obligation_missing_attaches_once_and_never_broadens(status_harnes
     assert broad.generation_key == config.generation_key and broad.reporting_obligation_id is None
     await h.status.baseline(account_id="acct_a")
     await h.ledger.commit_obligation(obligation)
+    await h.status.project_one(account_id="acct_a")
     snapshot = await h.ledger.read_status_snapshot(caller=OwnershipCaller("acct_a", "buyer"))
     attached = dict(snapshot.issue_scopes)[issue.issue_id]
     assert attached == ReportingStatusScope.for_obligation(obligation, "buyer")
