@@ -7,6 +7,7 @@ functions run on a caller-owned connection inside the account transaction.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
@@ -71,7 +72,7 @@ async def read_snapshot_on(
             )
         ).fetchall()
         raw[key] = [row[0] for row in rows]
-    return snapshot_from_storage(raw)
+    return await asyncio.to_thread(snapshot_from_storage, raw)
 
 
 async def apply_intents_on(
