@@ -723,10 +723,10 @@ async def test_durable_pages_match_the_original_snapshot_during_a_concurrent_wri
         assert saved == [f"rpr_{n}" for n in range(1, 13)]
 
 
-async def test_a_first_page_cannot_return_a_cursor_without_durable_storage(
+async def test_multi_page_walk_fails_if_storage_disappears_during_save(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    availability = iter((True, False, False, False))
+    availability = iter((True, False))
 
     async def unavailable(connection: Any) -> bool:
         return next(availability)
@@ -740,10 +740,38 @@ async def test_a_first_page_cannot_return_a_cursor_without_durable_storage(
         with pytest.raises(LedgerConflictError) as error:
             await handler.handle({"view": "periods"}, caller=CALLER)
         assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
-        legacy = await handler.handle({"view": "periods"}, caller=CALLER)
-        assert "walk" not in decode_cursor(legacy["pagination"]["cursor"])
+
+
+@pytest.mark.parametrize("durable", [False, True])
+async def test_cursor_replay_after_revision_readability_changes(durable: bool) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        store = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        if durable:
+            await migrate(pool)
+        else:
+            await store.create_schema()
+        await _seed(store, 2)
         complete = await ReportingStatusHandler(store).handle({"view": "periods"}, caller=CALLER)
         assert complete["pagination"] == {"total_count": 4, "has_more": False}
+        handler = ReportingStatusHandler(store, page_size=2)
+        first = await handler.handle({"view": "periods"}, caller=CALLER)
+        cursor = first["pagination"]["cursor"]
+        request = {"view": "periods", "pagination": {"cursor": cursor}}
+        second = await handler.handle(request, caller=CALLER)
+        assert second["periods"][0]["health"] == "complete"
+        await store.set_revision_readable(
+            account_id=CALLER.account_id, reporting_revision_id="rpr_2", readable=False
+        )
+        if durable:
+            assert await handler.handle(request, caller=CALLER) == second
+        else:
+            with pytest.raises(LedgerConflictError) as error:
+                await handler.handle(request, caller=CALLER)
+            assert error.value.code == "CURSOR_SNAPSHOT_MISMATCH"
+        assert decode_cursor(cursor)["walk"]
+        fresh = await ReportingStatusHandler(store).handle({"view": "periods"}, caller=CALLER)
+        assert fresh["ledger_snapshot_id"] == first["ledger_snapshot_id"]
+        assert fresh["periods"][1]["health"] == "action_required"
 
 
 async def test_saved_wire_pages_remain_readable_after_the_storage_upgrade(

@@ -478,9 +478,6 @@ class ReportingStatusHandler:
                         offset=decoded.get("offset"),
                     )
             snapshot = await self._load(caller)
-            storage_ready = getattr(self._store, "_status_walk_storage_ready", None)
-            if storage_ready is not None and not await storage_ready():
-                return self.render_snapshot(request, caller=caller, snapshot=snapshot)
             response, walk = self._render_snapshot_result(
                 request,
                 caller=caller,
@@ -488,7 +485,9 @@ class ReportingStatusHandler:
                 materialize_walk=True,
             )
             if walk is not None and response["pagination"]["has_more"]:
-                await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
+                storage_ready = getattr(self._store, "_status_walk_storage_ready", None)
+                if storage_ready is None or await storage_ready():
+                    await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
             return response
         snapshot = await self._load(caller)
         return self.render_snapshot(request, caller=caller, snapshot=snapshot)
