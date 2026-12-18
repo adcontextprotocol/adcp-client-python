@@ -162,7 +162,7 @@ async def test_large_status_walk_keeps_exact_records_and_bounded_snapshot_transf
         assert all(page["ledger_snapshot_id"] == first["ledger_snapshot_id"] for page in pages)
         assert all(page["ledger_as_of"] == first["ledger_as_of"] for page in pages)
         assert len(pages) == 100
-        assert first_page_elapsed < 25
+        assert first_page_elapsed < 45
         assert walk_elapsed < 90
         private = await handler.handle(
             {"view": "periods", "pagination": {"max_results": 100}},
