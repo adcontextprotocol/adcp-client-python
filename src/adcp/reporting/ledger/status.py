@@ -35,7 +35,11 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal, cast
+from functools import cache
+from typing import Any, Literal, NamedTuple, cast
+
+from pydantic import TypeAdapter
+from pydantic_core import to_jsonable_python
 
 from adcp._version import (
     is_adcp_version_at_least,
@@ -44,23 +48,28 @@ from adcp._version import (
 )
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.ledger.consumer_status import condition_after_waiver
+from adcp.reporting.ledger.coverage import ReportingCoverageRecord
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryRecord
 from adcp.reporting.ledger.models import (
     ConsumerStatusRecord,
     ReportingAdjustmentRecord,
     ReportingConfiguration,
     ReportingConfigurationGenerationKey,
+    ReportingDefinitionBinding,
     ReportingDeliveryEscalation,
     ReportingHealth,
     ReportingIssue,
     ReportingObligationRecord,
+    ReportingPeriodBoundary,
     ReportingRevisionRecord,
+    ReportingScheduleSpec,
 )
 from adcp.reporting.ledger.notification_models import ReportingStatusScope
 from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE, bound_to_period_closes
 from adcp.reporting.ledger.schedule import next_reporting_expectation, next_reporting_period_start
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
+    StatusObligationProjection,
     StatusProjectionInput,
     apply_intents_to_snapshot,
     lifecycle_intents,
@@ -164,7 +173,7 @@ def _utc(value: datetime) -> datetime:
 
 
 def _iso(value: datetime) -> str:
-    return _utc(value).isoformat().replace("+00:00", "Z")
+    return cast(str, to_jsonable_python(_utc(value)))
 
 
 def _issues_to_wire(issues: Sequence[ReportingIssue]) -> list[dict[str, Any]]:
@@ -197,6 +206,171 @@ class ReportingStatusCaller:
 
         principal_reference(self.account_id)
         consumer_reference(self.consumer_id)
+
+
+class _PeriodInput(NamedTuple):
+    reporting_obligation_id: str
+    account_id: str
+    delivery_config_id: str
+    delivery_config_version: int
+    report_definition_id: str
+    reporting_profile: str
+    feed_purpose: str
+    period: ReportingPeriodBoundary
+    media_buy_ids: tuple[str, ...]
+    required_finality: str
+    schedule: ReportingScheduleSpec
+    coverage_status: str
+    package_ids: tuple[str, ...]
+    coverage: ReportingCoverageRecord | None
+    currency: str | None
+    offering_id: str | None
+    stub: bool
+    definition: ReportingDefinitionBinding | None
+
+    @property
+    def scope_resolved_at(self) -> datetime:
+        return self.period.end
+
+    @classmethod
+    def capture(cls, record: ReportingObligationRecord, *, revision: bool) -> _PeriodInput:
+        definition = record.definition if revision else None
+        if definition is not None and definition.finality_policy is not None:
+            definition = replace(definition, finality_policy=None)
+        return cls(
+            record.reporting_obligation_id,
+            record.account_id,
+            record.delivery_config_id,
+            record.delivery_config_version,
+            record.report_definition_id,
+            record.reporting_profile,
+            record.feed_purpose,
+            record.period,
+            record.media_buy_ids,
+            record.required_finality,
+            record.schedule,
+            record.coverage_status,
+            record.package_ids,
+            record.coverage,
+            record.currency,
+            record.offering_id,
+            record.stub,
+            definition,
+        )
+
+
+class _RecordCounts(NamedTuple):
+    revisions: int
+    statuses: int
+    current_status: str | None
+
+    @classmethod
+    def capture(
+        cls, revisions: Sequence[ReportingRevisionRecord], statuses: Sequence[ConsumerStatusRecord]
+    ) -> _RecordCounts:
+        current = next((s.reporting_status_id for s in statuses if not s.superseded), None)
+        return cls(len(revisions), len(statuses), current)
+
+
+class _ObligationInput(NamedTuple):
+    obligation: _PeriodInput
+    health: ReportingHealth
+    production_status: str
+    issues: tuple[ReportingIssue, ...]
+    counts: _RecordCounts
+
+
+@dataclass(frozen=True, slots=True)
+class _RevisionInput:
+    revision: ReportingRevisionRecord
+    owner: _PeriodInput
+
+
+_WALK_EXCLUSIONS: dict[str, Any] = {
+    "revision": {
+        "revision": {"source_publication_id", "source_manifest_sha256", "canonical_content_digest"},
+    },
+    "adjustment": {"reason_detail"},
+}
+
+
+@cache
+def _walk_codec(kind: StatusWalkRecordKind) -> TypeAdapter[Any]:
+    return TypeAdapter(
+        {
+            "obligation": _ObligationInput,
+            "revision": _RevisionInput,
+            "adjustment": ReportingAdjustmentRecord,
+            "consumer_status": ConsumerStatusRecord,
+        }[kind]
+    )
+
+
+def _freeze_selection(
+    selected: Sequence[tuple[str, Any]],
+    projections: Mapping[str, StatusObligationProjection],
+    scopes: Mapping[str, tuple[ReportingHealth, tuple[ReportingIssue, ...]]],
+    identity: list[Any],
+) -> tuple[str, tuple[ReportingStatusWalkRecord, ...]]:
+    digest = hashlib.sha256(canonical_json_utf8_v1(identity))
+    records = []
+    for ordinal, (key, record) in enumerate(selected):
+        kind = cast(StatusWalkRecordKind, key)
+        if kind == "obligation":
+            item = projections[record.reporting_obligation_id]
+            health, issues = scopes[record.reporting_obligation_id]
+            record = _ObligationInput(
+                _PeriodInput.capture(record, revision=False),
+                health,
+                item.projection.production_status,
+                issues,
+                _RecordCounts.capture(item.revisions, item.statuses),
+            )
+        elif kind == "revision":
+            owner = projections[record.reporting_obligation_id].obligation
+            record = _RevisionInput(record, _PeriodInput.capture(owner, revision=True))
+        encoded = _walk_codec(kind).dump_json(
+            record, exclude_defaults=True, exclude=_WALK_EXCLUSIONS.get(kind)
+        )
+        digest.update(kind.encode())
+        digest.update(encoded)
+        records.append(ReportingStatusWalkRecord(ordinal, kind, {"input": encoded.decode()}, 0))
+    return "rplw2_" + digest.hexdigest()[:32], tuple(records)
+
+
+def _record_nodes(record: dict[str, Any]) -> int:
+    containers: list[Any] = [record]
+    nodes = 1
+    while containers:
+        container = containers.pop()
+        nodes += len(container)
+        children = container.values() if type(container) is dict else container
+        for child in children:
+            if type(child) is dict or type(child) is list or type(child) is tuple:
+                containers.append(child)
+    return nodes
+
+
+def _render_frozen_record(record: ReportingStatusWalkRecord) -> dict[str, Any]:
+    try:
+        value = _walk_codec(record.kind).validate_json(record.payload["input"])
+    except (KeyError, ValueError, TypeError):
+        raise LedgerConflictError(
+            "STATUS_PROJECTION_UNAVAILABLE", "the saved status record is invalid"
+        ) from None
+    if isinstance(value, _ObligationInput):
+        return _obligation_to_wire(
+            value.obligation,
+            health=value.health,
+            production_status=value.production_status,
+            issues=value.issues,
+            counts=value.counts,
+        )
+    if isinstance(value, _RevisionInput):
+        return _revision_to_wire(value.revision, value.owner)
+    if isinstance(value, ReportingAdjustmentRecord):
+        return _adjustment_to_wire(value)
+    return _consumer_status_to_wire(value)
 
 
 class ReportingStatusHandler:
@@ -311,7 +485,9 @@ class ReportingStatusHandler:
                 materialize_walk=True,
             )
             if walk is not None and response["pagination"]["has_more"]:
-                await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
+                storage_ready = getattr(self._store, "_status_walk_storage_ready", None)
+                if storage_ready is None or await storage_ready():
+                    await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
             return response
         snapshot = await self._load(caller)
         return self.render_snapshot(request, caller=caller, snapshot=snapshot)
@@ -352,6 +528,9 @@ class ReportingStatusHandler:
         )
         if is_adcp_version_at_least(version, "3.2-rc.6"):
             filters["adcp_version"] = version
+        compact = walk.walk_id.startswith("rplw2_")
+        if compact:
+            filters["walk_format"] = 2
         if filters != walk.filters:
             raise LedgerConflictError(
                 "CURSOR_SNAPSHOT_MISMATCH",
@@ -404,10 +583,16 @@ class ReportingStatusHandler:
                 raise LedgerConflictError(
                     "STATUS_PROJECTION_UNAVAILABLE", "status walk ordinals are incomplete"
                 )
-            if budget is not None and taken and page_nodes + record.node_count > budget:
+            if compact:
+                wire = _render_frozen_record(record)
+                nodes = _record_nodes(wire) if budget is not None else 0
+            else:
+                wire = record.payload
+                nodes = record.node_count
+            if budget is not None and taken and page_nodes + nodes > budget:
                 break
-            records[_PAGE_RECORD_KEYS[record.kind]].append(deepcopy(record.payload))
-            page_nodes += record.node_count
+            records[_PAGE_RECORD_KEYS[record.kind]].append(wire if compact else deepcopy(wire))
+            page_nodes += nodes
             taken += 1
         if budget is not None and page_nodes > budget:
             logger.warning(
@@ -631,9 +816,11 @@ class ReportingStatusHandler:
         offset = 0
         lower = _checkpoint_sequence(request.get("changes_after"), caller=caller) or 0
         cursor = (request.get("pagination") or {}).get("cursor")
+        previous_walk = None
         if cursor:
             decoded = decode_cursor(cursor)
             _require_owned_cursor(decoded, caller=caller)
+            previous_walk = decoded.get("walk")
             if decoded.get("snapshot") != snapshot_id:
                 raise LedgerConflictError(
                     "CURSOR_SNAPSHOT_MISMATCH",
@@ -863,53 +1050,74 @@ class ReportingStatusHandler:
         projection_statuses = project_obligation_status_scopes(
             value, replace(result, obligations=page_obligations)
         )
-        rendered = []
-        for ordinal, (kind, record) in enumerate(entries, start=start):
-            if kind == "obligation":
-                item = projections[record.reporting_obligation_id]
-                health, issues = projection_statuses[record.reporting_obligation_id]
-                wire = _obligation_to_wire(
-                    record,
-                    revisions=item.revisions,
-                    health=health,
-                    production_status=item.projection.production_status,
-                    issues=issues,
-                    statuses=item.statuses,
-                    coverage=wire_coverage(record),
-                )
-            elif kind == "revision":
-                owner = owners.get(record.reporting_obligation_id)
-                wire = _revision_to_wire(
-                    record,
-                    owner,
-                    coverage=wire_coverage(owner) if owner is not None else None,
-                )
-            elif kind == "adjustment":
-                wire = _adjustment_to_wire(record)
-            else:
-                wire = _consumer_status_to_wire(record)
-            rendered.append(
-                ReportingStatusWalkRecord(
-                    ordinal,
-                    cast(StatusWalkRecordKind, kind),
-                    wire,
-                    count_payload_nodes(wire),
-                )
+        compact = (
+            materialize_walk
+            and (
+                not isinstance(self._store, ReportingStatusWalkParticipant)
+                or getattr(self._store, "_compact_status_walks", False) is True
             )
-        walk_id = (
-            "rplw_"
-            + _fingerprint(
-                [
-                    snapshot_id,
-                    lower,
-                    _iso(snapshot.as_of),
-                    header,
-                    [[record.kind, record.payload, record.node_count] for record in rendered],
-                ]
-            )[:32]
-            if materialize_walk
-            else ""
+            and (
+                previous_walk is None
+                or (isinstance(previous_walk, str) and previous_walk.startswith("rplw2_"))
+            )
         )
+        if compact:
+            filters["walk_format"] = 2
+            walk_id, frozen = _freeze_selection(
+                entries,
+                projections,
+                projection_statuses,
+                [snapshot_id, lower, _iso(snapshot.as_of), header],
+            )
+        else:
+            rendered = []
+            for ordinal, (kind, record) in enumerate(entries, start=start):
+                if kind == "obligation":
+                    item = projections[record.reporting_obligation_id]
+                    health, issues = projection_statuses[record.reporting_obligation_id]
+                    wire = _obligation_to_wire(
+                        record,
+                        revisions=item.revisions,
+                        health=health,
+                        production_status=item.projection.production_status,
+                        issues=issues,
+                        statuses=item.statuses,
+                        coverage=wire_coverage(record),
+                    )
+                elif kind == "revision":
+                    owner = owners.get(record.reporting_obligation_id)
+                    wire = _revision_to_wire(
+                        record,
+                        owner,
+                        coverage=wire_coverage(owner) if owner is not None else None,
+                    )
+                elif kind == "adjustment":
+                    wire = _adjustment_to_wire(record)
+                else:
+                    wire = _consumer_status_to_wire(record)
+                rendered.append(
+                    ReportingStatusWalkRecord(
+                        ordinal,
+                        cast(StatusWalkRecordKind, kind),
+                        wire,
+                        count_payload_nodes(wire),
+                    )
+                )
+            walk_id = (
+                "rplw_"
+                + _fingerprint(
+                    [
+                        snapshot_id,
+                        lower,
+                        _iso(snapshot.as_of),
+                        header,
+                        [[record.kind, record.payload, record.node_count] for record in rendered],
+                    ]
+                )[:32]
+                if materialize_walk
+                else ""
+            )
+            frozen = tuple(rendered)
         walk = ReportingStatusWalk(
             walk_id,
             caller.account_id,
@@ -920,7 +1128,7 @@ class ReportingStatusHandler:
             snapshot.as_of,
             filters,
             header,
-            tuple(rendered),
+            frozen,
         )
         page_walk = (
             replace(walk, records=walk.records[offset : offset + limit])
@@ -1143,7 +1351,7 @@ def _parse(value: Any) -> datetime | None:
     raise LedgerConflictError("INVALID_PERIOD", "status timestamps must include a timezone")
 
 
-def _period_to_wire(obligation: ReportingObligationRecord) -> dict[str, Any]:
+def _period_to_wire(obligation: ReportingObligationRecord | _PeriodInput) -> dict[str, Any]:
     """A period is only unambiguous with its source calendar.
 
     "Local midnight to local midnight" is 25 hours in New York on the day DST
@@ -1157,7 +1365,7 @@ def _period_to_wire(obligation: ReportingObligationRecord) -> dict[str, Any]:
     }
 
 
-def _obligation_coverage(obligation: ReportingObligationRecord) -> dict[str, Any]:
+def _obligation_coverage(obligation: ReportingObligationRecord | _PeriodInput) -> dict[str, Any]:
     """One obligation's frozen coverage, evaluated at the scope-resolution boundary.
 
     ``evaluated_at`` is ``scope_resolved_at``, not "now": the denominator froze
@@ -1285,15 +1493,17 @@ def _item_states(
 
 
 def _obligation_to_wire(
-    obligation: ReportingObligationRecord,
+    obligation: ReportingObligationRecord | _PeriodInput,
     *,
-    revisions: Sequence[ReportingRevisionRecord],
+    revisions: Sequence[ReportingRevisionRecord] = (),
     health: ReportingHealth,
     production_status: str,
     issues: Sequence[ReportingIssue],
-    statuses: Sequence[ConsumerStatusRecord],
+    statuses: Sequence[ConsumerStatusRecord] = (),
+    counts: _RecordCounts | None = None,
     coverage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    counts = counts or _RecordCounts.capture(revisions, statuses)
     payload: dict[str, Any] = {
         "reporting_obligation_id": obligation.reporting_obligation_id,
         "delivery_config_id": obligation.delivery_config_id,
@@ -1319,7 +1529,7 @@ def _obligation_to_wire(
         "reconciliation_status": "not_required",
         "health": health,
         "production_status": production_status,
-        "revision_count": len(revisions),
+        "revision_count": counts.revisions,
         "adjustment_count": 0,
         "issues": _issues_to_wire(issues),
     }
@@ -1332,17 +1542,16 @@ def _obligation_to_wire(
     if obligation.stub:
         # adcp#8617: a billing cutover stub, present and true only on one.
         payload["stub"] = True
-    if statuses:
-        current = next((item for item in statuses if not item.superseded), None)
-        payload["consumer_status_count"] = len(statuses)
-        if current is not None:
-            payload["current_consumer_status_id"] = current.reporting_status_id
+    if counts.statuses:
+        payload["consumer_status_count"] = counts.statuses
+        if counts.current_status is not None:
+            payload["current_consumer_status_id"] = counts.current_status
     return payload
 
 
 def _revision_to_wire(
     revision: ReportingRevisionRecord,
-    obligation: ReportingObligationRecord | None = None,
+    obligation: ReportingObligationRecord | _PeriodInput | None = None,
     *,
     coverage: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -1397,7 +1606,7 @@ def _revision_to_wire(
 
 
 def _legacy_total_to_wire(
-    name: str, value: str, obligation: ReportingObligationRecord | None = None
+    name: str, value: str, obligation: ReportingObligationRecord | _PeriodInput | None = None
 ) -> dict[str, str]:
     """Project retained Core totals without altering their immutable evidence.
 

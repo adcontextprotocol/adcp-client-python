@@ -1075,6 +1075,7 @@ class InMemoryReportingLedgerStore:
     #: Records issue-lifecycle events for the issue observer (see
     #: :mod:`adcp.reporting.ledger.issue_events`).
     issue_events_supported: ClassVar[bool] = True
+    _compact_status_walks: ClassVar[bool] = True
 
     def __init__(
         self, *, clock: Callable[[], datetime] | None = None, notifications: bool = False
