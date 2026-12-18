@@ -45,7 +45,9 @@ from adcp.reporting.ledger.status_projection import (
     project_obligation_status_scopes,
     project_status_scope,
 )
+from adcp.reporting.ledger.store import decode_cursor, encode_cursor
 from adcp.reporting.outbox.status import settled_replay
+from adcp.validation import count_payload_nodes
 from tests.test_reporting_ledger import (
     ACCOUNT,
     CALLER,
@@ -294,9 +296,24 @@ _EXPECTED_PAGE_DIGESTS: dict[str, str] = {
 }
 
 
-async def test_pages_are_identical_to_the_unindexed_projection() -> None:
+async def test_pages_are_identical_to_the_unindexed_projection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    compact = await _rendered()
+    monkeypatch.setattr(InMemoryReportingLedgerStore, "_compact_status_walks", False)
     rendered = await _rendered()
     assert {name: _digest(pages) for name, pages in rendered.items()} == _EXPECTED_PAGE_DIGESTS
+    for name, pages in compact.items():
+        for page, original in zip(pages, rendered[name], strict=True):
+            for key in ("periods", "revisions", "adjustments", "consumer_statuses"):
+                for record in page.get(key, ()):
+                    assert status_module._record_nodes(record) == count_payload_nodes(record)
+            if cursor := page.get("pagination", {}).get("cursor"):
+                decoded = decode_cursor(cursor)
+                assert decoded["walk"].startswith("rplw2_")
+                decoded["walk"] = decode_cursor(original["pagination"]["cursor"])["walk"]
+                page["pagination"]["cursor"] = encode_cursor(decoded)
+    assert compact == rendered
 
 
 async def _ledger_with_statuses(obligations: int) -> InMemoryReportingLedgerStore:
@@ -896,3 +913,35 @@ def test_clean_replay_does_not_build_mismatch_keys(
     monkeypatch.setattr(projection_module, "mismatch_key", track_mismatch)
     assert settled_replay(snapshot) is snapshot
     assert evaluated == []
+
+
+def test_first_page_of_a_large_walk_renders_only_the_requested_slice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = settled_replay(_staging_sized_account_snapshot())
+    handler = ReportingStatusHandler(
+        InMemoryReportingLedgerStore(), consumer_status_enabled=True, page_node_budget=None
+    )
+    rendered = []
+
+    def track(name: str) -> None:
+        render = getattr(status_module, name)
+
+        def counted(*args: Any, **kwargs: Any) -> Any:
+            rendered.append(name)
+            return render(*args, **kwargs)
+
+        monkeypatch.setattr(status_module, name, counted)
+
+    for kind in ("obligation", "revision", "adjustment", "consumer_status"):
+        track(f"_{kind}_to_wire")
+    response, walk = handler._render_snapshot_result(
+        {"view": "periods", "pagination": {"max_results": 25}},
+        caller=CALLER,
+        snapshot=snapshot,
+        materialize_walk=True,
+    )
+    assert response["pagination"]["total_count"] == 9_580
+    assert walk is not None
+    assert len(response["periods"]) == 25
+    assert rendered == ["_obligation_to_wire"] * 25

@@ -162,7 +162,7 @@ async def test_large_status_walk_keeps_exact_records_and_bounded_snapshot_transf
         assert all(page["ledger_snapshot_id"] == first["ledger_snapshot_id"] for page in pages)
         assert all(page["ledger_as_of"] == first["ledger_as_of"] for page in pages)
         assert len(pages) == 100
-        assert first_page_elapsed < 45
+        assert first_page_elapsed < 30
         assert walk_elapsed < 90
         private = await handler.handle(
             {"view": "periods", "pagination": {"max_results": 100}},
@@ -634,9 +634,9 @@ async def test_a_740_record_postgres_walk_reads_only_one_snapshot_and_bounded_pa
             def transaction(self) -> Any:
                 return self._connection.transaction()
 
-            async def execute(self, query: str, params: Any = None) -> Any:
+            async def execute(self, query: str, params: Any = None, **kwargs: Any) -> Any:
                 continuation_queries.append((query, params))
-                return await self._connection.execute(query, params)
+                return await self._connection.execute(query, params, **kwargs)
 
         @asynccontextmanager
         async def traced_connection(*, timeout: float | None = None):
@@ -667,3 +667,104 @@ async def test_a_740_record_postgres_walk_reads_only_one_snapshot_and_bounded_pa
     assert not any(
         "SELECT to_jsonb(r) FROM reporting_" in query for query, _ in continuation_queries
     )
+
+
+async def test_durable_pages_match_the_original_snapshot_during_a_concurrent_write(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp.reporting.ledger.store import encode_cursor
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        writer = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        reader = PgReportingLedgerStore(pool=pool, clock=lambda: NOW + timedelta(days=1))
+        await _seed(writer, 12)
+        snapshot = await writer.read_status_snapshot(caller=CALLER)
+        first = ReportingStatusHandler(writer, page_node_budget=300)
+        other = ReportingStatusHandler(reader, page_node_budget=300)
+        request: dict[str, Any] = {"view": "periods", "pagination": {"max_results": 3}}
+        page = await first.handle(request, caller=CALLER)
+        assert page["pagination"]["total_count"] == 24
+
+        async def no_reload(**kwargs: Any) -> None:
+            raise AssertionError("a saved cursor must not reload the live account")
+
+        monkeypatch.setattr(reader, "read_status_snapshot", no_reload)
+        saved = []
+        first_cursor = page["pagination"]["cursor"]
+        reference_request = request
+        while True:
+            expected = first.render_snapshot(reference_request, caller=CALLER, snapshot=snapshot)
+            pagination = page["pagination"]
+            if pagination["has_more"]:
+                decoded = decode_cursor(pagination["cursor"])
+                assert decoded.pop("walk")
+                pagination = {**pagination, "cursor": encode_cursor(decoded)}
+            assert {**page, "pagination": pagination} == expected
+            saved.extend(row["reporting_revision_id"] for row in page["revisions"])
+            if not pagination["has_more"]:
+                break
+            request = {
+                "view": "periods",
+                "pagination": {"max_results": 7, "cursor": page["pagination"]["cursor"]},
+            }
+            reference_request = {
+                "view": "periods",
+                "pagination": {"max_results": 7, "cursor": pagination["cursor"]},
+            }
+            if request["pagination"]["cursor"] == first_cursor:
+                page, _ = await asyncio.gather(
+                    other.handle(request, caller=CALLER),
+                    writer.commit_obligation(_obligation(_configuration(), ordinal=13)),
+                )
+                assert await other.handle(request, caller=CALLER) == page
+            else:
+                page = await other.handle(request, caller=CALLER)
+        assert saved == [f"rpr_{n}" for n in range(1, 13)]
+
+
+async def test_a_first_page_cannot_return_a_cursor_without_durable_storage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    availability = iter((True, False, False, False))
+
+    async def unavailable(connection: Any) -> bool:
+        return next(availability)
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(store, 2)
+        monkeypatch.setattr(store, "_status_walks_ready", unavailable)
+        handler = ReportingStatusHandler(store, page_size=1)
+        with pytest.raises(LedgerConflictError) as error:
+            await handler.handle({"view": "periods"}, caller=CALLER)
+        assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
+        legacy = await handler.handle({"view": "periods"}, caller=CALLER)
+        assert "walk" not in decode_cursor(legacy["pagination"]["cursor"])
+        complete = await ReportingStatusHandler(store).handle({"view": "periods"}, caller=CALLER)
+        assert complete["pagination"] == {"total_count": 4, "has_more": False}
+
+
+async def test_saved_wire_pages_remain_readable_after_the_storage_upgrade(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        old = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(old, 2)
+        monkeypatch.setattr(old, "_compact_status_walks", False)
+        first = await ReportingStatusHandler(old, page_size=1).handle(
+            {"view": "periods"}, caller=CALLER
+        )
+        cursor = first["pagination"]["cursor"]
+        assert decode_cursor(cursor)["walk"].startswith("rplw_")
+        await old.commit_obligation(_obligation(_configuration(), ordinal=3))
+
+        current = PgReportingLedgerStore(pool=pool, clock=lambda: NOW + timedelta(days=1))
+        second = await ReportingStatusHandler(current, page_size=1).handle(
+            {"view": "periods", "pagination": {"cursor": cursor}}, caller=CALLER
+        )
+        assert second["pagination"]["total_count"] == 4
+        assert second["ledger_snapshot_id"] == first["ledger_snapshot_id"]
+        assert second["revisions"][0]["reporting_revision_id"] == "rpr_1"
