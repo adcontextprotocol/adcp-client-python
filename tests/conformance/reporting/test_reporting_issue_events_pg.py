@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from datetime import timedelta
+from threading import Event, get_ident
 from typing import Any
 
 import pytest
@@ -260,6 +261,61 @@ async def test_escalation_is_recorded_once_at_the_boundary_across_sweepers() -> 
         escalated = [e for e in await _events(pool) if e["kind"] == "escalated"]
     assert {e["issue_id"] for e in escalated} == {opened.issue_id, acknowledged.issue_id}
     assert {e["occurred_at"] for e in escalated} == {boundary}
+
+
+async def test_escalation_planning_keeps_the_loop_responsive_and_account_locked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        clock = ManualClock()
+        store = await _store(pool, clock)
+        _, _, unreadable = await _seed_mismatch(store, clock)
+        issue = await store.get_issue(account_id=ACCOUNT, issue_key=mismatch_key(unreadable))
+        assert issue is not None
+        async with store._connection() as connection, connection.transaction():
+            snapshot = await status_snapshot.read_snapshot_on(
+                connection, account_id=ACCOUNT, as_of=clock()
+            )
+        detached = replace(snapshot, obligations=snapshot.obligations * 2_300)
+        loop = asyncio.get_running_loop()
+        loop_thread = get_ident()
+        started = Event()
+        heartbeat = Event()
+        release = Event()
+        planning_threads: list[int] = []
+        lifecycle_intents = status_snapshot.lifecycle_intents
+
+        async def read_detached(*args: Any, **kwargs: Any) -> Any:
+            return detached
+
+        def plan(snapshot: Any) -> Any:
+            planning_threads.append(get_ident())
+            started.set()
+            loop.call_soon_threadsafe(heartbeat.set)
+            assert heartbeat.wait(1)
+            assert release.wait(2)
+            return lifecycle_intents(snapshot)
+
+        monkeypatch.setattr(status_snapshot, "read_snapshot_on", read_detached)
+        monkeypatch.setattr(status_snapshot, "lifecycle_intents", plan)
+        clock.now = issue.opened_at + HOUR
+        sweep = asyncio.create_task(store.sweep_issue_escalations(after=HOUR))
+        try:
+            assert await asyncio.wait_for(asyncio.to_thread(started.wait, 2), 3)
+            assert not sweep.done()
+            replica = PgReportingLedgerStore(pool=pool, clock=clock)
+            async with replica._connection() as connection, connection.transaction():
+                assert not await replica._lock_account(connection, ACCOUNT, wait=False)
+        finally:
+            release.set()
+        assert await sweep == 1
+        assert len(planning_threads) == 1
+        assert planning_threads[0] != loop_thread
+        assert heartbeat.is_set()
+        assert [event["kind"] for event in await _events(pool)][-1] == "escalated"
 
 
 async def test_a_condition_that_cleared_unobserved_resolves_instead_of_escalating() -> None:

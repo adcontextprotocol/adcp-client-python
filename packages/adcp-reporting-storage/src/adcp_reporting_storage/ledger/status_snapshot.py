@@ -476,6 +476,12 @@ async def _planned_snapshot_on(
     snapshot = await read_snapshot_on(
         connection, account_id=account_id, as_of=as_of, include_issue_scopes=has_scope_storage
     )
+    return await asyncio.to_thread(_plan_snapshot, snapshot, has_scope_storage)
+
+
+def _plan_snapshot(
+    snapshot: ReportingStatusSnapshot, has_scope_storage: bool
+) -> tuple[ReportingStatusSnapshot, tuple[StatusLifecycleIntent, ...]]:
     if not has_scope_storage:
         # Pre-outbox Core schemas retain lifecycle but have no scope table.
         # Derive scope from authenticated status evidence for this read;
