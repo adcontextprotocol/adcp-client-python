@@ -907,7 +907,16 @@ class ReportingProducer:
         self, configuration: ReportingConfiguration, *, now: datetime
     ) -> WorkerTurn:
         """Write the latest closed sub-day period before bounded gap recovery."""
-        from adcp.reporting.ledger.producer_progress import ReportingProducerProgress
+        turn = WorkerTurn()
+        obligation = await self._close_latest_period(configuration, turn, now=now)
+        if obligation is not None:
+            await self._publish_latest_period(configuration, obligation, turn, now=now)
+        return turn
+
+    async def _close_latest_period(
+        self, configuration: ReportingConfiguration, turn: WorkerTurn, *, now: datetime
+    ) -> ReportingObligationRecord | None:
+        """Freeze the exact latest obligation without acquiring a source slice."""
         from adcp.reporting.ledger.schedule import committed_periods
         from adcp.reporting.production.contracts import _SourceAuthorizationRevokedError
 
@@ -932,26 +941,20 @@ class ReportingProducer:
             if _utc(period.end) > _utc(now):
                 break
             latest = period
-        turn = WorkerTurn()
         if latest is None:
-            return turn
+            return None
         with source_turn():
             try:
                 require_account_work(configuration.account_id)
-                await self._close_elapsed_periods(
+                created = await self._close_elapsed_periods(
                     configuration,
                     turn,
                     now=now,
                     roster_deadline=self._roster_deadline(),
                     selected_boundaries=(latest,),
                 )
-                await self._acquire_pending(
-                    configuration,
-                    turn,
-                    now=now,
-                    selected_boundaries=(latest,),
-                    initial_publication_only=True,
-                )
+                if created:
+                    return created[0]
                 obligation = await self._store.find_obligation(
                     account_id=configuration.account_id,
                     consumer_id=configuration.consumer_id,
@@ -964,6 +967,35 @@ class ReportingProducer:
                     raise LedgerConflictError(
                         "HISTORY_UNAVAILABLE", "latest closed obligation is unavailable"
                     )
+                return obligation
+            except _SourceAuthorizationRevokedError:
+                return None
+
+    async def _publish_latest_period(
+        self,
+        configuration: ReportingConfiguration,
+        obligation: ReportingObligationRecord,
+        turn: WorkerTurn,
+        *,
+        now: datetime,
+    ) -> None:
+        """Publish a frozen period under its lease, then advance bounded gap recovery."""
+        from adcp.reporting.ledger.producer_progress import ReportingProducerProgress
+        from adcp.reporting.production.contracts import _SourceAuthorizationRevokedError
+
+        latest = obligation.period
+        with source_turn():
+            try:
+                require_account_work(configuration.account_id)
+                await self._acquire_pending(
+                    configuration,
+                    turn,
+                    # The boundary identifies the period. Readiness, retry
+                    # cooldowns and request deadlines use the dispatch clock.
+                    now=max(_utc(now), _utc(self._clock())),
+                    selected_boundaries=(latest,),
+                    initial_publication_only=True,
+                )
                 revisions = await self._store.list_revisions(
                     account_id=obligation.account_id,
                     reporting_obligation_id=obligation.reporting_obligation_id,
@@ -1033,8 +1065,7 @@ class ReportingProducer:
                             },
                         )
             except _SourceAuthorizationRevokedError:
-                return turn
-        return turn
+                return
 
     # -- step 1: obligations before reports ------------------------------
 

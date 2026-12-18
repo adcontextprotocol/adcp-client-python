@@ -4491,16 +4491,35 @@ class PgReportingLedgerStore:
             _utc(period.end),
         )
         context_token = _PERIOD_LEASE.set(lease)
+        cancellation: asyncio.CancelledError | None = None
         try:
             yield True
+        except asyncio.CancelledError as error:
+            cancellation = error
         finally:
             _PERIOD_LEASE.reset(context_token)
-            async with self._pool.connection() as connection, connection.transaction():
-                await connection.execute(
-                    "DELETE FROM adcp_reporting_period_leases"
-                    " WHERE lease_key=%s AND lease_token=%s",
-                    (lease_key, token),
-                )
+            # Checkout, token-checked deletion and commit must finish together.
+            # A cancelled publisher must not leave the period busy until expiry.
+            release = asyncio.create_task(self._release_reporting_period(lease))
+            while not release.done():
+                try:
+                    await asyncio.shield(release)
+                except asyncio.CancelledError as error:
+                    cancellation = error
+                except Exception:
+                    break  # Observe the transaction outcome below.
+            if cancellation is not None:
+                if not release.cancelled():
+                    release.exception()
+                raise cancellation
+            release.result()
+
+    async def _release_reporting_period(self, lease: _PeriodLease) -> None:
+        async with self._pool.connection() as connection, connection.transaction():
+            await connection.execute(
+                "DELETE FROM adcp_reporting_period_leases WHERE lease_key=%s AND lease_token=%s",
+                (lease.lease_key, lease.token),
+            )
 
     async def lease_period_close(
         self, *, worker_id: str, now: datetime, lease_seconds: float

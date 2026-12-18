@@ -54,6 +54,7 @@ from adcp.reporting.ledger import (
     ReportingConfigurationGenerationKey,
     ReportingDeliveryEscalation,
     ReportingLedgerStore,
+    ReportingObligationRecord,
     ReportingProducer,
     ReportingStatusCaller,
     ReportingStatusHandler,
@@ -749,6 +750,8 @@ class ReliableReportingTurn:
     )
     #: What the issue observer's delivery did this turn, when one is configured.
     issue_events: ReportingIssueDelivery | None = None
+    #: A background batch was still active. The closed obligations remain due in the ledger.
+    latest_publication_deferred: bool = False
 
     @property
     def did_work(self) -> bool:
@@ -1037,6 +1040,8 @@ class ReliableReportingService:
             tuple[ReportingConfiguration, ReportingAccountContext],
         ] = {}
         self._turn_lock = asyncio.Lock()
+        self._latest_close_slots: asyncio.Semaphore | None = None
+        self._latest_publication: asyncio.Task[None] | None = None
         self._generation_locks: dict[ReportingConfigurationGenerationKey, asyncio.Lock] = {}
         self._generation_lock_users: dict[ReportingConfigurationGenerationKey, int] = {}
         self._lock_retry_tasks: dict[ReportingConfigurationGenerationKey, asyncio.Task[None]] = {}
@@ -2607,15 +2612,40 @@ class ReliableReportingService:
         definition_ids: Sequence[str] | None = None,
         *,
         generation_keys: Sequence[ReportingConfigurationGenerationKey] | None = None,
+        publication: Literal["wait", "background", "none"] = "wait",
     ) -> ReliableReportingTurn:
-        """Write the latest closed period for selected sub-day generations."""
+        """Freeze the latest closed period of each selected sub-day generation.
+
+        The entire selection closes before this call starts any source reads.
+        Pass the original boundary time to close an exact missed period.
+        The producer clock advances retry eligibility without changing that
+        selection. Roster checks and durable writes are identical in all modes.
+
+        * ``wait`` returns publication outcomes as well as the close result.
+          Cancellation waits for in-flight source work to settle.
+        * ``none`` only closes. Use it for a missing obligation even while a
+          previous fetch or its cancellation is still running.
+        * ``background`` also offers the closed periods to one service-owned
+          publisher. If busy, ``latest_publication_deferred`` is true. No work
+          queues in memory. Retry outstanding ledger periods on a later turn.
+
+        Both nonwaiting modes return only the close result. Check
+        ``configuration_errors`` and each worker's ``obligations_committed``.
+        Read revisions from the ledger. Shutdown drains admitted publication
+        before releasing resources.
+        """
+        if publication not in ("wait", "background", "none"):
+            raise ValueError("publication must be 'wait', 'background' or 'none'")
         if self._production is not None or self._production_options is not None:
             raise ReliableReportingConfigurationError("production workers are owned by start/close")
         await self.initialize()
         await self._lifecycle.activate()
         return await self._lifecycle.call(
             lambda: self._run_latest_closed_subday_periods(
-                now, definition_ids=definition_ids, generation_keys=generation_keys
+                now,
+                definition_ids=definition_ids,
+                generation_keys=generation_keys,
+                publication=publication,
             )
         )
 
@@ -2625,6 +2655,7 @@ class ReliableReportingService:
         *,
         definition_ids: Sequence[str] | None,
         generation_keys: Sequence[ReportingConfigurationGenerationKey] | None,
+        publication: Literal["wait", "background", "none"],
     ) -> ReliableReportingTurn:
         self._lifecycle.require_ready()
         selected = frozenset(definition_ids) if definition_ids is not None else None
@@ -2666,32 +2697,84 @@ class ReliableReportingService:
                 "latest period production requires positive batch capacity"
             )
 
-        async def run_binding(key: ReportingConfigurationGenerationKey, binding: _Binding) -> None:
-            async with self._turn_lock:
-                self._lifecycle.require_ready()
-                async with self._generation_turn(key):
-                    if self._lifecycle.stopping:
-                        return
-                    try:
-                        with source_turn():
-                            result = await binding.producer.run_latest_closed_period(
-                                binding.configuration, now=now
-                            )
-                    except Exception as error:
-                        turn.configuration_errors[key] = error
-                        await self._report_worker_error(
-                            "latest_period:"
-                            f"{key.account_id}:{key.delivery_config_id}@"
-                            f"{key.delivery_config_version}",
-                            error,
-                        )
-                    else:
-                        turn.configurations[key] = result
+        if self._latest_close_slots is None:
+            self._latest_close_slots = asyncio.Semaphore(store_capacity)
 
+        # Closures are idempotent ledger writes. Never take the publication
+        # turn or generation locks here: a cancelled fetch may still own them.
+        ready: list[tuple[_Binding, ReportingObligationRecord]] = []
         for key, binding in bindings:
-            await run_binding(key, binding)
-            await asyncio.sleep(0)
+            self._lifecycle.require_ready()
+            worker = WorkerTurn()
+            try:
+                async with self._latest_close_slots:
+                    self._lifecycle.require_ready()
+                    obligation = await binding.producer._close_latest_period(
+                        binding.configuration, worker, now=now
+                    )
+            except Exception as error:
+                turn.configuration_errors[key] = error
+                await self._report_worker_error(
+                    f"latest_period:{key.account_id}:{key.delivery_config_id}@{key.delivery_config_version}",
+                    error,
+                )
+                continue
+            turn.configurations[key] = worker
+            if obligation is not None:
+                ready.append((binding, obligation))
+
+        if not ready or publication == "none":
+            return turn
+        if publication == "wait":
+            await self._publish_subday(ready, now, turn)
+        elif self._latest_publication is not None and not self._latest_publication.done():
+            turn.latest_publication_deferred = True
+        else:
+            self._latest_publication = asyncio.create_task(
+                self._publish_subday_background(ready, now),
+                name="adcp-reporting-subday-publication",
+            )
         return turn
+
+    async def _publish_subday_background(
+        self, ready: Sequence[tuple[_Binding, ReportingObligationRecord]], now: datetime
+    ) -> None:
+        try:
+            async with self._lifecycle.admit():
+                await self._publish_subday(ready, now, None)
+        except Exception as error:
+            if isinstance(error, ReliableReportingUnavailableError) and self._lifecycle.stopping:
+                return
+            await self._report_worker_error("latest_publication", error)
+
+    async def _publish_subday(
+        self,
+        ready: Sequence[tuple[_Binding, ReportingObligationRecord]],
+        now: datetime,
+        turn: ReliableReportingTurn | None,
+    ) -> None:
+        for binding, obligation in ready:
+            key = binding.configuration.generation_key
+            # Yield between bindings so an ordinary due daily turn can run.
+            async with self._turn_lock, self._generation_turn(key):
+                if self._lifecycle.stopping:
+                    return
+                # Background work must never mutate an already returned close result.
+                worker = WorkerTurn() if turn is None else turn.configurations[key]
+                try:
+                    await binding.producer._publish_latest_period(
+                        binding.configuration, obligation, worker, now=now
+                    )
+                except Exception as error:
+                    if turn is not None:
+                        turn.configuration_errors[key] = error
+                    await self._report_worker_error(
+                        "latest_period:"
+                        f"{key.account_id}:{key.delivery_config_id}@"
+                        f"{key.delivery_config_version}",
+                        error,
+                    )
+            await asyncio.sleep(0)
 
     async def _run_worker(self, *, now: datetime | None) -> ReliableReportingTurn:
         async with self._turn_lock:
