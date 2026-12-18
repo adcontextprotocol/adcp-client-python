@@ -70,6 +70,81 @@ async def test_period_claim_is_exclusive_and_released_after_cancellation() -> No
             assert acquired
 
 
+@pytest.mark.parametrize("committed", [False, True])
+@pytest.mark.parametrize("blocked_on", ["checkout", "delete"])
+async def test_cancel_during_period_release_waits_for_immediate_reclaim(
+    committed: bool, blocked_on: str
+) -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    async with isolated_reporting_pool(max_size=1 if blocked_on == "checkout" else 2) as pool:
+        first = PgReportingLedgerStore(pool=pool)
+        second = PgReportingLedgerStore(pool=pool)
+        await first.create_schema()
+        config = configuration()
+        await first.put_configuration(config)
+        obligation = obligation_for(config)
+        await first.commit_obligation(obligation)
+        ready = asyncio.Event()
+        release = asyncio.Event()
+
+        async def publish() -> None:
+            async with first.lease_reporting_period(
+                config, obligation.period, lease_seconds=1500
+            ) as acquired:
+                assert acquired
+                if committed:
+                    revision, rows = revision_for(obligation, suffix="initial")
+                    await first.commit_revision(revision, rows)
+                ready.set()
+                await release.wait()
+
+        task = asyncio.create_task(publish())
+        try:
+            await asyncio.wait_for(ready.wait(), 5)
+            async with pool.connection() as holder:
+                if blocked_on == "delete":
+                    await holder.execute(
+                        "SELECT lease_key FROM adcp_reporting_period_leases FOR UPDATE"
+                    )
+                release.set()
+
+                async def wait_for_contention() -> None:
+                    while True:
+                        if blocked_on == "checkout":
+                            if pool.get_stats()["requests_waiting"]:
+                                return
+                        elif await (
+                            await holder.execute(
+                                "SELECT 1 FROM pg_stat_activity"
+                                " WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))"
+                            )
+                        ).fetchone():
+                            return
+                        await asyncio.sleep(0.005)
+
+                await asyncio.wait_for(wait_for_contention(), 5)
+                task.cancel()
+                await asyncio.sleep(0)
+                assert not task.done()
+            with pytest.raises(asyncio.CancelledError):
+                await asyncio.wait_for(task, 5)
+        finally:
+            release.set()
+            await asyncio.gather(task, return_exceptions=True)
+
+        async with second.lease_reporting_period(config, obligation.period) as acquired:
+            assert acquired
+            if not committed:
+                revision, rows = revision_for(obligation, suffix="initial")
+                await second.commit_revision(revision, rows)
+        revisions = await second.list_revisions(
+            account_id=obligation.account_id,
+            reporting_obligation_id=obligation.reporting_obligation_id,
+        )
+        assert [revision.reporting_revision_id for revision in revisions] == ["rpr_acct_a_initial"]
+
+
 async def test_expired_period_claim_rejects_stale_publication() -> None:
     from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
 
