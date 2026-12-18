@@ -75,6 +75,7 @@ class _ExecutionLane:
 _executor: ProcessPoolExecutor | None = None
 _executor_lock = Lock()
 _execution_lane = _ExecutionLane()
+_deferred_lane_releases: set[asyncio.Task[None]] = set()
 
 
 def _start_executor() -> ProcessPoolExecutor:
@@ -168,16 +169,50 @@ async def _retire_executor(executor: ProcessPoolExecutor) -> bool:
     return True
 
 
-async def _run_in_thread(
+def _start_thread_work(
     operation: Callable[..., _ResultT], arguments: tuple[object, ...]
-) -> _ResultT:
-    return await asyncio.to_thread(operation, *arguments)
+) -> asyncio.Task[_ResultT]:
+    return asyncio.create_task(asyncio.to_thread(operation, *arguments))
+
+
+def _release_execution_lane_when_done(
+    ticket: int,
+    work: asyncio.Task[object],
+) -> None:
+    async def release_after_work() -> None:
+        try:
+            await work
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            _logger.warning(
+                "reporting_status_projection_thread_failed_after_cancellation",
+                exc_info=True,
+            )
+        finally:
+            _execution_lane.release(ticket)
+
+    release = asyncio.create_task(release_after_work())
+    _deferred_lane_releases.add(release)
+    release.add_done_callback(_deferred_lane_releases.discard)
 
 
 async def _run_status_projection(
     operation: Callable[..., _ResultT], arguments: tuple[object, ...]
 ) -> _ResultT:
     execution_ticket = await _execution_lane.acquire()
+    release_ticket = True
+
+    async def run_in_thread() -> _ResultT:
+        nonlocal release_ticket
+        work = _start_thread_work(operation, arguments)
+        try:
+            return await asyncio.shield(work)
+        except asyncio.CancelledError:
+            release_ticket = False
+            _release_execution_lane_when_done(execution_ticket, cast(asyncio.Task[object], work))
+            raise
+
     try:
         loop = asyncio.get_running_loop()
         failure: BaseException | None = None
@@ -189,7 +224,7 @@ async def _run_status_projection(
                     "reporting_status_projection_process_unavailable",
                     exc_info=True,
                 )
-                return await _run_in_thread(operation, arguments)
+                return await run_in_thread()
             try:
                 future = loop.run_in_executor(executor, _run_projection, operation, arguments)
             except (BrokenProcessPool, OSError, RuntimeError) as error:
@@ -220,9 +255,10 @@ async def _run_status_projection(
             "reporting_status_projection_process_unavailable",
             exc_info=(type(failure), failure, failure.__traceback__),
         )
-        return await _run_in_thread(operation, arguments)
+        return await run_in_thread()
     finally:
-        _execution_lane.release(execution_ticket)
+        if release_ticket:
+            _execution_lane.release(execution_ticket)
 
 
 async def run_status_projection(operation: Callable[..., _ResultT], *arguments: object) -> _ResultT:

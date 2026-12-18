@@ -596,6 +596,53 @@ async def test_projection_timeout_includes_thread_fallback(
 
 
 @pytest.mark.asyncio
+async def test_timed_out_thread_fallback_retains_projection_capacity_until_completion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cannot_spawn() -> object:
+        raise OSError("spawn unavailable")
+
+    activity_lock = threading.Lock()
+    finished = threading.Event()
+    started = 0
+    active = 0
+    peak_active = 0
+
+    def slow_projection() -> int:
+        nonlocal started, active, peak_active
+        with activity_lock:
+            started += 1
+            active += 1
+            peak_active = max(peak_active, active)
+        try:
+            time.sleep(0.3)
+            return os.getpid()
+        finally:
+            with activity_lock:
+                active -= 1
+                if active == 0:
+                    finished.set()
+
+    monkeypatch.setattr(status_projection_worker, "_start_executor", cannot_spawn)
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+
+    elapsed: list[float] = []
+    for _ in range(3):
+        started_at = time.monotonic()
+        with pytest.raises(asyncio.TimeoutError):
+            await status_projection_worker.run_status_projection(slow_projection)
+        elapsed.append(time.monotonic() - started_at)
+
+    assert all(duration < 0.15 for duration in elapsed)
+    assert await asyncio.to_thread(finished.wait, 1.0)
+    assert started == 1
+    assert peak_active == 1
+
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
+    assert await status_projection_worker.run_status_projection(_worker_pid) == os.getpid()
+
+
+@pytest.mark.asyncio
 async def test_projection_execution_lane_serves_callers_in_arrival_order(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
