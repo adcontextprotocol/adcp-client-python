@@ -807,7 +807,6 @@ class ReportingStatusHandler:
             }, None
         owners = {o.reporting_obligation_id: o for o in obligations}
         projections = {item.obligation.reporting_obligation_id: item for item in result.obligations}
-        projection_statuses = project_obligation_status_scopes(value, result)
         coverage_by_obligation_id: dict[str, dict[str, Any]] = {}
 
         def wire_coverage(obligation: ReportingObligationRecord) -> dict[str, Any]:
@@ -829,7 +828,10 @@ class ReportingStatusHandler:
         generation_keys = {c.generation_key for c in result.configurations}
         if self._consumer_status_enabled:
             for s in snapshot.statuses:
-                if s.consumer_id == caller.consumer_id and s.generation_key in generation_keys:
+                if (
+                    s.consumer_id == caller.consumer_id
+                    and snapshot._index.generation_for(s) in generation_keys
+                ):
                     if (value.period_start is not None and s.period_end <= value.period_start) or (
                         value.period_end is not None and s.period_start >= value.period_end
                     ):
@@ -850,8 +852,19 @@ class ReportingStatusHandler:
         }
         if self._consumer_status_enabled:
             header["consumer_statuses"] = []
+        limit = self._page_limit(request)
+        start = 0 if materialize_walk else offset
+        entries = selected if materialize_walk else selected[offset : offset + limit]
+        page_obligations = tuple(
+            projections[record.reporting_obligation_id]
+            for kind, record in entries
+            if kind == "obligation"
+        )
+        projection_statuses = project_obligation_status_scopes(
+            value, replace(result, obligations=page_obligations)
+        )
         rendered = []
-        for ordinal, (kind, record) in enumerate(selected):
+        for ordinal, (kind, record) in enumerate(entries, start=start):
             if kind == "obligation":
                 item = projections[record.reporting_obligation_id]
                 health, issues = projection_statuses[record.reporting_obligation_id]
@@ -909,11 +922,15 @@ class ReportingStatusHandler:
             header,
             tuple(rendered),
         )
-        page_walk = replace(walk, records=walk.records[offset : offset + self._page_limit(request)])
+        page_walk = (
+            replace(walk, records=walk.records[offset : offset + limit])
+            if materialize_walk
+            else walk
+        )
         payload = self._render_status_walk_page(
             request,
             caller=caller,
-            page=ReportingStatusWalkPage(page_walk, len(rendered)),
+            page=ReportingStatusWalkPage(page_walk, len(selected)),
             offset=offset,
         )
         return payload, walk if materialize_walk else None

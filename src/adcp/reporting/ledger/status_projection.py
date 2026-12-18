@@ -127,6 +127,9 @@ class _SnapshotIndex:
 
     def __init__(self, snapshot: ReportingStatusSnapshot) -> None:
         self._snapshot = snapshot
+        self._generations: dict[
+            tuple[str, str, str, int, str | None], ReportingConfigurationGenerationKey
+        ] = {}
         obligations_by_id: dict[str, list[ReportingObligationRecord]] = {}
         first_by_id: dict[tuple[str, str | None], int] = {}
         first_by_period: dict[_PeriodKey, int] = {}
@@ -135,7 +138,7 @@ class _SnapshotIndex:
             first_by_id.setdefault(
                 (obligation.account_id, obligation.reporting_obligation_id), position
             )
-            first_by_period.setdefault(_obligation_period_key(obligation), position)
+            first_by_period.setdefault(self._period_key(obligation), position)
         self._obligations_by_id = {k: tuple(v) for k, v in obligations_by_id.items()}
         revisions: dict[str, list[ReportingRevisionRecord]] = {}
         for revision in snapshot.revisions:
@@ -146,7 +149,7 @@ class _SnapshotIndex:
         owners: list[ReportingObligationRecord | None] = []
         for position, status in enumerate(snapshot.statuses):
             by_id = (status.account_id, status.reporting_obligation_id)
-            by_period = _status_period_key(status)
+            by_period = self._period_key(status)
             statuses_by_id.setdefault(by_id, []).append(position)
             statuses_by_period.setdefault(by_period, []).append(position)
             # The first obligation status_matches_obligation accepts: by ID or
@@ -163,6 +166,35 @@ class _SnapshotIndex:
             tuple[str, str, str | None, str | None, bool],
             tuple[str, ReportingIssueLifecycle | None],
         ] = {}
+
+    def generation_for(
+        self, record: ReportingObligationRecord | ConsumerStatusRecord
+    ) -> ReportingConfigurationGenerationKey:
+        identity = (
+            record.account_id,
+            record.consumer_id,
+            record.delivery_config_id,
+            record.delivery_config_version,
+            record.offering_id,
+        )
+        key = self._generations.get(identity)
+        if key is None:
+            key = record.generation_key
+            self._generations[identity] = key
+        return key
+
+    def _period_key(self, record: ReportingObligationRecord | ConsumerStatusRecord) -> _PeriodKey:
+        if isinstance(record, ConsumerStatusRecord):
+            start, end = record.period_start, record.period_end
+        else:
+            start, end = record.period.start, record.period.end
+        return (
+            record.account_id,
+            self.generation_for(record),
+            record.report_definition_id,
+            start,
+            end,
+        )
 
     @cached_property
     def configurations_by_generation(
@@ -184,7 +216,7 @@ class _SnapshotIndex:
     ) -> dict[ReportingConfigurationGenerationKey, set[tuple[datetime, datetime]]]:
         closed: dict[ReportingConfigurationGenerationKey, set[tuple[datetime, datetime]]] = {}
         for obligation in self._snapshot.obligations:
-            closed.setdefault(obligation.generation_key, set()).add(
+            closed.setdefault(self.generation_for(obligation), set()).add(
                 (obligation.period.start, obligation.period.end)
             )
         return closed
@@ -203,7 +235,7 @@ class _SnapshotIndex:
     ) -> dict[ReportingConfigurationGenerationKey, tuple[ReportingObligationRecord, ...]]:
         grouped: dict[ReportingConfigurationGenerationKey, list[ReportingObligationRecord]] = {}
         for obligation in self._snapshot.obligations:
-            grouped.setdefault(obligation.generation_key, []).append(obligation)
+            grouped.setdefault(self.generation_for(obligation), []).append(obligation)
         return {key: tuple(obligations) for key, obligations in grouped.items()}
 
     def owner_at(self, position: int) -> ReportingObligationRecord | None:
@@ -216,7 +248,7 @@ class _SnapshotIndex:
         """Every status that matches ``obligation``, in snapshot order."""
         by_id = (obligation.account_id, obligation.reporting_obligation_id)
         positions = set(self._statuses_by_id.get(by_id, ()))
-        positions.update(self._statuses_by_period.get(_obligation_period_key(obligation), ()))
+        positions.update(self._statuses_by_period.get(self._period_key(obligation), ()))
         return tuple(self._snapshot.statuses[p] for p in sorted(positions))
 
     @cached_property
@@ -335,26 +367,6 @@ def _snapshot_at(snapshot: ReportingStatusSnapshot, as_of: datetime) -> Reportin
     moved = replace(snapshot, as_of=as_of)
     moved.__dict__["_index"] = snapshot._index.at(moved)
     return moved
-
-
-def _obligation_period_key(obligation: ReportingObligationRecord) -> _PeriodKey:
-    return (
-        obligation.account_id,
-        obligation.generation_key,
-        obligation.report_definition_id,
-        obligation.period.start,
-        obligation.period.end,
-    )
-
-
-def _status_period_key(status: ConsumerStatusRecord) -> _PeriodKey:
-    return (
-        status.account_id,
-        status.generation_key,
-        status.report_definition_id,
-        status.period_start,
-        status.period_end,
-    )
 
 
 @dataclass(frozen=True)
@@ -512,16 +524,20 @@ def lifecycle_intents(snapshot: ReportingStatusSnapshot) -> tuple[StatusLifecycl
 
 
 def _lifecycle_intents(
-    snapshot: ReportingStatusSnapshot, index: _SnapshotIndex
+    snapshot: ReportingStatusSnapshot,
+    index: _SnapshotIndex,
+    configurations: dict[ReportingConfigurationGenerationKey, ReportingConfiguration] | None = None,
 ) -> tuple[StatusLifecycleIntent, ...]:
     latest = index.latest
     scopes = dict(snapshot.issue_scopes)
-    configurations = {c.generation_key: c for c in snapshot.configurations}
+    if configurations is None:
+        configurations = {c.generation_key: c for c in snapshot.configurations}
     result: list[StatusLifecycleIntent] = []
     for position, status in enumerate(snapshot.statuses):
         if status.superseded:
             continue
-        configuration = configurations.get(status.generation_key)
+        generation_key = index.generation_for(status)
+        configuration = configurations.get(generation_key)
         if configuration is None:
             continue
         owner = index.owner_at(position)
@@ -543,9 +559,11 @@ def _lifecycle_intents(
         conflicts = consumer_statement_conflicts(
             current=status, current_revision=required, revisions=revisions
         )
+        if not conflicts and not latest:
+            continue
         scope = ReportingStatusScope(
             snapshot.account_id,
-            status.generation_key,
+            generation_key,
             owner.reporting_obligation_id if owner is not None else None,
             status.consumer_id,
             cast(Literal["pacing", "analytics", "billing"], configuration.feed_purpose),
@@ -863,12 +881,11 @@ def _configuration_required_issues(
     obligation_ids: set[str],
     live_issues: Sequence[ReportingIssueLifecycle],
     issue_scopes: dict[str, ReportingStatusScope],
-    mismatch_keys: frozenset[str],
 ) -> tuple[ReportingIssue, ...]:
     generations = {configuration.generation_key for configuration in configurations}
     issues = []
     for issue in live_issues:
-        if issue.issue_key in mismatch_keys or not issue.published:
+        if not issue.published:
             continue
         issue_scope = issue_scopes.get(
             issue.issue_id,
@@ -882,6 +899,8 @@ def _configuration_required_issues(
             issue_scope.reporting_obligation_id is not None
             and issue_scope.reporting_obligation_id not in obligation_ids
         ):
+            continue
+        if issue.issue_key in snapshot._index.mismatch_keys:
             continue
         key = issue_scope.generation_key
         issues.append(
@@ -927,7 +946,6 @@ def project_obligation_status_scopes(
                     {obligation_id},
                     index.live_issue_candidates(scope),
                     issue_scopes,
-                    index.mismatch_keys,
                 ),
             )
         )
@@ -1047,7 +1065,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         # Frozen obligation evidence can outlive the configuration registry in
         # restored/custom stores. Never erase its health by filtering through
         # only the extant configuration rows; apply the same typed selection.
-        if (scope.generation_key is None or o.generation_key == scope.generation_key)
+        if (scope.generation_key is None or index.generation_for(o) == scope.generation_key)
         and (scope.feed_purpose is None or o.feed_purpose == scope.feed_purpose)
         and (not value.delivery_config_ids or o.delivery_config_id in value.delivery_config_ids)
         and (not value.feed_purposes or o.feed_purpose in value.feed_purposes)
@@ -1059,14 +1077,20 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         and period_selected(o.period.start, o.period.end, value.period_start, value.period_end)
         and (
             scope.reporting_obligation_id is not None
-            or (generation := generations.get(o.generation_key)) is None
+            or (generation := generations.get(index.generation_for(o))) is None
             or period_precedes_cutover(o.period.start, generation.deactivated_at)
             or o.reporting_obligation_id in index.official_obligation_ids
         )
     )
+    filtered = value.media_buy_ids or value.delivery_config_ids or value.feed_purposes
+    candidate_intents = (
+        _lifecycle_intents(snapshot, index, generations)
+        if filtered and "intents" not in index.__dict__
+        else index.intents
+    )
     intents = tuple(
         i
-        for i in index.intents
+        for i in candidate_intents
         if _selected(i.scope, scope)
         and i.scope.generation_key in generations
         and (value.consumer_status_enabled or i.scope.consumer_id is None)
@@ -1124,7 +1148,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             if value.consumer_status_enabled
             else ()
         )
-        generation = generations.get(obligation.generation_key)
+        generation = generations.get(index.generation_for(obligation))
         projection = project_obligation_health(
             obligation,
             revisions,
@@ -1287,7 +1311,6 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         )
 
     # A pre-obligation missing statement remains a configuration-scoped issue.
-    mismatch_keys = index.mismatch_keys
     for position, status in enumerate(
         # An obligation scope never carries one.
         snapshot.statuses
@@ -1296,7 +1319,8 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
     ):
         if status.superseded or status.consumer_id != scope.consumer_id:
             continue
-        if status.generation_key not in generations:
+        generation_key = index.generation_for(status)
+        if generation_key not in generations:
             continue
         if (value.period_start is not None and status.period_end <= value.period_start) or (
             value.period_end is not None and status.period_start >= value.period_end
@@ -1315,7 +1339,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
                     recommended_action="contact_seller",
                     delivery_config_id=status.delivery_config_id,
                     delivery_config_version=status.delivery_config_version,
-                    feed_purpose=generations[status.generation_key].feed_purpose,
+                    feed_purpose=generations[generation_key].feed_purpose,
                     reporting_status_id=status.reporting_status_id,
                     opened_at=lifecycle.opened_at,
                     issue_state=lifecycle.issue_state,
@@ -1331,7 +1355,6 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             obligation_ids,
             tuple(live.values()),
             issue_scopes,
-            mismatch_keys,
         )
     )
     full_issues = _sorted_issues(issues)
