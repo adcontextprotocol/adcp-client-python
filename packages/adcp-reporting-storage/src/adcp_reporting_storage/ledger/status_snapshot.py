@@ -35,8 +35,11 @@ if TYPE_CHECKING:
 __all__ = [
     "apply_intents_on",
     "persist_replay_lifecycles_on",
+    "project_snapshot",
     "project_snapshot_on",
+    "project_snapshot_rows",
     "read_exact_revision_on",
+    "read_snapshot_rows_on",
     "read_status_evidence_on",
     "read_settled_snapshot_on",
     "read_snapshot_on",
@@ -242,14 +245,14 @@ async def read_exact_revision_on(
     )
 
 
-async def read_snapshot_on(
+async def read_snapshot_rows_on(
     connection: Any,
     *,
     account_id: str,
     clock: Callable[[], datetime] | None = None,
     as_of: datetime | None = None,
     include_issue_scopes: bool = True,
-) -> ReportingStatusSnapshot:
+) -> tuple[datetime, dict[str, list[str]]]:
     from adcp_reporting_storage.ledger.pg import _waiver_storage_on
     from adcp_reporting_storage.outbox.pg import database_now
 
@@ -279,7 +282,39 @@ async def read_snapshot_on(
     ).fetchall()
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
+    return at, raw
+
+
+async def read_snapshot_on(
+    connection: Any,
+    *,
+    account_id: str,
+    clock: Callable[[], datetime] | None = None,
+    as_of: datetime | None = None,
+    include_issue_scopes: bool = True,
+) -> ReportingStatusSnapshot:
+    at, raw = await read_snapshot_rows_on(
+        connection,
+        account_id=account_id,
+        clock=clock,
+        as_of=as_of,
+        include_issue_scopes=include_issue_scopes,
+    )
     return await asyncio.to_thread(_snapshot_from_text_rows, account_id, at, raw)
+
+
+def project_snapshot(snapshot: ReportingStatusSnapshot) -> ReportingStatusSnapshot:
+    from adcp.reporting.outbox.status import settled_replay
+
+    if any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
+        return snapshot
+    return settled_replay(snapshot)
+
+
+def project_snapshot_rows(
+    account_id: str, as_of: datetime, rows: dict[str, list[str]]
+) -> ReportingStatusSnapshot:
+    return project_snapshot(_snapshot_from_text_rows(account_id, as_of, rows))
 
 
 async def project_snapshot_on(
@@ -290,17 +325,13 @@ async def project_snapshot_on(
     A retirement timestamp names a durable transition. Until a writer commits
     it, retain the persisted lifecycle rather than presenting a synthetic time.
     """
-    from adcp.reporting.outbox.status import settled_replay
-
     snapshot = await read_snapshot_on(
         connection,
         account_id=account_id,
         clock=store._clock,
         include_issue_scopes=await store._issue_scope_storage_on(connection),
     )
-    if any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
-        return snapshot
-    return settled_replay(snapshot)
+    return project_snapshot(snapshot)
 
 
 async def apply_intents_on(

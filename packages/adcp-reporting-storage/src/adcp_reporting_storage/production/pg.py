@@ -347,12 +347,12 @@ class PgReportingProductionStore(PgReportingProjectionStore):
             raise
 
     @asynccontextmanager
-    async def _connection(self) -> AsyncIterator[Any]:
+    async def _connection(self, *, timeout: float | None = None) -> AsyncIterator[Any]:
         admission = _ADMISSION_CONNECTION.get()
         if admission is not None and admission[:2] == (id(self), asyncio.current_task()):
             yield admission[2]
             return
-        async with super()._connection() as connection:
+        async with super()._connection(timeout=timeout) as connection:
             if _EPOCH.get() == (id(self), 2):
                 yield _ProductionConnection(connection)
             else:

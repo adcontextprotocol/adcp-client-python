@@ -7,6 +7,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from threading import Event
 from typing import Any
 
 import pytest
@@ -16,7 +17,7 @@ from adcp.reporting.ledger import (
     ReportingStatusHandler,
 )
 from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkRecord
-from adcp.reporting.ledger.store import decode_cursor
+from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
 from adcp.reporting.service import ReliableReportingService
 from tests.conformance.reporting._generation_support import isolated_reporting_pool
 from tests.test_reliable_reporting_service import _account_context
@@ -199,8 +200,8 @@ async def _record_write_statements(
             return TracedCursor(self._connection.cursor())
 
     @asynccontextmanager
-    async def traced_connection():
-        async with original_connection() as connection:
+    async def traced_connection(*, timeout: float | None = None):
+        async with original_connection(timeout=timeout) as connection:
             yield TracedConnection(connection)
 
     postgres._connection = traced_connection  # type: ignore[method-assign]
@@ -364,6 +365,120 @@ async def test_a_postgres_walk_keeps_its_snapshot_after_an_intervening_ledger_wr
     assert "rpo_3" in {period["reporting_obligation_id"] for period in current["periods"]}
 
 
+async def test_status_snapshot_releases_its_connection_before_decode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with isolated_reporting_pool(autocommit=True, max_size=1) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        started = Event()
+        release = Event()
+        original = status_snapshot._snapshot_from_text_rows
+
+        def held_decode(*args: Any) -> Any:
+            started.set()
+            assert release.wait(5)
+            return original(*args)
+
+        monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", held_decode)
+        read = asyncio.create_task(postgres.read_status_snapshot(caller=CALLER))
+        try:
+            assert await asyncio.wait_for(asyncio.to_thread(started.wait, 2), 3)
+            async with pool.connection(timeout=0.25) as connection:
+                assert await (await connection.execute("SELECT 1")).fetchone() == (1,)
+        finally:
+            release.set()
+            await read
+
+
+async def test_status_walk_releases_its_connection_during_serialization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import pg as storage_pg
+
+    async with isolated_reporting_pool(autocommit=True, max_size=1) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        started = Event()
+        release = Event()
+        original = storage_pg._json
+
+        def held_serialize(value: object) -> str:
+            if not started.is_set():
+                started.set()
+                assert release.wait(5)
+            return original(value)
+
+        monkeypatch.setattr(storage_pg, "_json", held_serialize)
+        save = asyncio.create_task(
+            postgres.save_status_walk(
+                _walk_with_record_count("walk_pool", 1), ttl=timedelta(minutes=1)
+            )
+        )
+        try:
+            assert await asyncio.wait_for(asyncio.to_thread(started.wait, 2), 3)
+            async with pool.connection(timeout=0.25) as connection:
+                assert await (await connection.execute("SELECT 1")).fetchone() == (1,)
+        finally:
+            release.set()
+            await save
+
+
+@pytest.mark.parametrize("operation", ("snapshot", "page", "save", "exact"))
+async def test_status_pool_checkout_fails_before_the_buyer_deadline(
+    monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    from adcp_reporting_storage.ledger import pg as storage_pg
+
+    async with isolated_reporting_pool(autocommit=True, max_size=1) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        monkeypatch.setattr(storage_pg, "_STATUS_CHECKOUT_SECONDS", 0.15, raising=False)
+        async with pool.connection():
+            if operation == "snapshot":
+                read = postgres.read_status_snapshot(caller=CALLER)
+            elif operation == "page":
+                read = postgres.read_status_walk_page(
+                    caller=CALLER, walk_id="walk_missing", offset=0, limit=1
+                )
+            elif operation == "exact":
+                read = postgres.read_exact_revision(
+                    caller=CALLER,
+                    reporting_revision_id="rpr_missing",
+                    period_close_grace=timedelta(0),
+                )
+            else:
+                read = postgres.save_status_walk(
+                    _walk_with_record_count("walk_checkout", 1), ttl=timedelta(minutes=1)
+                )
+            with pytest.raises(LedgerConflictError) as error:
+                await asyncio.wait_for(read, timeout=1)
+            assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
+
+
+async def test_status_pool_checkout_respects_a_shorter_pool_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import pg as storage_pg
+
+    async with isolated_reporting_pool(autocommit=True, max_size=1) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        monkeypatch.setattr(storage_pg, "_STATUS_CHECKOUT_SECONDS", 0.5)
+        monkeypatch.setattr(pool, "timeout", 0.05)
+        async with pool.connection():
+            with pytest.raises(LedgerConflictError) as error:
+                await asyncio.wait_for(
+                    postgres.read_status_walk_page(
+                        caller=CALLER, walk_id="walk_missing", offset=0, limit=1
+                    ),
+                    timeout=0.3,
+                )
+            assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
+
+
 @pytest.mark.slow
 async def test_a_740_record_postgres_walk_reads_only_one_snapshot_and_bounded_pages() -> None:
     async with isolated_reporting_pool(autocommit=True) as pool:
@@ -407,8 +522,8 @@ async def test_a_740_record_postgres_walk_reads_only_one_snapshot_and_bounded_pa
                 return await self._connection.execute(query, params)
 
         @asynccontextmanager
-        async def traced_connection():
-            async with original_connection() as connection:
+        async def traced_connection(*, timeout: float | None = None):
+            async with original_connection(timeout=timeout) as connection:
                 yield TracedConnection(connection)
 
         postgres._connection = traced_connection  # type: ignore[method-assign]
