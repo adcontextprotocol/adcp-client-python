@@ -145,6 +145,48 @@ async def test_cancel_during_period_release_waits_for_immediate_reclaim(
         assert [revision.reporting_revision_id for revision in revisions] == ["rpr_acct_a_initial"]
 
 
+@pytest.mark.parametrize("cancel_at", ["publication", "release", None])
+async def test_period_release_failure_preserves_caller_cancellation(cancel_at: str | None) -> None:
+    from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
+
+    async with isolated_reporting_pool(max_size=1) as pool:
+        from psycopg.errors import RaiseException
+
+        store = PgReportingLedgerStore(pool=pool)
+        await store.create_schema()
+        config = configuration()
+        period = obligation_for(config).period
+        async with pool.connection() as connection:
+            await connection.execute(
+                "CREATE FUNCTION reject_release() RETURNS trigger LANGUAGE plpgsql AS"
+                " $$ BEGIN RAISE EXCEPTION 'period release failed'; END $$"
+            )
+            await connection.execute(
+                "CREATE TRIGGER reject_release BEFORE DELETE ON adcp_reporting_period_leases"
+                " FOR EACH ROW EXECUTE FUNCTION reject_release()"
+            )
+
+        async def publish() -> None:
+            async with store.lease_reporting_period(config, period) as acquired:
+                assert acquired
+                if cancel_at == "publication":
+                    raise asyncio.CancelledError
+                if cancel_at == "release":
+                    # Exit runs synchronously until it awaits the shielded transaction.
+                    caller = asyncio.current_task()
+                    assert caller is not None
+                    asyncio.get_running_loop().call_soon(caller.cancel)
+
+        task = asyncio.create_task(publish())
+        if cancel_at is None:
+            with pytest.raises(RaiseException, match="period release failed"):
+                await task
+        else:
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            assert task.cancelled()
+
+
 async def test_expired_period_claim_rejects_stale_publication() -> None:
     from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore
 
