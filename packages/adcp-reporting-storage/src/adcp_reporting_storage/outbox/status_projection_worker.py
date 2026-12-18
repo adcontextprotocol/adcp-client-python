@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import threading
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from multiprocessing import get_context
@@ -74,8 +75,9 @@ class _ExecutionLane:
 
 _executor: ProcessPoolExecutor | None = None
 _executor_lock = Lock()
+_fallback_executor: ThreadPoolExecutor | None = None
+_fallback_executor_lock = Lock()
 _execution_lane = _ExecutionLane()
-_deferred_lane_releases: set[asyncio.Task[None]] = set()
 
 
 def _start_executor() -> ProcessPoolExecutor:
@@ -96,6 +98,24 @@ def _detach_executor(expected: ProcessPoolExecutor | None = None) -> ProcessPool
         if expected is not None and _executor is not expected:
             return None
         executor, _executor = _executor, None
+        return executor
+
+
+def _fallback_executor_for_call() -> ThreadPoolExecutor:
+    global _fallback_executor
+    with _fallback_executor_lock:
+        if _fallback_executor is None:
+            _fallback_executor = ThreadPoolExecutor(
+                max_workers=1,
+                thread_name_prefix="adcp-reporting-status-projection",
+            )
+        return _fallback_executor
+
+
+def _detach_fallback_executor() -> ThreadPoolExecutor | None:
+    global _fallback_executor
+    with _fallback_executor_lock:
+        executor, _fallback_executor = _fallback_executor, None
         return executor
 
 
@@ -171,30 +191,9 @@ async def _retire_executor(executor: ProcessPoolExecutor) -> bool:
 
 def _start_thread_work(
     operation: Callable[..., _ResultT], arguments: tuple[object, ...]
-) -> asyncio.Task[_ResultT]:
-    return asyncio.create_task(asyncio.to_thread(operation, *arguments))
-
-
-def _release_execution_lane_when_done(
-    ticket: int,
-    work: asyncio.Task[object],
-) -> None:
-    async def release_after_work() -> None:
-        try:
-            await work
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            _logger.warning(
-                "reporting_status_projection_thread_failed_after_cancellation",
-                exc_info=True,
-            )
-        finally:
-            _execution_lane.release(ticket)
-
-    release = asyncio.create_task(release_after_work())
-    _deferred_lane_releases.add(release)
-    release.add_done_callback(_deferred_lane_releases.discard)
+) -> Future[_ResultT]:
+    context = contextvars.copy_context()
+    return _fallback_executor_for_call().submit(context.run, operation, *arguments)
 
 
 async def _run_status_projection(
@@ -206,12 +205,9 @@ async def _run_status_projection(
     async def run_in_thread() -> _ResultT:
         nonlocal release_ticket
         work = _start_thread_work(operation, arguments)
-        try:
-            return await asyncio.shield(work)
-        except asyncio.CancelledError:
-            release_ticket = False
-            _release_execution_lane_when_done(execution_ticket, cast(asyncio.Task[object], work))
-            raise
+        release_ticket = False
+        work.add_done_callback(lambda _: _execution_lane.release(execution_ticket))
+        return await asyncio.wrap_future(work)
 
     try:
         loop = asyncio.get_running_loop()
@@ -282,6 +278,9 @@ def shutdown_status_projection_worker() -> None:
     executor = _detach_executor()
     if executor is not None:
         _stop_executor(executor)
+    fallback_executor = _detach_fallback_executor()
+    if fallback_executor is not None:
+        fallback_executor.shutdown(wait=False, cancel_futures=True)
 
 
 # Concurrent futures waits for process-pool manager threads before normal atexit callbacks.

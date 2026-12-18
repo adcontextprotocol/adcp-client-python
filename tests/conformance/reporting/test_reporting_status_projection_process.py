@@ -10,7 +10,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
@@ -593,6 +593,8 @@ async def test_projection_timeout_includes_thread_fallback(
         await status_projection_worker.run_status_projection(_sleep_in_worker, 0.2)
 
     assert time.monotonic() - started_at < 0.15
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
+    assert await status_projection_worker.run_status_projection(_worker_pid) == os.getpid()
 
 
 @pytest.mark.asyncio
@@ -640,6 +642,62 @@ async def test_timed_out_thread_fallback_retains_projection_capacity_until_compl
 
     monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
     assert await status_projection_worker.run_status_projection(_worker_pid) == os.getpid()
+
+
+def test_thread_fallback_retains_projection_capacity_when_caller_loop_closes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cannot_spawn() -> object:
+        raise OSError("spawn unavailable")
+
+    first_started = threading.Event()
+    release_first = threading.Event()
+    first_finished = threading.Event()
+    second_started = threading.Event()
+
+    def blocked_projection() -> int:
+        first_started.set()
+        try:
+            assert release_first.wait(2.0)
+            return os.getpid()
+        finally:
+            first_finished.set()
+
+    def record_second_start() -> int:
+        second_started.set()
+        return os.getpid()
+
+    def run_in_new_loop(operation: Callable[[], int]) -> int:
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(
+                status_projection_worker.run_status_projection(operation)
+            )
+        finally:
+            pending = asyncio.all_tasks(loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+            loop.close()
+
+    monkeypatch.setattr(status_projection_worker, "_start_executor", cannot_spawn)
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+
+    with pytest.raises(asyncio.TimeoutError):
+        run_in_new_loop(blocked_projection)
+    assert first_started.wait(0.5)
+
+    try:
+        with pytest.raises(asyncio.TimeoutError):
+            run_in_new_loop(record_second_start)
+        assert not second_started.is_set()
+    finally:
+        release_first.set()
+        assert first_finished.wait(0.5)
+
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
+    assert run_in_new_loop(_worker_pid) == os.getpid()
 
 
 @pytest.mark.asyncio
