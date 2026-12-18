@@ -94,8 +94,9 @@ _WHERE = (
     " AND scope_kind=%s AND obligation_namespace=%s AND offering_id=%s"
 )
 _CHECKPOINT = (
-    "scope, fingerprint, generation, snapshot, next_due_at, source_sequence, baseline, publishable,"
-    " lease_token, lease_expires_at, selector_semantics_version, selector_writer_floor, initialized"
+    "scope::text, fingerprint, generation, snapshot::text, next_due_at, source_sequence, baseline,"
+    " publishable, lease_token, lease_expires_at, selector_semantics_version,"
+    " selector_writer_floor, initialized"
 )
 
 if TYPE_CHECKING:
@@ -133,6 +134,28 @@ def _with_replay(
         ),
     )
     return settled_replay(with_replay_lifecycles(snapshot, prior))
+
+
+def _decoded_json(value: Any) -> Any:
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _snapshot_from_text(value: Any) -> ReportingStatusSnapshot:
+    return snapshot_from_storage(_decoded_json(value))
+
+
+def _snapshot_with_replay_from_text(snapshot: Any, replay: Any) -> ReportingStatusSnapshot:
+    return _with_replay(_snapshot_from_text(snapshot), _decoded_json(replay))
+
+
+def _with_replay_from_text(
+    snapshot: ReportingStatusSnapshot, replay: Any
+) -> ReportingStatusSnapshot:
+    return _with_replay(snapshot, _decoded_json(replay))
+
+
+def _dirty_from_text(rows: tuple[Any, ...]) -> tuple[ReportingStatusDirty, ...]:
+    return tuple(decode_dirty(_decoded_json(value)) for value in rows)
 
 
 class _StatusQueueConnection:
@@ -222,29 +245,89 @@ async def _enqueue_on(connection: Any, event: ReportingDomainEvent) -> None:
     )
 
 
+def _scope_checkpoint(row: Any) -> tuple[ReportingStatusScope, StatusCheckpoint | None]:
+    scope = decode_status_scope(_decoded_json(row[0]))
+    if not row[-1]:
+        return scope, None
+    values = list(row[1:-1])
+    values[2] = _decoded_json(values[2])
+    return scope, StatusCheckpoint(scope, *values)
+
+
 def _checkpoint(row: Any) -> StatusCheckpoint | None:
-    if row is None or not row[-1]:
+    if row is None:
         return None
-    return StatusCheckpoint(decode_status_scope(row[0]), *row[1:-1])
+    return _scope_checkpoint(row)[1]
+
+
+def _checkpoints_from_rows(rows: tuple[Any, ...]) -> tuple[StatusCheckpoint | None, ...]:
+    return tuple(_scope_checkpoint(row)[1] for row in rows)
 
 
 def _status_scope_input(
     snapshot: ReportingStatusSnapshot, checkpoint_rows: tuple[Any, ...]
 ) -> tuple[tuple[ReportingStatusScope, ...], tuple[StatusCheckpoint | None, ...]]:
-    by_key = {
-        decode_status_scope(checkpoint_row[0]).checkpoint_key: _checkpoint(checkpoint_row)
-        for checkpoint_row in checkpoint_rows
-    }
+    stored = tuple(_scope_checkpoint(row) for row in checkpoint_rows)
+    by_key = {scope.checkpoint_key: checkpoint for scope, checkpoint in stored}
     scopes = tuple(
         sorted(
             {
-                *(decode_status_scope(checkpoint_row[0]) for checkpoint_row in checkpoint_rows),
+                *(scope for scope, _checkpoint in stored),
                 *projection_scopes(snapshot),
             },
             key=lambda scope: scope.checkpoint_key,
         )
     )
     return scopes, tuple(by_key.get(scope.checkpoint_key) for scope in scopes)
+
+
+@dataclass(frozen=True)
+class _PreparedStatusUpdates:
+    checkpoints: tuple[StatusCheckpoint, ...]
+    events: tuple[ReportingDomainEvent | None, ...]
+
+
+def _prepare_status_updates(
+    snapshot: ReportingStatusSnapshot,
+    checkpoint_rows: tuple[Any, ...],
+    escalation: ReportingDeliveryEscalation | None,
+    *,
+    fired_at: datetime,
+    source_sequence: int,
+    baseline: bool,
+    reconciliation: tuple[ReportingDeliveryRecord, ...] | None,
+    consumer_status_enabled: bool,
+    revision_transition: StatusRevisionTransition | None,
+) -> _PreparedStatusUpdates:
+    settled = settled_replay(snapshot)
+    scopes, previous = _status_scope_input(settled, checkpoint_rows)
+    results = tuple(
+        project_status_scope(
+            StatusProjectionInput(
+                settled,
+                scope,
+                escalation,
+                reconciliation=reconciliation,
+                consumer_status_enabled=consumer_status_enabled,
+            )
+        )
+        for scope in scopes
+    )
+    advanced = tuple(
+        advance_checkpoint(
+            checkpoint,
+            result,
+            fired_at=fired_at,
+            source_sequence=source_sequence,
+            baseline=baseline,
+            revision_transition=revision_transition,
+        )
+        for checkpoint, result in zip(previous, results, strict=True)
+    )
+    return _PreparedStatusUpdates(
+        tuple(checkpoint for checkpoint, _event in advanced),
+        tuple(event for _checkpoint, event in advanced),
+    )
 
 
 @dataclass(frozen=True)
@@ -656,40 +739,28 @@ class PgStatusNotificationStore:
         revision_transition: StatusRevisionTransition | None = None,
     ) -> int:
         await self._lock_scopes_on(connection, snapshot)
-        snapshot = settled_replay(snapshot)
-        count = 0
         rows = await (
             await connection.execute(
-                "SELECT scope FROM reporting_status_scope_checkpoints WHERE account_id=%s"
+                f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
+                " WHERE account_id=%s"
                 f" ORDER BY {_KEY}",  # nosec B608
                 (snapshot.account_id,),
             )
         ).fetchall()
-        for scope in (decode_status_scope(row[0]) for row in rows):
-            row = await (
-                await connection.execute(
-                    f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints WHERE {_WHERE}"  # nosec B608
-                    " FOR UPDATE",
-                    scope.checkpoint_key,
-                )
-            ).fetchone()
-            result = project_status_scope(
-                StatusProjectionInput(
-                    snapshot,
-                    scope,
-                    self.escalation,
-                    reconciliation=reconciliation,
-                    consumer_status_enabled=consumer_status_enabled,
-                )
-            )
-            checkpoint, event = advance_checkpoint(
-                _checkpoint(row),
-                result,
-                fired_at=await database_now(connection, self.ledger._clock),
-                source_sequence=through,
-                baseline=baseline,
-                revision_transition=revision_transition,
-            )
+        prepared = await to_thread(
+            _prepare_status_updates,
+            snapshot,
+            tuple(rows),
+            self.escalation,
+            fired_at=await database_now(connection, self.ledger._clock),
+            source_sequence=through,
+            baseline=baseline,
+            reconciliation=reconciliation,
+            consumer_status_enabled=consumer_status_enabled,
+            revision_transition=revision_transition,
+        )
+        count = 0
+        for checkpoint, event in zip(prepared.checkpoints, prepared.events, strict=True):
             await self._write_on(connection, checkpoint)
             if event is not None and enqueue:
                 await self._enqueue_status_on(connection, event)
@@ -881,7 +952,7 @@ class PgStatusNotificationStore:
         through = await self._account_on(connection, account_id)
         row = await (
             await connection.execute(
-                "SELECT first_sequence, through, input FROM reporting_status_boundaries"
+                "SELECT first_sequence, through, input::text FROM reporting_status_boundaries"
                 " WHERE account_id=%s"
                 " AND through > %s ORDER BY through LIMIT 1",
                 (account_id, through),
@@ -889,23 +960,24 @@ class PgStatusNotificationStore:
         ).fetchone()
         if row is None:
             return StatusTurn(False)
-        snapshot = await to_thread(snapshot_from_storage, row[2])
+        snapshot = await to_thread(_snapshot_from_text, row[2])
         dirty_rows = await (
             await connection.execute(
-                "SELECT snapshot FROM reporting_status_dirty WHERE account_id=%s"
+                "SELECT snapshot::text FROM reporting_status_dirty WHERE account_id=%s"
                 " AND sequence BETWEEN %s AND %s ORDER BY sequence",
                 (account_id, row[0], row[1]),
             )
         ).fetchall()
-        dirty = tuple(decode_dirty(item[0]) for item in dirty_rows)
+        dirty = await to_thread(_dirty_from_text, tuple(item[0] for item in dirty_rows))
         await self._lock_scopes_on(connection, snapshot)
         replay = await (
             await connection.execute(
-                "SELECT replay_lifecycles FROM reporting_status_accounts WHERE account_id=%s",
+                "SELECT replay_lifecycles::text FROM reporting_status_accounts"
+                " WHERE account_id=%s",
                 (account_id,),
             )
         ).fetchone()
-        snapshot = _with_replay(snapshot, replay[0])
+        snapshot = await to_thread(_with_replay_from_text, snapshot, replay[0])
         await persist_replay_lifecycles_on(self.ledger, connection, snapshot)
         count = await self._apply_on(
             connection,
@@ -940,7 +1012,7 @@ class PgStatusNotificationStore:
             rebuilding = await self._needs_rebuild_on(connection, account_id)
             account = await (
                 await connection.execute(
-                    "SELECT dirty_sequence,policy,baseline_complete,replay_lifecycles,"
+                    "SELECT dirty_sequence,policy,baseline_complete,replay_lifecycles::text,"
                     " selector_transition"
                     " FROM reporting_status_accounts WHERE account_id=%s",
                     (account_id,),
@@ -957,7 +1029,7 @@ class PgStatusNotificationStore:
             cursor = int(account[0])
             row = await (
                 await connection.execute(
-                    "SELECT first_sequence,through,input FROM reporting_status_boundaries"
+                    "SELECT first_sequence,through,input::text FROM reporting_status_boundaries"
                     " WHERE account_id=%s AND through>%s ORDER BY through LIMIT 1",
                     (account_id, cursor),
                 )
@@ -970,7 +1042,7 @@ class PgStatusNotificationStore:
                     account_id=account_id,
                     clock=self.ledger._clock,
                 )
-                snapshot = _with_replay(persisted, account[3])
+                snapshot = await to_thread(_with_replay_from_text, persisted, account[3])
                 due = await (
                     await connection.execute(
                         "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
@@ -985,7 +1057,7 @@ class PgStatusNotificationStore:
                 through = cursor
                 dirty: tuple[ReportingStatusDirty, ...] = ()
             else:
-                snapshot = _with_replay(await to_thread(snapshot_from_storage, row[2]), account[3])
+                snapshot = await to_thread(_snapshot_with_replay_from_text, row[2], account[3])
                 persisted = await read_snapshot_on(
                     connection,
                     account_id=account_id,
@@ -993,13 +1065,13 @@ class PgStatusNotificationStore:
                 )
                 dirty_rows = await (
                     await connection.execute(
-                        "SELECT snapshot FROM reporting_status_dirty WHERE account_id=%s"
+                        "SELECT snapshot::text FROM reporting_status_dirty WHERE account_id=%s"
                         " AND sequence BETWEEN %s AND %s ORDER BY sequence",
                         (account_id, row[0], row[1]),
                     )
                 ).fetchall()
                 through = int(row[1])
-                dirty = tuple(decode_dirty(item[0]) for item in dirty_rows)
+                dirty = await to_thread(_dirty_from_text, tuple(item[0] for item in dirty_rows))
                 complete_rebuild = False
             scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
             fired_at = await database_now(connection, self.ledger._clock)
@@ -1026,7 +1098,7 @@ class PgStatusNotificationStore:
                 raise _StatusRebuildRequiredError
             account = await (
                 await connection.execute(
-                    "SELECT dirty_sequence,policy,baseline_complete,replay_lifecycles"
+                    "SELECT dirty_sequence,policy,baseline_complete,replay_lifecycles::text"
                     " FROM reporting_status_accounts WHERE account_id=%s",
                     (account_id,),
                 )
@@ -1050,7 +1122,7 @@ class PgStatusNotificationStore:
                 account_id=account_id,
                 clock=self.ledger._clock,
             )
-            snapshot = _with_replay(persisted, account[3])
+            snapshot = await to_thread(_with_replay_from_text, persisted, account[3])
             due = await (
                 await connection.execute(
                     "SELECT min(next_due_at) FROM reporting_status_scope_checkpoints"
@@ -1153,7 +1225,7 @@ class PgStatusNotificationStore:
                 (value.snapshot.account_id,),
             )
         ).fetchall()
-        if tuple(_checkpoint(row) for row in rows) != value.checkpoints_before:
+        if await to_thread(_checkpoints_from_rows, tuple(rows)) != value.checkpoints_before:
             return None
         await persist_replay_lifecycles_on(self.ledger, connection, value.lifecycle_writes)
         for batch, expected in value.checkpoint_batches:
@@ -1355,7 +1427,8 @@ class PgStatusNotificationStore:
                     (account_id,),  # nosec B608
                 )
             ).fetchall()
-        return tuple(c for row in rows if (c := _checkpoint(row)) is not None)
+        checkpoints = await to_thread(_checkpoints_from_rows, tuple(rows))
+        return tuple(checkpoint for checkpoint in checkpoints if checkpoint is not None)
 
 
 class _ExpiredStatusLeaseError(Exception):

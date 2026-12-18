@@ -10,6 +10,7 @@ bound read shares the adopter's transaction boundary.
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -55,6 +56,16 @@ _TABLES = {
     "changes": "reporting_ledger_changes",
     "consumers": "reporting_reconciliation_heads",
 }
+
+
+def _snapshot_from_text_rows(
+    account_id: str,
+    as_of: datetime,
+    rows: dict[str, list[str]],
+) -> ReportingStatusSnapshot:
+    raw: dict[str, Any] = {"account_id": account_id, "as_of": as_of.isoformat()}
+    raw.update({key: [json.loads(value) for value in values] for key, values in rows.items()})
+    return snapshot_from_storage(raw)
 
 
 async def read_status_evidence_on(
@@ -243,7 +254,7 @@ async def read_snapshot_on(
     from adcp_reporting_storage.outbox.pg import database_now
 
     at = as_of or await database_now(connection, clock)
-    raw: dict[str, Any] = {"account_id": account_id, "as_of": at.isoformat()}
+    raw: dict[str, list[str]] = {}
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
             continue
@@ -252,7 +263,7 @@ async def read_snapshot_on(
         # Table names are the closed SDK constants above. Parameters are bound.
         rows = await (
             await connection.execute(
-                f"SELECT to_jsonb(r) FROM {table} r WHERE account_id = %s",  # nosec B608
+                f"SELECT to_jsonb(r)::text FROM {table} r WHERE account_id = %s",  # nosec B608
                 (account_id,),
             )
         ).fetchall()
@@ -261,13 +272,14 @@ async def read_snapshot_on(
     # present only when some exist, so earlier snapshots decode unchanged.
     owed = await (
         await connection.execute(
-            "SELECT to_jsonb(p) FROM adcp_reporting_owed_set_progress p WHERE account_id = %s",
+            "SELECT to_jsonb(p)::text FROM adcp_reporting_owed_set_progress p"
+            " WHERE account_id = %s",
             (account_id,),
         )
     ).fetchall()
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
-    return await asyncio.to_thread(snapshot_from_storage, raw)
+    return await asyncio.to_thread(_snapshot_from_text_rows, account_id, at, raw)
 
 
 async def project_snapshot_on(

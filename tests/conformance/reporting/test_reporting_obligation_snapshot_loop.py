@@ -1,6 +1,7 @@
 """Status projection leaves the event loop responsive after an obligation commit."""
 
 import asyncio
+import json
 import time
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -13,6 +14,72 @@ from adcp_reporting_storage import PgReportingLedgerStore, PgStatusNotificationS
 from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
 
 from ._generation_support import START, configuration, isolated_reporting_pool, obligation_for
+
+
+class _SnapshotRows:
+    def __init__(self, query: str) -> None:
+        self.query = query
+
+    async def fetchone(self) -> tuple[bool]:
+        return (False,)
+
+    async def fetchall(self) -> list[tuple[Any]]:
+        if "reporting_reconciliation_heads" not in self.query:
+            return []
+        payload = '{"consumer_id":"buyer"}'
+        return [(payload if "::text" in self.query else json.loads(payload),)]
+
+
+class _SnapshotConnection:
+    async def execute(self, query: str, _params: Any = None) -> _SnapshotRows:
+        return _SnapshotRows(query)
+
+
+async def test_status_snapshot_json_decode_keeps_event_loop_responsive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    original_loads = json.loads
+    started = Event()
+    finished = Event()
+
+    def decode(value: str | bytes | bytearray) -> Any:
+        text = value.decode() if isinstance(value, (bytes, bytearray)) else value
+        if "consumer_id" in text:
+            started.set()
+            deadline = time.perf_counter() + 0.35
+            while time.perf_counter() < deadline:
+                pass
+            finished.set()
+        return original_loads(value)
+
+    monkeypatch.setattr(json, "loads", decode)
+    ticks = 0
+    stop = asyncio.Event()
+
+    async def heartbeat() -> None:
+        nonlocal ticks
+        while not stop.is_set():
+            if started.is_set() and not finished.is_set():
+                ticks += 1
+            await asyncio.sleep(0.01)
+
+    pulse = asyncio.create_task(heartbeat())
+    try:
+        snapshot = await status_snapshot.read_snapshot_on(
+            _SnapshotConnection(),
+            account_id="acct_a",
+            as_of=START,
+            include_issue_scopes=False,
+        )
+    finally:
+        stop.set()
+        await pulse
+
+    assert snapshot.consumer_ids == ("buyer",)
+    assert started.is_set() and finished.is_set()
+    assert ticks >= 3, "JSON decoding blocked readiness work on the event loop"
 
 
 async def test_large_account_obligation_commit_keeps_event_loop_responsive(

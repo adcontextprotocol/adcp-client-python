@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import threading
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from multiprocessing import get_context
@@ -74,6 +75,8 @@ class _ExecutionLane:
 
 _executor: ProcessPoolExecutor | None = None
 _executor_lock = Lock()
+_fallback_executor: ThreadPoolExecutor | None = None
+_fallback_executor_lock = Lock()
 _execution_lane = _ExecutionLane()
 
 
@@ -95,6 +98,24 @@ def _detach_executor(expected: ProcessPoolExecutor | None = None) -> ProcessPool
         if expected is not None and _executor is not expected:
             return None
         executor, _executor = _executor, None
+        return executor
+
+
+def _fallback_executor_for_call() -> ThreadPoolExecutor:
+    global _fallback_executor
+    with _fallback_executor_lock:
+        if _fallback_executor is None:
+            _fallback_executor = ThreadPoolExecutor(
+                max_workers=1,
+                thread_name_prefix="adcp-reporting-status-projection",
+            )
+        return _fallback_executor
+
+
+def _detach_fallback_executor() -> ThreadPoolExecutor | None:
+    global _fallback_executor
+    with _fallback_executor_lock:
+        executor, _fallback_executor = _fallback_executor, None
         return executor
 
 
@@ -168,15 +189,26 @@ async def _retire_executor(executor: ProcessPoolExecutor) -> bool:
     return True
 
 
-async def _run_in_thread(
+def _start_thread_work(
+    operation: Callable[..., _ResultT], arguments: tuple[object, ...]
+) -> Future[_ResultT]:
+    context = contextvars.copy_context()
+    return _fallback_executor_for_call().submit(context.run, operation, *arguments)
+
+
+async def _run_status_projection(
     operation: Callable[..., _ResultT], arguments: tuple[object, ...]
 ) -> _ResultT:
-    return await asyncio.to_thread(operation, *arguments)
-
-
-async def run_status_projection(operation: Callable[..., _ResultT], *arguments: object) -> _ResultT:
-    """Run one projection in the reusable child, with a thread fallback."""
     execution_ticket = await _execution_lane.acquire()
+    release_ticket = True
+
+    async def run_in_thread() -> _ResultT:
+        nonlocal release_ticket
+        work = _start_thread_work(operation, arguments)
+        release_ticket = False
+        work.add_done_callback(lambda _: _execution_lane.release(execution_ticket))
+        return await asyncio.wrap_future(work)
+
     try:
         loop = asyncio.get_running_loop()
         failure: BaseException | None = None
@@ -188,7 +220,7 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
                     "reporting_status_projection_process_unavailable",
                     exc_info=True,
                 )
-                return await _run_in_thread(operation, arguments)
+                return await run_in_thread()
             try:
                 future = loop.run_in_executor(executor, _run_projection, operation, arguments)
             except (BrokenProcessPool, OSError, RuntimeError) as error:
@@ -197,15 +229,7 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
                 failure = error
             else:
                 try:
-                    result = await asyncio.wait_for(future, timeout=_PROJECTION_TIMEOUT_SECONDS)
-                except asyncio.TimeoutError:
-                    await _retire_executor(executor)
-                    _logger.warning(
-                        "reporting_status_projection_process_timed_out",
-                        extra={"timeout_seconds": _PROJECTION_TIMEOUT_SECONDS},
-                        exc_info=True,
-                    )
-                    raise
+                    result = await future
                 except asyncio.CancelledError:
                     await _retire_executor(executor)
                     raise
@@ -227,9 +251,26 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
             "reporting_status_projection_process_unavailable",
             exc_info=(type(failure), failure, failure.__traceback__),
         )
-        return await _run_in_thread(operation, arguments)
+        return await run_in_thread()
     finally:
-        _execution_lane.release(execution_ticket)
+        if release_ticket:
+            _execution_lane.release(execution_ticket)
+
+
+async def run_status_projection(operation: Callable[..., _ResultT], *arguments: object) -> _ResultT:
+    """Run one projection in the reusable child within one end-to-end deadline."""
+    try:
+        return await asyncio.wait_for(
+            _run_status_projection(operation, arguments),
+            timeout=_PROJECTION_TIMEOUT_SECONDS,
+        )
+    except asyncio.TimeoutError:
+        _logger.warning(
+            "reporting_status_projection_process_timed_out",
+            extra={"timeout_seconds": _PROJECTION_TIMEOUT_SECONDS},
+            exc_info=True,
+        )
+        raise
 
 
 def shutdown_status_projection_worker() -> None:
@@ -237,6 +278,9 @@ def shutdown_status_projection_worker() -> None:
     executor = _detach_executor()
     if executor is not None:
         _stop_executor(executor)
+    fallback_executor = _detach_fallback_executor()
+    if fallback_executor is not None:
+        fallback_executor.shutdown(wait=False, cancel_futures=True)
 
 
 # Concurrent futures waits for process-pool manager threads before normal atexit callbacks.

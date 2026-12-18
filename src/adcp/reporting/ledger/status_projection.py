@@ -159,6 +159,10 @@ class _SnapshotIndex:
         self._statuses_by_id = statuses_by_id
         self._statuses_by_period = statuses_by_period
         self._owners = tuple(owners)
+        self._mismatch_occurrences: dict[
+            tuple[str, str, str | None, str | None, bool],
+            tuple[str, ReportingIssueLifecycle | None],
+        ] = {}
 
     @cached_property
     def configurations_by_generation(
@@ -193,6 +197,15 @@ class _SnapshotIndex:
         """The snapshot's revisions of this obligation, in snapshot order."""
         return self._revisions.get(obligation_id, ())
 
+    @cached_property
+    def obligations_by_generation(
+        self,
+    ) -> dict[ReportingConfigurationGenerationKey, tuple[ReportingObligationRecord, ...]]:
+        grouped: dict[ReportingConfigurationGenerationKey, list[ReportingObligationRecord]] = {}
+        for obligation in self._snapshot.obligations:
+            grouped.setdefault(obligation.generation_key, []).append(obligation)
+        return {key: tuple(obligations) for key, obligations in grouped.items()}
+
     def owner_at(self, position: int) -> ReportingObligationRecord | None:
         """The first obligation the status at ``position`` matches."""
         return self._owners[position]
@@ -209,6 +222,40 @@ class _SnapshotIndex:
     @cached_property
     def live(self) -> dict[str, ReportingIssueLifecycle]:
         return {i.issue_key: i for i in self._snapshot.lifecycles if i.live}
+
+    @cached_property
+    def latest(self) -> dict[str, ReportingIssueLifecycle]:
+        latest: dict[str, ReportingIssueLifecycle] = {}
+        for issue in self._snapshot.lifecycles:
+            if issue.generation >= getattr(latest.get(issue.issue_key), "generation", 0):
+                latest[issue.issue_key] = issue
+        return latest
+
+    def mismatch_occurrence(
+        self,
+        status: ConsumerStatusRecord,
+        obligation: ReportingObligationRecord | None,
+        required: ReportingRevisionRecord | None,
+        *,
+        include_retired: bool = False,
+    ) -> tuple[str, ReportingIssueLifecycle | None]:
+        key = (
+            status.consumer_id,
+            status.reporting_status_id,
+            obligation.reporting_obligation_id if obligation is not None else None,
+            required.reporting_revision_id if required is not None else None,
+            include_retired,
+        )
+        cached = self._mismatch_occurrences.get(key)
+        if cached is None:
+            cached = mismatch_occurrence(
+                status,
+                obligation,
+                required,
+                self.latest if include_retired else self.live,
+            )
+            self._mismatch_occurrences[key] = cached
+        return cached
 
     @cached_property
     def _live_issue_scope_buckets(
@@ -430,7 +477,6 @@ def bind_mismatch_waiver(
     """
     if issue.issue_state == "waived":
         return issue
-    latest = {i.issue_key: i for i in sorted(snapshot.lifecycles, key=lambda i: i.generation)}
     for status in snapshot.statuses:
         if status.superseded or status.consumer_id != issue.consumer_id:
             continue
@@ -443,7 +489,7 @@ def bind_mismatch_waiver(
             if owner is not None and r.reporting_obligation_id == owner.reporting_obligation_id
         )
         required = current_required_revision(owner, revisions) if owner else None
-        key, _ = mismatch_occurrence(status, owner, required, latest)
+        key, _ = snapshot._index.mismatch_occurrence(status, owner, required, include_retired=True)
         if key == issue.issue_key and consumer_statement_conflicts(
             current=status, current_revision=required, revisions=revisions
         ):
@@ -468,10 +514,7 @@ def lifecycle_intents(snapshot: ReportingStatusSnapshot) -> tuple[StatusLifecycl
 def _lifecycle_intents(
     snapshot: ReportingStatusSnapshot, index: _SnapshotIndex
 ) -> tuple[StatusLifecycleIntent, ...]:
-    latest: dict[str, ReportingIssueLifecycle] = {}
-    for issue in snapshot.lifecycles:
-        if issue.generation >= getattr(latest.get(issue.issue_key), "generation", 0):
-            latest[issue.issue_key] = issue
+    latest = index.latest
     scopes = dict(snapshot.issue_scopes)
     configurations = {c.generation_key: c for c in snapshot.configurations}
     result: list[StatusLifecycleIntent] = []
@@ -507,7 +550,7 @@ def _lifecycle_intents(
             status.consumer_id,
             cast(Literal["pacing", "analytics", "billing"], configuration.feed_purpose),
         )
-        key, previous = mismatch_occurrence(status, owner, required, latest)
+        key, previous = index.mismatch_occurrence(status, owner, required, include_retired=True)
         live = previous if previous is not None and previous.live else None
         if live is not None:
             existing_scope = scopes.get(live.issue_id)
@@ -989,14 +1032,18 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
         )
     )
     generations = {c.generation_key: c for c in configurations}
+    candidate_obligations = (
+        index.obligations_with_id(scope.reporting_obligation_id)
+        if scope.reporting_obligation_id is not None
+        else (
+            index.obligations_by_generation.get(scope.generation_key, ())
+            if scope.generation_key is not None
+            else snapshot.obligations
+        )
+    )
     obligations = tuple(
         o
-        for o in (
-            snapshot.obligations
-            if scope.reporting_obligation_id is None
-            # Only these can pass the obligation-ID test below.
-            else index.obligations_with_id(scope.reporting_obligation_id)
-        )
+        for o in candidate_obligations
         # Frozen obligation evidence can outlive the configuration registry in
         # restored/custom stores. Never erase its health by filtering through
         # only the extant configuration rows; apply the same typed selection.
@@ -1145,8 +1192,8 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             else obligation.automated_recovery_deadline_at - obligation.period.expected_at
         )
         if current is not None:
-            _, lifecycle = mismatch_occurrence(
-                current, obligation, projection.current_revision, live
+            _, lifecycle = index.mismatch_occurrence(
+                current, obligation, projection.current_revision
             )
             mismatch = project_consumer_mismatch(
                 obligation=obligation,
@@ -1257,7 +1304,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             continue
         if index.owner_at(position) is not None:
             continue
-        _, lifecycle = mismatch_occurrence(status, None, None, live)
+        _, lifecycle = index.mismatch_occurrence(status, None, None)
         if lifecycle is not None and lifecycle.published:
             issues.append(
                 ReportingIssue(

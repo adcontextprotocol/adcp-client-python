@@ -3,27 +3,32 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import signal
 import subprocess
 import sys
+import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import replace
 from multiprocessing.process import BaseProcess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 from adcp_reporting_storage.outbox import status_pg, status_projection_worker
 from adcp_reporting_storage.outbox.status_pg import (
     PgStatusNotificationStore,
+    _prepare_status_boundary,
     _PreparedStatusBoundary,
     _StatusBoundaryInput,
 )
 
+from adcp.reporting.ledger.models import ledger_asdict
 from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot, projection_scopes
 from adcp.reporting.outbox import StatusTurn
 
@@ -217,6 +222,35 @@ def _staging_sized_boundary() -> _StatusBoundaryInput:
     )
 
 
+def _checkpoint_row(scope: Any, *, initialized: bool = True) -> tuple[Any, ...]:
+    return (
+        json.dumps(ledger_asdict(scope)),
+        "fingerprint",
+        1,
+        '{"health":"waiting"}',
+        None,
+        1,
+        False,
+        True,
+        None,
+        None,
+        2,
+        2,
+        initialized,
+    )
+
+
+def test_staging_sized_boundary_preparation_finishes_within_five_seconds(record_property) -> None:
+    started = time.perf_counter()
+
+    prepared = _prepare_status_boundary(_staging_sized_boundary(), None)
+
+    elapsed = time.perf_counter() - started
+    record_property("status_projection_prepare_seconds", elapsed)
+    assert len(prepared.events) == 1_176
+    assert elapsed < 5
+
+
 @pytest.mark.asyncio
 async def test_staging_sized_projection_keeps_event_loop_lag_below_250ms(
     monkeypatch: pytest.MonkeyPatch,
@@ -264,17 +298,145 @@ async def test_staging_sized_projection_keeps_event_loop_lag_below_250ms(
     assert max(lag_seconds) < 0.25
 
 
+def test_scope_input_preserves_checkpoint_only_initialized_and_placeholder_scopes() -> None:
+    current = _staging_sized_boundary().snapshot
+    earlier = replace(current, obligations=())
+    earlier_scopes = projection_scopes(earlier)
+    obligation_scopes = tuple(
+        scope for scope in projection_scopes(current) if scope.reporting_obligation_id is not None
+    )
+    rows = tuple(
+        sorted(
+            (
+                *(_checkpoint_row(scope) for scope in earlier_scopes),
+                _checkpoint_row(obligation_scopes[0]),
+                _checkpoint_row(obligation_scopes[1], initialized=False),
+            ),
+            key=lambda row: status_pg.decode_status_scope(json.loads(row[0])).checkpoint_key,
+        )
+    )
+
+    scopes, checkpoints = status_pg._status_scope_input(earlier, rows)
+
+    assert len(earlier_scopes) == 588
+    assert len(scopes) == len(checkpoints) == 590
+    assert tuple(scope.checkpoint_key for scope in scopes) == tuple(
+        sorted(scope.checkpoint_key for scope in (*earlier_scopes, *obligation_scopes[:2]))
+    )
+    assert checkpoints == status_pg._checkpoints_from_rows(rows)
+    by_key = dict(zip((scope.checkpoint_key for scope in scopes), checkpoints, strict=True))
+    assert by_key[obligation_scopes[0].checkpoint_key] is not None
+    assert by_key[obligation_scopes[1].checkpoint_key] is None
+
+
+@pytest.mark.asyncio
+async def test_baseline_checkpoint_decode_and_projection_run_off_event_loop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config = configuration()
+    snapshot = ReportingStatusSnapshot(
+        "acct_a",
+        NOW,
+        (config,),
+        (obligation_for(config),),
+    )
+    scope = projection_scopes(snapshot)[0]
+    row = _checkpoint_row(scope)
+
+    class Rows:
+        def __init__(self, values: list[tuple[Any, ...]]) -> None:
+            self.values = values
+
+        async def fetchall(self) -> list[tuple[Any, ...]]:
+            return self.values
+
+        async def fetchone(self) -> tuple[Any, ...] | None:
+            return self.values[0] if self.values else None
+
+    class Connection:
+        async def execute(self, query: str, *_args: Any, **_kwargs: Any) -> Rows:
+            if "scope::text" in query:
+                return Rows([row])
+            if "SELECT scope FROM" in query:
+                return Rows([(json.loads(row[0]),)])
+            raise AssertionError(query)
+
+    status = object.__new__(PgStatusNotificationStore)
+    status.escalation = None
+    status.ledger = SimpleNamespace(_clock=lambda: NOW)
+
+    async def lock_scopes(_connection: Any, _snapshot: ReportingStatusSnapshot) -> None:
+        return None
+
+    async def write_checkpoint(_connection: Any, _checkpoint: Any) -> None:
+        return None
+
+    monkeypatch.setattr(status, "_lock_scopes_on", lock_scopes)
+    monkeypatch.setattr(status, "_write_on", write_checkpoint)
+
+    loop_thread = threading.get_ident()
+    decode_threads: list[int] = []
+    projection_threads: list[int] = []
+    decoded_json = status_pg._decoded_json
+    project_status_scope = status_pg.project_status_scope
+
+    def record_decode(value: Any) -> Any:
+        decode_threads.append(threading.get_ident())
+        return decoded_json(value)
+
+    def record_projection(value: Any) -> Any:
+        projection_threads.append(threading.get_ident())
+        return project_status_scope(value)
+
+    monkeypatch.setattr(status_pg, "_decoded_json", record_decode)
+    monkeypatch.setattr(status_pg, "project_status_scope", record_projection)
+
+    await status._apply_on(Connection(), snapshot, through=1, enqueue=False)
+
+    assert decode_threads
+    assert projection_threads
+    assert all(thread_id != loop_thread for thread_id in decode_threads)
+    assert all(thread_id != loop_thread for thread_id in projection_threads)
+
+
 @pytest.mark.asyncio
 async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class EmptyCheckpointRows:
+    snapshot = _staging_sized_boundary().snapshot
+    raw_rows = tuple(
+        (
+            json.dumps(ledger_asdict(scope)),
+            "fingerprint",
+            1,
+            "{}",
+            None,
+            1,
+            False,
+            True,
+            None,
+            None,
+            2,
+            2,
+            True,
+        )
+        for scope in projection_scopes(snapshot)
+    )
+
+    class CheckpointRows:
+        def __init__(self, query: str) -> None:
+            self.query = query
+
         async def fetchall(self) -> list[Any]:
-            return []
+            if "::text" in self.query:
+                return list(raw_rows)
+            return [
+                (json.loads(row[0]), *row[1:3], json.loads(row[3]), *row[4:]) for row in raw_rows
+            ]
 
     class Connection:
-        async def execute(self, *args: Any, **kwargs: Any) -> EmptyCheckpointRows:
-            return EmptyCheckpointRows()
+        async def execute(self, query: str, *args: Any, **kwargs: Any) -> CheckpointRows:
+            return CheckpointRows(query)
 
     original = projection_scopes
 
@@ -287,7 +449,19 @@ async def test_staging_sized_scope_input_keeps_event_loop_lag_below_250ms(
 
     monkeypatch.setattr(status_pg, "projection_scopes", build_scopes)
     status = object.__new__(PgStatusNotificationStore)
-    snapshot = _staging_sized_boundary().snapshot
+    original_loads = json.loads
+    delayed = False
+
+    def decode(value: str) -> Any:
+        nonlocal delayed
+        if not delayed:
+            delayed = True
+            deadline = time.perf_counter() + 0.35
+            while time.perf_counter() < deadline:
+                pass
+        return original_loads(value)
+
+    monkeypatch.setattr(json, "loads", decode)
     interval = 0.01
     lag_seconds: list[float] = []
     stopped = asyncio.Event()
@@ -374,21 +548,156 @@ async def test_projection_timeout_retires_child(monkeypatch: pytest.MonkeyPatch)
 
 
 @pytest.mark.asyncio
-async def test_projection_timeout_starts_after_waiting_for_execution_lane(
+async def test_projection_timeout_includes_waiting_for_execution_lane(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     await status_projection_worker.run_status_projection(_worker_pid)
-    with monkeypatch.context() as patch:
-        patch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.35)
-        first_pid, second_pid = await asyncio.wait_for(
-            asyncio.gather(
-                status_projection_worker.run_status_projection(_sleep_in_worker, 0.25),
-                status_projection_worker.run_status_projection(_sleep_in_worker, 0.25),
-            ),
-            timeout=2.0,
+    marker = tmp_path / "first-projection-started"
+    first = asyncio.create_task(
+        status_projection_worker.run_status_projection(
+            _mark_and_sleep_in_worker,
+            str(marker),
+            0.2,
         )
+    )
 
-    assert first_pid == second_pid
+    async def wait_until_first_started() -> None:
+        while not marker.exists():
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(wait_until_first_started(), timeout=1.0)
+    started_at = time.monotonic()
+    with monkeypatch.context() as patch:
+        patch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+        with pytest.raises(asyncio.TimeoutError):
+            await status_projection_worker.run_status_projection(_worker_pid)
+    elapsed = time.monotonic() - started_at
+
+    assert elapsed < 0.15
+    assert await first != os.getpid()
+
+
+@pytest.mark.asyncio
+async def test_projection_timeout_includes_thread_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cannot_spawn() -> object:
+        raise OSError("spawn unavailable")
+
+    monkeypatch.setattr(status_projection_worker, "_start_executor", cannot_spawn)
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+    started_at = time.monotonic()
+
+    with pytest.raises(asyncio.TimeoutError):
+        await status_projection_worker.run_status_projection(_sleep_in_worker, 0.2)
+
+    assert time.monotonic() - started_at < 0.15
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
+    assert await status_projection_worker.run_status_projection(_worker_pid) == os.getpid()
+
+
+@pytest.mark.asyncio
+async def test_timed_out_thread_fallback_retains_projection_capacity_until_completion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cannot_spawn() -> object:
+        raise OSError("spawn unavailable")
+
+    activity_lock = threading.Lock()
+    finished = threading.Event()
+    started = 0
+    active = 0
+    peak_active = 0
+
+    def slow_projection() -> int:
+        nonlocal started, active, peak_active
+        with activity_lock:
+            started += 1
+            active += 1
+            peak_active = max(peak_active, active)
+        try:
+            time.sleep(0.3)
+            return os.getpid()
+        finally:
+            with activity_lock:
+                active -= 1
+                if active == 0:
+                    finished.set()
+
+    monkeypatch.setattr(status_projection_worker, "_start_executor", cannot_spawn)
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+
+    elapsed: list[float] = []
+    for _ in range(3):
+        started_at = time.monotonic()
+        with pytest.raises(asyncio.TimeoutError):
+            await status_projection_worker.run_status_projection(slow_projection)
+        elapsed.append(time.monotonic() - started_at)
+
+    assert all(duration < 0.15 for duration in elapsed)
+    assert await asyncio.to_thread(finished.wait, 1.0)
+    assert started == 1
+    assert peak_active == 1
+
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
+    assert await status_projection_worker.run_status_projection(_worker_pid) == os.getpid()
+
+
+def test_thread_fallback_retains_projection_capacity_when_caller_loop_closes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cannot_spawn() -> object:
+        raise OSError("spawn unavailable")
+
+    first_started = threading.Event()
+    release_first = threading.Event()
+    first_finished = threading.Event()
+    second_started = threading.Event()
+
+    def blocked_projection() -> int:
+        first_started.set()
+        try:
+            assert release_first.wait(2.0)
+            return os.getpid()
+        finally:
+            first_finished.set()
+
+    def record_second_start() -> int:
+        second_started.set()
+        return os.getpid()
+
+    def run_in_new_loop(operation: Callable[[], int]) -> int:
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(
+                status_projection_worker.run_status_projection(operation)
+            )
+        finally:
+            pending = asyncio.all_tasks(loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+            loop.close()
+
+    monkeypatch.setattr(status_projection_worker, "_start_executor", cannot_spawn)
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+
+    with pytest.raises(asyncio.TimeoutError):
+        run_in_new_loop(blocked_projection)
+    assert first_started.wait(0.5)
+
+    try:
+        with pytest.raises(asyncio.TimeoutError):
+            run_in_new_loop(record_second_start)
+        assert not second_started.is_set()
+    finally:
+        release_first.set()
+        assert first_finished.wait(0.5)
+
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.5)
+    assert run_in_new_loop(_worker_pid) == os.getpid()
 
 
 @pytest.mark.asyncio
