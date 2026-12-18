@@ -174,8 +174,9 @@ async def _run_in_thread(
     return await asyncio.to_thread(operation, *arguments)
 
 
-async def run_status_projection(operation: Callable[..., _ResultT], *arguments: object) -> _ResultT:
-    """Run one projection in the reusable child, with a thread fallback."""
+async def _run_status_projection(
+    operation: Callable[..., _ResultT], arguments: tuple[object, ...]
+) -> _ResultT:
     execution_ticket = await _execution_lane.acquire()
     try:
         loop = asyncio.get_running_loop()
@@ -197,15 +198,7 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
                 failure = error
             else:
                 try:
-                    result = await asyncio.wait_for(future, timeout=_PROJECTION_TIMEOUT_SECONDS)
-                except asyncio.TimeoutError:
-                    await _retire_executor(executor)
-                    _logger.warning(
-                        "reporting_status_projection_process_timed_out",
-                        extra={"timeout_seconds": _PROJECTION_TIMEOUT_SECONDS},
-                        exc_info=True,
-                    )
-                    raise
+                    result = await future
                 except asyncio.CancelledError:
                     await _retire_executor(executor)
                     raise
@@ -230,6 +223,22 @@ async def run_status_projection(operation: Callable[..., _ResultT], *arguments: 
         return await _run_in_thread(operation, arguments)
     finally:
         _execution_lane.release(execution_ticket)
+
+
+async def run_status_projection(operation: Callable[..., _ResultT], *arguments: object) -> _ResultT:
+    """Run one projection in the reusable child within one end-to-end deadline."""
+    try:
+        return await asyncio.wait_for(
+            _run_status_projection(operation, arguments),
+            timeout=_PROJECTION_TIMEOUT_SECONDS,
+        )
+    except asyncio.TimeoutError:
+        _logger.warning(
+            "reporting_status_projection_process_timed_out",
+            extra={"timeout_seconds": _PROJECTION_TIMEOUT_SECONDS},
+            exc_info=True,
+        )
+        raise
 
 
 def shutdown_status_projection_worker() -> None:

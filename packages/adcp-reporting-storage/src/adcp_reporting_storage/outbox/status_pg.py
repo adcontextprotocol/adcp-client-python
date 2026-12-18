@@ -245,37 +245,89 @@ async def _enqueue_on(connection: Any, event: ReportingDomainEvent) -> None:
     )
 
 
-def _checkpoint(row: Any) -> StatusCheckpoint | None:
-    if row is None or not row[-1]:
-        return None
+def _scope_checkpoint(row: Any) -> tuple[ReportingStatusScope, StatusCheckpoint | None]:
+    scope = decode_status_scope(_decoded_json(row[0]))
+    if not row[-1]:
+        return scope, None
     values = list(row[1:-1])
     values[2] = _decoded_json(values[2])
-    return StatusCheckpoint(decode_status_scope(_decoded_json(row[0])), *values)
+    return scope, StatusCheckpoint(scope, *values)
+
+
+def _checkpoint(row: Any) -> StatusCheckpoint | None:
+    if row is None:
+        return None
+    return _scope_checkpoint(row)[1]
 
 
 def _checkpoints_from_rows(rows: tuple[Any, ...]) -> tuple[StatusCheckpoint | None, ...]:
-    return tuple(_checkpoint(row) for row in rows)
+    return tuple(_scope_checkpoint(row)[1] for row in rows)
 
 
 def _status_scope_input(
     snapshot: ReportingStatusSnapshot, checkpoint_rows: tuple[Any, ...]
 ) -> tuple[tuple[ReportingStatusScope, ...], tuple[StatusCheckpoint | None, ...]]:
-    checkpoints = tuple(_checkpoint(row) for row in checkpoint_rows)
-    by_key = {
-        checkpoint.scope.checkpoint_key: checkpoint
-        for checkpoint in checkpoints
-        if checkpoint is not None
-    }
+    stored = tuple(_scope_checkpoint(row) for row in checkpoint_rows)
+    by_key = {scope.checkpoint_key: checkpoint for scope, checkpoint in stored}
     scopes = tuple(
         sorted(
             {
-                *(checkpoint.scope for checkpoint in checkpoints if checkpoint is not None),
+                *(scope for scope, _checkpoint in stored),
                 *projection_scopes(snapshot),
             },
             key=lambda scope: scope.checkpoint_key,
         )
     )
     return scopes, tuple(by_key.get(scope.checkpoint_key) for scope in scopes)
+
+
+@dataclass(frozen=True)
+class _PreparedStatusUpdates:
+    checkpoints: tuple[StatusCheckpoint, ...]
+    events: tuple[ReportingDomainEvent | None, ...]
+
+
+def _prepare_status_updates(
+    snapshot: ReportingStatusSnapshot,
+    checkpoint_rows: tuple[Any, ...],
+    escalation: ReportingDeliveryEscalation | None,
+    *,
+    fired_at: datetime,
+    source_sequence: int,
+    baseline: bool,
+    reconciliation: tuple[ReportingDeliveryRecord, ...] | None,
+    consumer_status_enabled: bool,
+    revision_transition: StatusRevisionTransition | None,
+) -> _PreparedStatusUpdates:
+    settled = settled_replay(snapshot)
+    scopes, previous = _status_scope_input(settled, checkpoint_rows)
+    results = tuple(
+        project_status_scope(
+            StatusProjectionInput(
+                settled,
+                scope,
+                escalation,
+                reconciliation=reconciliation,
+                consumer_status_enabled=consumer_status_enabled,
+            )
+        )
+        for scope in scopes
+    )
+    advanced = tuple(
+        advance_checkpoint(
+            checkpoint,
+            result,
+            fired_at=fired_at,
+            source_sequence=source_sequence,
+            baseline=baseline,
+            revision_transition=revision_transition,
+        )
+        for checkpoint, result in zip(previous, results, strict=True)
+    )
+    return _PreparedStatusUpdates(
+        tuple(checkpoint for checkpoint, _event in advanced),
+        tuple(event for _checkpoint, event in advanced),
+    )
 
 
 @dataclass(frozen=True)
@@ -687,40 +739,28 @@ class PgStatusNotificationStore:
         revision_transition: StatusRevisionTransition | None = None,
     ) -> int:
         await self._lock_scopes_on(connection, snapshot)
-        snapshot = settled_replay(snapshot)
-        count = 0
         rows = await (
             await connection.execute(
-                "SELECT scope FROM reporting_status_scope_checkpoints WHERE account_id=%s"
+                f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints"  # nosec B608
+                " WHERE account_id=%s"
                 f" ORDER BY {_KEY}",  # nosec B608
                 (snapshot.account_id,),
             )
         ).fetchall()
-        for scope in (decode_status_scope(row[0]) for row in rows):
-            row = await (
-                await connection.execute(
-                    f"SELECT {_CHECKPOINT} FROM reporting_status_scope_checkpoints WHERE {_WHERE}"  # nosec B608
-                    " FOR UPDATE",
-                    scope.checkpoint_key,
-                )
-            ).fetchone()
-            result = project_status_scope(
-                StatusProjectionInput(
-                    snapshot,
-                    scope,
-                    self.escalation,
-                    reconciliation=reconciliation,
-                    consumer_status_enabled=consumer_status_enabled,
-                )
-            )
-            checkpoint, event = advance_checkpoint(
-                _checkpoint(row),
-                result,
-                fired_at=await database_now(connection, self.ledger._clock),
-                source_sequence=through,
-                baseline=baseline,
-                revision_transition=revision_transition,
-            )
+        prepared = await to_thread(
+            _prepare_status_updates,
+            snapshot,
+            tuple(rows),
+            self.escalation,
+            fired_at=await database_now(connection, self.ledger._clock),
+            source_sequence=through,
+            baseline=baseline,
+            reconciliation=reconciliation,
+            consumer_status_enabled=consumer_status_enabled,
+            revision_transition=revision_transition,
+        )
+        count = 0
+        for checkpoint, event in zip(prepared.checkpoints, prepared.events, strict=True):
             await self._write_on(connection, checkpoint)
             if event is not None and enqueue:
                 await self._enqueue_status_on(connection, event)

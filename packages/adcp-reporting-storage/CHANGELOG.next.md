@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* **reporting-storage:** Decode status snapshot, boundary and checkpoint JSON off the event loop.
+* **reporting-storage:** Decode status JSON and prepare baseline projections off the event loop, preserve checkpoint-only placeholders, and bound projection admission and fallback work.
 * **reporting-storage:** Defer lifecycle settlement after producer ledger commits and keep captured status preparation off the event loop.
 * **reporting-storage:** Limit each status readiness pool checkout to one second or the pool’s shorter timeout. When the pool is busy, capability discovery omits the optional status notification claim.
 * **reporting-storage:** Decode account status snapshots off the event loop during obligation commits, keeping status settlement in the same transaction.
