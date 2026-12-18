@@ -58,8 +58,15 @@ class _ClosedValue:
     )
 
 
+_TYPE_HINTS: dict[type[Any], dict[str, Any]] = {}
+
+
 def _hints(cls: type[Any]) -> dict[str, Any]:
-    return get_type_hints(cls)
+    hints = _TYPE_HINTS.get(cls)
+    if hints is None:
+        hints = get_type_hints(cls)
+        _TYPE_HINTS[cls] = hints
+    return hints
 
 
 def _freeze(value: Any, annotation: Any) -> Any:
