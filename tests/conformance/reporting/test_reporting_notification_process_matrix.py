@@ -20,6 +20,8 @@ from adcp.reporting.outbox import DeliveryLease
 from ._generation_support import isolated_reporting_pool
 from ._reliable_support import ManualClock, _BytesStore, service_process
 
+WORKER_STARTUP_SECONDS = 70
+
 
 def case_deadline(function):
     @wraps(function)
@@ -163,20 +165,28 @@ async def test_http_acceptance_to_ack_process_failure_converges_with_immutable_r
         outbox = PgReportingOutbox(pool=pool, clock=clock)
         (original,) = await outbox.list_deliveries(account_id="acct_a")
         body_store = _BytesStore(pool)
-        async with service_process(
-            pool, "receiver", pause_responses=True, **certificate
-        ) as receiver:
-            port = (await receiver.event("listening"))["port"]
-            network = {**certificate, "receiver_port": port}
+        startup = {**certificate, "startup_seconds": WORKER_STARTUP_SECONDS}
+        async with service_process(pool, "receiver", pause_responses=True, **startup) as receiver:
+            listening = await receiver.event("listening", timeout_seconds=WORKER_STARTUP_SECONDS)
+            network = {**startup, "receiver_port": listening["port"]}
             pause = "before_ack" if crash == "before_ack" else "ack_written"
             # Import and open the competitor's pool before holding an HTTP
             # response. Process startup must never race the sender's timeout.
-            async with service_process(pool, "worker", start_paused=True, **network) as competitor:
+            async with (
+                service_process(pool, "worker", start_paused=True, **network) as competitor,
+                service_process(pool, "worker", pause=pause, **network) as worker,
+            ):
+                await asyncio.gather(
+                    competitor.event("worker_started", timeout_seconds=WORKER_STARTUP_SECONDS),
+                    worker.event("worker_started", timeout_seconds=WORKER_STARTUP_SECONDS),
+                )
+                await competitor.send(**{"continue": "worker_started"})
                 await competitor.event("worker_ready")
-                async with service_process(pool, "worker", pause=pause, **network) as worker:
-                    stale = await acceptance_to_ack(
-                        pool, outbox, original, receiver, worker, competitor, pause, crash
-                    )
+                await receiver.send(**{"continue": "listening"})
+                await worker.send(**{"continue": "worker_started"})
+                stale = await acceptance_to_ack(
+                    pool, outbox, original, receiver, worker, competitor, pause, crash
+                )
             await settle(pool)
             clock.advance(timedelta(seconds=61))
             await receiver.send(advance_seconds=61)
@@ -189,6 +199,9 @@ async def test_http_acceptance_to_ack_process_failure_converges_with_immutable_r
                 signing_generation=2,
                 **network,
             ) as restarted:
+                await restarted.event("worker_started", timeout_seconds=WORKER_STARTUP_SECONDS)
+                await receiver.send(**{"continue": "clock_advanced"})
+                await restarted.send(**{"continue": "worker_started"})
                 assert (await receiver.event("http_accepted"))["attempt"] == 2
                 for state in ("complete", "pending", "suppressed", "quarantined"):
                     assert not await outbox.finish_delivery(stale, now=clock(), state=state)

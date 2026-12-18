@@ -80,7 +80,7 @@ def emit(point, **data):
     print(json.dumps({"point": point, **data}), flush=True)
 
 
-async def command(*, stage="command"):
+async def command(*, stage="command", seconds=40):
     global _INPUT, _INPUT_TRANSPORT
     if _INPUT is None:
         _INPUT = asyncio.StreamReader(limit=65536)
@@ -92,15 +92,15 @@ async def command(*, stage="command"):
         )
     # A cancellable pipe reader, not a to_thread(readline) that strands the
     # executor during asyncio.run shutdown after a barrier deadline.
-    line = await bounded(_INPUT.readline(), stage=stage, seconds=40)
+    line = await bounded(_INPUT.readline(), stage=stage, seconds=seconds)
     if not line:
         raise EOFError
     return json.loads(line)
 
 
-async def barrier(point, **data):
+async def barrier(point, *, seconds=40, **data):
     emit(point, **data)
-    status_operation_1 = await command(stage=f"barrier:{point}")
+    status_operation_1 = await command(stage=f"barrier:{point}", seconds=seconds)
     assert (status_operation_1)["continue"] == point
 
 
@@ -152,6 +152,12 @@ async def receiver(pool, settings, clock):
     )
     attempts = 0
     responses = {}
+
+    async def ready(point: str, **data: int) -> None:
+        if "startup_seconds" in settings:
+            await barrier(point, seconds=settings["startup_seconds"], **data)
+        else:
+            emit(point, **data)
 
     async def accept(reader, writer):
         nonlocal attempts
@@ -216,7 +222,7 @@ async def receiver(pool, settings, clock):
         asyncio.start_server(accept, "127.0.0.1", 0, ssl=context, ssl_handshake_timeout=5),
         stage="receiver_listen",
     ) as server:
-        emit("listening", port=server.sockets[0].getsockname()[1])
+        await ready("listening", port=server.sockets[0].getsockname()[1])
         while True:
             value = await command(stage="receiver_control")
             if value.get("stop"):
@@ -226,7 +232,7 @@ async def receiver(pool, settings, clock):
                 emit("http_released")
                 continue
             clock.advance(timedelta(seconds=value["advance_seconds"]))
-            emit("clock_advanced")
+            await ready("clock_advanced")
 
 
 async def main():
@@ -333,6 +339,8 @@ async def main():
         else:
             assert role == "worker"
             install_test_socket(settings, clock)
+            if "startup_seconds" in settings:
+                await barrier("worker_started", seconds=settings["startup_seconds"])
             if settings.get("start_paused"):
                 await barrier("worker_ready")
             finish = outbox.finish_delivery
