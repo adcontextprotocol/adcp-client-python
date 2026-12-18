@@ -64,10 +64,19 @@ _TABLES = {
 def _snapshot_from_text_rows(
     account_id: str,
     as_of: datetime,
-    rows: dict[str, list[str]],
+    rows: dict[str, list[str] | str],
 ) -> ReportingStatusSnapshot:
     raw: dict[str, Any] = {"account_id": account_id, "as_of": as_of.isoformat()}
-    raw.update({key: [json.loads(value) for value in values] for key, values in rows.items()})
+    raw.update(
+        {
+            key: (
+                json.loads(values)
+                if isinstance(values, str)
+                else [json.loads(value) for value in values]
+            )
+            for key, values in rows.items()
+        }
+    )
     return snapshot_from_storage(raw)
 
 
@@ -252,25 +261,34 @@ async def read_snapshot_rows_on(
     clock: Callable[[], datetime] | None = None,
     as_of: datetime | None = None,
     include_issue_scopes: bool = True,
-) -> tuple[datetime, dict[str, list[str]]]:
+) -> tuple[datetime, dict[str, list[str] | str]]:
     from adcp_reporting_storage.ledger.pg import _waiver_storage_on
     from adcp_reporting_storage.outbox.pg import database_now
 
     at = as_of or await database_now(connection, clock)
-    raw: dict[str, list[str]] = {}
+    raw: dict[str, list[str] | str] = {}
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
             continue
         if key == "waivers" and not await _waiver_storage_on(connection):
             continue
         # Table names are the closed SDK constants above. Parameters are bound.
-        rows = await (
-            await connection.execute(
-                f"SELECT to_jsonb(r)::text FROM {table} r WHERE account_id = %s",  # nosec B608
-                (account_id,),
-            )
-        ).fetchall()
-        raw[key] = [row[0] for row in rows]
+        if key in {"statuses", "changes"}:
+            row = await (
+                await connection.execute(
+                    f"SELECT jsonb_agg(to_jsonb(r))::text FROM {table} r WHERE account_id = %s",  # nosec B608
+                    (account_id,),
+                )
+            ).fetchone()
+            raw[key] = row[0] if row is not None and row[0] is not None else "[]"
+        else:
+            rows = await (
+                await connection.execute(
+                    f"SELECT to_jsonb(r)::text FROM {table} r WHERE account_id = %s",  # nosec B608
+                    (account_id,),
+                )
+            ).fetchall()
+            raw[key] = [row[0] for row in rows]
     # A reporting subscription's owed-set horizons (AdCP 3.3). The key is
     # present only when some exist, so earlier snapshots decode unchanged.
     owed = await (
@@ -312,7 +330,7 @@ def project_snapshot(snapshot: ReportingStatusSnapshot) -> ReportingStatusSnapsh
 
 
 def project_snapshot_rows(
-    account_id: str, as_of: datetime, rows: dict[str, list[str]]
+    account_id: str, as_of: datetime, rows: dict[str, list[str] | str]
 ) -> ReportingStatusSnapshot:
     return project_snapshot(_snapshot_from_text_rows(account_id, as_of, rows))
 
