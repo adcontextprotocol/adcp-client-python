@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -16,6 +18,7 @@ from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
     ReportingStatusHandler,
 )
+from adcp.reporting.ledger.status import ReportingStatusCaller
 from adcp.reporting.ledger.status_snapshot import ReportingStatusWalk, ReportingStatusWalkRecord
 from adcp.reporting.ledger.store import LedgerConflictError, decode_cursor
 from adcp.reporting.service import ReliableReportingService
@@ -29,6 +32,7 @@ if not os.environ.get("ADCP_PG_TEST_URL"):
     pytest.skip("ADCP_PG_TEST_URL not set", allow_module_level=True)
 
 from adcp_reporting_storage.ledger.pg import PgReportingLedgerStore  # noqa: E402
+from adcp_reporting_storage.ledger.status_snapshot import read_snapshot_rows_on  # noqa: E402
 from adcp_reporting_storage.migrations import migrate  # noqa: E402
 
 NOW = datetime(2026, 9, 30, tzinfo=timezone.utc)
@@ -55,6 +59,119 @@ async def _walk(handler: ReportingStatusHandler) -> list[dict[str, Any]]:
             "view": "periods",
             "pagination": {"max_results": 100, "cursor": page["pagination"]["cursor"]},
         }
+
+
+async def test_large_status_walk_keeps_exact_records_and_bounded_snapshot_transfer() -> None:
+    async with isolated_reporting_pool(autocommit=True) as pool:
+        await migrate(pool)
+        postgres = PgReportingLedgerStore(
+            pool=pool, clock=lambda: datetime(2027, 3, 1, tzinfo=timezone.utc)
+        )
+        await _seed(postgres, 1)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO reporting_obligations "
+                "SELECT (jsonb_populate_record(NULL::reporting_obligations, "
+                "to_jsonb(t) || jsonb_build_object("
+                "'reporting_obligation_id', 'rpo_' || n, "
+                "'period_key', 'scale_' || n, "
+                "'period_start', t.period_start + (n - 1) * interval '1 hour', "
+                "'period_end', t.period_end + (n - 1) * interval '1 hour', "
+                "'expected_at', t.expected_at + (n - 1) * interval '1 hour', "
+                "'scope_resolved_at', t.scope_resolved_at + (n - 1) * interval '1 hour', "
+                "'automated_recovery_deadline_at', "
+                "t.automated_recovery_deadline_at + (n - 1) * interval '1 hour', "
+                "'created_at', t.created_at + (n - 1) * interval '1 hour'))).* "
+                "FROM reporting_obligations t CROSS JOIN generate_series(2, 3333) n "
+                "WHERE t.reporting_obligation_id = 'rpo_1'"
+            )
+            await connection.execute(
+                "INSERT INTO reporting_revisions "
+                "SELECT (jsonb_populate_record(NULL::reporting_revisions, "
+                "to_jsonb(t) || jsonb_build_object("
+                "'reporting_revision_id', 'rpr_' || n, "
+                "'reporting_obligation_id', 'rpo_' || n, "
+                "'observed_at', t.observed_at + (n - 1) * interval '1 hour', "
+                "'data_through', t.data_through + (n - 1) * interval '1 hour', "
+                "'created_at', t.created_at + (n - 1) * interval '1 hour', "
+                "'finalized_at', t.finalized_at + (n - 1) * interval '1 hour'))).* "
+                "FROM reporting_revisions t CROSS JOIN generate_series(2, 3333) n "
+                "WHERE t.reporting_revision_id = 'rpr_1'"
+            )
+            await connection.execute(
+                "INSERT INTO reporting_consumer_statuses "
+                "(reporting_status_id, account_id, consumer_id, delivery_config_id, "
+                "delivery_config_version, report_definition_id, period_start, period_end, "
+                "period_source_timezone, consumer_status, status_as_of, recorded_at, "
+                "reporting_obligation_id, reporting_revision_id, observed_revision_content_sha256, "
+                "consumer_commit_ref, content_sha256, offering_id) "
+                "SELECT 'status_' || n, o.account_id, o.consumer_id, o.delivery_config_id, "
+                "o.delivery_config_version, o.report_definition_id, o.period_start, o.period_end, "
+                "o.source_timezone, 'received', o.period_end + interval '2 hours', "
+                "o.period_end + interval '2 hours', o.reporting_obligation_id, "
+                "r.reporting_revision_id, "
+                "r.revision_content_sha256, 'commit_' || n, repeat('a', 64), o.offering_id "
+                "FROM generate_series(1, 3333) n "
+                "JOIN reporting_obligations o ON o.reporting_obligation_id = 'rpo_' || n "
+                "JOIN reporting_revisions r ON r.reporting_revision_id = 'rpr_' || n"
+            )
+            for kind, start, prefix in (
+                ("obligation", 2, "rpo_"),
+                ("revision", 2, "rpr_"),
+                ("consumer_status", 1, "status_"),
+            ):
+                await connection.execute(
+                    "INSERT INTO reporting_ledger_changes "
+                    "(account_id, consumer_id, record_kind, record_id) "
+                    "SELECT 'acct_1', 'buyer_1', %s, %s || n "
+                    "FROM generate_series(%s, 3333) n",
+                    (kind, prefix, start),
+                )
+            _, raw = await read_snapshot_rows_on(connection, account_id=CALLER.account_id)
+        assert isinstance(raw["statuses"], str)
+        assert isinstance(raw["changes"], str)
+        assert len(json.loads(raw["statuses"])) == 3333
+        assert len(json.loads(raw["changes"])) == 9999
+
+        handler = ReportingStatusHandler(postgres, consumer_status_enabled=True)
+        request: dict[str, Any] = {"view": "periods", "pagination": {"max_results": 100}}
+        started = time.perf_counter()
+        first = await handler.handle(request, caller=CALLER)
+        first_page_elapsed = time.perf_counter() - started
+        pages = [first]
+        while pages[-1]["pagination"]["has_more"]:
+            request = {
+                "view": "periods",
+                "pagination": {"max_results": 100, "cursor": pages[-1]["pagination"]["cursor"]},
+            }
+            pages.append(await handler.handle(request, caller=CALLER))
+        walk_elapsed = time.perf_counter() - started
+        records = [
+            (kind, record[id_key])
+            for page in pages
+            for kind, section, id_key in (
+                ("obligation", "periods", "reporting_obligation_id"),
+                ("revision", "revisions", "reporting_revision_id"),
+                ("consumer_status", "consumer_statuses", "reporting_status_id"),
+            )
+            for record in page.get(section, ())
+        ]
+        assert len(records) == 9999
+        assert len(set(records)) == len(records)
+        assert all(page["changes_checkpoint"] == first["changes_checkpoint"] for page in pages)
+        assert all(page["ledger_snapshot_id"] == first["ledger_snapshot_id"] for page in pages)
+        assert all(page["ledger_as_of"] == first["ledger_as_of"] for page in pages)
+        assert len(pages) == 100
+        assert first_page_elapsed < 45
+        assert walk_elapsed < 90
+        private = await handler.handle(
+            {"view": "periods", "pagination": {"max_results": 100}},
+            caller=ReportingStatusCaller(CALLER.account_id, "buyer_2"),
+        )
+        assert private["pagination"]["total_count"] == 0
+        assert not private["periods"]
+        assert not private["revisions"]
+        assert not private["consumer_statuses"]
 
 
 async def test_postgres_exact_revision_read_skips_the_unpaged_status_snapshot() -> None:
