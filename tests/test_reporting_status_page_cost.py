@@ -768,3 +768,131 @@ async def test_a_page_costs_a_linear_pass_over_its_snapshot(
     # Twice the ledger is about twice the work for the same ten-record page.
     # Rescanning per record made it four times (statuses x obligations).
     assert large_keys <= 2.25 * small_keys
+
+
+def _buy_read_snapshot(snapshot: ReportingStatusSnapshot, count: int) -> ReportingStatusSnapshot:
+    configurations = snapshot.configurations[:count]
+    ids = {c.delivery_config_id for c in configurations}
+    obligations = tuple(o for o in snapshot.obligations if o.delivery_config_id in ids)
+    owned = {o.reporting_obligation_id for o in obligations}
+    revisions = tuple(r for r in snapshot.revisions if r.reporting_obligation_id in owned)
+    statuses = tuple(s for s in snapshot.statuses if s.delivery_config_id in ids)
+    visible = (
+        owned
+        | {r.reporting_revision_id for r in revisions}
+        | {s.reporting_status_id for s in statuses}
+    )
+    return replace(
+        snapshot,
+        configurations=configurations,
+        obligations=obligations,
+        revisions=revisions,
+        statuses=statuses,
+        changes=tuple(change for change in snapshot.changes if change[2] in visible),
+    )
+
+
+@pytest.fixture(scope="module")
+def buy_read_snapshot() -> ReportingStatusSnapshot:
+    return _buy_read_snapshot(_staging_sized_account_snapshot(), 98)
+
+
+def test_single_buy_summary_and_cursor_bytes(buy_read_snapshot: ReportingStatusSnapshot) -> None:
+    snapshot = buy_read_snapshot
+    assert len(projection_module.projection_scopes(snapshot)) == 1_176
+    handler = ReportingStatusHandler(InMemoryReportingLedgerStore(), consumer_status_enabled=True)
+    for view, expected in (
+        ("summary", "30ee518f86fa04a524764c526e010a7199e22d8997294542345288d49488f37c"),
+        ("periods", "d8bd301c310fe264ab80a5d6b1ede86cbaae63a17c299d84e17f145662df3acc"),
+    ):
+        request: dict[str, Any] = {
+            "view": view,
+            "media_buy_ids": ["staging_buy_000"],
+            "pagination": {"max_results": 3},
+        }
+        pages = []
+        while True:
+            page = handler.render_snapshot(request, caller=CALLER, snapshot=snapshot)
+            pages.append(page)
+            if not page.get("pagination", {}).get("has_more"):
+                break
+            request["pagination"]["cursor"] = page["pagination"]["cursor"]
+        assert (
+            hashlib.sha256(json.dumps(pages, separators=(",", ":")).encode()).hexdigest()
+            == expected
+        )
+
+
+def test_single_buy_projection_work_excludes_unrelated_scopes(
+    monkeypatch: pytest.MonkeyPatch, buy_read_snapshot: ReportingStatusSnapshot
+) -> None:
+    handler = ReportingStatusHandler(InMemoryReportingLedgerStore(), consumer_status_enabled=True)
+    conflicts = projection_module.consumer_statement_conflicts
+    wire = status_module._obligation_to_wire
+    evaluated: list[str] = []
+    rendered: list[str] = []
+
+    def track_conflict(*, current: ConsumerStatusRecord, **kwargs: Any) -> bool:
+        evaluated.append(current.reporting_status_id)
+        return conflicts(current=current, **kwargs)
+
+    def track_wire(obligation: Any, **kwargs: Any) -> dict[str, Any]:
+        rendered.append(obligation.reporting_obligation_id)
+        return wire(obligation, **kwargs)
+
+    monkeypatch.setattr(projection_module, "consumer_statement_conflicts", track_conflict)
+    monkeypatch.setattr(status_module, "_obligation_to_wire", track_wire)
+    request = {
+        "view": "periods",
+        "media_buy_ids": ["staging_buy_000"],
+        "pagination": {"max_results": 3},
+    }
+    for count in (1, 98):
+        evaluated.clear()
+        rendered.clear()
+        selected = _buy_read_snapshot(buy_read_snapshot, count)
+        page = handler.render_snapshot(request, caller=CALLER, snapshot=selected)
+        assert page["pagination"]["total_count"] == 29
+        assert rendered == [o["reporting_obligation_id"] for o in page["periods"]]
+        assert evaluated == [
+            s.reporting_status_id
+            for s in selected.statuses
+            if s.delivery_config_id == "staging_config_000" and not s.superseded
+        ]
+
+
+def test_status_index_validates_once_per_distinct_generation(
+    monkeypatch: pytest.MonkeyPatch, buy_read_snapshot: ReportingStatusSnapshot
+) -> None:
+    snapshot = _buy_read_snapshot(buy_read_snapshot, 1)
+    other = replace(snapshot.statuses[0], offering_id="other", reporting_obligation_id=None)
+    snapshot = replace(snapshot, statuses=(*snapshot.statuses, other))
+    validated = []
+    key = projection_module.ReportingConfigurationGenerationKey
+    validate = key.__post_init__
+
+    def track_validation(generation: Any) -> None:
+        validate(generation)
+        validated.append(generation)
+
+    monkeypatch.setattr(key, "__post_init__", track_validation)
+    index = snapshot._index
+    assert len(index.closed_periods) == 1
+    assert index.owner_at(len(snapshot.statuses) - 1) is None
+    assert len(validated) == len(set(validated)) == 2
+
+
+def test_clean_replay_does_not_build_mismatch_keys(
+    monkeypatch: pytest.MonkeyPatch, buy_read_snapshot: ReportingStatusSnapshot
+) -> None:
+    snapshot = replace(buy_read_snapshot)
+    mismatch = projection_module.mismatch_key
+    evaluated = []
+
+    def track_mismatch(status: ConsumerStatusRecord) -> str:
+        evaluated.append(status.reporting_status_id)
+        return mismatch(status)
+
+    monkeypatch.setattr(projection_module, "mismatch_key", track_mismatch)
+    assert settled_replay(snapshot) is snapshot
+    assert evaluated == []
