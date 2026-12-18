@@ -5,6 +5,13 @@
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
 
+## [10.4.9](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.8...v10.4.9) (2026-12-18)
+
+
+### Bug Fixes
+
+* **reporting:** bound cold status walks ([#2129](https://github.com/adcontextprotocol/adcp-client-python/issues/2129)) ([5649e29](https://github.com/adcontextprotocol/adcp-client-python/commit/5649e2993dc46dcaac2505cfe1e8bf5cf2ad0df2))
+
 ## [10.4.8](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.7...v10.4.8) (2026-12-18)
 
 
