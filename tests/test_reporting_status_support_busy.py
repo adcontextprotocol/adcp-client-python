@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, cast
 
 import pytest
@@ -58,3 +59,41 @@ async def test_other_store_failures_still_raise(code) -> None:
         await _support(_Store(code))._account_ready(
             account_id="acct_a", surface=_SURFACE, queue_ready=True
         )
+
+
+async def test_status_capability_proof_is_bounded(monkeypatch, caplog) -> None:
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def blocked_durable(_support: ReportingStatusSupport) -> bool:
+        started.set()
+        try:
+            await asyncio.Future()
+        finally:
+            cancelled.set()
+
+    monkeypatch.setattr(
+        "adcp.reporting.outbox.status_support._STATUS_CAPABILITY_PROBE_SECONDS",
+        0.01,
+        raising=False,
+    )
+    monkeypatch.setattr(ReportingStatusSupport, "durable", blocked_durable)
+
+    advertised = await asyncio.wait_for(
+        _support(_Store(None)).advertised_notifications(), timeout=0.2
+    )
+
+    assert started.is_set()
+    assert cancelled.is_set()
+    assert advertised == {}
+    assert "status_storage_busy" in caplog.text
+
+
+async def test_status_capability_proof_preserves_failures(monkeypatch) -> None:
+    async def failed_durable(_support: ReportingStatusSupport) -> bool:
+        raise ReportingNotificationError("status_policy_conflict")
+
+    monkeypatch.setattr(ReportingStatusSupport, "durable", failed_durable)
+
+    with pytest.raises(ReportingNotificationError, match="^status_policy_conflict$"):
+        await _support(_Store(None)).advertised_notifications()
