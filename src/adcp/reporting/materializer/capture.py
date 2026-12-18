@@ -115,6 +115,45 @@ def private_snapshot(
     """Internal boundaries also exclude other consumers' private statements."""
     if snapshot.account_id != caller.account_id:
         raise ReportingNotificationError("private_snapshot_unavailable")
+    if snapshot.consumer_ids == (caller.consumer_id,):
+        generation_keys = {
+            configuration.generation_key for configuration in snapshot.configurations
+        }
+        obligation_ids = {obligation.reporting_obligation_id for obligation in snapshot.obligations}
+        revision_ids = {revision.reporting_revision_id for revision in snapshot.revisions}
+        adjustment_ids = {adjustment.reporting_adjustment_id for adjustment in snapshot.adjustments}
+        status_ids = {status.reporting_status_id for status in snapshot.statuses}
+        visible_ids = obligation_ids | revision_ids | adjustment_ids | status_ids
+        issue_ids = {issue.issue_id for issue in snapshot.lifecycles}
+        if (
+            all(c.consumer_id == caller.consumer_id for c in snapshot.configurations)
+            and all(o.generation_key in generation_keys for o in snapshot.obligations)
+            and all(r.reporting_obligation_id in obligation_ids for r in snapshot.revisions)
+            and all(a.adjusts_reporting_revision_id in revision_ids for a in snapshot.adjustments)
+            and all(
+                s.consumer_id == caller.consumer_id and s.generation_key in generation_keys
+                for s in snapshot.statuses
+            )
+            and all(change[3] == caller.consumer_id for change in snapshot.changes)
+            and all(change[2] in visible_ids for change in snapshot.changes)
+            and all(
+                issue.consumer_id in {None, caller.consumer_id} for issue in snapshot.lifecycles
+            )
+            and all(
+                issue_id in issue_ids
+                and (scope.generation_key is None or scope.generation_key in generation_keys)
+                for issue_id, scope in snapshot.issue_scopes
+            )
+            and all(
+                issue.consumer_id == caller.consumer_id
+                or any(
+                    issue_id == issue.issue_id and scope.generation_key in generation_keys
+                    for issue_id, scope in snapshot.issue_scopes
+                )
+                for issue in snapshot.lifecycles
+            )
+        ):
+            return snapshot
     configurations = tuple(
         c for c in snapshot.configurations if c.consumer_id == caller.consumer_id
     )

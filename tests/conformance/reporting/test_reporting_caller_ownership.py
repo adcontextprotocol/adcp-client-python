@@ -26,7 +26,14 @@ from adcp.reporting.ledger import (
     ReportingStatusCaller,
     ReportingStatusHandler,
 )
+from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
+from adcp.reporting.ledger.notification_models import (
+    ReportingNotificationError,
+    ReportingStatusScope,
+)
+from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
 from adcp.reporting.ledger.store import encode_cursor
+from adcp.reporting.materializer.capture import private_snapshot
 
 from ._generation_support import (
     NOW,
@@ -154,6 +161,32 @@ async def test_shared_account_generation_is_private_everywhere(owned_store):
             caller=ReportingStatusCaller(account, owner),
         )
         assert empty["periods"] == []
+
+
+def test_single_consumer_private_snapshot_preserves_settled_boundary() -> None:
+    config = configuration("account", consumer_id="buyer-a")
+    obligation = obligation_for(config)
+    snapshot = ReportingStatusSnapshot(
+        "account",
+        NOW,
+        configurations=(config,),
+        obligations=(obligation,),
+        consumer_ids=("buyer-a",),
+        changes=((1, "obligation", obligation.reporting_obligation_id, "buyer-a"),),
+    )
+
+    private = private_snapshot(snapshot, ReportingDeliveryPrincipal("account", "buyer-a"))
+
+    assert private is snapshot
+
+
+def test_obligation_scope_rejects_unknown_feed_purpose() -> None:
+    obligation = replace(
+        obligation_for(configuration("account", consumer_id="buyer-a")), feed_purpose="other"
+    )
+
+    with pytest.raises(ReportingNotificationError, match="invalid_status_scope"):
+        ReportingStatusScope.for_obligation(obligation)
 
 
 async def test_legacy_positions_require_explicit_correctable_restart(owned_store):

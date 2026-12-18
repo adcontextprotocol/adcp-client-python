@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -24,6 +26,7 @@ from adcp.reporting.ledger import (
     ConsumerStatusIngest,
     InMemoryReportingLedgerStore,
     ReportingStatusHandler,
+    delivery_models,
 )
 from adcp.reporting.ledger import status as status_module
 from adcp.reporting.ledger import status_projection as projection_module
@@ -42,6 +45,7 @@ from adcp.reporting.ledger.status_projection import (
     project_obligation_status_scopes,
     project_status_scope,
 )
+from adcp.reporting.outbox.status import settled_replay
 from tests.test_reporting_ledger import (
     ACCOUNT,
     CALLER,
@@ -381,6 +385,119 @@ def _large_account_snapshot() -> ReportingStatusSnapshot:
         tuple(statuses),
         changes=tuple(changes),
     )
+
+
+def _staging_sized_account_snapshot() -> ReportingStatusSnapshot:
+    configurations = tuple(
+        _configuration(
+            delivery_config_id=f"staging_config_{number:03d}",
+            media_buy_ids=(f"staging_buy_{number:03d}",),
+        )
+        for number in range(353)
+    )
+    obligations = tuple(
+        _obligation(
+            configurations[number % len(configurations)],
+            ordinal=number // len(configurations) + 1,
+            reporting_obligation_id=f"staging_obligation_{number:04d}",
+        )
+        for number in range(3_725)
+    )
+    revisions = tuple(
+        _revision(
+            obligation,
+            reporting_revision_id=f"staging_revision_{number:04d}",
+        )[0]
+        for number, obligation in enumerate(obligations[:1_514])
+    )
+    statuses = []
+    for number, obligation in enumerate(obligations[:3_717]):
+        revision = revisions[number] if number < len(revisions) else None
+        statuses.append(
+            ConsumerStatusRecord(
+                reporting_status_id=f"staging_status_{number:04d}",
+                account_id=ACCOUNT,
+                consumer_id="buyer_1",
+                delivery_config_id=obligation.delivery_config_id,
+                delivery_config_version=obligation.delivery_config_version,
+                report_definition_id=obligation.report_definition_id,
+                period_start=obligation.period.start,
+                period_end=obligation.period.end,
+                period_source_timezone=obligation.period.source_timezone,
+                consumer_status="received" if revision is not None else "revision_missing",
+                status_as_of=obligation.period.expected_at,
+                recorded_at=obligation.period.expected_at,
+                reporting_obligation_id=obligation.reporting_obligation_id,
+                reporting_revision_id=(
+                    revision.reporting_revision_id if revision is not None else None
+                ),
+                observed_revision_content_sha256=(
+                    revision.revision_content_sha256 if revision is not None else None
+                ),
+            )
+        )
+    statuses.extend(
+        replace(
+            status,
+            reporting_status_id=f"staging_superseded_{number:04d}",
+            superseded=True,
+        )
+        for number, status in enumerate(statuses[:624])
+    )
+    changes = tuple(
+        (number, kind, record_id, "buyer_1")
+        for number, (kind, record_id) in enumerate(
+            (
+                *(("obligation", item.reporting_obligation_id) for item in obligations),
+                *(("revision", item.reporting_revision_id) for item in revisions),
+                *(("consumer_status", item.reporting_status_id) for item in statuses),
+            ),
+            start=1,
+        )
+    )
+    return ReportingStatusSnapshot(
+        ACCOUNT,
+        datetime(2026, 9, 2, 12, tzinfo=timezone.utc),
+        configurations,
+        obligations,
+        revisions,
+        tuple(statuses),
+        consumer_ids=("buyer_1",),
+        changes=changes,
+    )
+
+
+def test_staging_sized_periods_walk_reuses_immutable_type_hints(
+    monkeypatch: pytest.MonkeyPatch, record_property
+) -> None:
+    lookups = 0
+    get_type_hints = delivery_models.get_type_hints
+
+    def counted_get_type_hints(value: object) -> dict[str, Any]:
+        nonlocal lookups
+        lookups += 1
+        return get_type_hints(value)
+
+    monkeypatch.setattr(delivery_models, "get_type_hints", counted_get_type_hints)
+    delivery_models._TYPE_HINTS.clear()
+    snapshot = _staging_sized_account_snapshot()
+    handler = ReportingStatusHandler(None, consumer_status_enabled=True)
+
+    started = time.perf_counter()
+    snapshot = settled_replay(snapshot)
+    response, walk = handler._render_snapshot_result(
+        {"view": "periods"},
+        caller=CALLER,
+        snapshot=snapshot,
+        materialize_walk=True,
+    )
+    elapsed = time.perf_counter() - started
+
+    record_property("staging_status_walk_seconds", elapsed)
+    assert response["pagination"]["total_count"] == 9_580
+    assert walk is not None
+    assert len(walk.records) == 9_580
+    assert lookups < 20
 
 
 def test_large_account_periods_render_scales_with_ledger(

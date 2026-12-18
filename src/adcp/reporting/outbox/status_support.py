@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 #: A store's readiness read was cancelled by a lock or statement timeout.
 _STATUS_STORAGE_BUSY = "status_storage_busy"
+_STATUS_CAPABILITY_PROBE_SECONDS = 2.0
 
 _STATUS_NOTIFICATION_CLAIMS = {
     "status_task": "get_reporting_status",
@@ -220,7 +222,14 @@ class ReportingStatusSupport:
 
     async def advertised_notifications(self) -> dict[str, str]:
         """An explicit global claim, after checking the entire trusted surface."""
-        return dict(_STATUS_NOTIFICATION_CLAIMS) if await self.durable() else {}
+        try:
+            durable = await asyncio.wait_for(
+                self.durable(), timeout=_STATUS_CAPABILITY_PROBE_SECONDS
+            )
+        except asyncio.TimeoutError:
+            logger.warning(_STATUS_STORAGE_BUSY)
+            return {}
+        return dict(_STATUS_NOTIFICATION_CLAIMS) if durable else {}
 
 
 async def validate_status_claims(

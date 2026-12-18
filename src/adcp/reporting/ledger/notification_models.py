@@ -6,7 +6,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal, TypeAlias, cast
 from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
@@ -346,16 +346,14 @@ class ReportingStatusScope(_ClosedValue):
     def for_obligation(
         cls, obligation: ReportingObligationRecord, consumer_id: str | None = None
     ) -> ReportingStatusScope:
-        # Existing ledger fields are strings; validating through the closed
-        # adapter refuses a provider-supplied feed label rather than echoing it.
-        return decode_status_scope(
-            {
-                "account_id": obligation.account_id,
-                "generation_key": ledger_asdict(obligation.generation_key),
-                "reporting_obligation_id": obligation.reporting_obligation_id,
-                "consumer_id": obligation.consumer_id if consumer_id is None else consumer_id,
-                "feed_purpose": obligation.feed_purpose,
-            }
+        if obligation.feed_purpose not in {None, "pacing", "analytics", "billing"}:
+            raise ReportingNotificationError("invalid_status_scope")
+        return cls(
+            account_id=obligation.account_id,
+            generation_key=obligation.generation_key,
+            reporting_obligation_id=obligation.reporting_obligation_id,
+            consumer_id=obligation.consumer_id if consumer_id is None else consumer_id,
+            feed_purpose=cast(FeedPurpose | None, obligation.feed_purpose),
         )
 
 
