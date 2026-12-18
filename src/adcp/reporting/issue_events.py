@@ -344,7 +344,8 @@ class ReportingIssueEventDispatcher:
                         lease, retry_after=self._backoff(lease.attempts)
                     )
                     continue
-                event = render_issue_event(
+                event = await asyncio.to_thread(
+                    render_issue_event,
                     lease,
                     snapshots.get((lease.account_id, lease.consumer_id)),
                     escalation=self.escalation,

@@ -12,20 +12,24 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import timedelta
+from threading import Event
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from adcp.reporting import ReportingIssueEvent, ReportingIssueEventDispatcher
+from adcp.reporting import ReportingIssueEvent, ReportingIssueEventDispatcher, issue_events
 from adcp.reporting.fixtures import redacted_capabilities
 from adcp.reporting.ledger import (
     InMemoryReportingLedgerStore,
     ReportingDeliveryEscalation,
+    ReportingIssue,
     ReportingStatusCaller,
     issue_event_id,
     supports_issue_events,
 )
+from adcp.reporting.ledger.issue_events import ReportingIssueEventLease
+from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot
 from adcp.reporting.service import (
     ReliableReportingConfigurationError,
     ReliableReportingService,
@@ -347,6 +351,50 @@ async def test_escalation_is_recorded_once_and_never_for_a_retired_occurrence() 
     assert sum(results) == 1
     escalated = [event for event in await _events(store) if event[1] == "escalated"]
     assert escalated == [(opened.issue_id, "escalated", NOW + timedelta(hours=1))]
+
+
+@pytest.mark.parametrize("kind", ["opened", "escalated"])
+async def test_issue_rendering_keeps_the_loop_responsive_and_delivery_in_order(
+    monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    clock = DeterministicReportingClock(NOW)
+    store = InMemoryReportingLedgerStore(clock=clock)
+    opened = []
+    for i in range(4):
+        opened.append(await _open(store, clock, f"rpik_{i}"))
+        clock.advance(timedelta(seconds=1))
+    if kind == "escalated":
+        await ReportingIssueEventDispatcher(store, Observed().observe).run_once()
+        clock.advance(ESCALATION.consumer_mismatch_escalation)
+    loop = asyncio.get_running_loop()
+    original = issue_events._render
+    progress: list[bool] = []
+    order: list[tuple[str, str]] = []
+
+    def render(
+        lease: ReportingIssueEventLease,
+        snapshot: ReportingStatusSnapshot,
+        escalation: ReportingDeliveryEscalation | None,
+    ) -> ReportingIssue | None:
+        order.append(("render", lease.issue_id))
+        tick = Event()
+        loop.call_soon_threadsafe(tick.set)
+        progress.append(tick.wait(timeout=1))
+        return original(lease, snapshot, escalation)
+
+    def observe(event: ReportingIssueEvent) -> None:
+        assert asyncio.get_running_loop() is loop
+        assert event.kind == kind
+        order.append(("observe", event.issue_id))
+
+    monkeypatch.setattr(issue_events, "_render", render)
+    dispatcher = ReportingIssueEventDispatcher(
+        store, observe, escalation=ESCALATION, batch_size=2, max_batches=2
+    )
+    result = await dispatcher.run_once()
+    assert progress == [True] * len(opened)
+    assert result.delivered == len(opened)
+    assert order == [(step, item.issue_id) for item in opened for step in ("render", "observe")]
 
 
 async def test_an_occurrence_waits_for_its_earlier_event_to_be_delivered() -> None:
