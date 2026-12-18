@@ -5,6 +5,17 @@
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
 
+## [10.4.10](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.9...v10.4.10) (2026-12-18)
+
+
+### Bug Fixes
+
+* **reporting-storage:** bound status snapshot transfer ([#2139](https://github.com/adcontextprotocol/adcp-client-python/issues/2139)) ([27ab420](https://github.com/adcontextprotocol/adcp-client-python/commit/27ab420ebafc8f5ef588994b20ef4fa29074e21b))
+* **reporting-storage:** plan issue escalations off the event loop ([#2134](https://github.com/adcontextprotocol/adcp-client-python/issues/2134)) ([44a4b6c](https://github.com/adcontextprotocol/adcp-client-python/commit/44a4b6c676edf819d8e821fd1d095fb9e40ed0d7))
+* **reporting-storage:** release status connections before projection ([#2132](https://github.com/adcontextprotocol/adcp-client-python/issues/2132)) ([37b222f](https://github.com/adcontextprotocol/adcp-client-python/commit/37b222fc3f2ff8a0b9d0484466f4b9c24e417246))
+* **reporting:** render issue events off the worker event loop ([#2133](https://github.com/adcontextprotocol/adcp-client-python/issues/2133)) ([3e1e00a](https://github.com/adcontextprotocol/adcp-client-python/commit/3e1e00a8434d626b3903b0049c6816dbcc5a61cc))
+* **reporting:** scope status reads to the requested buys ([#2135](https://github.com/adcontextprotocol/adcp-client-python/issues/2135)) ([0b7fa00](https://github.com/adcontextprotocol/adcp-client-python/commit/0b7fa002ee59bbbad133a12bfdeec790f7ba4cc7))
+
 ## [10.4.9](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.8...v10.4.9) (2026-12-18)
 
 
