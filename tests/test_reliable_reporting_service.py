@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -1702,12 +1702,14 @@ def test_daily_priority_includes_due_snapshot() -> None:
 async def _five_minute_service(
     store: InMemoryReportingLedgerStore,
     failures: ReportingFailurePlan,
+    *,
+    clock: Callable[[], datetime] = lambda: NOW,
 ) -> tuple[ReliableReportingService, list[ReportingConfiguration], list[ScriptedReportingAdapter]]:
     contexts: dict[str, ReportingAccountContext] = {}
     service = ReliableReportingService(
         store=store,
         account_context=lambda config: contexts[config.delivery_config_id],
-        clock=lambda: NOW,
+        clock=clock,
         read_jitter_window=timedelta(0),
     )
     raw = redacted_capabilities().model_dump(mode="json")
@@ -1868,6 +1870,137 @@ async def test_subday_cancel_at_commit_retries_without_duplicate_or_leaked_lease
     finally:
         held.release()
         await asyncio.gather(first, return_exceptions=True)
+        await service.close()
+
+
+async def test_subday_cancellation_during_period_release_settles_the_lease() -> None:
+    releasing = asyncio.Event()
+
+    class Store(InMemoryReportingLedgerStore):
+        @asynccontextmanager
+        async def lease_reporting_period(self, *args: Any, **kwargs: Any) -> AsyncIterator[bool]:
+            async with super().lease_reporting_period(*args, **kwargs) as acquired:
+                yield acquired
+                # Hold the lock as a competing writer when the real lease exits.
+                if not releasing.is_set():
+                    await self._lock.acquire()
+                    releasing.set()
+
+    store = Store()
+    service, configs, adapters = await _five_minute_service(store, ReportingFailurePlan())
+    key = configs[0].generation_key
+    first = asyncio.create_task(
+        service.run_latest_closed_subday_periods(NOW, generation_keys=[key])
+    )
+    try:
+        await asyncio.wait_for(releasing.wait(), 2)
+        assert len(store._revisions) == 1
+        first.cancel()
+        # Allow cancellation to reach the admission task while release is blocked.
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        store._lock.release()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(first, 1)
+        assert not store._period_leases
+        retried = await service.run_latest_closed_subday_periods(NOW, generation_keys=[key])
+        outcome = retried.configurations[key].latest_period
+        assert outcome is not None and outcome.state == "already_published"
+        assert len(store._revisions) == len(adapters[0].calls) == 1
+        assert not store._period_leases
+    finally:
+        if store._lock.locked():
+            store._lock.release()
+        await service.close()
+
+
+@pytest.mark.parametrize("mode", ["wait", "background"])
+async def test_subday_historical_retry_uses_dispatch_time(
+    mode: Literal["wait", "background"],
+) -> None:
+    store = InMemoryReportingLedgerStore()
+    failures = ReportingFailurePlan()
+    failures.at("fetch.before", TimeoutError("seller timeout"))
+    clock = NOW + timedelta(minutes=6)
+    service, configs, adapters = await _five_minute_service(store, failures, clock=lambda: clock)
+    key = configs[0].generation_key
+
+    async def publish() -> None:
+        turn = await service.run_latest_closed_subday_periods(
+            NOW, generation_keys=[key], publication=mode
+        )
+        assert not turn.configuration_errors
+        assert not turn.latest_publication_deferred
+        if mode == "background":
+            assert service._latest_publication is not None
+            await service._latest_publication
+
+    try:
+        await publish()
+        await publish()
+        assert len(adapters[0].calls) == 1
+        assert not store._revisions
+        clock = NOW + timedelta(hours=1)
+        await publish()
+        assert len(adapters[0].calls) == 2
+        first, retry = adapters[0].calls
+        assert first.period == retry.period
+        assert retry.deadline_at > clock
+        (obligation,) = await store.list_generation_obligations(key)
+        assert obligation.period.end == NOW
+        assert (
+            len(
+                await store.list_revisions(
+                    account_id=key.account_id,
+                    reporting_obligation_id=obligation.reporting_obligation_id,
+                )
+            )
+            == 1
+        )
+    finally:
+        await service.close()
+
+
+async def test_concurrent_subday_closes_obey_capacity_while_publisher_is_blocked() -> None:
+    class Store(InMemoryReportingLedgerStore):
+        latest_period_batch_capacity = 1
+        active = 0
+        peak = 0
+
+        async def find_obligation(self, **kwargs: Any) -> Any:
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+            try:
+                await asyncio.sleep(0.01)
+                return await super().find_obligation(**kwargs)
+            finally:
+                self.active -= 1
+
+    store = Store()
+    failures = ReportingFailurePlan()
+    held = ReportingTestBarrier(timeout=4)
+    failures.at("fetch.before", held)
+    service, configs, _ = await _five_minute_service(store, failures)
+    try:
+        await service.run_latest_closed_subday_periods(NOW, publication="background")
+        await held.wait()
+        following = NOW + timedelta(minutes=5)
+        turns = await asyncio.wait_for(
+            asyncio.gather(
+                *(
+                    service.run_latest_closed_subday_periods(following, publication="none")
+                    for _ in range(8)
+                )
+            ),
+            2,
+        )
+        assert all(not turn.configuration_errors for turn in turns)
+        assert store.peak == 1
+        for config in configs:
+            obligations = await store.list_generation_obligations(config.generation_key)
+            assert sorted(o.period.end for o in obligations) == [NOW, following]
+    finally:
+        held.release()
         await service.close()
 
 

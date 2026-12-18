@@ -990,7 +990,9 @@ class ReportingProducer:
                 await self._acquire_pending(
                     configuration,
                     turn,
-                    now=now,
+                    # The boundary identifies the period. Readiness, retry
+                    # cooldowns and request deadlines use the dispatch clock.
+                    now=max(_utc(now), _utc(self._clock())),
                     selected_boundaries=(latest,),
                     initial_publication_only=True,
                 )

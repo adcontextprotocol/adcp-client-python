@@ -45,6 +45,7 @@ from itertools import islice
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, runtime_checkable
 from uuid import uuid4
 
+from adcp.reporting._settlement import settle_task
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import (
     monetary_decimal,
@@ -2906,8 +2907,13 @@ class InMemoryReportingLedgerStore:
             yield acquired
         finally:
             if acquired:
-                async with self._lock:
-                    self._period_leases.remove(key)
+                # Memory leases have no expiry. Join cleanup even if cancellation
+                # arrives while a concurrent writer holds the lock.
+                async def release() -> None:
+                    async with self._lock:
+                        self._period_leases.remove(key)
+
+                await settle_task(asyncio.create_task(release()))
 
 
 def reject_unfrozen_media_buy_scope(configuration: ReportingConfiguration) -> None:

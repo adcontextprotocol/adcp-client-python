@@ -1040,6 +1040,7 @@ class ReliableReportingService:
             tuple[ReportingConfiguration, ReportingAccountContext],
         ] = {}
         self._turn_lock = asyncio.Lock()
+        self._latest_close_slots: asyncio.Semaphore | None = None
         self._latest_publication: asyncio.Task[None] | None = None
         self._generation_locks: dict[ReportingConfigurationGenerationKey, asyncio.Lock] = {}
         self._generation_lock_users: dict[ReportingConfigurationGenerationKey, int] = {}
@@ -2617,7 +2618,8 @@ class ReliableReportingService:
 
         The entire selection closes before this call starts any source reads.
         Pass the original boundary time to close an exact missed period.
-        Selection, roster checks and durable writes are identical in all modes.
+        The producer clock advances retry eligibility without changing that
+        selection. Roster checks and durable writes are identical in all modes.
 
         * ``wait`` returns publication outcomes as well as the close result.
           Cancellation waits for in-flight source work to settle.
@@ -2695,6 +2697,9 @@ class ReliableReportingService:
                 "latest period production requires positive batch capacity"
             )
 
+        if self._latest_close_slots is None:
+            self._latest_close_slots = asyncio.Semaphore(store_capacity)
+
         # Closures are idempotent ledger writes. Never take the publication
         # turn or generation locks here: a cancelled fetch may still own them.
         ready: list[tuple[_Binding, ReportingObligationRecord]] = []
@@ -2702,9 +2707,11 @@ class ReliableReportingService:
             self._lifecycle.require_ready()
             worker = WorkerTurn()
             try:
-                obligation = await binding.producer._close_latest_period(
-                    binding.configuration, worker, now=now
-                )
+                async with self._latest_close_slots:
+                    self._lifecycle.require_ready()
+                    obligation = await binding.producer._close_latest_period(
+                        binding.configuration, worker, now=now
+                    )
             except Exception as error:
                 turn.configuration_errors[key] = error
                 await self._report_worker_error(
