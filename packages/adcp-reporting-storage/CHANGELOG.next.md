@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **reporting-storage:** Release status snapshot and walk connections before account decoding and serialization; fail busy status checkouts promptly with a retryable error.
 * **reporting-storage:** Decode status JSON and prepare baseline projections off the event loop, preserve checkpoint-only placeholders, and retain bounded projection capacity until timed-out fallback work finishes.
 * **reporting-storage:** Defer lifecycle settlement after producer ledger commits and keep captured status preparation off the event loop.
 * **reporting-storage:** Limit each status readiness pool checkout to one second or the pool’s shorter timeout. When the pool is busy, capability discovery omits the optional status notification claim.

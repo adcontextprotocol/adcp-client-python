@@ -206,15 +206,19 @@ async def test_owed_lifecycle_behind_a_busy_writer_is_read_without_account_lock(
     h = pg_status
     await _seed_mismatch(h.ledger, h.clock)
     snapshot = await h.ledger.read_status_snapshot(caller=_CALLER)
-    read = status_snapshot.read_snapshot_on
+    decode = status_snapshot._snapshot_from_text_rows
+    called = False
 
-    async def owed(*args, **kwargs):
-        captured = await read(*args, **kwargs)
+    def owed(*args, **kwargs):
+        nonlocal called
+        called = True
+        captured = decode(*args, **kwargs)
         return replace(captured, lifecycles=())
 
-    monkeypatch.setattr(status_snapshot, "read_snapshot_on", owed)
+    monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", owed)
     async with _external(_ACCOUNT_LOCK):
         projected = await _quick(h.ledger.read_status_snapshot(caller=_CALLER))
+    assert called
     assert projected == settled_replay(replace(snapshot, lifecycles=()))
 
 
@@ -227,18 +231,22 @@ async def test_status_read_keeps_persisted_retirement_time_until_settlement(pg_s
     await _seed_mismatch(h.ledger, h.clock)
     persisted = await h.ledger.read_status_snapshot(caller=_CALLER)
     assert len(persisted.lifecycles) == 1 and persisted.lifecycles[0].retired_at is None
-    read = status_snapshot.read_snapshot_on
+    decode = status_snapshot._snapshot_from_text_rows
+    called = False
 
-    async def owed(*args, **kwargs):
-        captured = await read(*args, **kwargs)
+    def owed(*args, **kwargs):
+        nonlocal called
+        called = True
+        captured = decode(*args, **kwargs)
         return replace(
             captured,
             revisions=tuple(replace(revision, readable=False) for revision in captured.revisions),
         )
 
-    monkeypatch.setattr(status_snapshot, "read_snapshot_on", owed)
+    monkeypatch.setattr(status_snapshot, "_snapshot_from_text_rows", owed)
     async with _external(_ACCOUNT_LOCK):
         projected = await _quick(h.ledger.read_status_snapshot(caller=_CALLER))
+    assert called
     assert projected.lifecycles == persisted.lifecycles
 
 
@@ -252,7 +260,7 @@ async def test_cancelled_status_read_is_a_retryable_error(pg_status, monkeypatch
     async def statement_timeout(*args, **kwargs):
         raise QueryCanceled("canceling statement due to statement timeout")
 
-    monkeypatch.setattr(status_snapshot, "read_snapshot_on", statement_timeout)
+    monkeypatch.setattr(status_snapshot, "read_snapshot_rows_on", statement_timeout)
     with pytest.raises(LedgerConflictError) as raised:
         await h.ledger.read_status_snapshot(caller=_CALLER)
     assert raised.value.code == "REPORTING_STATUS_UNAVAILABLE"

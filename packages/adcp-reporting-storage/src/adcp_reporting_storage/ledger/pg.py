@@ -95,6 +95,7 @@ _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS = 120_000
 _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
+_STATUS_CHECKOUT_SECONDS = 3.0
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -257,6 +258,19 @@ def _json(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True, default=str)
 
 
+def _status_walk_payloads(
+    walk: ReportingStatusWalk,
+) -> tuple[str, str, list[tuple[int, str, str, int]]]:
+    return (
+        _json(walk.filters),
+        _json(walk.header),
+        [
+            (record.ordinal, record.kind, _json(record.payload), record.node_count)
+            for record in walk.records
+        ],
+    )
+
+
 _LEASE_ACCOUNT_WAIT_SECONDS = 0.05
 #: A full verified read hydrates one revision's canonical bytes in memory; cap it by default.
 _DEFAULT_HYDRATION_BYTES = 256 * 1024 * 1024
@@ -361,13 +375,28 @@ class PgReportingLedgerStore:
         return None
 
     @asynccontextmanager
-    async def _connection(self) -> AsyncIterator[Any]:
+    async def _connection(self, *, timeout: float | None = None) -> AsyncIterator[Any]:
         bound = self._bound_connection()
         if bound is not None:
             yield bound
         else:
-            async with self._pool.connection() as connection:
+            async with self._pool.connection(timeout=timeout) as connection:
                 yield connection
+
+    @asynccontextmanager
+    async def _status_connection(self) -> AsyncIterator[Any]:
+        from psycopg_pool import PoolTimeout
+
+        try:
+            async with self._connection(
+                timeout=min(self._pool.timeout, _STATUS_CHECKOUT_SECONDS)
+            ) as connection:
+                yield connection
+        except PoolTimeout as error:
+            raise LedgerConflictError(
+                "REPORTING_STATUS_UNAVAILABLE",
+                "reporting status is temporarily unavailable; retry the request",
+            ) from error
 
     def _standalone_producer_wait(self) -> bool:
         """A caller-bound transaction retains its own lock-wait policy."""
@@ -3545,7 +3574,7 @@ class PgReportingLedgerStore:
                 period_close_grace=period_close_grace,
             )
         try:
-            async with self._pool.connection() as connection, self._snapshot_read(connection):
+            async with self._status_connection() as connection, self._snapshot_read(connection):
                 return await read_exact_revision_on(
                     self,
                     connection,
@@ -3564,7 +3593,11 @@ class PgReportingLedgerStore:
 
         from adcp.reporting.ledger.delivery_models import ReportingDeliveryPrincipal
         from adcp.reporting.materializer.capture import private_snapshot
-        from adcp_reporting_storage.ledger.status_snapshot import project_snapshot_on
+        from adcp_reporting_storage.ledger.status_snapshot import (
+            project_snapshot_on,
+            project_snapshot_rows,
+            read_snapshot_rows_on,
+        )
 
         principal = ReportingDeliveryPrincipal(caller.account_id, caller.consumer_id)
         bound = _BOUND_CONNECTION.get()
@@ -3577,8 +3610,13 @@ class PgReportingLedgerStore:
             # A status read needs one consistent boundary, not exclusivity: read
             # the last committed writer boundary without queueing behind the
             # account's in-flight writers.
-            async with self._pool.connection() as connection, self._snapshot_read(connection):
-                settled = await project_snapshot_on(self, connection, account_id=caller.account_id)
+            async with self._status_connection() as connection, self._snapshot_read(connection):
+                as_of, rows = await read_snapshot_rows_on(
+                    connection,
+                    account_id=caller.account_id,
+                    clock=self._clock,
+                    include_issue_scopes=await self._issue_scope_storage_on(connection),
+                )
         except (LockNotAvailable, QueryCanceled) as error:
             # The bounded lock wait or the adopter's statement timeout expired.
             # The request is valid and an identical retry succeeds once the
@@ -3587,13 +3625,15 @@ class PgReportingLedgerStore:
                 "REPORTING_STATUS_UNAVAILABLE",
                 "reporting status is temporarily unavailable; retry the request",
             ) from error
+        settled = await asyncio.to_thread(project_snapshot_rows, caller.account_id, as_of, rows)
         return private_snapshot(settled, principal)
 
     async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
         """Persist a projected periods walk and retire one unlocked expired walk."""
         if ttl <= timedelta(0):
             raise ValueError("status walk ttl must be positive")
-        async with self._connection() as connection, connection.transaction():
+        filters, header, records = await asyncio.to_thread(_status_walk_payloads, walk)
+        async with self._status_connection() as connection, connection.transaction():
             if not await self._status_walks_ready(connection):
                 return
             await connection.execute(
@@ -3619,20 +3659,18 @@ class PgReportingLedgerStore:
                     walk.source_sequence,
                     walk.lower,
                     walk.as_of,
-                    _json(walk.filters),
-                    _json(walk.header),
-                    len(walk.records),
+                    filters,
+                    header,
+                    len(records),
                     ttl,
                 ),
             )
-            if walk.records:
-                if len(walk.records) <= _STATUS_WALK_VALUES_RECORD_LIMIT:
+            if records:
+                if len(records) <= _STATUS_WALK_VALUES_RECORD_LIMIT:
                     record_parameters: list[object] = [walk.walk_id]
-                    for record in walk.records:
-                        record_parameters.extend(
-                            (record.ordinal, record.kind, _json(record.payload), record.node_count)
-                        )
-                    values = ",".join("(%s,%s,%s,%s)" for _ in walk.records)
+                    for record in records:
+                        record_parameters.extend(record)
+                    values = ",".join("(%s,%s,%s,%s)" for _ in records)
                     await connection.execute(
                         "INSERT INTO reporting_status_walk_records"
                         " (walk_id, ordinal, record_kind, payload, node_count)"
@@ -3652,10 +3690,10 @@ class PgReportingLedgerStore:
                         " ON CONFLICT (walk_id, ordinal) DO NOTHING",
                         (
                             walk.walk_id,
-                            [record.ordinal for record in walk.records],
-                            [record.kind for record in walk.records],
-                            [_json(record.payload) for record in walk.records],
-                            [record.node_count for record in walk.records],
+                            [record[0] for record in records],
+                            [record[1] for record in records],
+                            [record[2] for record in records],
+                            [record[3] for record in records],
                         ),
                     )
 
@@ -3675,7 +3713,7 @@ class PgReportingLedgerStore:
             StatusWalkRecordKind,
         )
 
-        async with self._connection() as connection, connection.transaction():
+        async with self._status_connection() as connection, connection.transaction():
             if not await self._status_walks_ready(connection):
                 return None
             row = await (
