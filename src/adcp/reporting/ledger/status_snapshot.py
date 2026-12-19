@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
+from uuid import uuid4
 
 from adcp.reporting._timestamp import aware_timestamp
 from adcp.reporting.ledger.models import ConsumerStatusRecord, ReportingConfigurationGenerationKey
@@ -26,6 +29,74 @@ if TYPE_CHECKING:
         ReportingRevisionRecord,
     )
     from adcp.reporting.ledger.store import InMemoryReportingLedgerStore
+
+
+@dataclass(slots=True)
+class _StatusPageTiming:
+    request_id: str
+    account_id: str
+    consumer_id: str = ""
+    raw_db_read_ns: int = 0
+    json_decode_ns: int = 0
+    lifecycle_projection_ns: int = 0
+    compact_walk_serialize_ns: int = 0
+    render_wall_ns: int = 0
+    render_thread_cpu_ns: int = 0
+    render_depth: int = 0
+    outcome: str = "ok"
+    emitted: bool = False
+    request_active: bool = False
+    awaiting_persistence: bool = False
+
+
+_STATUS_PAGE_TIMING: ContextVar[_StatusPageTiming | None] = ContextVar(
+    "reporting_status_page_timing", default=None
+)
+
+
+def _start_status_page_timing(account_id: str, consumer_id: str = "") -> _StatusPageTiming:
+    timing = _StatusPageTiming(uuid4().hex, account_id, consumer_id)
+    _STATUS_PAGE_TIMING.set(timing)
+    return timing
+
+
+def _current_status_page_timing(account_id: str, consumer_id: str = "") -> _StatusPageTiming:
+    timing = _STATUS_PAGE_TIMING.get()
+    if (
+        timing is None
+        or timing.account_id != account_id
+        or timing.emitted
+        or bool(timing.consumer_id and consumer_id and timing.consumer_id != consumer_id)
+    ):
+        return _start_status_page_timing(account_id, consumer_id)
+    if consumer_id:
+        timing.consumer_id = consumer_id
+    return timing
+
+
+def _finish_status_page_timing(
+    timing: _StatusPageTiming, error: BaseException | None = None
+) -> None:
+    if timing.emitted:
+        return
+    if error is not None:
+        timing.outcome = getattr(error, "code", type(error).__name__)
+    timing.emitted = True
+    logging.getLogger("adcp.reporting.ledger.status").info(
+        "Reporting status page timing",
+        extra={
+            "account_id": timing.account_id,
+            "consumer_id": timing.consumer_id,
+            "status_request_id": timing.request_id,
+            "status_outcome": timing.outcome,
+            "status_raw_db_read_ms": timing.raw_db_read_ns / 1_000_000,
+            "status_json_decode_ms": timing.json_decode_ns / 1_000_000,
+            "status_lifecycle_projection_ms": timing.lifecycle_projection_ns / 1_000_000,
+            "status_compact_walk_serialize_ms": timing.compact_walk_serialize_ns / 1_000_000,
+            "status_render_wall_ms": timing.render_wall_ns / 1_000_000,
+            "status_render_thread_cpu_ms": timing.render_thread_cpu_ns / 1_000_000,
+        },
+    )
 
 
 @runtime_checkable
