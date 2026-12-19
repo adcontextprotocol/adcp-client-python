@@ -935,6 +935,7 @@ def project_obligation_status_scopes(
     scoped = {}
     for item in result.obligations:
         obligation_id = item.obligation.reporting_obligation_id
+        scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
         generation_key = item.obligation.generation_key
         configurations = tuple(configurations_by_generation.get(generation_key, ()))
         if generation_key not in retained_issues_by_generation:
@@ -943,7 +944,6 @@ def project_obligation_status_scopes(
             )
         configuration_issues: tuple[ReportingIssue, ...] = ()
         if has_live_issues:
-            scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
             configuration_issues = _configuration_required_issues(
                 value.snapshot,
                 scope,

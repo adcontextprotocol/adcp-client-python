@@ -1022,9 +1022,95 @@ def test_obligation_scopes_skip_lifecycle_work_when_none_is_retained(
     value = StatusProjectionInput(snapshot, ReportingStatusScope(ACCOUNT, consumer_id="buyer_1"))
     result = project_status_scope(value, find_next_due_at=False)
     expected = project_obligation_status_scopes(value, result)
+    scopes = 0
+    for_obligation = ReportingStatusScope.for_obligation
 
-    def unexpected_scope(*args: Any, **kwargs: Any) -> ReportingStatusScope:
-        raise AssertionError("no retained issue can require an obligation scope")
+    def counted_scope(
+        cls: type[ReportingStatusScope], obligation: Any, consumer_id: str | None = None
+    ) -> ReportingStatusScope:
+        nonlocal scopes
+        scopes += 1
+        return for_obligation(obligation, consumer_id)
 
-    monkeypatch.setattr(ReportingStatusScope, "for_obligation", classmethod(unexpected_scope))
+    def unexpected_candidates(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("no live issue can require an issue lookup")
+
+    monkeypatch.setattr(ReportingStatusScope, "for_obligation", classmethod(counted_scope))
+    monkeypatch.setattr(
+        projection_module._SnapshotIndex, "live_issue_candidates", unexpected_candidates
+    )
     assert project_obligation_status_scopes(value, result) == expected
+    assert scopes == len(result.obligations)
+    invalid = replace(snapshot.obligations[-1], reporting_obligation_id="bad id")
+    invalid_snapshot = replace(snapshot, obligations=(*snapshot.obligations[:-1], invalid))
+    invalid_value = StatusProjectionInput(
+        invalid_snapshot, ReportingStatusScope(ACCOUNT, consumer_id="buyer_1")
+    )
+    invalid_result = project_status_scope(invalid_value, find_next_due_at=False)
+    with pytest.raises(ValueError):
+        project_obligation_status_scopes(invalid_value, invalid_result)
+
+
+@pytest.mark.parametrize(
+    ("field", "invalid_value", "error"),
+    [
+        ("reporting_obligation_id", "bad id", ValueError),
+        ("reporting_obligation_id", "x" * 256, ValueError),
+        ("reporting_obligation_id", "https://seller.example/obligation", ValueError),
+        ("feed_purpose", "unsupported", ReportingNotificationError),
+    ],
+)
+@pytest.mark.parametrize("with_live_issue", [False, True])
+@pytest.mark.parametrize("renderer", ["page", "compact"])
+def test_periods_render_rejects_invalid_obligation_scopes(
+    field: str,
+    invalid_value: str,
+    error: type[Exception],
+    with_live_issue: bool,
+    renderer: str,
+) -> None:
+    configuration = _configuration()
+    valid = _obligation(configuration, ordinal=1, reporting_obligation_id="rpo_valid")
+    invalid_fields = {"reporting_obligation_id": "rpo_invalid", field: invalid_value}
+    invalid = _obligation(configuration, ordinal=2, **invalid_fields)
+    issue = ReportingIssueLifecycle(
+        issue_key="provider_issue",
+        issue_id="issue_provider",
+        account_id=ACCOUNT,
+        opened_at=valid.period.end,
+        consumer_id=CALLER.consumer_id,
+    )
+    issue_scopes = (
+        ((issue.issue_id, ReportingStatusScope.for_obligation(valid, CALLER.consumer_id)),)
+        if with_live_issue
+        else ()
+    )
+    snapshot = ReportingStatusSnapshot(
+        ACCOUNT,
+        _NOW,
+        configurations=(configuration,),
+        obligations=(valid, invalid),
+        lifecycles=(issue,) if with_live_issue else (),
+        issue_scopes=issue_scopes,
+        changes=(
+            (1, "obligation", valid.reporting_obligation_id, CALLER.consumer_id),
+            (2, "obligation", invalid.reporting_obligation_id, CALLER.consumer_id),
+        ),
+    )
+    request = {"view": "periods", "pagination": {"max_results": 1}}
+    handler = ReportingStatusHandler(None, consumer_status_enabled=True, page_node_budget=None)
+
+    if renderer == "page":
+        first = handler.render_snapshot(request, caller=CALLER, snapshot=snapshot)
+        assert first["pagination"]["has_more"]
+        request = {
+            "view": "periods",
+            "pagination": {"max_results": 1, "cursor": first["pagination"]["cursor"]},
+        }
+        with pytest.raises(error):
+            handler.render_snapshot(request, caller=CALLER, snapshot=snapshot)
+    else:
+        with pytest.raises(error):
+            handler._render_snapshot_result(
+                request, caller=CALLER, snapshot=snapshot, materialize_walk=True
+            )
