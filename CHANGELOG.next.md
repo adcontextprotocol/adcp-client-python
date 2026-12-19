@@ -2,8 +2,28 @@
 
 ## Unreleased
 
+* **reporting:** Let services configure how long status walks remain available for cursor continuations.
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
+
+## [10.5.0](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.11...v10.5.0) (2026-12-19)
+
+
+### Features
+
+* **reporting:** log status-page render phase timings ([#2145](https://github.com/adcontextprotocol/adcp-client-python/issues/2145)) ([ba5561a](https://github.com/adcontextprotocol/adcp-client-python/commit/ba5561a1c2b7b8c0ab941b11413f8e2ac87b8071))
+
+
+### Bug Fixes
+
+* **reporting:** let services set the status walk TTL ([#2150](https://github.com/adcontextprotocol/adcp-client-python/issues/2150)) ([1501097](https://github.com/adcontextprotocol/adcp-client-python/commit/1501097dbed979dae80e094141172ec8109ed330))
+* **reporting:** prove status retention per generation ([#2148](https://github.com/adcontextprotocol/adcp-client-python/issues/2148)) ([c5c8525](https://github.com/adcontextprotocol/adcp-client-python/commit/c5c85255304086a26bfda2a189d1390b186562c7))
+* **reporting:** reduce first-page status projection CPU ([#2144](https://github.com/adcontextprotocol/adcp-client-python/issues/2144)) ([4864554](https://github.com/adcontextprotocol/adcp-client-python/commit/48645543068ad5e72d342ff721e7a635f246ecd4))
+
+
+### Performance Improvements
+
+* **reporting:** project only changed and due outbox scopes ([#2149](https://github.com/adcontextprotocol/adcp-client-python/issues/2149)) ([40cf375](https://github.com/adcontextprotocol/adcp-client-python/commit/40cf375d4bed4d5e9312116043d9232cd5e9b64b))
 
 ## [10.4.11](https://github.com/adcontextprotocol/adcp-client-python/compare/v10.4.10...v10.4.11) (2026-12-19)
 

@@ -80,6 +80,7 @@ from adcp.reporting.ledger.producer import (
 from adcp.reporting.ledger.provisional import ProvisionalPolicy
 from adcp.reporting.ledger.row_storage_errors import ReportingRowStoreError
 from adcp.reporting.ledger.schedule import committed_periods
+from adcp.reporting.ledger.status import _DEFAULT_STATUS_WALK_TTL
 from adcp.reporting.ledger.store import (
     LedgerConflictError,
     ReportingWorkerRetryPolicy,
@@ -801,6 +802,7 @@ class ReliableReportingService:
         production: ReportingProductionOptions | None = None,
         automated_recovery_window: timedelta = timedelta(hours=6),
         status_retention_days: int = 400,
+        status_walk_ttl: timedelta = _DEFAULT_STATUS_WALK_TTL,
         staging: ReportingStagingStore | None = None,
         seals: ReportingSealStore | None = None,
         initialize_source_storage: Callable[[], Awaitable[None]] | None = None,
@@ -894,6 +896,8 @@ class ReliableReportingService:
             raise ReliableReportingConfigurationError(
                 "pass storage=memory_storage() or postgres_storage(...), or a ledger store="
             )
+        if not isinstance(status_walk_ttl, timedelta) or status_walk_ttl <= timedelta(0):
+            raise ValueError("status_walk_ttl must be a positive timedelta")
         if capability_projection not in ("installed", "manual"):
             raise ReliableReportingConfigurationError("invalid capability_projection")
         if unrecoverable_generations not in ("fail_startup", "set_aside"):
@@ -994,6 +998,7 @@ class ReliableReportingService:
             raise ReliableReportingConfigurationError("invalid reporting recovery/retention policy")
         self._automated_recovery_window = automated_recovery_window
         self._status_retention_days = status_retention_days
+        self._status_walk_ttl = status_walk_ttl
         self._worker_interval = worker_interval
         self._producer_factory = producer_factory
         # Preserve the existing custom-factory keyword contract unless the
@@ -2948,6 +2953,7 @@ class ReliableReportingService:
             self.store,
             consumer_status_enabled=self._consumer_status_enabled,
             escalation=self._escalation,
+            status_walk_ttl=self._status_walk_ttl,
         )
 
     async def _require_grant(
