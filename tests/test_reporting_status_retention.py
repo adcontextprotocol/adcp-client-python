@@ -12,6 +12,7 @@ from adcp.reporting.ledger.status_projection import (
     StatusProjectionInput,
     project_status_scope,
 )
+from adcp.reporting.ledger.store import InMemoryReportingLedgerStore
 from tests.conformance.reporting._generation_support import configuration, obligation_for
 
 UTC = timezone.utc
@@ -196,6 +197,42 @@ def test_orphaned_obligation_version_fails_closed():
     assert any(
         issue.delivery_config_version == 2 for _, issue in result.retention.generation_issues
     )
+
+
+async def test_missing_generation_remains_visible_on_status_read():
+    first = _daily("daily", 1, NOV_17, NOV_17 + timedelta(days=1))
+    missing = _daily("daily", 2, NOV_17 + timedelta(days=1), NOV_17 + timedelta(days=2))
+    store = InMemoryReportingLedgerStore(clock=lambda: DEC_14)
+    await store.put_configuration(first)
+    await store.put_configuration(missing)
+    obligation = _obligations(missing, DEC_14)[0]
+    await store.commit_obligation(obligation)
+    del store._configurations[missing.generation_key]
+
+    snapshot = await store.read_status_snapshot(caller=CALLER)
+    response = await ReportingStatusHandler(store).handle(
+        {
+            "view": "summary",
+            "period": {"start": NOV_17.isoformat(), "end": DEC_14.isoformat()},
+        },
+        caller=CALLER,
+    )
+
+    assert snapshot.obligations == (obligation,)
+    assert response["scope"]["coverage_complete"] is False
+    assert {issue["delivery_config_version"] for issue in _history_issues(response)} == {2}
+
+
+async def test_missing_generation_does_not_expose_another_consumer():
+    other = replace(_daily("daily", 2, NOV_17, None), consumer_id="other")
+    store = InMemoryReportingLedgerStore(clock=lambda: DEC_14)
+    await store.put_configuration(other)
+    await store.commit_obligation(_obligations(other, DEC_14)[0])
+    del store._configurations[other.generation_key]
+
+    snapshot = await store.read_status_snapshot(caller=CALLER)
+
+    assert snapshot.obligations == ()
 
 
 def test_unknown_lifecycle_fails_closed():

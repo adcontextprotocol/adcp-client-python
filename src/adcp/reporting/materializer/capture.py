@@ -127,7 +127,10 @@ def private_snapshot(
         issue_ids = {issue.issue_id for issue in snapshot.lifecycles}
         if (
             all(c.consumer_id == caller.consumer_id for c in snapshot.configurations)
-            and all(o.generation_key in generation_keys for o in snapshot.obligations)
+            and all(
+                o.account_id == caller.account_id and o.consumer_id == caller.consumer_id
+                for o in snapshot.obligations
+            )
             and all(r.reporting_obligation_id in obligation_ids for r in snapshot.revisions)
             and all(a.adjusts_reporting_revision_id in revision_ids for a in snapshot.adjustments)
             and all(
@@ -158,7 +161,11 @@ def private_snapshot(
         c for c in snapshot.configurations if c.consumer_id == caller.consumer_id
     )
     keys = {c.generation_key for c in configurations}
-    obligations = tuple(o for o in snapshot.obligations if o.generation_key in keys)
+    obligations = tuple(
+        o
+        for o in snapshot.obligations
+        if o.account_id == caller.account_id and o.consumer_id == caller.consumer_id
+    )
     obligation_ids = {o.reporting_obligation_id for o in obligations}
     revisions = tuple(r for r in snapshot.revisions if r.reporting_obligation_id in obligation_ids)
     revision_ids = {r.reporting_revision_id for r in revisions}
