@@ -1668,15 +1668,38 @@ class PgReportingLedgerStore:
     async def commit_obligation(
         self, obligation: ReportingObligationRecord
     ) -> ReportingObligationRecord:
-        stored, _ = await self.commit_obligation_with_status(obligation)
+        stored, _ = await self._commit_obligation(obligation, producer=False)
         return stored
 
     async def commit_obligation_with_status(
         self, obligation: ReportingObligationRecord
     ) -> tuple[ReportingObligationRecord, bool]:
+        return await self._commit_obligation(obligation, producer=self._standalone_producer_wait())
+
+    def _latest_period_lock_timeout_ms(self, obligation: ReportingObligationRecord) -> int:
+        now = _utc(self._clock()) if self._clock is not None else datetime.now(timezone.utc)
+        end = _utc(obligation.period.end)
+        age = now - end
+        if age >= end - _utc(obligation.period.start):
+            return self._producer_lock_timeout_ms
+        remaining_ms = _DEFAULT_PRODUCER_LOCK_TIMEOUT_MS - age // timedelta(milliseconds=1)
+        return max(1, min(self._producer_lock_timeout_ms, remaining_ms))
+
+    async def _commit_obligation(
+        self, obligation: ReportingObligationRecord, *, producer: bool
+    ) -> tuple[ReportingObligationRecord, bool]:
         key = obligation.generation_key
         async with self._connection() as connection, connection.transaction():
-            await self._lock_account(connection, key.account_id)
+            await self._lock_account(
+                connection,
+                key.account_id,
+                producer=producer,
+                producer_lock_timeout_ms=(
+                    self._latest_period_lock_timeout_ms(obligation)
+                    if producer
+                    else self._producer_lock_timeout_ms
+                ),
+            )
             await self._require_writable_generation(connection, key)
             existing_row = await (
                 await connection.execute(
