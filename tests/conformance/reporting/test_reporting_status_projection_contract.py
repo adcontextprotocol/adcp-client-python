@@ -44,6 +44,10 @@ from ._generation_support import END, START, configuration, obligation_for, revi
 from ._reliable_support import NotificationHarness, reliable_factory
 from .test_reporting_notification_outbox import statement
 
+RETENTION_DEADLINE = (
+    START + timedelta(days=configuration().status_retention_days) + timedelta.resolution
+)
+
 
 @dataclass
 class StatusHarness:
@@ -287,7 +291,9 @@ async def test_exact_expected_recovery_and_second_turn_idle(
     )
     status_operation_7 = await sweepers[0].run_once(account_id="acct_a")
     assert not (status_operation_7).did_work
-    assert all(c.next_due_at is None for c in await h.status.checkpoints(account_id="acct_a"))
+    assert {c.next_due_at for c in await h.status.checkpoints(account_id="acct_a")} == {
+        RETENTION_DEADLINE
+    }
     h.clock.now += timedelta(microseconds=1)
     status_operation_8 = await sweepers[1].run_once(account_id="acct_a")
     assert not (status_operation_8).did_work

@@ -12,7 +12,7 @@ from asyncio import sleep, to_thread
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from secrets import randbelow, token_hex
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -41,6 +41,7 @@ from adcp.reporting.ledger.status_projection import (
     StatusProjectionInput,
     project_status_scope,
     projection_scopes,
+    prove_status_retention,
     status_matches_obligation,
     with_replay_lifecycles,
 )
@@ -456,6 +457,18 @@ def _affected_scopes(
         return None
 
     generations: set[ReportingConfigurationGenerationKey] = set()
+    history = {}
+    for config in value.snapshot.configurations:
+        if config.quarantined or config.activated_at is None:
+            generations.add(config.generation_key)
+        elif not config.owed_set and value.snapshot.as_of - config.activated_at > timedelta(
+            days=config.status_retention_days
+        ):
+            proof = prove_status_retention(
+                (config,), (), as_of=value.snapshot.as_of, period_start=None, period_end=None
+            )
+            for generation, issue in proof.generation_issues:
+                history[generation] = issue.to_wire()
     obligations: set[str] = set()
     parents = {c.generation_key for c in value.snapshot.configurations if c.owed_set}
     for sequence, change in enumerate(value.dirty, value.cursor + 1):
@@ -493,6 +506,11 @@ def _affected_scopes(
             or not previous.publishable
             or (previous.next_due_at is not None and previous.next_due_at <= value.snapshot.as_of)
             or scope.generation_key in generations
+            or (
+                scope.generation_key is not None
+                and scope.generation_key in history
+                and history[scope.generation_key] not in previous.snapshot["issues"]
+            )
             or scope.reporting_obligation_id in obligations
             or (scope.reporting_obligation_id is None and scope.generation_key in parents)
             or any(
@@ -1165,7 +1183,7 @@ class PgStatusNotificationStore:
                 complete_rebuild = due is None or due[0] is None
                 if not complete_rebuild:
                     assert due is not None
-                    snapshot = replace(snapshot, as_of=due[0])
+                    snapshot = replace(snapshot, as_of=due[0].astimezone(timezone.utc))
                 through = cursor
                 dirty: tuple[ReportingStatusDirty, ...] = ()
             else:
@@ -1245,7 +1263,7 @@ class PgStatusNotificationStore:
             ).fetchone()
             if due is None or due[0] is None:
                 return None
-            snapshot = replace(snapshot, as_of=due[0])
+            snapshot = replace(snapshot, as_of=due[0].astimezone(timezone.utc))
             scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
             fired_at = await database_now(connection, self.ledger._clock)
         return _StatusBoundaryInput(

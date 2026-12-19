@@ -16,7 +16,11 @@ from adcp_reporting_storage.outbox.status_pg import (
 from adcp.reporting.ledger import ReportingScheduleSpec, derive_period
 from adcp.reporting.ledger.notification_models import ReportingStatusDirty, ReportingStatusEvidence
 from adcp.reporting.ledger.period_close import DEFAULT_PERIOD_CLOSE_GRACE
-from adcp.reporting.ledger.status_projection import StatusProjectionInput, project_status_scope
+from adcp.reporting.ledger.status_projection import (
+    ReportingStatusSnapshot,
+    StatusProjectionInput,
+    project_status_scope,
+)
 from adcp.reporting.outbox import ReportingStatusScope, ReportingStatusSweeper
 from adcp.reporting.outbox.status import advance_checkpoint
 
@@ -152,6 +156,115 @@ async def test_changed_and_due_scopes_share_a_boundary_and_missing_evidence_rebu
     (change,) = boundary.dirty
     unrelated = replace(change, scope=replace(change.scope, generation_key=future.generation_key))
     assert len(_compare_to_full(replace(boundary, dirty=(unrelated,)))) == len(boundary.scopes)
+
+
+def test_retention_tracks_full_periods_and_expires_the_first_missing_close():
+    config = replace(
+        configuration(),
+        activated_at=START + timedelta(minutes=2),
+        deactivated_at=START + timedelta(minutes=11),
+        schedule=ReportingScheduleSpec("PT5M", "PT5M", period_anchor=START),
+        feed_purpose="pacing",
+        status_retention_days=1,
+    )
+    scope = ReportingStatusScope("acct_a", config.generation_key)
+    expiry = START + timedelta(days=1)
+
+    def at(minutes, offset=timedelta(0)):
+        snapshot = ReportingStatusSnapshot(
+            "acct_a", expiry + timedelta(minutes=minutes) + offset, configurations=(config,)
+        )
+        return project_status_scope(StatusProjectionInput(snapshot, scope))
+
+    before = at(5)
+    assert before.retention.coverage_complete
+    assert before.next_due_at == expiry + timedelta(minutes=5) + timedelta.resolution
+    lost = at(5, timedelta.resolution)
+    assert not lost.retention.coverage_complete
+    assert lost.next_due_at == expiry + timedelta(minutes=10)
+    second = at(10)
+    assert [i.period_start for i in second.issues if i.code == "PRODUCTION_FAILED"] == [
+        START + timedelta(minutes=10)
+    ]
+    assert second.next_due_at == expiry + timedelta(minutes=15)
+    final = at(15)
+    assert [i.code for i in final.issues] == ["HISTORY_UNAVAILABLE"]
+    assert final.next_due_at is None
+
+
+@pytest.mark.parametrize("pending_revision", [False, True])
+async def test_retention_expiry_rechecks_dormant_generation_after_restart(store, pending_revision):
+    status, clock = store
+    retired = replace(configuration(), status_retention_days=1)
+    other = replace(configuration(), delivery_config_id="other")
+    clock.now = START + timedelta(hours=10)
+    for config in (retired, other):
+        await status.ledger.put_configuration(config)
+    closed = await status.ledger.commit_obligation(obligation_for(retired))
+    await status.ledger.commit_revision(*revision_for(closed))
+    await status.baseline(account_id="acct_a")
+    initial = await status.checkpoints(account_id="acct_a")
+    retired_scopes = {c.scope for c in initial if c.scope.generation_key == retired.generation_key}
+    assert len(retired_scopes) == 2
+    expiry = START + timedelta(days=1)
+    first_loss = expiry + timedelta.resolution
+    assert {c.next_due_at for c in initial if c.scope in retired_scopes} == {first_loss}
+
+    clock.now = expiry
+    owner = await status.ledger.commit_obligation(
+        replace(obligation_for(other), reporting_obligation_id="other")
+    )
+    before = await status._boundary_input("acct_a")
+    assert before is not None
+    assert retired_scopes.isdisjoint(_compare_to_full(before))
+    assert (await status.project_one(account_id="acct_a")).did_work
+    assert await status.claim_due(account_id="acct_a") is None
+    for scope in retired_scopes:
+        assert project_status_scope(
+            StatusProjectionInput(before.snapshot, scope)
+        ).retention.coverage_complete
+
+    restarted = PgStatusNotificationStore(status.ledger)
+    clock.now = first_loss
+    lease = await restarted.claim_due(account_id="acct_a")
+    assert lease is not None and lease.scope in retired_scopes and lease.due_at == first_loss
+    if pending_revision:
+        await status.ledger.commit_revision(*revision_for(owner, suffix="other"))
+        boundary = await restarted._boundary_input("acct_a")
+    else:
+        boundary = await restarted._deadline_input("acct_a")
+    assert boundary is not None
+    assert retired_scopes.issubset(_compare_to_full(boundary))
+    assert (await restarted.complete_due(lease)).did_work
+    persisted = {c.scope: c for c in await restarted.checkpoints(account_id="acct_a")}
+    for scope in retired_scopes:
+        full = project_status_scope(StatusProjectionInput(boundary.snapshot, scope))
+        assert not full.retention.coverage_complete
+        assert persisted[scope].snapshot == full.canonical()
+        assert persisted[scope].fingerprint == full.fingerprint
+        assert [issue["code"] for issue in persisted[scope].snapshot["issues"]] == [
+            "HISTORY_UNAVAILABLE"
+        ]
+        assert persisted[scope].next_due_at == expiry + timedelta(hours=1)
+        assert persisted[scope].lease_token is None
+    assert await restarted.claim_due(account_id="acct_a") is None
+    if not pending_revision:
+        clock.advance(timedelta(minutes=1))
+        await status.ledger.commit_revision(*revision_for(owner, suffix="other"))
+        moving = await restarted._boundary_input("acct_a")
+        assert moving is not None
+        assert retired_scopes.issubset(_compare_to_full(moving))
+        assert (await restarted.project_one(account_id="acct_a")).did_work
+    clock.now = expiry + timedelta(hours=1)
+    assert (await ReportingStatusSweeper(restarted).run_once(account_id="acct_a")).events == 2
+    final = await restarted.checkpoints(account_id="acct_a")
+    assert all(c.next_due_at is None for c in final if c.scope in retired_scopes)
+    assert await restarted.claim_due(account_id="acct_a") is None
+    clock.advance(timedelta(hours=1))
+    await status.ledger.put_configuration(replace(other, delivery_config_id="later"))
+    after = await restarted._boundary_input("acct_a")
+    assert after is not None
+    assert retired_scopes.isdisjoint(_compare_to_full(after))
 
 
 async def test_unscoped_change_forces_full_projection(store):

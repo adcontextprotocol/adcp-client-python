@@ -379,7 +379,10 @@ async def test_retained_scopes_outside_current_discovery_are_reprojected_without
     assert [(c.scope, c.fingerprint, c.generation, c.baseline) for c in after] == [
         (c.scope, c.fingerprint, c.generation, c.baseline) for c in before
     ]
-    assert all(c.selector_semantics_version == 2 and c.next_due_at is None for c in after)
+    assert all(
+        c.selector_semantics_version == 2 and c.next_due_at == contract.RETENTION_DEADLINE
+        for c in after
+    )
     destination_operation_8 = await h.status.rebuild_one()
     assert not (destination_operation_8).did_work
     assert not await h.status.outbox.list_events(account_id="acct_a")

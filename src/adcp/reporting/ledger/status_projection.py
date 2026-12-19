@@ -786,6 +786,7 @@ def _project_with_deadlines(
     result, candidates = _project(value)
     if result.intents or not find_next_due_at:
         return result
+    candidates.update(_retention_deadlines(value, result.configurations))
     for at in sorted(candidates):
         if at <= value.snapshot.as_of:
             continue
@@ -793,6 +794,41 @@ def _project_with_deadlines(
         if future.intents or future.fingerprint != result.fingerprint:
             return replace(result, next_due_at=at)
     return result
+
+
+def _last_owned_end(configuration: ReportingConfiguration) -> datetime | None:
+    if configuration.deactivated_at is None:
+        return None
+    return max(
+        (
+            period.end
+            for period in committed_periods(configuration, near_start=configuration.deactivated_at)
+        ),
+        default=None,
+    )
+
+
+def _retention_deadlines(
+    value: StatusProjectionInput, configurations: Sequence[ReportingConfiguration]
+) -> set[datetime]:
+    deadlines: set[datetime] = set()
+    for configuration in configurations:
+        if configuration.owed_set or configuration.quarantined:
+            continue
+        first = next(committed_periods(configuration), None)
+        if first is None:
+            continue
+        start = max(first.start, value.period_start or first.start)
+        end = _last_owned_end(configuration)
+        if value.period_end is not None:
+            end = min(value.period_end, end or value.period_end)
+        if end is not None and end <= start:
+            continue
+        retention = timedelta(days=configuration.status_retention_days)
+        deadlines.add(start + retention + timedelta.resolution)
+        if end is not None:
+            deadlines.add(end + retention)
+    return deadlines
 
 
 @dataclass(frozen=True)
@@ -878,15 +914,7 @@ def prove_status_retention(
             first_start = first.start if first is not None and first.start < as_of else None
             last_end = as_of
             if configuration.deactivated_at is not None:
-                last_end = max(
-                    (
-                        period.end
-                        for period in committed_periods(
-                            configuration, near_start=configuration.deactivated_at
-                        )
-                    ),
-                    default=origin,
-                )
+                last_end = _last_owned_end(configuration) or origin
             if first_start is not None and first_start < floor:
                 add_gap(
                     configuration.generation_key,
@@ -1104,6 +1132,7 @@ def _missing_obligation_issues(
             recovery_deadline = period.expected_at + configuration.automated_recovery_window
             action_required = snapshot.as_of >= recovery_deadline
             deadlines.add(recovery_deadline)
+            deadlines.add(period.end + timedelta(days=configuration.status_retention_days))
             issues.append(
                 ReportingIssue(
                     issue_id=issue_id_for(
