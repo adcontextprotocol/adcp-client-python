@@ -31,6 +31,12 @@ recursive-include schemas/cache/3.1 *.json
 recursive-include schemas/cache/3.1.15 *.json
 recursive-include schemas/cache/3.2 *.json
 recursive-include schemas/cache/3.3 *.json
+# The expanded bundled/ and mcp/ projections repeat the same inlined schemas in
+# every file. setup.py's sdist command writes each version's runtime
+# projections as one schemas/cache/<version>/projections.pack instead, which
+# build_py copies into the wheel.
+prune schemas/cache/*/bundled
+prune schemas/cache/*/mcp
 prune schemas/cache/2.5
 prune schemas/cache/3.2.0-beta.6
 prune schemas/cache/3.2.0-rc.3
