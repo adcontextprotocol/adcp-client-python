@@ -31,12 +31,13 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from functools import cache
-from typing import Any, Literal, NamedTuple, cast
+from functools import cache, wraps
+from time import perf_counter_ns, thread_time_ns
+from typing import Any, Literal, NamedTuple, ParamSpec, TypeVar, cast
 
 from pydantic import TypeAdapter
 from pydantic_core import to_jsonable_python
@@ -79,12 +80,15 @@ from adcp.reporting.ledger.status_projection import (
     status_retained_from,
 )
 from adcp.reporting.ledger.status_snapshot import (
+    _STATUS_PAGE_TIMING,
     ReportingExactRevisionParticipant,
     ReportingStatusWalk,
     ReportingStatusWalkPage,
     ReportingStatusWalkParticipant,
     ReportingStatusWalkRecord,
     StatusWalkRecordKind,
+    _current_status_page_timing,
+    _start_status_page_timing,
 )
 from adcp.reporting.ledger.store import (
     LedgerConflictError,
@@ -373,6 +377,55 @@ def _render_frozen_record(record: ReportingStatusWalkRecord) -> dict[str, Any]:
     return _consumer_status_to_wire(value)
 
 
+_StatusRenderParams = ParamSpec("_StatusRenderParams")
+_StatusRenderResult = TypeVar("_StatusRenderResult")
+
+
+def _timed_status_page_render(
+    render: Callable[_StatusRenderParams, _StatusRenderResult],
+) -> Callable[_StatusRenderParams, _StatusRenderResult]:
+    @wraps(render)
+    def timed(
+        *args: _StatusRenderParams.args, **kwargs: _StatusRenderParams.kwargs
+    ) -> _StatusRenderResult:
+        caller = cast(ReportingStatusCaller, kwargs["caller"])
+        timing = _current_status_page_timing(caller.account_id)
+        timing.render_depth += 1
+        outermost = timing.render_depth == 1
+        wall_started = perf_counter_ns() if outermost else 0
+        cpu_started = thread_time_ns() if outermost else 0
+        try:
+            return render(*args, **kwargs)
+        except Exception as error:
+            timing.outcome = getattr(error, "code", type(error).__name__)
+            raise
+        finally:
+            timing.render_depth -= 1
+            if outermost:
+                timing.render_wall_ns += perf_counter_ns() - wall_started
+                timing.render_thread_cpu_ns += thread_time_ns() - cpu_started
+                timing.emitted = True
+                logger.info(
+                    "Reporting status page timing",
+                    extra={
+                        "account_id": caller.account_id,
+                        "consumer_id": caller.consumer_id,
+                        "status_request_id": timing.request_id,
+                        "status_outcome": timing.outcome,
+                        "status_raw_db_read_ms": timing.raw_db_read_ns / 1_000_000,
+                        "status_json_decode_ms": timing.json_decode_ns / 1_000_000,
+                        "status_lifecycle_projection_ms": timing.lifecycle_projection_ns
+                        / 1_000_000,
+                        "status_compact_walk_serialize_ms": timing.compact_walk_serialize_ns
+                        / 1_000_000,
+                        "status_render_wall_ms": timing.render_wall_ns / 1_000_000,
+                        "status_render_thread_cpu_ms": timing.render_thread_cpu_ns / 1_000_000,
+                    },
+                )
+
+    return timed
+
+
 class ReportingStatusHandler:
     """Render one captured status snapshot using the same pure projection as push.
 
@@ -499,6 +552,7 @@ class ReportingStatusHandler:
         caller: ReportingStatusCaller,
         decoded: dict[str, Any],
     ) -> ReportingStatusWalkPage | None:
+        _start_status_page_timing(caller.account_id)
         _require_owned_cursor(decoded, caller=caller)
         offset = decoded.get("offset")
         if type(offset) is not int or offset < 0:
@@ -511,6 +565,7 @@ class ReportingStatusHandler:
             limit=self._page_limit(request),
         )
 
+    @_timed_status_page_render
     def _render_status_walk_page(
         self,
         request: dict[str, Any],
@@ -626,6 +681,7 @@ class ReportingStatusHandler:
     async def _load(self, caller: ReportingStatusCaller) -> ReportingStatusSnapshot:
         from adcp.reporting.ledger.status_snapshot import ReportingStatusParticipant
 
+        _start_status_page_timing(caller.account_id)
         if isinstance(self._store, ReportingStatusParticipant):
             return await self._store.read_status_snapshot(caller=caller)
         # Optional upgrade: custom stores keep their original structural API.
@@ -738,6 +794,7 @@ class ReportingStatusHandler:
         )
         return response
 
+    @_timed_status_page_render
     def _render_snapshot_result(
         self,
         request: dict[str, Any],
@@ -1063,12 +1120,18 @@ class ReportingStatusHandler:
         )
         if compact:
             filters["walk_format"] = 2
-            walk_id, frozen = _freeze_selection(
-                entries,
-                projections,
-                projection_statuses,
-                [snapshot_id, lower, _iso(snapshot.as_of), header],
-            )
+            freeze_started = perf_counter_ns()
+            try:
+                walk_id, frozen = _freeze_selection(
+                    entries,
+                    projections,
+                    projection_statuses,
+                    [snapshot_id, lower, _iso(snapshot.as_of), header],
+                )
+            finally:
+                timing = _STATUS_PAGE_TIMING.get()
+                if timing is not None and timing.account_id == caller.account_id:
+                    timing.compact_walk_serialize_ns += perf_counter_ns() - freeze_started
         else:
             rendered = []
             for ordinal, (kind, record) in enumerate(entries, start=start):

@@ -84,7 +84,7 @@ from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from time import monotonic
+from time import monotonic, perf_counter_ns
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 from uuid import uuid4
 
@@ -3732,6 +3732,7 @@ class PgReportingLedgerStore:
     ) -> ReportingStatusWalkPage | None:
         """Read one bounded ordinal slice while fencing expiry cleanup."""
         from adcp.reporting.ledger.status_snapshot import (
+            _STATUS_PAGE_TIMING,
             ReportingStatusWalk,
             ReportingStatusWalkPage,
             ReportingStatusWalkRecord,
@@ -3740,6 +3741,7 @@ class PgReportingLedgerStore:
 
         compact = walk_id.startswith("rplw2_")
         async with self._status_connection() as connection:
+            read_started = perf_counter_ns()
             if not await self._status_walks_ready(connection):
                 return None
             if compact:
@@ -3784,6 +3786,9 @@ class PgReportingLedgerStore:
                             (walk_id, offset, limit),
                         )
                     ).fetchall()
+        timing = _STATUS_PAGE_TIMING.get()
+        if timing is not None and timing.account_id == caller.account_id:
+            timing.raw_db_read_ns += perf_counter_ns() - read_started
         expected = min(limit, max(0, int(row[9]) - offset))
         if len(record_rows) != expected or any(
             int(item[0]) != offset + index for index, item in enumerate(record_rows)

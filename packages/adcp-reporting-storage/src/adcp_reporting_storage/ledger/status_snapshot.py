@@ -13,6 +13,7 @@ import asyncio
 import json
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from time import perf_counter_ns
 from typing import TYPE_CHECKING, Any
 
 from adcp.reporting.ledger.notification_models import ReportingNotificationError
@@ -23,6 +24,7 @@ from adcp.reporting.ledger.status_projection import (
     lifecycle_intents,
 )
 from adcp.reporting.ledger.status_snapshot import (
+    _STATUS_PAGE_TIMING,
     ReportingExactRevisionRead,
     exact_revision_read,
     snapshot_from_storage,
@@ -66,18 +68,24 @@ def _snapshot_from_text_rows(
     as_of: datetime,
     rows: dict[str, list[str] | str],
 ) -> ReportingStatusSnapshot:
-    raw: dict[str, Any] = {"account_id": account_id, "as_of": as_of.isoformat()}
-    raw.update(
-        {
-            key: (
-                json.loads(values)
-                if isinstance(values, str)
-                else [json.loads(value) for value in values]
-            )
-            for key, values in rows.items()
-        }
-    )
-    return snapshot_from_storage(raw)
+    started = perf_counter_ns()
+    try:
+        raw: dict[str, Any] = {"account_id": account_id, "as_of": as_of.isoformat()}
+        raw.update(
+            {
+                key: (
+                    json.loads(values)
+                    if isinstance(values, str)
+                    else [json.loads(value) for value in values]
+                )
+                for key, values in rows.items()
+            }
+        )
+        return snapshot_from_storage(raw)
+    finally:
+        timing = _STATUS_PAGE_TIMING.get()
+        if timing is not None and timing.account_id == account_id:
+            timing.json_decode_ns += perf_counter_ns() - started
 
 
 async def read_status_evidence_on(
@@ -266,6 +274,7 @@ async def read_snapshot_rows_on(
     from adcp_reporting_storage.outbox.pg import database_now
 
     at = as_of or await database_now(connection, clock)
+    started = perf_counter_ns()
     raw: dict[str, list[str] | str] = {}
     for key, table in _TABLES.items():
         if key == "issue_scopes" and not include_issue_scopes:
@@ -300,6 +309,9 @@ async def read_snapshot_rows_on(
     ).fetchall()
     if owed:
         raw["owed_sets"] = [row[0] for row in owed]
+    timing = _STATUS_PAGE_TIMING.get()
+    if timing is not None and timing.account_id == account_id:
+        timing.raw_db_read_ns += perf_counter_ns() - started
     return at, raw
 
 
@@ -324,9 +336,15 @@ async def read_snapshot_on(
 def project_snapshot(snapshot: ReportingStatusSnapshot) -> ReportingStatusSnapshot:
     from adcp.reporting.outbox.status import settled_replay
 
-    if any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
-        return snapshot
-    return settled_replay(snapshot)
+    started = perf_counter_ns()
+    try:
+        if any(intent.action == "retire_mismatch" for intent in lifecycle_intents(snapshot)):
+            return snapshot
+        return settled_replay(snapshot)
+    finally:
+        timing = _STATUS_PAGE_TIMING.get()
+        if timing is not None and timing.account_id == snapshot.account_id:
+            timing.lifecycle_projection_ns += perf_counter_ns() - started
 
 
 def project_snapshot_rows(

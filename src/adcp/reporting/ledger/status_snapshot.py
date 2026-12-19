@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
+from uuid import uuid4
 
 from adcp.reporting._timestamp import aware_timestamp
 from adcp.reporting.ledger.models import ConsumerStatusRecord, ReportingConfigurationGenerationKey
@@ -26,6 +28,39 @@ if TYPE_CHECKING:
         ReportingRevisionRecord,
     )
     from adcp.reporting.ledger.store import InMemoryReportingLedgerStore
+
+
+@dataclass(slots=True)
+class _StatusPageTiming:
+    request_id: str
+    account_id: str
+    raw_db_read_ns: int = 0
+    json_decode_ns: int = 0
+    lifecycle_projection_ns: int = 0
+    compact_walk_serialize_ns: int = 0
+    render_wall_ns: int = 0
+    render_thread_cpu_ns: int = 0
+    render_depth: int = 0
+    outcome: str = "ok"
+    emitted: bool = False
+
+
+_STATUS_PAGE_TIMING: ContextVar[_StatusPageTiming | None] = ContextVar(
+    "reporting_status_page_timing", default=None
+)
+
+
+def _start_status_page_timing(account_id: str) -> _StatusPageTiming:
+    timing = _StatusPageTiming(uuid4().hex, account_id)
+    _STATUS_PAGE_TIMING.set(timing)
+    return timing
+
+
+def _current_status_page_timing(account_id: str) -> _StatusPageTiming:
+    timing = _STATUS_PAGE_TIMING.get()
+    if timing is None or timing.account_id != account_id or timing.emitted:
+        return _start_status_page_timing(account_id)
+    return timing
 
 
 @runtime_checkable
