@@ -31,6 +31,10 @@
     "enabled": true,
     "fingerprint": "1f539b84d6adb1a8577add320aabb81fdd5c614ad01b46c7b77eb55b995a6556"
   },
+  "column:reporting_adjustments.media_buy_deltas": {
+    "enabled": true,
+    "fingerprint": "1f539b84d6adb1a8577add320aabb81fdd5c614ad01b46c7b77eb55b995a6556"
+  },
   "column:reporting_adjustments.reason_code": {
     "enabled": true,
     "fingerprint": "10ccaa0dc3b93d48a1f32c7ef2352a11676632e1e871d77ef9ef4393eea15d27"
@@ -1407,9 +1411,25 @@
     "enabled": true,
     "fingerprint": "3dd08bbc446317552434fb91bebd96e2a534395454b436910450f909ce2ab88e"
   },
+  "function:reporting_adjustment_digest_prepare_v2()": {
+    "enabled": true,
+    "fingerprint": "2f8197e6d004626000171f2b91734a0a889d64c9b910c7a1364c51cebee60efe"
+  },
+  "function:reporting_adjustment_digest_restore_v2()": {
+    "enabled": true,
+    "fingerprint": "abb7510b446e22bf0448069a8f3145200fc3ed0577e62998b234f42aa48e3607"
+  },
+  "function:reporting_adjustment_digest_v2(adjustment reporting_adjustments, include_media_buy_deltas boolean)": {
+    "enabled": true,
+    "fingerprint": "8b6973bc59840ea522db87f421a83517fa2bd49ec9c155da9ef8c5b125ff665a"
+  },
   "function:reporting_adjustment_evidence_immutable()": {
     "enabled": true,
     "fingerprint": "f07c8764de8ffd0eec4829ee0389e4f9cb3daba6d760d0435d7f09b0c5606802"
+  },
+  "function:reporting_adjustment_media_buy_deltas_immutable()": {
+    "enabled": true,
+    "fingerprint": "d9d1d539fea9960a29386082613fb7071c6214422e6cc945ce4bad63144e30d8"
   },
   "function:reporting_canonical_evidence_immutable()": {
     "enabled": true,
@@ -1847,6 +1867,10 @@
     "enabled": true,
     "fingerprint": "70bd402e03e71714681d5caf0acf8ce5a1fae64cf5d14caa485c6761080e0e25"
   },
+  "trigger:reporting_adjustments.reporting_adjustment_media_buy_deltas_immutable": {
+    "enabled": true,
+    "fingerprint": "0c0eb28809e1254bd6bcb3ab25a41c16d95314759cb73447f640acbe0ab8eb96"
+  },
   "trigger:reporting_adjustments.reporting_reconciliation_reference_immutable": {
     "enabled": true,
     "fingerprint": "11b33052e2c9e40c162bdbfdcc10188e016a8ea1bc9bd66120cc0b69298d2a81"
@@ -1887,6 +1911,10 @@
     "enabled": true,
     "fingerprint": "e9133d6ff27212ad9063deda358da1b6924dbad7fe282b6c5e1c48dab5d819eb"
   },
+  "trigger:reporting_reconciliation_records.reporting_adjustment_digest_prepare_v2": {
+    "enabled": true,
+    "fingerprint": "4dfc19c632611c766c78605a007d7d111f17343843da2de8d7f5a753b2332ef8"
+  },
   "trigger:reporting_reconciliation_records.reporting_receipt_advance": {
     "enabled": true,
     "fingerprint": "5b7031343fbc033de18e0f86820c10bcebf7678e1b2a94ff699b4dfee69b7e44"
@@ -1898,6 +1926,10 @@
   "trigger:reporting_reconciliation_records.reporting_reconciliation_immutable": {
     "enabled": true,
     "fingerprint": "ddc7d20fc1283201bdb122d19850b7dbfb3c2aabc272c4edd77fe8aefb9efed6"
+  },
+  "trigger:reporting_reconciliation_records.reporting_z_adjustment_digest_restore_v2": {
+    "enabled": true,
+    "fingerprint": "9df41e02b265c6f99ef15f48b6d273a181799737fdfcae5838e8bbd6283f9f2d"
   },
   "trigger:reporting_revisions.reporting_canonical_evidence_immutable": {
     "enabled": true,

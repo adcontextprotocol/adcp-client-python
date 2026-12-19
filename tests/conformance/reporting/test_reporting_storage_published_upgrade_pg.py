@@ -279,7 +279,7 @@ def _rest(*, contract: bool = True) -> list[str]:
 #: The contract steps: applied to an expanded ledger only with ``contract=True``.
 CONTRACT_VERSIONS = ["0007"]
 #: Additive migrations after the contract step: applied even while it is held.
-ADDITIVE_AFTER_CONTRACT = ["0008", "0009", "0010", "0011", "0012"]
+ADDITIVE_AFTER_CONTRACT = ["0008", "0009", "0010", "0011", "0012", "0013"]
 #: The objects that exist only while a ledger is expanded (catalog lines).
 EXPANDED_LEDGER = {
     "constraint reporting_configurations reporting_configurations_generation_key",
@@ -577,7 +577,7 @@ async def test_adcp_b4_fails_on_the_published_storage_and_upgrades_with_this_one
     b4_with_this_storage: Path,
     workspace: Path,
 ) -> None:
-    """The reported failure; this storage (contract 5) then refuses adcp 10.0.0b4 (contract 2)."""
+    """The reported failure; this storage (contract 6) then refuses adcp 10.0.0b4 (contract 2)."""
     storage, python = published
     if storage != "0.2.0b0":
         pytest.skip("the 10.0.0b4 pairing concerns the 0.2.0b0 ledger")
@@ -588,7 +588,7 @@ async def test_adcp_b4_fails_on_the_published_storage_and_upgrades_with_this_one
         )
         assert "offering_id" in failed.get("error", ""), failed  # #1763, reproduced
         versions = await _versions(pool)
-        with pytest.raises(AssertionError, match="implements contract 5"):
+        with pytest.raises(AssertionError, match="implements contract 6"):
             await asyncio.to_thread(
                 _run, b4_with_this_storage, _settings(pool, "upgrade"), cwd=workspace
             )
@@ -1053,6 +1053,7 @@ async def test_a_ledger_the_published_0_2_0b1_widened_counts_as_contracted(
             or "adcp_reporting_stabilization_checkpoints" in line
             or "adcp_reporting_period_leases" in line
             or "data_through_precision" in line
+            or "media_buy_deltas" in line
             for line in set(booted) - set(before)
         ), sorted(set(booted) - set(before))
         before = booted
@@ -1096,6 +1097,7 @@ async def test_migrate_holds_the_contract_step_and_status_says_when_to_run_it(
         assert "would apply 0010 reporting_finality_evidence\n" in planned
         assert "would apply 0011 reporting_data_through_precision\n" in planned
         assert "would apply 0012 reporting_status_walks\n" in planned
+        assert "would apply 0013 reporting_adjustment_media_buy_deltas\n" in planned
         assert (
             "not applied 0007 reporting_contract_generation_keys (contract): run"
             f' "python -m adcp migrate --contract" {when}'
@@ -1110,24 +1112,26 @@ async def test_migrate_holds_the_contract_step_and_status_says_when_to_run_it(
         assert "applied 0010 reporting_finality_evidence\n" in applied
         assert "applied 0011 reporting_data_through_precision\n" in applied
         assert "applied 0012 reporting_status_walks\n" in applied
+        assert "applied 0013 reporting_adjustment_media_buy_deltas\n" in applied
         assert "not applied 0007 reporting_contract_generation_keys (contract)" in applied
         await postgres_storage(pool=pool).check_schema()  # starts: only the contract pends
 
         assert await _run(dsn, status=True, dry_run=False) == 0
         status = capsys.readouterr().out.strip().splitlines()
-        assert status[-7] == (
+        assert status[-8] == (
             "0007 reporting_contract_generation_keys: pending  [contract: run"
             f" {when}: python -m adcp migrate --contract]"
         )
-        assert status[-6].startswith("0008 reporting_issue_events: applied ")
-        assert status[-5].startswith("0009 reporting_all_media_buys: applied ")
-        assert status[-4].startswith("0010 reporting_finality_evidence: applied ")
-        assert status[-3].startswith("0011 reporting_data_through_precision: applied ")
-        assert status[-2].startswith("0012 reporting_status_walks: applied ")
+        assert status[-7].startswith("0008 reporting_issue_events: applied ")
+        assert status[-6].startswith("0009 reporting_all_media_buys: applied ")
+        assert status[-5].startswith("0010 reporting_finality_evidence: applied ")
+        assert status[-4].startswith("0011 reporting_data_through_precision: applied ")
+        assert status[-3].startswith("0012 reporting_status_walks: applied ")
+        assert status[-2].startswith("0013 reporting_adjustment_media_buy_deltas: applied ")
         assert status[-1] == (
             f'up to date except the contract step: run "python -m adcp migrate --contract" {when}'
         )
-        assert describe(await migration_status(pool))[-6] == status[-7]
+        assert describe(await migration_status(pool))[-7] == status[-8]
         _all_ok(await _old_pod(python, pool, workspace, notifications=False, ordinal=2))
 
         assert await _run(dsn, status=False, dry_run=False, contract=True) == 0
