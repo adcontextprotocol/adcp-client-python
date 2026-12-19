@@ -177,7 +177,7 @@ async def test_stale_received_grace_and_escalation_share_exact_next_deadline(
     )
     sweep = ReportingStatusSweeper(h.status)
     if escalation_seconds == 0:
-        assert checkpoint.next_due_at is None
+        assert checkpoint.next_due_at == _status_contract.RETENTION_DEADLINE
     else:
         expected = h.clock() + timedelta(seconds=min(3600, escalation_seconds or 3600))
         assert checkpoint.next_due_at == expected
@@ -232,7 +232,9 @@ async def test_revision_invalidates_claimed_candidate_and_clears_on_first_turn(
     status_operation_7 = await h.status.complete_due(lease)
     assert (status_operation_7).did_work
     assert [e.cause.health for e in await h.events()] == ["complete"]
-    assert all(c.next_due_at is None for c in await h.status.checkpoints(account_id="acct_a"))
+    assert {c.next_due_at for c in await h.status.checkpoints(account_id="acct_a")} == {
+        _status_contract.RETENTION_DEADLINE
+    }
     status_operation_8 = await ReportingStatusSweeper(h.status).run_once(account_id="acct_a")
     assert not (status_operation_8).did_work
 
@@ -305,7 +307,9 @@ async def test_activity_after_due_claim_repairs_candidate_without_stale_escalati
     ).handle({}, caller=ReportingStatusCaller("acct_a", "buyer"))
     assert events[0].cause.health == summary["health"]
     assert events[0].cause.issue_ids == tuple(sorted(i["issue_id"] for i in summary["issues"]))
-    assert all(c.next_due_at is None for c in await h.status.checkpoints(account_id="acct_a"))
+    assert {c.next_due_at for c in await h.status.checkpoints(account_id="acct_a")} == {
+        _status_contract.RETENTION_DEADLINE
+    }
     status_operation_10 = await ReportingStatusSweeper(h.status).run_once(account_id="acct_a")
     assert not (status_operation_10).did_work
     status_operation_11 = await h.status.project_one(account_id="acct_a")

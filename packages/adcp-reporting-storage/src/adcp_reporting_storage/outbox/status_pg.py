@@ -12,7 +12,7 @@ from asyncio import sleep, to_thread
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from secrets import randbelow, token_hex
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -21,6 +21,7 @@ from pydantic import TypeAdapter
 from adcp._deferred_adapters import deferred_adapter
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryRecord
 from adcp.reporting.ledger.models import (
+    ReportingConfigurationGenerationKey,
     ReportingDeliveryEscalation,
     ReportingIssueLifecycle,
     ledger_asdict,
@@ -38,9 +39,10 @@ from adcp.reporting.ledger.notification_models import (
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusProjectionInput,
-    StatusProjectionResult,
     project_status_scope,
     projection_scopes,
+    prove_status_retention,
+    status_matches_obligation,
     with_replay_lifecycles,
 )
 from adcp.reporting.ledger.status_snapshot import snapshot_from_storage
@@ -347,6 +349,7 @@ class _StatusBoundaryInput:
     consumer_status_enabled: bool = True
     enqueue: bool = True
     baseline: bool = False
+    dirty: tuple[ReportingStatusDirty, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -398,6 +401,131 @@ def _checkpoint_batches(
     return tuple(batches)
 
 
+def _changed_obligations(
+    snapshot: ReportingStatusSnapshot, change: ReportingStatusDirty
+) -> set[str] | None:
+    key = change.scope.generation_key
+    evidence = change.after
+    if key is None or evidence is None:
+        return None
+    if change.reason == "consumer_status":
+        if evidence.record_kind != "consumer_status":
+            return None
+        ids = {evidence.record_id}
+        if change.before is not None:
+            ids.add(change.before.record_id)
+        statements = [
+            s for s in snapshot.statuses if s.reporting_status_id in ids and s.generation_key == key
+        ]
+        if len(statements) != len(ids):
+            return None
+        return {
+            o.reporting_obligation_id
+            for o in snapshot.obligations
+            if any(status_matches_obligation(s, o) for s in statements)
+        }
+
+    obligation_id = change.scope.reporting_obligation_id
+    if obligation_id is None:
+        return None
+    owners = snapshot._index.obligations_with_id(obligation_id)
+    if len(owners) != 1 or owners[0].generation_key != key:
+        return None
+    if change.reason == "obligation":
+        if evidence.record_kind == "obligation" and evidence.record_id == obligation_id:
+            return {obligation_id}
+    elif change.reason in {"revision", "readability"}:
+        if evidence.record_kind == "revision" and any(
+            r.reporting_revision_id == evidence.record_id
+            for r in snapshot._index.revisions_of(obligation_id)
+        ):
+            return {obligation_id}
+    return None
+
+
+def _affected_scopes(
+    value: _StatusBoundaryInput,
+) -> set[ReportingStatusScope] | None:
+    if (
+        value.baseline
+        or value.rebuilding
+        or value.reconciliation is not None
+        or not value.consumer_status_enabled
+        or value.through - value.cursor != len(value.dirty)
+        or (not value.dirty and not value.requires_no_boundary)
+    ):
+        return None
+
+    generations: set[ReportingConfigurationGenerationKey] = set()
+    history = {}
+    for config in value.snapshot.configurations:
+        if config.quarantined or config.activated_at is None:
+            generations.add(config.generation_key)
+        elif not config.owed_set and value.snapshot.as_of - config.activated_at > timedelta(
+            days=config.status_retention_days
+        ):
+            proof = prove_status_retention(
+                (config,), (), as_of=value.snapshot.as_of, period_start=None, period_end=None
+            )
+            for generation, issue in proof.generation_issues:
+                history[generation] = issue.to_wire()
+    obligations: set[str] = set()
+    parents = {c.generation_key for c in value.snapshot.configurations if c.owed_set}
+    for sequence, change in enumerate(value.dirty, value.cursor + 1):
+        key = change.scope.generation_key
+        if (
+            change.sequence != sequence
+            or key is None
+            or key.account_id != value.snapshot.account_id
+        ):
+            return None
+        if change.reason == "configuration":
+            if (
+                change.after is None
+                or change.after.record_kind != "configuration"
+                or change.after.record_id != key.delivery_config_id
+                or change.after.record_version != key.delivery_config_version
+            ):
+                return None
+            generations.add(key)
+            continue
+        affected = _changed_obligations(value.snapshot, change)
+        if affected is None:
+            return None
+        parents.add(key)
+        obligations.update(affected)
+
+    selected: set[ReportingStatusScope] = set()
+    for scope, previous in zip(value.scopes, value.checkpoints, strict=True):
+        if previous is not None and (
+            previous.source_sequence != value.cursor or previous.scope != scope
+        ):
+            return None
+        if (
+            previous is None
+            or not previous.publishable
+            or (previous.next_due_at is not None and previous.next_due_at <= value.snapshot.as_of)
+            or scope.generation_key in generations
+            or (
+                scope.generation_key is not None
+                and scope.generation_key in history
+                and history[scope.generation_key] not in previous.snapshot["issues"]
+            )
+            or scope.reporting_obligation_id in obligations
+            or (scope.reporting_obligation_id is None and scope.generation_key in parents)
+            or any(
+                issue["code"] == "REVISION_UNREADABLE"
+                or (
+                    issue["code"] == "PRODUCTION_FAILED"
+                    and not issue.get("reporting_obligation_id")
+                )
+                for issue in previous.snapshot["issues"]
+            )
+        ):
+            selected.add(scope)
+    return selected
+
+
 def _prepare_status_boundary(
     value: _StatusBoundaryInput,
     escalation: ReportingDeliveryEscalation | None,
@@ -414,8 +542,13 @@ def _prepare_status_boundary(
         or persisted_scopes.get(issue.issue_id) != scopes.get(issue.issue_id)
     )
     lifecycle_write_ids = {issue.issue_id for issue in lifecycle_writes}
-    results: tuple[StatusProjectionResult, ...] = tuple(
-        project_status_scope(
+    selected = None if lifecycle_writes else _affected_scopes(value)
+    advanced: list[tuple[StatusCheckpoint, ReportingDomainEvent | None]] = []
+    for scope, checkpoint in zip(value.scopes, value.checkpoints, strict=True):
+        if selected is not None and scope not in selected and checkpoint is not None:
+            advanced.append((replace(checkpoint, source_sequence=value.through), None))
+            continue
+        result = project_status_scope(
             StatusProjectionInput(
                 snapshot,
                 scope,
@@ -424,19 +557,16 @@ def _prepare_status_boundary(
                 consumer_status_enabled=value.consumer_status_enabled,
             )
         )
-        for scope in value.scopes
-    )
-    advanced = tuple(
-        advance_checkpoint(
-            checkpoint,
-            result,
-            fired_at=value.fired_at,
-            source_sequence=value.through,
-            baseline=value.baseline,
-            revision_transition=value.revision_transition,
+        advanced.append(
+            advance_checkpoint(
+                checkpoint,
+                result,
+                fired_at=value.fired_at,
+                source_sequence=value.through,
+                baseline=value.baseline,
+                revision_transition=value.revision_transition,
+            )
         )
-        for checkpoint, result in zip(value.checkpoints, results, strict=True)
-    )
     return _PreparedStatusBoundary(
         value.cursor,
         value.through,
@@ -1053,7 +1183,7 @@ class PgStatusNotificationStore:
                 complete_rebuild = due is None or due[0] is None
                 if not complete_rebuild:
                     assert due is not None
-                    snapshot = replace(snapshot, as_of=due[0])
+                    snapshot = replace(snapshot, as_of=due[0].astimezone(timezone.utc))
                 through = cursor
                 dirty: tuple[ReportingStatusDirty, ...] = ()
             else:
@@ -1087,6 +1217,7 @@ class PgStatusNotificationStore:
             rebuilding,
             complete_rebuild,
             rebuilding and row is None,
+            dirty=dirty,
         )
 
     async def _deadline_input(self, account_id: str) -> _StatusBoundaryInput | None:
@@ -1132,7 +1263,7 @@ class PgStatusNotificationStore:
             ).fetchone()
             if due is None or due[0] is None:
                 return None
-            snapshot = replace(snapshot, as_of=due[0])
+            snapshot = replace(snapshot, as_of=due[0].astimezone(timezone.utc))
             scopes, checkpoints = await self._checkpoint_input_on(connection, snapshot)
             fired_at = await database_now(connection, self.ledger._clock)
         return _StatusBoundaryInput(
