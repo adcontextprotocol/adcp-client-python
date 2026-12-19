@@ -97,9 +97,9 @@ async def test_whole_summary_and_periods_schema_including_empty_scope(status_har
             assert response["coverage"]["evaluated_at"] == response["ledger_as_of"]
             assert response["obligation_counts"]["total"] == 0
         if case == "history":
-            assert response["health"] == "action_required"
-            assert not response["scope"]["coverage_complete"]
-            assert any(i["code"] == "HISTORY_UNAVAILABLE" for i in response["issues"])
+            assert response["health"] == "complete"
+            assert response["scope"]["coverage_complete"]
+            assert not any(i["code"] == "HISTORY_UNAVAILABLE" for i in response["issues"])
         if case == "media":
             assert not response["scope"]["all_accessible_media_buys"]
             assert response["scope"]["media_buy_ids"] == ["mb_acct_a"]
@@ -238,7 +238,7 @@ async def test_period_feed_media_filters_bind_cursor_and_match_connection_bound_
     assert project_status_scope(replace(value, period_end=NOW)).fingerprint != result.fingerprint
 
 
-async def test_mixed_generation_retention_uses_the_latest_common_boundary(status_harness):
+async def test_mixed_generation_retention_keeps_pre_activation_history(status_harness):
     h = status_harness
     h.clock.now = START + timedelta(days=30)
     older = replace(configuration(), status_retention_days=30)
@@ -256,12 +256,36 @@ async def test_mixed_generation_retention_uses_the_latest_common_boundary(status
         {"period": {"start": START.isoformat(), "end": h.clock().isoformat()}}, caller=CALLER
     )
     validate_read(response)
-    assert response["scope"]["ledger_retained_from"] == newer.activated_at.isoformat().replace(
-        "+00:00", "Z"
-    )
+    assert response["scope"]["ledger_retained_from"] == START.isoformat().replace("+00:00", "Z")
+    assert response["scope"]["coverage_complete"] is True
     assert response["health"] == "action_required"
-    assert [issue["code"] for issue in response["issues"]].count("HISTORY_UNAVAILABLE") == 2
+    assert [issue["code"] for issue in response["issues"]].count("HISTORY_UNAVAILABLE") == 0
     assert [issue["code"] for issue in response["issues"]].count("PRODUCTION_FAILED") == 2
+
+
+async def test_expired_older_generation_keeps_history_unavailable(status_harness):
+    h = status_harness
+    h.clock.now = START + timedelta(days=30)
+    older = replace(configuration(), status_retention_days=7)
+    newer = replace(
+        older,
+        delivery_config_version=2,
+        status_retention_days=30,
+        activated_at=START + timedelta(days=25),
+        deactivated_at=None,
+    )
+    for config in (older, newer):
+        await h.ledger.put_configuration(config)
+    response = await ReportingStatusHandler(h.ledger).handle(
+        {"period": {"start": START.isoformat(), "end": h.clock().isoformat()}}, caller=CALLER
+    )
+    validate_read(response)
+    assert response["scope"]["coverage_complete"] is False
+    assert {
+        (issue["delivery_config_id"], issue["delivery_config_version"])
+        for issue in response["issues"]
+        if issue["code"] == "HISTORY_UNAVAILABLE"
+    } == {(older.delivery_config_id, older.delivery_config_version)}
 
 
 @pytest.mark.parametrize(

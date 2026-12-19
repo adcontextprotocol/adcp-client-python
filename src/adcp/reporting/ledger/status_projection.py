@@ -14,6 +14,7 @@ from copy import copy
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import cached_property
+from itertools import chain
 from time import thread_time_ns
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -414,6 +415,7 @@ class StatusProjectionResult:
     intents: tuple[StatusLifecycleIntent, ...]
     scope_closed: bool
     fingerprint: str
+    retention: StatusRetentionProof
 
     @property
     def publishable(self) -> bool:
@@ -793,20 +795,147 @@ def _project_with_deadlines(
     return result
 
 
-def status_retained_from(
-    configurations: Sequence[ReportingConfiguration], as_of: datetime
-) -> datetime:
-    """The common provable horizon is the latest per-generation boundary."""
-    return max(
-        (
+@dataclass(frozen=True)
+class StatusRetentionProof:
+    period_start: datetime
+    retained_from: datetime
+    coverage_complete: bool
+    generation_issues: tuple[tuple[ReportingConfigurationGenerationKey, ReportingIssue], ...]
+
+
+def prove_status_retention(
+    configurations: Sequence[ReportingConfiguration],
+    obligations: Sequence[ReportingObligationRecord],
+    *,
+    as_of: datetime,
+    period_start: datetime | None,
+    period_end: datetime | None,
+) -> StatusRetentionProof:
+    known = {configuration.generation_key for configuration in configurations}
+    obligations_by_generation: dict[
+        ReportingConfigurationGenerationKey, list[ReportingObligationRecord]
+    ] = {}
+    for obligation in obligations:
+        obligations_by_generation.setdefault(obligation.generation_key, []).append(obligation)
+
+    def lifecycle_origin(configuration: ReportingConfiguration) -> datetime:
+        if configuration.activated_at is not None:
+            return min(configuration.activated_at, as_of)
+        records = obligations_by_generation.get(configuration.generation_key, ())
+        if records:
+            return min(record.period.start for record in records)
+        if configuration.quarantined:
+            return as_of - timedelta(days=configuration.status_retention_days)
+        return as_of
+
+    origin = min(
+        chain(
+            (lifecycle_origin(configuration) for configuration in configurations),
             (
-                max(as_of - timedelta(days=c.status_retention_days), min(c.activated_at, as_of))
-                if c.activated_at is not None
-                else as_of - timedelta(days=c.status_retention_days)
-            )
-            for c in configurations
+                obligation.period.start
+                for obligation in obligations
+                if obligation.generation_key not in known
+            ),
         ),
         default=as_of,
+    )
+    start = period_start or origin
+    end = min(period_end or as_of, as_of)
+    missing: list[tuple[ReportingConfigurationGenerationKey, str, datetime, datetime]] = []
+
+    def add_gap(
+        generation: ReportingConfigurationGenerationKey,
+        feed_purpose: str,
+        missing_start: datetime,
+        missing_end: datetime,
+    ) -> None:
+        if missing_start < missing_end:
+            missing.append((generation, feed_purpose, missing_start, missing_end))
+
+    if origin < as_of:
+        for configuration in configurations:
+            if (
+                configuration.quarantined
+                or (
+                    configuration.activated_at is None
+                    and not configuration.owed_set
+                    and obligations_by_generation.get(configuration.generation_key)
+                )
+                or (
+                    configuration.deactivated_at is not None
+                    and configuration.activated_at is not None
+                    and configuration.deactivated_at < configuration.activated_at
+                )
+            ):
+                add_gap(configuration.generation_key, configuration.feed_purpose, origin, as_of)
+                continue
+            if configuration.activated_at is None or configuration.owed_set:
+                continue
+            floor = as_of - timedelta(days=configuration.status_retention_days)
+            if floor <= origin:
+                continue
+            first = next(committed_periods(configuration, near_start=origin), None)
+            first_start = first.start if first is not None and first.start < as_of else None
+            last_end = as_of
+            if configuration.deactivated_at is not None:
+                last_end = max(
+                    (
+                        period.end
+                        for period in committed_periods(
+                            configuration, near_start=configuration.deactivated_at
+                        )
+                    ),
+                    default=origin,
+                )
+            if first_start is not None and first_start < floor:
+                add_gap(
+                    configuration.generation_key,
+                    configuration.feed_purpose,
+                    max(origin, first_start),
+                    min(as_of, floor, last_end),
+                )
+        for generation, records in obligations_by_generation.items():
+            if generation in known:
+                continue
+            add_gap(
+                generation,
+                records[0].feed_purpose,
+                min(record.period.start for record in records),
+                min(as_of, max(record.period.end for record in records)),
+            )
+    issues = tuple(
+        (
+            generation,
+            ReportingIssue(
+                issue_id=issue_id_for(
+                    "history-unavailable-v1",
+                    generation.account_id,
+                    generation.delivery_config_id,
+                    generation.delivery_config_version,
+                    *((generation.offering_id,) if generation.offering_id is not None else ()),
+                    (period_start or max(start, missing_start)).isoformat(),
+                    period_end.isoformat() if period_end is not None else "",
+                ),
+                code="HISTORY_UNAVAILABLE",
+                severity="action_required",
+                responsible_party="seller",
+                recommended_action="contact_seller",
+                delivery_config_id=generation.delivery_config_id,
+                delivery_config_version=generation.delivery_config_version,
+                feed_purpose=feed_purpose,
+                period_start=max(start, missing_start),
+                period_end=min(end, missing_end),
+                message="The requested horizon predates retained reporting evidence.",
+            ),
+        )
+        for generation, feed_purpose, missing_start, missing_end in missing
+        if missing_end > start and missing_start < end
+    )
+    return StatusRetentionProof(
+        start,
+        max((missing_end for _, _, _, missing_end in missing), default=origin),
+        not issues,
+        issues,
     )
 
 
@@ -837,38 +966,6 @@ def period_selected(
     """One half-open intersection rule for records and aggregate projection."""
     return (requested_start is None or end > requested_start) and (
         requested_end is None or start < requested_end
-    )
-
-
-def _retained_history_issues(
-    value: StatusProjectionInput,
-    configurations: Sequence[ReportingConfiguration],
-) -> tuple[ReportingIssue, ...]:
-    retained_from = status_retained_from(configurations, value.snapshot.as_of)
-    if value.period_start is None or value.period_start >= retained_from:
-        return ()
-    return tuple(
-        ReportingIssue(
-            issue_id=issue_id_for(
-                "history-unavailable-v1",
-                value.snapshot.account_id,
-                configuration.delivery_config_id,
-                configuration.delivery_config_version,
-                value.period_start.isoformat(),
-                value.period_end.isoformat() if value.period_end else "",
-            ),
-            code="HISTORY_UNAVAILABLE",
-            severity="action_required",
-            responsible_party="seller",
-            recommended_action="contact_seller",
-            delivery_config_id=configuration.delivery_config_id,
-            delivery_config_version=configuration.delivery_config_version,
-            feed_purpose=configuration.feed_purpose,
-            period_start=value.period_start,
-            period_end=min(retained_from, value.period_end or value.snapshot.as_of),
-            message="The requested horizon predates retained reporting evidence.",
-        )
-        for configuration in configurations
     )
 
 
@@ -929,19 +1026,15 @@ def project_obligation_status_scopes(
     has_live_issues = bool(index.live)
     issue_scopes = dict(value.snapshot.issue_scopes) if has_live_issues else {}
     configurations_by_generation = _group_configurations(result.configurations)
-    retained_issues_by_generation: dict[
-        ReportingConfigurationGenerationKey, tuple[ReportingIssue, ...]
-    ] = {}
+    retained_issues: dict[ReportingConfigurationGenerationKey, list[ReportingIssue]] = {}
+    for generation, issue in result.retention.generation_issues:
+        retained_issues.setdefault(generation, []).append(issue)
     scoped = {}
     for item in result.obligations:
         obligation_id = item.obligation.reporting_obligation_id
         scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
         generation_key = item.obligation.generation_key
         configurations = tuple(configurations_by_generation.get(generation_key, ()))
-        if generation_key not in retained_issues_by_generation:
-            retained_issues_by_generation[generation_key] = _retained_history_issues(
-                value, configurations
-            )
         configuration_issues: tuple[ReportingIssue, ...] = ()
         if has_live_issues:
             configuration_issues = _configuration_required_issues(
@@ -955,7 +1048,7 @@ def project_obligation_status_scopes(
         issues = _sorted_issues(
             (
                 *item.projection.issues,
-                *retained_issues_by_generation[generation_key],
+                *retained_issues.get(generation_key, ()),
                 *configuration_issues,
             )
         )
@@ -1092,6 +1185,13 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             or o.reporting_obligation_id in index.official_obligation_ids
         )
     )
+    retention = prove_status_retention(
+        configurations,
+        obligations,
+        as_of=snapshot.as_of,
+        period_start=value.period_start,
+        period_end=value.period_end,
+    )
     filtered = value.media_buy_ids or value.delivery_config_ids or value.feed_purposes
     candidate_intents = (
         _lifecycle_intents(snapshot, index, generations)
@@ -1143,7 +1243,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
                 message="The retained reporting scope has no available source history.",
             )
         )
-    issues.extend(_retained_history_issues(value, configurations))
+    issues.extend(issue for _, issue in retention.generation_issues)
     for obligation in obligations:
         revisions = tuple(
             sorted(
@@ -1432,6 +1532,7 @@ def _project(value: StatusProjectionInput) -> tuple[StatusProjectionResult, set[
             intents,
             scope_closed,
             fingerprint,
+            retention,
         ),
         candidates,
     )

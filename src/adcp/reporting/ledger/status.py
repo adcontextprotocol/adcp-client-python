@@ -72,12 +72,13 @@ from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusObligationProjection,
     StatusProjectionInput,
+    StatusRetentionProof,
     apply_intents_to_snapshot,
     lifecycle_intents,
     mismatch_key,
     project_obligation_status_scopes,
     project_status_scope,
-    status_retained_from,
+    prove_status_retention,
 )
 from adcp.reporting.ledger.status_snapshot import (
     _STATUS_PAGE_TIMING,
@@ -999,6 +1000,7 @@ class ReportingStatusHandler:
             obligations=tuple(p.obligation for p in result.obligations),
             owed_through=dict(getattr(snapshot, "owed_through", ()) or ()),
             scope_closed=result.scope_closed,
+            retention=result.retention,
         )
         obligations = tuple(p.obligation for p in result.obligations)
         if view == "summary":
@@ -1051,6 +1053,17 @@ class ReportingStatusHandler:
                     period_end=value.period_end,
                 )
             )
+            if (
+                not obligations
+                and next_expected is not None
+                and value.period_end is not None
+                and all(
+                    configuration.activated_at is not None
+                    and value.period_end <= configuration.activated_at
+                    for configuration in configurations
+                )
+            ):
+                next_expected = None
             return {
                 **common,
                 "health": result.health,
@@ -1332,6 +1345,7 @@ def _scope_to_wire(
     obligations: Sequence[ReportingObligationRecord] = (),
     owed_through: Mapping[ReportingConfigurationGenerationKey, datetime] | None = None,
     scope_closed: bool | None = None,
+    retention: StatusRetentionProof | None = None,
 ) -> dict[str, Any]:
     """The denominator this read's health was computed over.
 
@@ -1347,8 +1361,15 @@ def _scope_to_wire(
     make the consumer's record count meaningless.
     """
     requested = request.get("period") or {}
-    retained_from = status_retained_from(configurations, ledger_as_of)
-    horizon_start = _parse(requested.get("start")) or retained_from
+    retention = retention or prove_status_retention(
+        configurations,
+        obligations,
+        as_of=ledger_as_of,
+        period_start=_parse(requested.get("start")),
+        period_end=_parse(requested.get("end")),
+    )
+    retained_from = retention.retained_from
+    horizon_start = retention.period_start
     horizon_end = _parse(requested.get("end")) or _utc(ledger_as_of)
     # A reporting subscription keeps one generation per resolved offering;
     # they share (id, version, feed_purpose), which the wire lists once.
@@ -1406,9 +1427,7 @@ def _scope_to_wire(
         "feed_purposes": sorted({item.feed_purpose for item in configurations}),
         "finality": sorted({item.required_finality for item in configurations}),
         "ledger_retained_from": _iso(retained_from),
-        # False means health cannot prove completeness for the whole requested
-        # horizon, because part of it predates what this ledger still retains.
-        "coverage_complete": not configurations or horizon_start >= retained_from,
+        "coverage_complete": retention.coverage_complete,
     }
 
 
