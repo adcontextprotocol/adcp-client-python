@@ -1,8 +1,10 @@
+import asyncio
 import hashlib
 import json
 import logging
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -13,6 +15,7 @@ from adcp.reporting.ledger.status_snapshot import (
     ReportingStatusWalkPage,
     _start_status_page_timing,
 )
+from adcp.reporting.ledger.store import decode_cursor
 from adcp.reporting.outbox.status import settled_replay
 from tests.test_reporting_status_page_cost import ACCOUNT, CALLER, _staging_sized_account_snapshot
 
@@ -30,15 +33,27 @@ def _timing_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]
     return [record for record in caplog.records if record.msg == "Reporting status page timing"]
 
 
-def test_first_page_timing_preserves_response_bytes(caplog: pytest.LogCaptureFixture) -> None:
+def _status_store(snapshot: object) -> SimpleNamespace:
+    return SimpleNamespace(
+        _compact_status_walks=True,
+        read_status_snapshot=AsyncMock(return_value=snapshot),
+        record_consumer_status_with_lifecycle=AsyncMock(),
+        read_status_walk_page=AsyncMock(return_value=None),
+        save_status_walk=AsyncMock(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_first_page_timing_preserves_response_bytes(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     snapshot = settled_replay(_staging_sized_account_snapshot())
-    handler = ReportingStatusHandler(None, consumer_status_enabled=True, page_node_budget=None)
+    store = _status_store(snapshot)
+    handler = ReportingStatusHandler(store, consumer_status_enabled=True, page_node_budget=None)
     request = {"view": "periods", "pagination": {"max_results": 100}}
 
     with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
-        response, walk = handler._render_snapshot_result(
-            request, caller=CALLER, snapshot=snapshot, materialize_walk=True
-        )
+        response = await handler.handle(request, caller=CALLER)
 
     records = _timing_records(caplog)
     assert len(records) == 1
@@ -57,8 +72,146 @@ def test_first_page_timing_preserves_response_bytes(caplog: pytest.LogCaptureFix
         ).hexdigest()
         == "04e83dafab36d8002c146c1c64988df3c6b52d370ed7c4018e8ec9d57129e99c"
     )
-    assert walk is not None
-    assert walk.walk_id == "rplw2_59d88cf9d1aefb6005a30954d54f009c"
+    assert decode_cursor(response["pagination"]["cursor"])["walk"] == (
+        "rplw2_59d88cf9d1aefb6005a30954d54f009c"
+    )
+    store.save_status_walk.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_load_failure_emits_one_timing_record(caplog: pytest.LogCaptureFixture) -> None:
+    store = _status_store(settled_replay(_staging_sized_account_snapshot()))
+    store.read_status_snapshot.side_effect = RuntimeError("snapshot read failed")
+
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
+        with pytest.raises(RuntimeError, match="snapshot read failed"):
+            await ReportingStatusHandler(store).handle({"view": "periods"}, caller=CALLER)
+
+    records = _timing_records(caplog)
+    assert len(records) == 1
+    assert records[0].status_outcome == "RuntimeError"
+    assert all(isinstance(getattr(records[0], name), float) for name in _PHASES)
+    assert records[0].status_render_wall_ms == 0
+
+
+@pytest.mark.asyncio
+async def test_external_load_failure_emits_one_timing_record(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    store = _status_store(settled_replay(_staging_sized_account_snapshot()))
+    store.read_status_snapshot.side_effect = TimeoutError("snapshot read failed")
+
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
+        with pytest.raises(TimeoutError, match="snapshot read failed"):
+            await ReportingStatusHandler(store)._load(CALLER)
+
+    records = _timing_records(caplog)
+    assert len(records) == 1
+    assert records[0].account_id == ACCOUNT
+    assert records[0].consumer_id == CALLER.consumer_id
+    assert records[0].status_outcome == "TimeoutError"
+    assert all(isinstance(getattr(records[0], name), float) for name in _PHASES)
+
+
+@pytest.mark.asyncio
+async def test_walk_save_failure_emits_one_timing_record(caplog: pytest.LogCaptureFixture) -> None:
+    store = _status_store(settled_replay(_staging_sized_account_snapshot()))
+    store.save_status_walk.side_effect = RuntimeError("walk save failed")
+
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
+        with pytest.raises(RuntimeError, match="walk save failed"):
+            await ReportingStatusHandler(store).handle(
+                {"view": "periods", "pagination": {"max_results": 100}}, caller=CALLER
+            )
+
+    records = _timing_records(caplog)
+    assert len(records) == 1
+    assert records[0].status_outcome == "RuntimeError"
+    assert all(isinstance(getattr(records[0], name), float) for name in _PHASES)
+    assert records[0].status_render_wall_ms > 0
+
+
+@pytest.mark.asyncio
+async def test_continuation_read_failure_emits_one_timing_record(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    store = _status_store(settled_replay(_staging_sized_account_snapshot()))
+    handler = ReportingStatusHandler(store)
+    first = await handler.handle(
+        {"view": "periods", "pagination": {"max_results": 100}}, caller=CALLER
+    )
+    store.read_status_walk_page.side_effect = TimeoutError("walk read failed")
+    caplog.clear()
+
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
+        with pytest.raises(TimeoutError, match="walk read failed"):
+            await handler.handle(
+                {
+                    "view": "periods",
+                    "pagination": {"max_results": 100, "cursor": first["pagination"]["cursor"]},
+                },
+                caller=CALLER,
+            )
+
+    records = _timing_records(caplog)
+    assert len(records) == 1
+    assert records[0].status_outcome == "TimeoutError"
+    assert all(isinstance(getattr(records[0], name), float) for name in _PHASES)
+
+
+@pytest.mark.asyncio
+async def test_external_walk_save_failure_emits_one_timing_record(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    snapshot = settled_replay(_staging_sized_account_snapshot())
+    handler = ReportingStatusHandler(None, consumer_status_enabled=True, page_node_budget=None)
+    _start_status_page_timing(ACCOUNT, CALLER.consumer_id)
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
+        _, walk = await asyncio.to_thread(
+            handler._render_snapshot_result,
+            {"view": "periods", "pagination": {"max_results": 100}},
+            caller=CALLER,
+            snapshot=snapshot,
+            materialize_walk=True,
+        )
+        assert _timing_records(caplog) == []
+        assert walk is not None
+        store = SimpleNamespace(_persist_status_walk=AsyncMock(side_effect=RuntimeError("save")))
+        with pytest.raises(RuntimeError, match="save"):
+            await pg.PgReportingLedgerStore.save_status_walk(store, walk, ttl=timedelta(minutes=1))
+
+    records = _timing_records(caplog)
+    assert len(records) == 1
+    assert records[0].status_outcome == "RuntimeError"
+    assert all(isinstance(getattr(records[0], name), float) for name in _PHASES)
+
+
+@pytest.mark.asyncio
+async def test_external_walk_save_success_emits_one_timing_record(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    snapshot = settled_replay(_staging_sized_account_snapshot())
+    handler = ReportingStatusHandler(None, consumer_status_enabled=True, page_node_budget=None)
+    _start_status_page_timing(ACCOUNT, CALLER.consumer_id)
+    with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
+        _, walk = await asyncio.to_thread(
+            handler._render_snapshot_result,
+            {"view": "periods", "pagination": {"max_results": 100}},
+            caller=CALLER,
+            snapshot=snapshot,
+            materialize_walk=True,
+        )
+        assert _timing_records(caplog) == []
+        assert walk is not None
+        store = SimpleNamespace(_persist_status_walk=AsyncMock())
+        await pg.PgReportingLedgerStore.save_status_walk(store, walk, ttl=timedelta(minutes=1))
+
+    records = _timing_records(caplog)
+    assert len(records) == 1
+    assert records[0].account_id == ACCOUNT
+    assert records[0].consumer_id == CALLER.consumer_id
+    assert records[0].status_outcome == "ok"
+    assert all(isinstance(getattr(records[0], name), float) for name in _PHASES)
 
 
 def test_continuation_timing_preserves_response_bytes(caplog: pytest.LogCaptureFixture) -> None:
@@ -76,6 +229,7 @@ def test_continuation_timing_preserves_response_bytes(caplog: pytest.LogCaptureF
         "view": "periods",
         "pagination": {"max_results": 100, "cursor": first["pagination"]["cursor"]},
     }
+    _start_status_page_timing(ACCOUNT)
 
     with caplog.at_level(logging.INFO, logger="adcp.reporting.ledger.status"):
         response = handler._render_status_walk_page(request, caller=CALLER, page=page, offset=100)

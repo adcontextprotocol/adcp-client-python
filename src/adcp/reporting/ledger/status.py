@@ -88,6 +88,7 @@ from adcp.reporting.ledger.status_snapshot import (
     ReportingStatusWalkRecord,
     StatusWalkRecordKind,
     _current_status_page_timing,
+    _finish_status_page_timing,
     _start_status_page_timing,
 )
 from adcp.reporting.ledger.store import (
@@ -389,14 +390,14 @@ def _timed_status_page_render(
         *args: _StatusRenderParams.args, **kwargs: _StatusRenderParams.kwargs
     ) -> _StatusRenderResult:
         caller = cast(ReportingStatusCaller, kwargs["caller"])
-        timing = _current_status_page_timing(caller.account_id)
+        timing = _current_status_page_timing(caller.account_id, caller.consumer_id)
         timing.render_depth += 1
         outermost = timing.render_depth == 1
         wall_started = perf_counter_ns() if outermost else 0
         cpu_started = thread_time_ns() if outermost else 0
         try:
             return render(*args, **kwargs)
-        except Exception as error:
+        except BaseException as error:
             timing.outcome = getattr(error, "code", type(error).__name__)
             raise
         finally:
@@ -404,24 +405,10 @@ def _timed_status_page_render(
             if outermost:
                 timing.render_wall_ns += perf_counter_ns() - wall_started
                 timing.render_thread_cpu_ns += thread_time_ns() - cpu_started
-                timing.emitted = True
-                logger.info(
-                    "Reporting status page timing",
-                    extra={
-                        "account_id": caller.account_id,
-                        "consumer_id": caller.consumer_id,
-                        "status_request_id": timing.request_id,
-                        "status_outcome": timing.outcome,
-                        "status_raw_db_read_ms": timing.raw_db_read_ns / 1_000_000,
-                        "status_json_decode_ms": timing.json_decode_ns / 1_000_000,
-                        "status_lifecycle_projection_ms": timing.lifecycle_projection_ns
-                        / 1_000_000,
-                        "status_compact_walk_serialize_ms": timing.compact_walk_serialize_ns
-                        / 1_000_000,
-                        "status_render_wall_ms": timing.render_wall_ns / 1_000_000,
-                        "status_render_thread_cpu_ms": timing.render_thread_cpu_ns / 1_000_000,
-                    },
-                )
+                if not timing.request_active and (
+                    timing.outcome != "ok" or not timing.awaiting_persistence
+                ):
+                    _finish_status_page_timing(timing)
 
     return timed
 
@@ -512,38 +499,47 @@ class ReportingStatusHandler:
     async def handle(
         self, request: dict[str, Any], *, caller: ReportingStatusCaller
     ) -> dict[str, Any]:
-        if request.get("view", "summary") == "periods" and isinstance(
-            self._store, ReportingStatusWalkParticipant
-        ):
-            cursor = (request.get("pagination") or {}).get("cursor")
-            decoded = decode_cursor(cursor) if cursor else None
-            if decoded is not None and isinstance(decoded.get("walk"), str):
-                page = await self._read_status_walk_page(
-                    request,
-                    caller=caller,
-                    decoded=decoded,
-                )
-                if page is not None:
-                    return self._render_status_walk_page(
+        timing = _start_status_page_timing(caller.account_id, caller.consumer_id)
+        timing.request_active = True
+        try:
+            if request.get("view", "summary") == "periods" and isinstance(
+                self._store, ReportingStatusWalkParticipant
+            ):
+                cursor = (request.get("pagination") or {}).get("cursor")
+                decoded = decode_cursor(cursor) if cursor else None
+                if decoded is not None and isinstance(decoded.get("walk"), str):
+                    page = await self._read_status_walk_page(
                         request,
                         caller=caller,
-                        page=page,
-                        offset=decoded.get("offset"),
+                        decoded=decoded,
                     )
+                    if page is not None:
+                        return self._render_status_walk_page(
+                            request,
+                            caller=caller,
+                            page=page,
+                            offset=decoded.get("offset"),
+                        )
+                snapshot = await self._load(caller)
+                response, walk = self._render_snapshot_result(
+                    request,
+                    caller=caller,
+                    snapshot=snapshot,
+                    materialize_walk=True,
+                )
+                if walk is not None and response["pagination"]["has_more"]:
+                    storage_ready = getattr(self._store, "_status_walk_storage_ready", None)
+                    if storage_ready is None or await storage_ready():
+                        await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
+                return response
             snapshot = await self._load(caller)
-            response, walk = self._render_snapshot_result(
-                request,
-                caller=caller,
-                snapshot=snapshot,
-                materialize_walk=True,
-            )
-            if walk is not None and response["pagination"]["has_more"]:
-                storage_ready = getattr(self._store, "_status_walk_storage_ready", None)
-                if storage_ready is None or await storage_ready():
-                    await self._store.save_status_walk(walk, ttl=self._status_walk_ttl)
-            return response
-        snapshot = await self._load(caller)
-        return self.render_snapshot(request, caller=caller, snapshot=snapshot)
+            return self.render_snapshot(request, caller=caller, snapshot=snapshot)
+        except BaseException as error:
+            _finish_status_page_timing(timing, error)
+            raise
+        finally:
+            timing.request_active = False
+            _finish_status_page_timing(timing)
 
     async def _read_status_walk_page(
         self,
@@ -552,18 +548,25 @@ class ReportingStatusHandler:
         caller: ReportingStatusCaller,
         decoded: dict[str, Any],
     ) -> ReportingStatusWalkPage | None:
-        _start_status_page_timing(caller.account_id)
-        _require_owned_cursor(decoded, caller=caller)
-        offset = decoded.get("offset")
-        if type(offset) is not int or offset < 0:
-            raise LedgerConflictError("INVALID_CURSOR", "the pagination cursor offset is invalid")
-        participant = cast(ReportingStatusWalkParticipant, self._store)
-        return await participant.read_status_walk_page(
-            caller=caller,
-            walk_id=decoded["walk"],
-            offset=offset,
-            limit=self._page_limit(request),
-        )
+        timing = _current_status_page_timing(caller.account_id, caller.consumer_id)
+        try:
+            _require_owned_cursor(decoded, caller=caller)
+            offset = decoded.get("offset")
+            if type(offset) is not int or offset < 0:
+                raise LedgerConflictError(
+                    "INVALID_CURSOR", "the pagination cursor offset is invalid"
+                )
+            participant = cast(ReportingStatusWalkParticipant, self._store)
+            return await participant.read_status_walk_page(
+                caller=caller,
+                walk_id=decoded["walk"],
+                offset=offset,
+                limit=self._page_limit(request),
+            )
+        except BaseException as error:
+            if not timing.request_active:
+                _finish_status_page_timing(timing, error)
+            raise
 
     @_timed_status_page_render
     def _render_status_walk_page(
@@ -679,9 +682,17 @@ class ReportingStatusHandler:
         return payload
 
     async def _load(self, caller: ReportingStatusCaller) -> ReportingStatusSnapshot:
+        timing = _current_status_page_timing(caller.account_id, caller.consumer_id)
+        try:
+            return await self._load_snapshot(caller)
+        except BaseException as error:
+            if not timing.request_active:
+                _finish_status_page_timing(timing, error)
+            raise
+
+    async def _load_snapshot(self, caller: ReportingStatusCaller) -> ReportingStatusSnapshot:
         from adcp.reporting.ledger.status_snapshot import ReportingStatusParticipant
 
-        _start_status_page_timing(caller.account_id)
         if isinstance(self._store, ReportingStatusParticipant):
             return await self._store.read_status_snapshot(caller=caller)
         # Optional upgrade: custom stores keep their original structural API.
@@ -1204,6 +1215,10 @@ class ReportingStatusHandler:
             page=ReportingStatusWalkPage(page_walk, len(selected)),
             offset=offset,
         )
+        if materialize_walk and payload["pagination"]["has_more"]:
+            timing = _STATUS_PAGE_TIMING.get()
+            if timing is not None and timing.account_id == caller.account_id:
+                timing.awaiting_persistence = True
         return payload, walk if materialize_walk else None
 
 

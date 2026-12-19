@@ -3637,6 +3637,33 @@ class PgReportingLedgerStore:
 
     async def save_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
         """Persist a projected periods walk and retire one unlocked expired walk."""
+        from adcp.reporting.ledger.status_snapshot import (
+            _STATUS_PAGE_TIMING,
+            _finish_status_page_timing,
+        )
+
+        timing = _STATUS_PAGE_TIMING.get()
+        try:
+            await self._persist_status_walk(walk, ttl=ttl)
+        except BaseException as error:
+            if (
+                timing is not None
+                and timing.account_id == walk.account_id
+                and timing.awaiting_persistence
+                and not timing.request_active
+            ):
+                _finish_status_page_timing(timing, error)
+            raise
+        else:
+            if (
+                timing is not None
+                and timing.account_id == walk.account_id
+                and timing.awaiting_persistence
+                and not timing.request_active
+            ):
+                _finish_status_page_timing(timing)
+
+    async def _persist_status_walk(self, walk: ReportingStatusWalk, *, ttl: timedelta) -> None:
         if ttl <= timedelta(0):
             raise ValueError("status walk ttl must be positive")
         filters, header, records = await asyncio.to_thread(_status_walk_payloads, walk)
