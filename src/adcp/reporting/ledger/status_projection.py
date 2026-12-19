@@ -926,25 +926,37 @@ def project_obligation_status_scopes(
 ) -> dict[str, tuple[ReportingHealth, tuple[ReportingIssue, ...]]]:
     """Project obligation wire health from an existing account projection."""
     index = value.snapshot._index
-    issue_scopes = dict(value.snapshot.issue_scopes)
+    has_live_issues = bool(index.live)
+    issue_scopes = dict(value.snapshot.issue_scopes) if has_live_issues else {}
     configurations_by_generation = _group_configurations(result.configurations)
+    retained_issues_by_generation: dict[
+        ReportingConfigurationGenerationKey, tuple[ReportingIssue, ...]
+    ] = {}
     scoped = {}
     for item in result.obligations:
         obligation_id = item.obligation.reporting_obligation_id
-        scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
-        configurations = tuple(configurations_by_generation.get(item.obligation.generation_key, ()))
+        generation_key = item.obligation.generation_key
+        configurations = tuple(configurations_by_generation.get(generation_key, ()))
+        if generation_key not in retained_issues_by_generation:
+            retained_issues_by_generation[generation_key] = _retained_history_issues(
+                value, configurations
+            )
+        configuration_issues: tuple[ReportingIssue, ...] = ()
+        if has_live_issues:
+            scope = ReportingStatusScope.for_obligation(item.obligation, value.scope.consumer_id)
+            configuration_issues = _configuration_required_issues(
+                value.snapshot,
+                scope,
+                configurations,
+                {obligation_id},
+                index.live_issue_candidates(scope),
+                issue_scopes,
+            )
         issues = _sorted_issues(
             (
                 *item.projection.issues,
-                *_retained_history_issues(value, configurations),
-                *_configuration_required_issues(
-                    value.snapshot,
-                    scope,
-                    configurations,
-                    {obligation_id},
-                    index.live_issue_candidates(scope),
-                    issue_scopes,
-                ),
+                *retained_issues_by_generation[generation_key],
+                *configuration_issues,
             )
         )
         health = item.projection.health

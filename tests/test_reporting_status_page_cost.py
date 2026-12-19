@@ -968,3 +968,63 @@ def test_first_page_of_a_large_walk_renders_only_the_requested_slice(
     assert walk is not None
     assert len(response["periods"]) == 25
     assert rendered == ["_obligation_to_wire"] * 25
+
+
+def test_retained_history_issues_are_reused_per_generation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = settled_replay(_staging_sized_account_snapshot())
+    handler = ReportingStatusHandler(None, consumer_status_enabled=True, page_node_budget=None)
+    calls = 0
+    retained_history_issues = projection_module._retained_history_issues
+
+    def counted(*args: Any, **kwargs: Any) -> tuple[ReportingIssue, ...]:
+        nonlocal calls
+        calls += 1
+        return retained_history_issues(*args, **kwargs)
+
+    monkeypatch.setattr(projection_module, "_retained_history_issues", counted)
+    response, walk = handler._render_snapshot_result(
+        {
+            "view": "periods",
+            "period": {"start": "2026-08-15T00:00:00Z"},
+            "pagination": {"max_results": 100},
+        },
+        caller=CALLER,
+        snapshot=snapshot,
+        materialize_walk=True,
+    )
+
+    assert calls <= len(snapshot.configurations) + 1
+    assert (
+        hashlib.sha256(
+            json.dumps(response, sort_keys=True, separators=(",", ":"), default=str).encode()
+        ).hexdigest()
+        == "3ce3739c48955644b81b15f3c59945f819427f0374efcf6034ba803e7a880bac"
+    )
+    assert walk is not None
+    assert walk.walk_id == "rplw2_5d89a60e6fb847134f47dc603cd24c55"
+
+
+def test_obligation_scopes_skip_lifecycle_work_when_none_is_retained(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configuration = _configuration()
+    snapshot = ReportingStatusSnapshot(
+        ACCOUNT,
+        _NOW,
+        configurations=(configuration,),
+        obligations=tuple(
+            _obligation(configuration, ordinal=index, reporting_obligation_id=f"rpo_{index}")
+            for index in range(1, 51)
+        ),
+    )
+    value = StatusProjectionInput(snapshot, ReportingStatusScope(ACCOUNT, consumer_id="buyer_1"))
+    result = project_status_scope(value, find_next_due_at=False)
+    expected = project_obligation_status_scopes(value, result)
+
+    def unexpected_scope(*args: Any, **kwargs: Any) -> ReportingStatusScope:
+        raise AssertionError("no retained issue can require an obligation scope")
+
+    monkeypatch.setattr(ReportingStatusScope, "for_obligation", classmethod(unexpected_scope))
+    assert project_obligation_status_scopes(value, result) == expected
