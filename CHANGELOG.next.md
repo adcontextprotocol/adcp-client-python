@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* **reporting:** Let services configure how long status walks remain available for cursor continuations.
 * **reporting:** Reuse indexed obligation and mismatch outcomes across status deadline projections.
 * **reporting:** Bound cold status walks and status-notification capability proofs for large accounts.
 

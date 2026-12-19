@@ -883,6 +883,7 @@ async def test_service_serves_status_and_exact_revision_content() -> None:
     assert parsed.reporting_revision_binding.reporting_revision_id == revision_id
     assert exact["reporting_revision"] == fallback["revision"]
     assert exact["reporting_rows"][0]["impressions"] == 17
+
     assert exact["context"] == {"trace": "kept"}
     assert snapshot_reads == 0
 
@@ -895,6 +896,40 @@ async def test_service_serves_status_and_exact_revision_content() -> None:
     with pytest.raises(LedgerConflictError) as error:
         await foreign._get_revision_content({"reporting_revision_id": revision_id}, None)
     assert error.value.code == "REFERENCE_NOT_FOUND"
+
+
+async def test_service_passes_status_walk_ttl_to_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.test_reporting_ledger import CALLER
+    from tests.test_reporting_status_paging import _ledger
+
+    store = await _ledger(2)
+    saved_ttls: list[timedelta] = []
+    save_status_walk = store.save_status_walk
+
+    async def record_status_walk(walk: Any, *, ttl: timedelta) -> None:
+        saved_ttls.append(ttl)
+        await save_status_walk(walk, ttl=ttl)
+
+    monkeypatch.setattr(store, "save_status_walk", record_status_walk)
+    service = ReliableReportingService(
+        store=store,
+        account_context=_account_context,
+        caller_resolver=lambda _request, _context: CALLER,
+        status_walk_ttl=timedelta(minutes=90),
+    )
+
+    response = await service._get_reporting_status(
+        {"view": "periods", "pagination": {"max_results": 1}}, None
+    )
+
+    assert response["pagination"]["has_more"]
+    assert saved_ttls == [timedelta(minutes=90)]
+
+
+@pytest.mark.parametrize("ttl", [timedelta(0), timedelta(minutes=-1), "90 minutes"])
+def test_service_rejects_invalid_status_walk_ttl(ttl: Any) -> None:
+    with pytest.raises(ValueError, match="status_walk_ttl must be a positive timedelta"):
+        ReliableReportingService.memory(account_context=_account_context, status_walk_ttl=ttl)
 
 
 async def test_install_preserves_handlers_and_intercepts_only_exact_reads() -> None:
