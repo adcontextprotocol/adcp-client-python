@@ -976,14 +976,14 @@ def test_retained_history_issues_are_reused_per_generation(
     snapshot = settled_replay(_staging_sized_account_snapshot())
     handler = ReportingStatusHandler(None, consumer_status_enabled=True, page_node_budget=None)
     calls = 0
-    retained_history_issues = projection_module._retained_history_issues
+    prove_status_retention = projection_module.prove_status_retention
 
-    def counted(*args: Any, **kwargs: Any) -> tuple[ReportingIssue, ...]:
+    def counted(*args: Any, **kwargs: Any) -> Any:
         nonlocal calls
         calls += 1
-        return retained_history_issues(*args, **kwargs)
+        return prove_status_retention(*args, **kwargs)
 
-    monkeypatch.setattr(projection_module, "_retained_history_issues", counted)
+    monkeypatch.setattr(projection_module, "prove_status_retention", counted)
     response, walk = handler._render_snapshot_result(
         {
             "view": "periods",
@@ -995,15 +995,15 @@ def test_retained_history_issues_are_reused_per_generation(
         materialize_walk=True,
     )
 
-    assert calls <= len(snapshot.configurations) + 1
+    assert calls == 1
     assert (
         hashlib.sha256(
             json.dumps(response, sort_keys=True, separators=(",", ":"), default=str).encode()
         ).hexdigest()
-        == "3ce3739c48955644b81b15f3c59945f819427f0374efcf6034ba803e7a880bac"
+        == "178edb0fe0380eed3146aaec0674701bb4efb6605aa98736255b0eb0e2f85de0"
     )
     assert walk is not None
-    assert walk.walk_id == "rplw2_5d89a60e6fb847134f47dc603cd24c55"
+    assert walk.walk_id == "rplw2_3de4bce44b511a3c7e0e9f2855ccd531"
 
 
 def test_obligation_scopes_skip_lifecycle_work_when_none_is_retained(
