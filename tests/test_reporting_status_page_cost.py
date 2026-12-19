@@ -36,9 +36,13 @@ from adcp.reporting.ledger.models import (
     ConsumerStatusRecord,
     ReportingAdjustmentRecord,
     ReportingConfiguration,
+    ReportingIssue,
     ReportingIssueLifecycle,
 )
-from adcp.reporting.ledger.notification_models import ReportingStatusScope
+from adcp.reporting.ledger.notification_models import (
+    ReportingNotificationError,
+    ReportingStatusScope,
+)
 from adcp.reporting.ledger.status_projection import (
     ReportingStatusSnapshot,
     StatusProjectionInput,
@@ -913,6 +917,25 @@ def test_clean_replay_does_not_build_mismatch_keys(
     monkeypatch.setattr(projection_module, "mismatch_key", track_mismatch)
     assert settled_replay(snapshot) is snapshot
     assert evaluated == []
+
+
+def test_issue_sort_only_compares_payloads_for_repeated_ids(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = ReportingIssue("a", "REPORT_OVERDUE", "delayed", "seller", "contact_seller")
+    second = replace(first, issue_id="b")
+    encoded: list[str] = []
+    to_wire = ReportingIssue.to_wire
+
+    def track_payload(issue: ReportingIssue) -> dict[str, Any]:
+        encoded.append(issue.issue_id)
+        return to_wire(issue)
+
+    monkeypatch.setattr(ReportingIssue, "to_wire", track_payload)
+    assert projection_module._sorted_issues([second, first, replace(second)]) == (first, second)
+    assert encoded == ["b", "b"]
+    with pytest.raises(ReportingNotificationError, match="conflicting_projected_issue"):
+        projection_module._sorted_issues([first, replace(first, severity="action_required")])
 
 
 def test_first_page_of_a_large_walk_renders_only_the_requested_slice(

@@ -738,9 +738,7 @@ def _sorted_issues(issues: Sequence[ReportingIssue]) -> tuple[ReportingIssue, ..
         if existing is not None and existing.to_wire() != issue.to_wire():
             raise ReportingNotificationError("conflicting_projected_issue")
         by_id[issue.issue_id] = issue
-    return tuple(
-        sorted(by_id.values(), key=lambda i: (i.issue_id, canonical_json_utf8_v1(i.to_wire())))
-    )
+    return tuple(by_id[key] for key in sorted(by_id))
 
 
 @dataclass
