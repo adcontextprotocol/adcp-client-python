@@ -202,10 +202,12 @@ def test_storage_distribution_pins_one_adcp_major() -> None:
         requirement = Requirement(match.group(1))
         assert Version("10.2.1") not in requirement.specifier
         assert Version("10.3.0") not in requirement.specifier
-        assert Version("10.4.1") in requirement.specifier
+        assert Version("10.4.1") not in requirement.specifier
+        assert Version("10.5.1") not in requirement.specifier
+        assert Version("10.6.0") in requirement.specifier
         assert Version("11.0.0") not in requirement.specifier
         assert max(
             Version(spec.version) for spec in requirement.specifier if spec.operator == ">="
-        ) == Version("10.4.1")
+        ) == Version("10.6.0")
     else:
         assert re.search(r'"adcp>=9\.0\.0(?:b\d+)?,<10"', pyproject), "adcp range must be one major"
