@@ -11,7 +11,12 @@ import pytest
 
 from adcp.reporting.ledger import revision_content_sha256
 from adcp.reporting.ledger.notification_models import decode_status_scope
-from adcp.reporting.outbox import ReportingStatusScope, StatusDueLease
+from adcp.reporting.outbox import (
+    ReportingNotificationError,
+    ReportingStatusScope,
+    StatusDueLease,
+    StatusTurn,
+)
 from adcp.reporting.outbox.status_memory import InMemoryReportingStatusOutbox
 from adcp.reporting.projection.capture import decode_projection_input
 
@@ -227,6 +232,46 @@ async def test_v2_due_turn_builds_outside_the_account_lock(monkeypatch):
         assert all(checkpoint.lease_token is None for checkpoint in checkpoints)
         await drain(h.projection, account)
         await _assert_projection_caught_up(h, account, written.reporting_status_id)
+
+
+@pytest.mark.parametrize("resuming", [False, True])
+async def test_activation_accepts_baseline_completed_by_worker(monkeypatch, resuming):
+    async with projection_harness("postgres") as h:
+        config = configuration()
+        await h.store.put_configuration(config)
+        account = config.account_id
+        if resuming:
+            assert await h.projection._begin_activation(account_id=account)
+        project_one = h.projection.project_one
+
+        async def worker_first(*, account_id, activation=False):
+            if activation:
+                assert not await h.projection.baseline_ready(account_id=account_id)
+                assert (await h.projection.rebuild_one()).did_work
+                assert await h.projection.baseline_ready(account_id=account_id)
+            turn = await project_one(account_id=account_id, activation=activation)
+            if activation:
+                assert not turn.did_work
+            return turn
+
+        monkeypatch.setattr(h.projection, "project_one", worker_first)
+        assert await h.projection.activate(account_id=account) is (not resuming)
+        assert await h.projection.baseline_ready(account_id=account)
+
+
+async def test_activation_defers_when_idle_turn_leaves_baseline_incomplete(monkeypatch):
+    async with projection_harness("postgres") as h:
+        config = configuration()
+        await h.store.put_configuration(config)
+
+        async def idle_turn(*, account_id, activation):
+            assert activation
+            return StatusTurn(False)
+
+        monkeypatch.setattr(h.projection, "project_one", idle_turn)
+        with pytest.raises(ReportingNotificationError, match="status_baseline_deferred"):
+            await h.projection.activate(account_id=config.account_id)
+        assert not await h.projection.baseline_ready(account_id=config.account_id)
 
 
 async def test_v2_activation_replay_builds_outside_the_account_lock(monkeypatch):
