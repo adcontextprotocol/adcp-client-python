@@ -297,6 +297,8 @@ class _SnapshotIndex:
         scopes = dict(self._snapshot.issue_scopes)
         buckets: dict[_IssueScopeKey, list[tuple[int, ReportingIssueLifecycle]]] = {}
         for position, issue in enumerate(self.live.values()):
+            if not issue.published or issue.issue_key in self.mismatch_keys:
+                continue
             scope = scopes.get(
                 issue.issue_id,
                 ReportingStatusScope(self._snapshot.account_id, consumer_id=issue.consumer_id),

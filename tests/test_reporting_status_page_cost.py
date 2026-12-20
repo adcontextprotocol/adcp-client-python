@@ -614,6 +614,60 @@ def test_large_account_obligation_issue_projection_scans_only_matching_scopes(
     assert selections == 400
 
 
+@pytest.mark.parametrize("obligations", [24, 72])
+async def test_missing_obligation_statements_do_not_multiply_walk_work(
+    monkeypatch: pytest.MonkeyPatch, obligations: int
+) -> None:
+    configuration = _configuration()
+    store = InMemoryReportingLedgerStore(clock=lambda: _NOW)
+    await store.put_configuration(configuration)
+    for ordinal in range(1, obligations + 1):
+        await store.commit_obligation(_obligation(configuration, ordinal=ordinal))
+    statements = [
+        _statement(
+            _obligation(configuration, ordinal=ordinal),
+            f"status_{ordinal:010d}",
+            "obligation_missing",
+        )
+        for ordinal in range(obligations + 1, obligations + obligations // 3 + 1)
+    ]
+    await _recorded(ConsumerStatusIngest(store, enabled=True, clock=store._clock), statements)
+    handler = ReportingStatusHandler(store, consumer_status_enabled=True)
+    request: dict[str, Any] = {"view": "periods", "pagination": {"max_results": 16}}
+    selections = 0
+    selected = projection_module._selected
+
+    def counted_selection(scope: ReportingStatusScope, target: ReportingStatusScope) -> bool:
+        nonlocal selections
+        selections += 1
+        return selected(scope, target)
+
+    monkeypatch.setattr(projection_module, "_selected", counted_selection)
+    page = await handler.handle(request, caller=CALLER)
+    assert selections <= len(statements)
+    assert sum(i["code"] == "CONSUMER_STATUS_MISMATCH" for i in page["issues"]) == len(statements)
+    assert page["pagination"]["total_count"] == obligations + len(statements)
+
+    def unexpected_load(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("a saved page must not reload the snapshot")
+
+    rendered = []
+    render_record = status_module._render_frozen_record
+
+    def counted_record(record: Any) -> dict[str, Any]:
+        rendered.append(record.ordinal)
+        return render_record(record)
+
+    monkeypatch.setattr(handler, "_load", unexpected_load)
+    monkeypatch.setattr(status_module, "_render_frozen_record", counted_record)
+    for offset in range(16, obligations + len(statements), 16):
+        request["pagination"]["cursor"] = page["pagination"]["cursor"]
+        rendered.clear()
+        page = await handler.handle(request, caller=CALLER)
+        assert rendered == list(range(offset, offset + 16))
+    assert not page["pagination"]["has_more"]
+
+
 def test_periods_render_reuses_byte_identical_coverage_per_obligation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
