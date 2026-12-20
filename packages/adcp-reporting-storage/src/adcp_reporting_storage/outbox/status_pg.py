@@ -17,13 +17,16 @@ from secrets import randbelow, token_hex
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import TypeAdapter
+from pydantic_core import to_json
 
 from adcp._deferred_adapters import deferred_adapter
 from adcp.reporting.ledger.delivery_models import ReportingDeliveryRecord
 from adcp.reporting.ledger.models import (
+    ReportingConfiguration,
     ReportingConfigurationGenerationKey,
     ReportingDeliveryEscalation,
     ReportingIssueLifecycle,
+    ReportingObligationRecord,
     ledger_asdict,
 )
 from adcp.reporting.ledger.notification_models import (
@@ -353,6 +356,77 @@ class _StatusBoundaryInput:
 
 
 @dataclass(frozen=True)
+class _StatusProjectionTargets:
+    configurations: tuple[ReportingConfiguration, ...]
+    obligations: tuple[ReportingObligationRecord, ...]
+    scopes: tuple[ReportingStatusScope, ...]
+    checkpoints: tuple[StatusCheckpoint | None, ...]
+
+
+@deferred_adapter
+def _targets_adapter() -> TypeAdapter[_StatusProjectionTargets]:
+    return TypeAdapter(_StatusProjectionTargets)
+
+
+@dataclass(frozen=True)
+class _StatusBoundaryChanges:
+    lifecycle_writes: ReportingStatusSnapshot
+    checkpoint_batches: tuple[tuple[str, int], ...]
+    events: tuple[ReportingDomainEvent | None, ...]
+    replay_storage: str
+
+
+@dataclass(frozen=True)
+class _StatusProjectionRequest:
+    boundary: _StatusBoundaryInput
+    targets: bytes | None = None
+
+    def __reduce__(
+        self,
+    ) -> tuple[type[_StatusProjectionRequest], tuple[_StatusBoundaryInput, bytes]]:
+        value = self.boundary
+        if self.targets is not None:
+            return type(self), (value, self.targets)
+        targets = _StatusProjectionTargets(
+            value.snapshot.configurations,
+            value.snapshot.obligations,
+            value.scopes,
+            value.checkpoints,
+        )
+        persisted = value.persisted
+        lifecycle_state = ReportingStatusSnapshot(
+            persisted.account_id,
+            persisted.as_of,
+            lifecycles=persisted.lifecycles,
+            issue_scopes=persisted.issue_scopes,
+        )
+        evidence = replace(
+            value,
+            snapshot=replace(value.snapshot, configurations=(), obligations=()),
+            persisted=lifecycle_state,
+            scopes=(),
+            checkpoints=(),
+        )
+        return type(self), (evidence, to_json(targets))
+
+    def project(self, escalation: ReportingDeliveryEscalation | None) -> _StatusBoundaryChanges:
+        value = self.boundary
+        if self.targets is not None:
+            targets = _targets_adapter().validate_json(self.targets)
+            value = replace(
+                value,
+                snapshot=replace(
+                    value.snapshot,
+                    configurations=targets.configurations,
+                    obligations=targets.obligations,
+                ),
+                scopes=targets.scopes,
+                checkpoints=targets.checkpoints,
+            )
+        return _project_status_changes(value, escalation)
+
+
+@dataclass(frozen=True)
 class _PreparedStatusBoundary:
     cursor: int
     through: int
@@ -531,6 +605,21 @@ def _prepare_status_boundary(
     escalation: ReportingDeliveryEscalation | None,
 ) -> _PreparedStatusBoundary:
     """Build one complete checkpoint/event fanout without holding database locks."""
+    return _assemble_status_boundary(value, _project_status_changes(value, escalation))
+
+
+async def _prepare_status_boundary_in_worker(
+    value: _StatusBoundaryInput,
+    escalation: ReportingDeliveryEscalation | None,
+) -> _PreparedStatusBoundary:
+    changes = await run_status_projection(_StatusProjectionRequest(value).project, escalation)
+    return _assemble_status_boundary(value, changes)
+
+
+def _project_status_changes(
+    value: _StatusBoundaryInput,
+    escalation: ReportingDeliveryEscalation | None,
+) -> _StatusBoundaryChanges:
     snapshot = settled_replay(value.snapshot)
     persisted = {(issue.issue_key, issue.generation): issue for issue in value.persisted.lifecycles}
     persisted_scopes = dict(value.persisted.issue_scopes)
@@ -567,12 +656,10 @@ def _prepare_status_boundary(
                 revision_transition=value.revision_transition,
             )
         )
-    return _PreparedStatusBoundary(
-        value.cursor,
-        value.through,
-        snapshot,
-        replace(
-            snapshot,
+    return _StatusBoundaryChanges(
+        ReportingStatusSnapshot(
+            snapshot.account_id,
+            snapshot.as_of,
             lifecycles=lifecycle_writes,
             issue_scopes=tuple(
                 (issue_id, scope)
@@ -580,16 +667,30 @@ def _prepare_status_boundary(
                 if issue_id in lifecycle_write_ids
             ),
         ),
+        _checkpoint_batches(tuple(item[0] for item in advanced)),
+        tuple(item[1] for item in advanced),
+        _replay_storage(snapshot),
+    )
+
+
+def _assemble_status_boundary(
+    value: _StatusBoundaryInput, changes: _StatusBoundaryChanges
+) -> _PreparedStatusBoundary:
+    return _PreparedStatusBoundary(
+        value.cursor,
+        value.through,
+        value.snapshot,
+        changes.lifecycle_writes,
         value.checkpoints,
         tuple(
             scope
             for scope, previous in zip(value.scopes, value.checkpoints, strict=True)
             if previous is None
         ),
-        _checkpoint_batches(tuple(item[0] for item in advanced)),
-        tuple(item[1] for item in advanced),
+        changes.checkpoint_batches,
+        changes.events,
         value.enqueue,
-        _replay_storage(snapshot),
+        changes.replay_storage,
         value.rebuilding,
         value.complete_rebuild,
         value.requires_no_boundary,
@@ -1405,9 +1506,7 @@ class PgStatusNotificationStore:
                     return await self._rebuild_on(connection, account_id)
             if boundary is None:
                 return StatusTurn(False)
-            prepared = await run_status_projection(
-                _prepare_status_boundary, boundary, self.escalation
-            )
+            prepared = await _prepare_status_boundary_in_worker(boundary, self.escalation)
             committed = await self._commit_boundary(prepared)
             if committed is not None:
                 return committed
@@ -1535,9 +1634,7 @@ class PgStatusNotificationStore:
                             if not await self._finish_on(connection, lease):
                                 raise _ExpiredStatusLeaseError
                             return StatusTurn(True)
-                prepared = await run_status_projection(
-                    _prepare_status_boundary, boundary, self.escalation
-                )
+                prepared = await _prepare_status_boundary_in_worker(boundary, self.escalation)
                 committed = await self._commit_boundary(prepared, lease=lease)
                 if committed is not None:
                     return committed
