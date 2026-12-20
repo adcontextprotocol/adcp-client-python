@@ -70,6 +70,8 @@ from adcp.reporting.ledger import (  # noqa: E402
     derive_period,
     revision_content_sha256,
 )
+from adcp.reporting.ledger.coverage import build_reporting_coverage  # noqa: E402
+from adcp.reporting.ledger.status import _revision_to_wire  # noqa: E402
 
 ACCOUNT = "acct_pg"
 CALLER = ReportingStatusCaller(account_id=ACCOUNT, consumer_id="buyer_pg")
@@ -243,6 +245,48 @@ def _revision(obligation, *, revision_id="rpr_pg_1", finality="official", rows=N
         )
     defaults.update(overrides)
     return ReportingRevisionRecord(**defaults), rows  # type: ignore[arg-type]
+
+
+async def test_revision_not_owed_coverage_persists_without_changing_obligation(
+    store: PgReportingLedgerStore,
+) -> None:
+    configuration = _configuration()
+    await store.put_configuration(configuration)
+    obligation = _obligation(configuration)
+    frozen = build_reporting_coverage(obligation.media_buy_ids, None, obligation.scope_resolved_at)
+    obligation = replace(obligation, coverage=frozen)
+    await store.commit_obligation(obligation)
+    revised = replace(
+        frozen,
+        fully_covered_media_buy_ids=(),
+        not_owed_media_buy_ids=obligation.media_buy_ids,
+        evaluated_at=obligation.period.end,
+    )
+    revision, rows = _revision(
+        obligation,
+        revision_id="rpr_pg_not_owed",
+        rows=[],
+        control_totals=(),
+        revision_content_sha256=revision_content_sha256(
+            reporting_revision_id="rpr_pg_not_owed",
+            row_count=0,
+            control_totals=(),
+            reporting_rows=[],
+        ),
+        coverage=revised,
+    )
+    committed = await store.commit_revision(revision, rows)
+    assert committed.coverage == revised
+    assert await store.commit_revision(revision, rows) == committed
+    retained = (
+        await store.list_revisions(
+            account_id=obligation.account_id,
+            reporting_obligation_id=obligation.reporting_obligation_id,
+        )
+    )[0]
+    assert retained.coverage == revised
+    assert _revision_to_wire(retained, obligation)["coverage"]["not_owed_media_buy_ids"] == ["mb_1"]
+    assert "not_owed_media_buy_ids" not in frozen.to_wire()
 
 
 async def test_period_close_cursor_persists_the_latest_obligation_end(

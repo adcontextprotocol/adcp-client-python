@@ -177,6 +177,7 @@ CREATE TABLE IF NOT EXISTS reporting_revisions (
     revision_content_sha256 TEXT COLLATE "C" NOT NULL,
     row_count               BIGINT           NOT NULL,
     control_totals          JSONB            NOT NULL DEFAULT '[]'::jsonb,
+    coverage                JSONB,
     observed_at             TIMESTAMPTZ      NOT NULL,
     data_through            TIMESTAMPTZ,
     data_through_precision  TEXT COLLATE "C" NOT NULL,
@@ -372,8 +373,9 @@ ALTER TABLE reporting_configurations
 -- keeps them unchanged.
 --
 -- reporting_obligations.coverage: the core/reporting-coverage.json partition
--- frozen with the obligation at its scope-resolution boundary. NULL on
--- obligations that retained only coverage_status.
+-- frozen with the obligation at its scope-resolution boundary, plus private
+-- package-to-buy attribution for revision classification. NULL on obligations
+-- that retained only coverage_status.
 --
 -- Adding the columns and checks takes a brief ACCESS EXCLUSIVE lock on both
 -- tables and the checks scan existing rows. Earlier-release processes keep

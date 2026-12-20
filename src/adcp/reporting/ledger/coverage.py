@@ -1,27 +1,28 @@
-"""Per-buy reporting coverage frozen at a period's scope-resolution boundary.
+"""Per-buy reporting coverage across a frozen period denominator.
 
 ``core/reporting-coverage.json`` partitions the exact media-buy and package
-denominators: every buy is fully covered, partially covered, unsupported or
-unknown, and every package is covered, unsupported or unknown. An obligation
-retains its coverage as :class:`ReportingCoverageRecord`; the status handler
-projects it verbatim, so one unprovable buy is reported as that buy, not as the
-whole account.
+denominators: every buy is fully covered, partially covered, unsupported,
+unknown, or not owed; packages have the corresponding settled and unsettled
+classes. An obligation freezes coverage at scope resolution; a revision may
+classify a covered constituent as not owed without changing that scope.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
 if TYPE_CHECKING:
+    from adcp.reporting.ledger.models import ReportingObligationRecord
     from adcp.reporting.ledger.package_roster import (
         CompletePackageRoster,
         MissingHistoricalPackageRoster,
         PerMediaBuyPackageRoster,
         UnsupportedMediaBuyRoster,
     )
+    from adcp.reporting.source import SourceBatchManifestV1
 
 ReportingCoverageStatus: TypeAlias = Literal["full", "partial", "none", "unknown"]
 ReportingCoverageLimitationReason: TypeAlias = Literal[
@@ -77,7 +78,7 @@ class ReportingCoverageLimitation:
 
 @dataclass(frozen=True, slots=True)
 class ReportingCoverageRecord:
-    """One obligation's coverage; construction enforces the schema partition and status."""
+    """One period's coverage; construction enforces the schema partition and status."""
 
     status: ReportingCoverageStatus
     evaluated_at: datetime
@@ -86,11 +87,14 @@ class ReportingCoverageRecord:
     partially_covered_media_buy_ids: tuple[str, ...] = ()
     unsupported_media_buy_ids: tuple[str, ...] = ()
     unknown_media_buy_ids: tuple[str, ...] = ()
+    not_owed_media_buy_ids: tuple[str, ...] = ()
     package_ids: tuple[str, ...] = ()
     covered_package_ids: tuple[str, ...] = ()
     unsupported_package_ids: tuple[str, ...] = ()
     unknown_package_ids: tuple[str, ...] = ()
+    not_owed_package_ids: tuple[str, ...] = ()
     limitations: tuple[ReportingCoverageLimitation, ...] = ()
+    package_media_buy_ids: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if self.evaluated_at.tzinfo is None:
@@ -102,10 +106,12 @@ class ReportingCoverageRecord:
             "partially_covered_media_buy_ids",
             "unsupported_media_buy_ids",
             "unknown_media_buy_ids",
+            "not_owed_media_buy_ids",
             "package_ids",
             "covered_package_ids",
             "unsupported_package_ids",
             "unknown_package_ids",
+            "not_owed_package_ids",
         ):
             object.__setattr__(self, name, _ids(getattr(self, name), name))
         object.__setattr__(
@@ -118,16 +124,26 @@ class ReportingCoverageRecord:
                 )
             ),
         )
+        object.__setattr__(
+            self, "package_media_buy_ids", tuple(sorted(set(self.package_media_buy_ids)))
+        )
+        if any(
+            package_id not in self.package_ids or media_buy_id not in self.media_buy_ids
+            for package_id, media_buy_id in self.package_media_buy_ids
+        ):
+            raise ValueError("package attribution must name items of the frozen denominators")
         buys = (
             self.fully_covered_media_buy_ids,
             self.partially_covered_media_buy_ids,
             self.unsupported_media_buy_ids,
             self.unknown_media_buy_ids,
+            self.not_owed_media_buy_ids,
         )
         packages = (
             self.covered_package_ids,
             self.unsupported_package_ids,
             self.unknown_package_ids,
+            self.not_owed_package_ids,
         )
         if sum(len(group) for group in buys) != len(self.media_buy_ids) or set().union(
             *buys
@@ -152,7 +168,7 @@ class ReportingCoverageRecord:
 
     def to_wire(self) -> dict[str, Any]:
         """The ``core/reporting-coverage.json`` object."""
-        return {
+        payload = {
             "status": self.status,
             "evaluated_at": _iso(self.evaluated_at),
             "media_buy_ids": list(self.media_buy_ids),
@@ -166,6 +182,17 @@ class ReportingCoverageRecord:
             "unknown_package_ids": list(self.unknown_package_ids),
             "limitations": [item.to_wire() for item in self.limitations],
         }
+        if self.not_owed_media_buy_ids:
+            payload["not_owed_media_buy_ids"] = list(self.not_owed_media_buy_ids)
+        if self.not_owed_package_ids:
+            payload["not_owed_package_ids"] = list(self.not_owed_package_ids)
+        return payload
+
+    def to_storage_wire(self) -> dict[str, Any]:
+        payload = self.to_wire()
+        if self.package_media_buy_ids:
+            payload["package_media_buy_ids"] = [list(item) for item in self.package_media_buy_ids]
+        return payload
 
     @classmethod
     def from_wire(cls, payload: Mapping[str, Any]) -> ReportingCoverageRecord:
@@ -179,10 +206,15 @@ class ReportingCoverageRecord:
             partially_covered_media_buy_ids=tuple(payload["partially_covered_media_buy_ids"]),
             unsupported_media_buy_ids=tuple(payload["unsupported_media_buy_ids"]),
             unknown_media_buy_ids=tuple(payload["unknown_media_buy_ids"]),
+            not_owed_media_buy_ids=tuple(payload.get("not_owed_media_buy_ids", ())),
             package_ids=tuple(payload["package_ids"]),
             covered_package_ids=tuple(payload["covered_package_ids"]),
             unsupported_package_ids=tuple(payload["unsupported_package_ids"]),
             unknown_package_ids=tuple(payload["unknown_package_ids"]),
+            not_owed_package_ids=tuple(payload.get("not_owed_package_ids", ())),
+            package_media_buy_ids=tuple(
+                tuple(item) for item in payload.get("package_media_buy_ids", ())
+            ),
             limitations=tuple(
                 ReportingCoverageLimitation(
                     reason=item["reason"],
@@ -265,11 +297,13 @@ def build_reporting_coverage(
     unknown: list[str] = []
     covered: set[str] = set()
     unsupported_packages: set[str] = set()
+    package_media_buy_ids: list[tuple[str, str]] = []
     limitations: list[ReportingCoverageLimitation] = []
     for buy, item in evidence.items():
         if isinstance(item, CompletePackageRoster):
             fully.append(buy)
             covered.update(item.package_ids)
+            package_media_buy_ids.extend((package_id, buy) for package_id in item.package_ids)
         elif isinstance(item, MissingHistoricalPackageRoster):
             unknown.append(buy)
             limitations.append(ReportingCoverageLimitation("capability_unknown", buy))
@@ -295,6 +329,7 @@ def build_reporting_coverage(
         package_ids=tuple(covered | unsupported_packages),
         covered_package_ids=tuple(covered),
         unsupported_package_ids=tuple(unsupported_packages),
+        package_media_buy_ids=tuple(package_media_buy_ids),
         limitations=tuple(limitations),
     )
 
@@ -309,7 +344,84 @@ def _whole_complete(
         fully_covered_media_buy_ids=buys,
         package_ids=roster.package_ids,
         covered_package_ids=roster.package_ids,
+        package_media_buy_ids=(
+            tuple((package_id, buys[0]) for package_id in roster.package_ids)
+            if len(buys) == 1
+            else ()
+        ),
     )
+
+
+def revision_reporting_coverage(
+    obligation: ReportingObligationRecord, manifest: SourceBatchManifestV1
+) -> ReportingCoverageRecord:
+    """Classify settled flight exclusions without changing the frozen obligation."""
+    if obligation.coverage is None:
+        from adcp.reporting.ledger.status import _obligation_coverage
+
+        frozen = ReportingCoverageRecord.from_wire(_obligation_coverage(obligation))
+    else:
+        frozen = obligation.coverage
+    statuses = {item.constituent_id: item.status for item in manifest.coverage.constituents}
+    direct_buys: dict[str, set[str]] = {}
+    package_constituents: dict[str, set[str]] = {}
+    for item in manifest.coverage.constituents:
+        constituent = item.constituent
+        if constituent.constituent_kind == "media_buy":
+            direct_buys.setdefault(constituent.media_buy_id, set()).add(item.constituent_id)
+        elif constituent.constituent_kind == "package_item":
+            package_constituents.setdefault(constituent.package_id, set()).add(item.constituent_id)
+    not_owed_packages = {
+        package_id
+        for package_id, constituents in package_constituents.items()
+        if constituents and all(statuses[item] == "not_owed" for item in constituents)
+    }
+    if not_owed_packages - set(frozen.covered_package_ids):
+        raise ValueError("not_owed package must belong to frozen covered packages")
+    package_owners: dict[str, set[str]] = {}
+    for package_id, media_buy_id in frozen.package_media_buy_ids:
+        package_owners.setdefault(package_id, set()).add(media_buy_id)
+    if any(len(package_owners.get(package_id, ())) > 1 for package_id in not_owed_packages):
+        raise ValueError("not_owed package needs unambiguous media-buy attribution")
+    package_buys: dict[str, set[str]] = {}
+    for package_id, media_buy_id in frozen.package_media_buy_ids:
+        package_buys.setdefault(media_buy_id, set()).add(package_id)
+    if not package_buys and len(frozen.media_buy_ids) == 1:
+        package_buys[frozen.media_buy_ids[0]] = set(frozen.covered_package_ids)
+    if not_owed_packages and not package_buys:
+        raise ValueError("not_owed package needs frozen media-buy attribution")
+    not_owed_buys = {
+        buy
+        for buy in frozen.fully_covered_media_buy_ids
+        if (
+            (direct_buys.get(buy) or package_buys.get(buy))
+            and all(statuses[item] == "not_owed" for item in direct_buys.get(buy, ()))
+            and package_buys.get(buy, set()) <= not_owed_packages
+        )
+    }
+    if not_owed_buys or not_owed_packages:
+        covered_buys = tuple(
+            buy for buy in frozen.fully_covered_media_buy_ids if buy not in not_owed_buys
+        )
+        covered_packages = tuple(
+            package for package in frozen.covered_package_ids if package not in not_owed_packages
+        )
+        return replace(
+            frozen,
+            status=_status(
+                covered=bool(
+                    covered_buys or frozen.partially_covered_media_buy_ids or covered_packages
+                ),
+                incomplete=frozen.status != "full",
+                unknown=bool(frozen.unknown_media_buy_ids or frozen.unknown_package_ids),
+            ),
+            evaluated_at=manifest.observed_at,
+            fully_covered_media_buy_ids=covered_buys,
+            not_owed_media_buy_ids=tuple(not_owed_buys),
+            covered_package_ids=covered_packages,
+            not_owed_package_ids=tuple(not_owed_packages),
+        )
+    return frozen
 
 
 def _covered_subset_publishable(

@@ -767,6 +767,10 @@ def _revision_identity(revision: ReportingRevisionRecord) -> str:
     if revision.data_through_precision == "lower_bound":
         payload["data_through_precision"] = revision.data_through_precision
         payload["data_through"] = _utc(revision.data_through).isoformat()  # type: ignore[arg-type]
+    if revision.coverage is not None and (
+        revision.coverage.not_owed_media_buy_ids or revision.coverage.not_owed_package_ids
+    ):
+        payload["coverage"] = revision.coverage.to_wire()
     if revision.canonical_content_digest is not None:
         payload["canonical_content_digest"] = revision.canonical_content_digest.to_wire()
     if revision.managed_control_totals is not None:
@@ -1541,6 +1545,7 @@ class InMemoryReportingLedgerStore:
                 )
             validate_revision_currency(obligation, revision, rows)
             validate_revision_data_through(obligation, revision)
+            validate_revision_coverage(obligation, revision, rows)
             siblings = [
                 item
                 for item in self._revisions.values()
@@ -3046,6 +3051,67 @@ def validate_revision_currency(
     )
     if revision.managed_control_totals is not None:
         validate_managed_total_units(obligation, revision.managed_control_totals)
+
+
+def validate_revision_coverage(
+    obligation: ReportingObligationRecord,
+    revision: ReportingRevisionRecord,
+    rows: Sequence[dict[str, Any]],
+) -> None:
+    """Keep revision classification within the period-close denominator."""
+    coverage = revision.coverage
+    if coverage is None:
+        return
+    if obligation.coverage is None:
+        from adcp.reporting.ledger.coverage import ReportingCoverageRecord
+        from adcp.reporting.ledger.status import _obligation_coverage
+
+        frozen = ReportingCoverageRecord.from_wire(_obligation_coverage(obligation))
+    else:
+        frozen = obligation.coverage
+    excluded_buys = set(coverage.not_owed_media_buy_ids)
+    excluded_packages = set(coverage.not_owed_package_ids)
+    if (excluded_buys or excluded_packages) and (
+        (
+            excluded_buys == set(frozen.media_buy_ids)
+            and (revision.row_count or revision.control_totals or revision.managed_control_totals)
+        )
+        or any(
+            row.get("media_buy_id") in excluded_buys or row.get("package_id") in excluded_packages
+            for row in rows
+        )
+    ):
+        raise LedgerConflictError(
+            "REVISION_COVERAGE_INVALID", "not_owed constituents cannot contribute rows or totals"
+        )
+    if (
+        coverage.media_buy_ids != frozen.media_buy_ids
+        or coverage.package_ids != frozen.package_ids
+        or any(
+            buy in excluded_buys and package not in excluded_packages
+            for package, buy in frozen.package_media_buy_ids
+        )
+        or coverage.evaluated_at < frozen.evaluated_at
+        or (
+            (coverage.not_owed_media_buy_ids or coverage.not_owed_package_ids)
+            and coverage.evaluated_at != _utc(revision.observed_at)
+        )
+        or set(coverage.fully_covered_media_buy_ids) | set(coverage.not_owed_media_buy_ids)
+        != set(frozen.fully_covered_media_buy_ids)
+        or set(coverage.covered_package_ids) | set(coverage.not_owed_package_ids)
+        != set(frozen.covered_package_ids)
+        or coverage.partially_covered_media_buy_ids != frozen.partially_covered_media_buy_ids
+        or coverage.unsupported_media_buy_ids != frozen.unsupported_media_buy_ids
+        or coverage.unknown_media_buy_ids != frozen.unknown_media_buy_ids
+        or coverage.unsupported_package_ids != frozen.unsupported_package_ids
+        or coverage.unknown_package_ids != frozen.unknown_package_ids
+        or coverage.limitations != frozen.limitations
+    ):
+        raise LedgerConflictError(
+            "REVISION_COVERAGE_INVALID",
+            "revision coverage must retain the frozen denominator and reclassify only "
+            "settled items",
+        )
 
 
 def validate_revision_data_through(

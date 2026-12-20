@@ -725,6 +725,8 @@ class ReportingObligationRecord:
             coverage.evaluated_at != _utc(self.scope_resolved_at)
             or coverage.media_buy_ids != tuple(sorted(set(self.media_buy_ids)))
             or coverage.package_ids != tuple(sorted(set(self.package_ids)))
+            or coverage.not_owed_media_buy_ids
+            or coverage.not_owed_package_ids
             or coverage.status != self.coverage_status
         ):
             raise ValueError(
@@ -771,8 +773,11 @@ class ReportingRevisionRecord:
     # destination work. Core neither computes nor requires this contract.
     canonical_content_digest: ReportingCanonicalDigest | None = None
     managed_control_totals: tuple[ReportingControlTotalRecord, ...] | None = None
+    coverage: ReportingCoverageRecord | None = None
 
     def __post_init__(self) -> None:
+        if self.coverage is not None and type(self.coverage) is not ReportingCoverageRecord:
+            raise ValueError("revision coverage must be a reporting coverage record")
         object.__setattr__(
             self,
             "data_through_precision",

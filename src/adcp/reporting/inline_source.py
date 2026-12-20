@@ -181,7 +181,7 @@ def _reason_adapter() -> TypeAdapter[EvidenceReason]:
 
 _AVAILABLE = frozenset({"present", "explicit_zero"})
 #: The statuses that withdraw a cell: the source gave no measurement for it.
-_WITHDRAWN = frozenset({"missing", "delayed", "unsupported"})
+_WITHDRAWN = frozenset({"missing", "delayed", "unsupported", "not_owed"})
 #: The always-monetary column of the single-currency reporting API; a trusted
 #: definition may freeze others through ``monetary_metrics``.  The obligation
 #: ledger reconciles money against the rows a revision retains, which is why a
@@ -207,12 +207,19 @@ class MetricEvidence:
     ``not_video_inventory`` rather than provider diagnostics or credentials.
     """
 
-    status: Literal["present", "explicit_zero", "missing", "delayed", "unsupported"]
+    status: Literal["present", "explicit_zero", "not_owed", "missing", "delayed", "unsupported"]
     data_through: datetime | None = None
     reason: str | None = None
 
     def __post_init__(self) -> None:
-        if self.status not in ("present", "explicit_zero", "missing", "delayed", "unsupported"):
+        if self.status not in (
+            "present",
+            "explicit_zero",
+            "not_owed",
+            "missing",
+            "delayed",
+            "unsupported",
+        ):
             raise _CellEvidenceError("MetricEvidence.status is not a supported cell status")
         if self.data_through is not None:
             if (
@@ -237,7 +244,9 @@ class MetricEvidence:
                 raise _CellEvidenceError(
                     "MetricEvidence.reason must be a wire-valid stable reason"
                 ) from error
-        if self.status in {"missing", "unsupported"} and self.data_through is not None:
+        if self.status == "not_owed" and self.reason != "outside_flight":
+            raise _CellEvidenceError("not_owed requires outside_flight")
+        if self.status in {"missing", "unsupported", "not_owed"} and self.data_through is not None:
             raise _CellEvidenceError(f"MetricEvidence {self.status} must not carry data_through")
 
     @classmethod
@@ -268,6 +277,11 @@ class MetricEvidence:
     def unavailable(cls, reason: str) -> MetricEvidence:
         """The source cannot measure this cell (wire status ``unsupported``)."""
         return cls("unsupported", reason=reason)
+
+    @classmethod
+    def not_owed(cls) -> MetricEvidence:
+        """The buy's flight does not overlap this reporting period."""
+        return cls("not_owed", reason="outside_flight")
 
 
 @dataclass(frozen=True)
@@ -1094,6 +1108,7 @@ class InlineReportingSource:
             not result.rows
             and not explicit_zero
             and any(cell.status in _AVAILABLE for cell in cells)
+            and not all(cell.status in {"explicit_zero", "not_owed"} for cell in cells)
         ):
             # Reachable from a derived result too, so the message names the
             # shape rather than the optional field an adopter may never have set.
@@ -1307,6 +1322,8 @@ class InlineReportingSource:
                     # Zero applicable metrics is no coverage evidence, not a
                     # vacuously complete measurement or an observed zero.
                     status = "unsupported"
+                elif cell_statuses == {"not_owed"}:
+                    status = "not_owed"
                 elif len(cell_statuses) == 1:
                     status = constituent_cells[0].status
                 elif cell_statuses <= _AVAILABLE | {"unsupported"}:
@@ -1425,6 +1442,7 @@ class InlineReportingSource:
 
 
 _DEFAULT_REASONS: Mapping[str, str] = {
+    "not_owed": "outside_flight",
     "unsupported": "The reporting source does not serve this scope",
     "delayed": "The reporting source has not finalized this window yet",
     "partial": "The reporting source covered this scope only partially",
@@ -1510,6 +1528,8 @@ def _validate_cell_rows(
     value the adapter disclaims).  So say so here, before anything is staged.
     """
     label = f"cell_availability ({constituent_id!r}, {metric!r})"
+    if evidence.status == "not_owed" and rows:
+        raise _CellEvidenceError(f"{label} not_owed cannot have reporting rows")
     if evidence.status == "present" and (not rows or any(row.get(metric) is None for row in rows)):
         raise _CellEvidenceError(f"{label} present requires a value in every constituent row")
     if (
@@ -1571,9 +1591,10 @@ def _clamp_watermark(
 
 
 def _roll_up(statuses: Collection[ReportingAvailabilityStatus]) -> str:
-    available = sum(1 for status in statuses if status in {"present", "explicit_zero"})
+    owed = [status for status in statuses if status != "not_owed"]
+    available = sum(1 for status in owed if status in {"present", "explicit_zero"})
     partial = sum(1 for status in statuses if status == "partial")
-    if available == len(statuses) and statuses:
+    if available == len(owed) and statuses:
         return "full"
     if available or partial:
         return "partial"

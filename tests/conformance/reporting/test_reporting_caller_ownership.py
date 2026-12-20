@@ -401,6 +401,7 @@ async def test_maintenance_archive_backfill_preserves_evidence_and_never_replays
                 )[0]
                 assert active_revision == {
                     **original_revision,
+                    "coverage": None,
                     "data_through_precision": (
                         "unknown" if original_revision["data_through"] is None else "exact"
                     ),

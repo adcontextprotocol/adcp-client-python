@@ -24,6 +24,7 @@ FINGERPRINTS = {
     3: "ca78bd2475be646a93df5ac562cc162f87602c873aa0ade4917fb9e1757d0837",
     4: "a62f25f39505a54cabad2b971c13ab257bde6946b06914be295587fbe4a60aa7",
     5: "a62f25f39505a54cabad2b971c13ab257bde6946b06914be295587fbe4a60aa7",
+    6: "b7602aa63e4411ee1efa59c27d194acea84b0d09f092776a37b8fbdba94a948e",
 }
 
 
@@ -60,7 +61,7 @@ class _Custom:
 
 @pytest.mark.parametrize(
     ("store", "expected"),
-    [(_Declared(), 5), (_Older(), 4), (_Newer(), 6), (_Undeclared(), 1), (_Custom(), None)],
+    [(_Declared(), 6), (_Older(), 5), (_Newer(), 7), (_Undeclared(), 1), (_Custom(), None)],
     ids=["declared", "older", "newer", "undeclared-storage-release", "custom"],
 )
 def test_a_store_is_classified_by_declaration_or_provenance(
@@ -84,12 +85,12 @@ def test_a_storage_release_of_an_older_contract_is_refused_with_the_fix() -> Non
     message = str(error)
     assert f"storage contract {REPORTING_STORAGE_CONTRACT}" in message
     assert "implements contract 1" in message
-    assert "Install adcp-reporting-storage>=0.2.0b13" in message
+    assert "Install adcp-reporting-storage>=0.2.0b32" in message
     assert 'run "python -m adcp migrate"' in message and "before starting" in message
 
 
 def test_a_storage_release_of_a_newer_contract_is_refused_too() -> None:
-    with pytest.raises(ReliableReportingConfigurationError, match="implements contract 6"):
+    with pytest.raises(ReliableReportingConfigurationError, match="implements contract 7"):
         require_storage_contract(_Newer())
 
 
