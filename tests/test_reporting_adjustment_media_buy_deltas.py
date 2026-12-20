@@ -27,6 +27,7 @@ from adcp.reporting.ledger import (
     ReportingAdjustmentReceiptRecord,
     ReportingAdjustmentRecord,
 )
+from adcp.reporting.ledger.coverage import ReportingCoverageRecord
 from adcp.reporting.ledger.delivery import adjustment_to_wire
 from tests.conformance.reporting._generation_support import END, NOW, isolated_reporting_pool
 from tests.conformance.reporting._reconciliation_support import (
@@ -208,6 +209,96 @@ def test_decimal_sums_do_not_round_and_scope_ids_follow_the_schema() -> None:
             media_buy_ids=(name, "buy-b"),
             package_ids=(),
             package_grain=False,
+        )
+
+
+def test_breakdown_rejects_uncovered_buy_and_zero_entry() -> None:
+    total = ReportingControlTotalRecord("impressions", "0", "integer", "impressions")
+    positive = ReportingMediaBuyDelta(
+        "buy-a", (ReportingControlTotalRecord("impressions", "5", "integer", "impressions"),)
+    )
+    negative = ReportingMediaBuyDelta(
+        "buy-b", (ReportingControlTotalRecord("impressions", "-5", "integer", "impressions"),)
+    )
+    validate_media_buy_deltas(
+        (positive, negative),
+        (total,),
+        media_buy_ids=("buy-a", "buy-b"),
+        package_ids=(),
+        package_grain=False,
+    )
+    with pytest.raises(ValueError, match="scope"):
+        validate_media_buy_deltas(
+            (positive, negative),
+            (total,),
+            media_buy_ids=("buy-a",),
+            package_ids=(),
+            package_grain=False,
+        )
+    with pytest.raises(ValueError, match="nonzero"):
+        ReportingMediaBuyDelta("buy-b", (total,))
+
+
+def test_zero_aggregate_name_may_have_no_entry() -> None:
+    validate_media_buy_deltas(
+        (
+            ReportingMediaBuyDelta(
+                "buy-a", (ReportingControlTotalRecord("spend", "3", "integer", "USD"),)
+            ),
+        ),
+        (
+            ReportingControlTotalRecord("impressions", "0", "integer", "impressions"),
+            ReportingControlTotalRecord("spend", "3", "integer", "USD"),
+        ),
+        media_buy_ids=("buy-a",),
+        package_ids=(),
+        package_grain=False,
+    )
+
+
+def test_package_cannot_be_attributed_to_two_buys() -> None:
+    with pytest.raises(ValueError, match="duplicate"):
+        validate_media_buy_deltas(
+            (
+                ReportingMediaBuyDelta(
+                    "buy-a",
+                    (ReportingControlTotalRecord("impressions", "3", "integer"),),
+                    "pkg-one",
+                ),
+                ReportingMediaBuyDelta(
+                    "buy-b",
+                    (ReportingControlTotalRecord("impressions", "3", "integer"),),
+                    "pkg-one",
+                ),
+            ),
+            (ReportingControlTotalRecord("impressions", "6", "integer"),),
+            media_buy_ids=("buy-a", "buy-b"),
+            package_ids=("pkg-one",),
+            package_grain=True,
+        )
+
+
+def test_obligation_coverage_refuses_unsupported_buy() -> None:
+    from tests.conformance.reporting._generation_support import configuration, obligation_for
+
+    obligation = obligation_for(configuration())
+    covered = obligation.media_buy_ids[0]
+    unsupported = "unsupported-buy"
+    obligation = replace(
+        obligation,
+        media_buy_ids=tuple(sorted((covered, unsupported))),
+        coverage_status="partial",
+        coverage=ReportingCoverageRecord(
+            status="partial",
+            evaluated_at=obligation.scope_resolved_at,
+            media_buy_ids=tuple(sorted((covered, unsupported))),
+            fully_covered_media_buy_ids=(covered,),
+            unsupported_media_buy_ids=(unsupported,),
+        ),
+    )
+    with pytest.raises(ValueError, match="scope"):
+        validate_adjustment_media_buy_deltas(
+            _adjustment(deltas=(_entry(unsupported, "6", "3.00"),)), obligation
         )
 
 

@@ -36,6 +36,8 @@ class ReportingMediaBuyDelta:
             self.control_total_deltas
         ):
             raise ValueError("media buy delta control-total names must be unique")
+        if any(_decimal(total.value)[0] == 0 for total in self.control_total_deltas):
+            raise ValueError("media buy delta entries require nonzero control totals")
         object.__setattr__(self, "control_total_deltas", tuple(self.control_total_deltas))
 
     def to_wire(self) -> dict[str, Any]:
@@ -106,7 +108,7 @@ def validate_media_buy_deltas(
     if any(len(total.value) > 255 for total in totals):
         raise ValueError("aggregate control-total value exceeds the schema limit")
     sums: dict[str, tuple[int, int]] = {}
-    seen: set[tuple[str, str | None]] = set()
+    seen: set[str] = set()
     for entry in deltas:
         if type(entry) is not ReportingMediaBuyDelta:
             raise ValueError("media buy deltas require immutable typed entries")
@@ -116,7 +118,7 @@ def validate_media_buy_deltas(
             entry.package_id is not None and entry.package_id not in allowed_packages
         ):
             raise ValueError("media buy delta package is outside frozen report grain")
-        key = (entry.media_buy_id, entry.package_id)
+        key = entry.package_id if entry.package_id is not None else entry.media_buy_id
         if key in seen:
             raise ValueError("duplicate media buy delta scope")
         seen.add(key)
@@ -132,8 +134,8 @@ def validate_media_buy_deltas(
             ) != (expected.value_type, expected.unit):
                 raise ValueError("media buy delta control total differs from aggregate declaration")
             sums[total.name] = _add(sums.get(total.name, (0, 0)), _decimal(total.value))
-    if set(sums) != set(aggregate) or any(
-        _add(sums[name], (-_decimal(total.value)[0], _decimal(total.value)[1]))[0] != 0
+    if any(
+        _add(sums.get(name, (0, 0)), (-_decimal(total.value)[0], _decimal(total.value)[1]))[0] != 0
         for name, total in aggregate.items()
     ):
         raise ValueError("media buy deltas must sum exactly to aggregate control totals")
@@ -152,7 +154,11 @@ def validate_adjustment_media_buy_deltas(
     validate_media_buy_deltas(
         adjustment.media_buy_deltas,
         adjustment.managed_control_total_deltas,
-        media_buy_ids=obligation.media_buy_ids,
+        media_buy_ids=(
+            (*coverage.fully_covered_media_buy_ids, *coverage.partially_covered_media_buy_ids)
+            if coverage is not None
+            else obligation.media_buy_ids if obligation.coverage_status == "full" else ()
+        ),
         package_ids=packages,
         package_grain=bool(obligation.package_ids),
     )

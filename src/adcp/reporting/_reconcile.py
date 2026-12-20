@@ -1203,7 +1203,10 @@ def _validate_read_ledger(
                         ReportingControlTotalRecord.from_wire(total.model_dump(mode="json"))
                         for total in adjustment.control_total_deltas
                     ),
-                    media_buy_ids=revision.media_buy_ids,
+                    media_buy_ids=(
+                        *revision.coverage.fully_covered_media_buy_ids,
+                        *revision.coverage.partially_covered_media_buy_ids,
+                    ),
                     package_ids=revision.coverage.covered_package_ids,
                     package_grain=bool(revision.coverage.package_ids),
                 )
