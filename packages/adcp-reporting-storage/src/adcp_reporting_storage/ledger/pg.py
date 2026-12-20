@@ -98,7 +98,7 @@ _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
 _STATUS_CHECKOUT_SECONDS = 3.0
-_BULK_STATUS_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
+_BULK_POOL_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -394,15 +394,18 @@ class PgReportingLedgerStore:
                 yield connection
 
     @asynccontextmanager
-    async def _status_checkout_budget(self, bulk: bool) -> AsyncIterator[float]:
+    async def _checkout_budget(
+        self, *, bulk: bool, timeout: float | None = None
+    ) -> AsyncIterator[float | None]:
         from psycopg_pool import PoolTimeout
 
-        timeout = min(self._pool.timeout, _STATUS_CHECKOUT_SECONDS)
         if not bulk or self._bound_connection() is not None or self._pool.max_size <= 1:
             yield timeout
             return
 
-        slots = _BULK_STATUS_SLOTS.setdefault(
+        if timeout is None:
+            timeout = self._pool.timeout
+        slots = _BULK_POOL_SLOTS.setdefault(
             id(self._pool), asyncio.Semaphore(self._pool.max_size - 1)
         )
         deadline = monotonic() + timeout
@@ -411,7 +414,7 @@ class PgReportingLedgerStore:
             done, _ = await asyncio.wait({acquisition}, timeout=timeout)
             remaining = deadline - monotonic()
             if not done or remaining <= 0:
-                raise PoolTimeout("status checkout budget exhausted")
+                raise PoolTimeout("pool checkout budget exhausted")
             acquisition.result()
             yield remaining
         finally:
@@ -426,7 +429,9 @@ class PgReportingLedgerStore:
 
         try:
             async with (
-                self._status_checkout_budget(bulk) as timeout,
+                self._checkout_budget(
+                    bulk=bulk, timeout=min(self._pool.timeout, _STATUS_CHECKOUT_SECONDS)
+                ) as timeout,
                 self._connection(timeout=timeout) as connection,
             ):
                 yield connection
@@ -1720,7 +1725,11 @@ class PgReportingLedgerStore:
         self, obligation: ReportingObligationRecord, *, producer: bool
     ) -> tuple[ReportingObligationRecord, bool]:
         key = obligation.generation_key
-        async with self._connection() as connection, connection.transaction():
+        async with (
+            self._checkout_budget(bulk=producer) as timeout,
+            self._connection(timeout=timeout) as connection,
+            connection.transaction(),
+        ):
             await self._lock_account(
                 connection,
                 key.account_id,
