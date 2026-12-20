@@ -482,6 +482,200 @@ async def test_a_postgres_walk_keeps_its_snapshot_after_an_intervening_ledger_wr
     assert "rpo_3" in {period["reporting_obligation_id"] for period in current["periods"]}
 
 
+async def test_exact_revision_progresses_while_full_snapshots_compete_for_two_connections(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with isolated_reporting_pool(autocommit=True, max_size=2) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        other = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(store, 1)
+        service = ReliableReportingService(
+            store=store,
+            account_context=_account_context,
+            caller_resolver=lambda *_: CALLER,
+            clock=lambda: NOW,
+        )
+        started = asyncio.Event()
+        release = asyncio.Event()
+        original = status_snapshot.read_snapshot_rows_on
+
+        async def hold_snapshot(*args: Any, **kwargs: Any) -> Any:
+            started.set()
+            await asyncio.wait_for(release.wait(), timeout=8)
+            return await original(*args, **kwargs)
+
+        monkeypatch.setattr(status_snapshot, "read_snapshot_rows_on", hold_snapshot)
+        reads = [asyncio.create_task(store.read_status_snapshot(caller=CALLER))]
+        try:
+            await asyncio.wait_for(started.wait(), timeout=2)
+            reads.append(
+                asyncio.create_task(
+                    other.read_status_snapshot(caller=ReportingStatusCaller("another", "buyer"))
+                )
+            )
+            await asyncio.sleep(0)
+            content = await asyncio.wait_for(
+                service._get_revision_content({"reporting_revision_id": "rpr_1"}, None),
+                timeout=5,
+            )
+            assert content["reporting_revision"]["reporting_revision_id"] == "rpr_1"
+            assert all(not task.done() for task in reads)
+        finally:
+            release.set()
+            await asyncio.gather(*reads)
+
+
+@pytest.mark.parametrize("bulk", ["snapshot", "save"])
+@pytest.mark.parametrize("producer_first", [True, False])
+async def test_latest_close_and_bulk_status_leave_capacity_for_exact_reads(
+    bulk: str, producer_first: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from adcp_reporting_storage.ledger import pg as storage_pg
+    from psycopg import AsyncConnection
+
+    async with isolated_reporting_pool(autocommit=True, max_size=2) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        await _seed(store, 1)
+        obligation = _obligation(_configuration(), ordinal=2)
+        queued = asyncio.Event()
+
+        class ObservedSlots(asyncio.BoundedSemaphore):
+            async def acquire(self) -> bool:
+                if self.locked():
+                    queued.set()
+                return await super().acquire()
+
+        slots = ObservedSlots(1)
+        monkeypatch.setitem(storage_pg._BULK_POOL_SLOTS, id(pool), slots)
+
+        async def status() -> None:
+            if bulk == "snapshot":
+                await store.read_status_snapshot(caller=CALLER)
+            else:
+                await store.save_status_walk(
+                    _walk_with_record_count("walk_latest", 1), ttl=timedelta(minutes=1)
+                )
+
+        async def close() -> None:
+            assert await store.commit_obligation_with_status(obligation) == (obligation, True)
+
+        first, second = (close, status) if producer_first else (status, close)
+        tasks = []
+        try:
+            async with await AsyncConnection.connect(pool.conninfo, **pool.kwargs) as blocker:
+                async with blocker.transaction():
+                    if producer_first:
+                        await blocker.execute(
+                            "SELECT pg_advisory_xact_lock(hashtext('adcp.reporting:' || %s))",
+                            (obligation.account_id,),
+                        )
+                    elif bulk == "snapshot":
+                        await blocker.execute(
+                            "LOCK TABLE reporting_consumer_statuses IN ACCESS EXCLUSIVE MODE"
+                        )
+                    else:
+                        await blocker.execute(
+                            "LOCK TABLE reporting_status_walks IN ACCESS EXCLUSIVE MODE"
+                        )
+                    tasks.append(asyncio.create_task(first()))
+                    for _ in range(300):
+                        waiting = await (
+                            await blocker.execute(
+                                "SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted"
+                                " AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))"
+                            )
+                        ).fetchone()
+                        if waiting == (True,):
+                            break
+                        await asyncio.sleep(0.01)
+                    else:
+                        pytest.fail("first operation did not reach its PostgreSQL lock")
+                    tasks.append(asyncio.create_task(second()))
+                    await asyncio.wait_for(queued.wait(), timeout=2)
+                    if not producer_first:
+                        await asyncio.sleep(3.1)
+                    exact = await store.read_exact_revision(
+                        caller=CALLER,
+                        reporting_revision_id="rpr_1",
+                        period_close_grace=timedelta(0),
+                    )
+                    assert exact is not None and exact.visible
+                    assert all(not task.done() for task in tasks)
+        finally:
+            await asyncio.wait_for(asyncio.gather(*tasks), timeout=3)
+        assert await store.commit_obligation_with_status(obligation) == (obligation, False)
+
+
+async def test_bulk_status_cancellation_at_grant_returns_exactly_one_permit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import pg as storage_pg
+
+    pool = psycopg_pool.AsyncConnectionPool(min_size=0, max_size=2, open=False)
+    store = PgReportingLedgerStore(pool=pool)
+    slots = asyncio.BoundedSemaphore(1)
+    monkeypatch.setitem(storage_pg._BULK_POOL_SLOTS, id(pool), slots)
+    acquire = slots.acquire
+
+    async def cancel_at_grant() -> bool:
+        granted = await acquire()
+        asyncio.get_running_loop().call_soon(owner.cancel)
+        return granted
+
+    async def checkout() -> None:
+        async with store._checkout_budget(bulk=True):
+            await asyncio.sleep(0)
+            pytest.fail("cancellation was swallowed")
+
+    monkeypatch.setattr(slots, "acquire", cancel_at_grant)
+    owner = asyncio.create_task(checkout())
+    with pytest.raises(asyncio.CancelledError):
+        await owner
+    assert not slots.locked()
+    await acquire()
+    assert slots.locked()
+    slots.release()
+
+
+async def test_status_walk_save_shares_snapshot_slots_and_respects_shorter_pool_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import status_snapshot
+
+    async with isolated_reporting_pool(autocommit=True, max_size=2) as pool:
+        await migrate(pool)
+        store = PgReportingLedgerStore(pool=pool, clock=lambda: NOW)
+        started = asyncio.Event()
+        release = asyncio.Event()
+        original = status_snapshot.read_snapshot_rows_on
+
+        async def hold_snapshot(*args: Any, **kwargs: Any) -> Any:
+            started.set()
+            await release.wait()
+            return await original(*args, **kwargs)
+
+        monkeypatch.setattr(status_snapshot, "read_snapshot_rows_on", hold_snapshot)
+        snapshot = asyncio.create_task(store.read_status_snapshot(caller=CALLER))
+        walk = _walk_with_record_count("walk_snapshot", 1)
+        try:
+            await asyncio.wait_for(started.wait(), timeout=2)
+            monkeypatch.setattr(pool, "timeout", 0.1)
+            with pytest.raises(LedgerConflictError) as error:
+                await asyncio.wait_for(
+                    store.save_status_walk(walk, ttl=timedelta(minutes=1)), timeout=1
+                )
+            assert error.value.code == "REPORTING_STATUS_UNAVAILABLE"
+            assert pool.get_stats()["pool_available"] == 1
+        finally:
+            release.set()
+            await snapshot
+        await store.save_status_walk(walk, ttl=timedelta(minutes=1))
+
+
 async def test_status_snapshot_releases_its_connection_before_decode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -33,6 +33,7 @@ from adcp.reporting.ledger.status_projection import ReportingStatusSnapshot, pro
 from adcp.reporting.outbox import StatusTurn
 
 from ._generation_support import NOW, configuration, obligation_for
+from .test_reporting_notification_outbox import statement
 
 
 def _worker_pid() -> int:
@@ -296,6 +297,51 @@ async def test_staging_sized_projection_keeps_event_loop_lag_below_250ms(
 
     assert committed_scope_counts == [1_176]
     assert max(lag_seconds) < 0.25
+
+
+@pytest.mark.asyncio
+async def test_projection_worker_reuses_host_checkpoint_fences(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    status = object.__new__(PgStatusNotificationStore)
+    status.escalation = None
+    boundary = _staging_sized_boundary()
+    evidence = statement(boundary.snapshot.obligations[0])
+    boundary = replace(boundary, snapshot=replace(boundary.snapshot, statuses=(evidence,)))
+    expected = _prepare_status_boundary(boundary, None)
+
+    async def boundary_input(_account_id: str) -> _StatusBoundaryInput:
+        return boundary
+
+    async def commit_boundary(value: _PreparedStatusBoundary) -> StatusTurn:
+        assert value == expected
+        assert value.checkpoints_before is boundary.checkpoints
+        assert all(a is b for a, b in zip(value.missing, boundary.scopes, strict=True))
+        assert not value.lifecycle_writes.configurations
+        assert not value.lifecycle_writes.obligations
+        return StatusTurn(True)
+
+    monkeypatch.setattr(status, "_boundary_input", boundary_input)
+    monkeypatch.setattr(status, "_commit_boundary", commit_boundary)
+    assert (await status.project_one(account_id="acct_a")).did_work
+
+
+@pytest.mark.asyncio
+async def test_queued_boundary_expires_without_encoding(monkeypatch: pytest.MonkeyPatch) -> None:
+    boundary = _staging_sized_boundary()
+
+    def reject_encoding(value: object) -> bytes:
+        pytest.fail("queued projection encoded its input before admission")
+
+    monkeypatch.setattr(status_pg, "to_json", reject_encoding)
+    monkeypatch.setattr(status_projection_worker, "_PROJECTION_TIMEOUT_SECONDS", 0.05)
+    lane = status_projection_worker._execution_lane
+    ticket = await lane.acquire()
+    try:
+        with pytest.raises(asyncio.TimeoutError):
+            await status_pg._prepare_status_boundary_in_worker(boundary, None)
+    finally:
+        lane.release(ticket)
 
 
 def test_scope_input_preserves_checkpoint_only_initialized_and_placeholder_scopes() -> None:

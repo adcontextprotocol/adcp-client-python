@@ -88,6 +88,7 @@ from pathlib import Path
 from time import monotonic, perf_counter_ns
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 from uuid import uuid4
+from weakref import WeakValueDictionary
 
 _BOUND_CONNECTION: ContextVar[tuple[object, object, Any] | None] = ContextVar(
     "reporting_bound_connection", default=None
@@ -97,6 +98,7 @@ _MAX_POSTGRES_TIMEOUT_MS = 2_147_483_647
 _POSTGRES_BIND_PARAMETER_LIMIT = 65_535
 _STATUS_WALK_VALUES_RECORD_LIMIT = (_POSTGRES_BIND_PARAMETER_LIMIT - 1) // 4
 _STATUS_CHECKOUT_SECONDS = 3.0
+_BULK_POOL_SLOTS: WeakValueDictionary[int, asyncio.Semaphore] = WeakValueDictionary()
 
 from adcp.reporting.canonical_json import canonical_json_utf8_v1
 from adcp.reporting.currency import require_frozen_currency
@@ -392,13 +394,46 @@ class PgReportingLedgerStore:
                 yield connection
 
     @asynccontextmanager
-    async def _status_connection(self) -> AsyncIterator[Any]:
+    async def _checkout_budget(
+        self, *, bulk: bool, timeout: float | None = None
+    ) -> AsyncIterator[float | None]:
+        from psycopg_pool import PoolTimeout
+
+        if not bulk or self._bound_connection() is not None or self._pool.max_size <= 1:
+            yield timeout
+            return
+
+        if timeout is None:
+            timeout = self._pool.timeout
+        slots = _BULK_POOL_SLOTS.setdefault(
+            id(self._pool), asyncio.Semaphore(self._pool.max_size - 1)
+        )
+        deadline = monotonic() + timeout
+        acquisition = asyncio.create_task(slots.acquire())
+        try:
+            done, _ = await asyncio.wait({acquisition}, timeout=timeout)
+            remaining = deadline - monotonic()
+            if not done or remaining <= 0:
+                raise PoolTimeout("pool checkout budget exhausted")
+            acquisition.result()
+            yield remaining
+        finally:
+            if not acquisition.done():
+                acquisition.cancel()
+            elif not acquisition.cancelled() and acquisition.exception() is None:
+                slots.release()
+
+    @asynccontextmanager
+    async def _status_connection(self, *, bulk: bool = False) -> AsyncIterator[Any]:
         from psycopg_pool import PoolTimeout
 
         try:
-            async with self._connection(
-                timeout=min(self._pool.timeout, _STATUS_CHECKOUT_SECONDS)
-            ) as connection:
+            async with (
+                self._checkout_budget(
+                    bulk=bulk, timeout=min(self._pool.timeout, _STATUS_CHECKOUT_SECONDS)
+                ) as timeout,
+                self._connection(timeout=timeout) as connection,
+            ):
                 yield connection
         except PoolTimeout as error:
             raise LedgerConflictError(
@@ -1690,7 +1725,11 @@ class PgReportingLedgerStore:
         self, obligation: ReportingObligationRecord, *, producer: bool
     ) -> tuple[ReportingObligationRecord, bool]:
         key = obligation.generation_key
-        async with self._connection() as connection, connection.transaction():
+        async with (
+            self._checkout_budget(bulk=producer) as timeout,
+            self._connection(timeout=timeout) as connection,
+            connection.transaction(),
+        ):
             await self._lock_account(
                 connection,
                 key.account_id,
@@ -3648,7 +3687,10 @@ class PgReportingLedgerStore:
             # A status read needs one consistent boundary, not exclusivity: read
             # the last committed writer boundary without queueing behind the
             # account's in-flight writers.
-            async with self._status_connection() as connection, self._snapshot_read(connection):
+            async with (
+                self._status_connection(bulk=True) as connection,
+                self._snapshot_read(connection),
+            ):
                 as_of, rows = await read_snapshot_rows_on(
                     connection,
                     account_id=caller.account_id,
@@ -3698,7 +3740,7 @@ class PgReportingLedgerStore:
         if ttl <= timedelta(0):
             raise ValueError("status walk ttl must be positive")
         filters, header, records = await asyncio.to_thread(_status_walk_payloads, walk)
-        async with self._status_connection() as connection, connection.transaction():
+        async with self._status_connection(bulk=True) as connection, connection.transaction():
             if not await self._status_walks_ready(connection):
                 if walk.filters.get("walk_format") == 2:
                     raise LedgerConflictError(
