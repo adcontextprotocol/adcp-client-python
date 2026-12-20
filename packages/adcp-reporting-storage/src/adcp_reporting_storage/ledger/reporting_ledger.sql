@@ -295,6 +295,7 @@ CREATE TABLE IF NOT EXISTS reporting_adjustments (
     accounting_period_start TIMESTAMPTZ      NOT NULL,
     accounting_period_end   TIMESTAMPTZ      NOT NULL,
     control_total_deltas    JSONB            NOT NULL DEFAULT '[]'::jsonb,
+    media_buy_deltas        JSONB,
     correction_observed_at  TIMESTAMPTZ      NOT NULL,
     created_at              TIMESTAMPTZ      NOT NULL
 );

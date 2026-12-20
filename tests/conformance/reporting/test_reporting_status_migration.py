@@ -306,7 +306,7 @@ async def test_actual_unowned_artifact_requires_stopped_worker_migration(release
         with pytest.raises(ReportingOwnershipMigrationError, match="Stop reporting workers"):
             await ledger.create_schema()
         async with pool.connection() as conn:
-            with pytest.raises(ReportingNotificationError, match="consumer_id"):
+            with pytest.raises(ReportingNotificationError, match="notification_schema_unready"):
                 await validate_schema(conn)
             archive = "adcp_reporting_quarantine_status_" + release
             await migrate_legacy_reporting(conn, archive_schema=archive, workers_stopped=True)

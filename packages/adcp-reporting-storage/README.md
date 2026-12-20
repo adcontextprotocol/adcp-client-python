@@ -77,7 +77,8 @@ Install `adcp>=10.0.0b7` with this release.
 | 0.2.0b1–0.2.0b4 | 2 | `>=10.0.0b4,<11` |
 | 0.2.0b5–0.2.0b9 | 3 | first adcp of contract 3 (10.0.0b24) |
 | 0.2.0b11–0.2.0b12 | 4 | first adcp of contract 4 (10.2.0); 0.2.0b10 was never published |
-| 0.2.0b13+ | 5 | `adcp>=10.3.1,<11` |
+| 0.2.0b13–0.2.0b31 | 5 | `adcp>=10.3.1,<11` |
+| 0.2.0b32+ | 6 | `adcp>=10.5.2,<11` |
 
 `adcp` never imports this package; a test in the main repository enforces that.
 

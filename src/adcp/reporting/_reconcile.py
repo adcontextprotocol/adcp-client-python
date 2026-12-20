@@ -47,6 +47,11 @@ from adcp.reporting._consumer import (
     resolve_checkpointed_leaves,
 )
 from adcp.reporting._consumer import _reads_early as _check_revision_read_timing
+from adcp.reporting.adjustment_breakdown import (
+    ReportingMediaBuyDelta,
+    validate_media_buy_deltas,
+)
+from adcp.reporting.evidence import ReportingControlTotalRecord
 from adcp.reporting.ownership import ReportingOwnershipError, page_revision_ownership
 from adcp.reporting.revision_selection import select_reporting_revision
 from adcp.types import (
@@ -1186,6 +1191,27 @@ def _validate_read_ledger(
             or adjustment.accounting_period.start == adjustment.accounting_period.end
         ):
             invalid()
+        extra = adjustment.model_extra or {}
+        if "media_buy_deltas" in extra:
+            raw_deltas = extra["media_buy_deltas"]
+            if not isinstance(raw_deltas, list):
+                invalid()
+            try:
+                validate_media_buy_deltas(
+                    tuple(ReportingMediaBuyDelta.from_wire(item) for item in raw_deltas),
+                    tuple(
+                        ReportingControlTotalRecord.from_wire(total.model_dump(mode="json"))
+                        for total in adjustment.control_total_deltas
+                    ),
+                    media_buy_ids=(
+                        *revision.coverage.fully_covered_media_buy_ids,
+                        *revision.coverage.partially_covered_media_buy_ids,
+                    ),
+                    package_ids=revision.coverage.covered_package_ids,
+                    package_grain=bool(revision.coverage.package_ids),
+                )
+            except (TypeError, ValueError):
+                invalid()
     for receipt_adjustment in ledger.adjustment_receipts:
         target = adjustments.get(receipt_adjustment.reporting_adjustment_id)
         if (

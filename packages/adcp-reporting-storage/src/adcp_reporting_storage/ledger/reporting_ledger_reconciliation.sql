@@ -20,10 +20,12 @@ BEGIN
     ALTER TABLE reporting_revisions ADD COLUMN IF NOT EXISTS canonical_content_digest JSONB;
     ALTER TABLE reporting_revisions ADD COLUMN IF NOT EXISTS managed_control_totals JSONB;
     ALTER TABLE reporting_adjustments ADD COLUMN IF NOT EXISTS managed_control_total_deltas JSONB;
+    ALTER TABLE reporting_adjustments ADD COLUMN IF NOT EXISTS media_buy_deltas JSONB;
     FOR evidence_table, evidence_column IN VALUES
         ('reporting_revisions', 'canonical_content_digest'),
         ('reporting_revisions', 'managed_control_totals'),
-        ('reporting_adjustments', 'managed_control_total_deltas')
+        ('reporting_adjustments', 'managed_control_total_deltas'),
+        ('reporting_adjustments', 'media_buy_deltas')
     LOOP
         SELECT a.atttypid, pg_get_expr(d.adbin, d.adrelid), NOT a.attnotnull
         INTO evidence_type, evidence_default, evidence_nullable
@@ -66,6 +68,22 @@ BEGIN
         CREATE TRIGGER reporting_adjustment_evidence_immutable
             BEFORE UPDATE OF managed_control_total_deltas ON reporting_adjustments
             FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_evidence_immutable();
+    END IF;
+    CREATE OR REPLACE FUNCTION reporting_adjustment_media_buy_deltas_immutable()
+    RETURNS TRIGGER LANGUAGE plpgsql AS $function$
+    BEGIN
+        IF NEW.media_buy_deltas IS DISTINCT FROM OLD.media_buy_deltas THEN
+            RAISE EXCEPTION 'reporting adjustment evidence is immutable' USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END
+    $function$;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'reporting_adjustments'::regclass
+                   AND tgname = 'reporting_adjustment_media_buy_deltas_immutable'
+                   AND NOT tgisinternal) THEN
+        CREATE TRIGGER reporting_adjustment_media_buy_deltas_immutable
+            BEFORE UPDATE OF media_buy_deltas ON reporting_adjustments
+            FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_media_buy_deltas_immutable();
     END IF;
 
     -- The older Core identifiers remain globally unique. Every new relationship
@@ -500,6 +518,83 @@ BEGIN
     END
     $function$;
 
+    CREATE OR REPLACE FUNCTION reporting_adjustment_digest_v2(
+        adjustment reporting_adjustments, include_media_buy_deltas BOOLEAN)
+    RETURNS TEXT LANGUAGE SQL IMMUTABLE STRICT AS $function$
+        SELECT reporting_payload_sha256(
+            jsonb_build_object(
+                'reporting_adjustment_id', adjustment.reporting_adjustment_id,
+                'adjusts_reporting_revision_id', adjustment.adjusts_reporting_revision_id,
+                'reason_code', adjustment.reason_code,
+                'accounting_period', jsonb_build_object(
+                    'start', reporting_iso_utc(adjustment.accounting_period_start),
+                    'end', reporting_iso_utc(adjustment.accounting_period_end)),
+                'control_total_deltas', adjustment.managed_control_total_deltas,
+                'correction_observed_at', reporting_iso_utc(adjustment.correction_observed_at),
+                'created_at', reporting_iso_utc(adjustment.created_at))
+            || CASE WHEN adjustment.reason_detail IS NOT NULL
+                    THEN jsonb_build_object('reason_detail', adjustment.reason_detail)
+                    ELSE '{}'::jsonb END
+            || CASE WHEN include_media_buy_deltas AND adjustment.media_buy_deltas IS NOT NULL
+                    THEN jsonb_build_object('media_buy_deltas', adjustment.media_buy_deltas)
+                    ELSE '{}'::jsonb END)
+    $function$;
+
+    -- These triggers run on either side of the reconciliation guard by name.
+    -- The guard validates the aggregate digest; the stored row retains the
+    -- complete digest after the second trigger restores it.
+    CREATE OR REPLACE FUNCTION reporting_adjustment_digest_prepare_v2()
+    RETURNS TRIGGER LANGUAGE plpgsql AS $function$
+    DECLARE
+        adjustment reporting_adjustments;
+    BEGIN
+        IF NEW.record_kind <> 'adjustment_receipt' OR NEW.receipt_status <> 'accepted' THEN
+            RETURN NEW;
+        END IF;
+        SELECT a.* INTO adjustment FROM reporting_adjustments a
+        WHERE (a.account_id, a.adjusts_reporting_revision_id, a.reporting_adjustment_id)
+            = (NEW.account_id, NEW.reporting_revision_id, NEW.reporting_adjustment_id);
+        IF adjustment.media_buy_deltas IS NULL THEN
+            RETURN NEW;
+        END IF;
+        IF NEW.content_sha256 IS DISTINCT FROM reporting_payload_sha256(NEW.payload)
+           OR NEW.payload->>'observed_adjustment_sha256'
+                IS DISTINCT FROM reporting_adjustment_digest_v2(adjustment, TRUE) THEN
+            RAISE EXCEPTION 'reporting adjustment acceptance is inconsistent' USING ERRCODE = '23514';
+        END IF;
+        NEW.payload := jsonb_set(NEW.payload, '{observed_adjustment_sha256}',
+            to_jsonb(reporting_adjustment_digest_v2(adjustment, FALSE)), FALSE);
+        NEW.content_sha256 := reporting_payload_sha256(NEW.payload);
+        RETURN NEW;
+    END
+    $function$;
+
+    CREATE OR REPLACE FUNCTION reporting_adjustment_digest_restore_v2()
+    RETURNS TRIGGER LANGUAGE plpgsql AS $function$
+    DECLARE
+        adjustment reporting_adjustments;
+    BEGIN
+        IF NEW.record_kind <> 'adjustment_receipt' OR NEW.receipt_status <> 'accepted' THEN
+            RETURN NEW;
+        END IF;
+        SELECT a.* INTO adjustment FROM reporting_adjustments a
+        WHERE (a.account_id, a.adjusts_reporting_revision_id, a.reporting_adjustment_id)
+            = (NEW.account_id, NEW.reporting_revision_id, NEW.reporting_adjustment_id);
+        IF adjustment.media_buy_deltas IS NULL THEN
+            RETURN NEW;
+        END IF;
+        IF NEW.payload->>'observed_adjustment_sha256'
+                IS DISTINCT FROM reporting_adjustment_digest_v2(adjustment, FALSE)
+           OR NEW.content_sha256 IS DISTINCT FROM reporting_payload_sha256(NEW.payload) THEN
+            RAISE EXCEPTION 'reporting adjustment acceptance is inconsistent' USING ERRCODE = '23514';
+        END IF;
+        NEW.payload := jsonb_set(NEW.payload, '{observed_adjustment_sha256}',
+            to_jsonb(reporting_adjustment_digest_v2(adjustment, TRUE)), FALSE);
+        NEW.content_sha256 := reporting_payload_sha256(NEW.payload);
+        RETURN NEW;
+    END
+    $function$;
+
     CREATE OR REPLACE FUNCTION reporting_reconciliation_validate(r reporting_reconciliation_records)
     RETURNS VOID LANGUAGE plpgsql AS $function$
     DECLARE
@@ -793,6 +888,18 @@ BEGIN
                    AND tgname = 'reporting_reconciliation_guard' AND NOT tgisinternal) THEN
         CREATE TRIGGER reporting_reconciliation_guard BEFORE INSERT ON reporting_reconciliation_records
             FOR EACH ROW EXECUTE FUNCTION reporting_reconciliation_guard();
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'reporting_reconciliation_records'::regclass
+                   AND tgname = 'reporting_adjustment_digest_prepare_v2' AND NOT tgisinternal) THEN
+        CREATE TRIGGER reporting_adjustment_digest_prepare_v2
+            BEFORE INSERT ON reporting_reconciliation_records
+            FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_digest_prepare_v2();
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'reporting_reconciliation_records'::regclass
+                   AND tgname = 'reporting_z_adjustment_digest_restore_v2' AND NOT tgisinternal) THEN
+        CREATE TRIGGER reporting_z_adjustment_digest_restore_v2
+            BEFORE INSERT ON reporting_reconciliation_records
+            FOR EACH ROW EXECUTE FUNCTION reporting_adjustment_digest_restore_v2();
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'reporting_reconciliation_records'::regclass
                    AND tgname = 'reporting_receipt_advance' AND NOT tgisinternal) THEN
