@@ -352,13 +352,15 @@ class PgReportingStatusProjection(PgStatusNotificationStore):
         Old C projectors/sweepers must first be stopped and drained.
         """
         started = await self._begin_activation(account_id=account_id)
+        idle = False
         while True:
             async with self.ledger._connection() as connection:
                 state = await self._read_state_on(connection, account_id)
             if state[4] is not None:
                 return started
-            if not (await self.project_one(account_id=account_id, activation=True)).did_work:
+            if idle:
                 raise ReportingNotificationError("status_baseline_deferred")
+            idle = not (await self.project_one(account_id=account_id, activation=True)).did_work
 
     async def _begin_activation(self, *, account_id: str) -> bool:
         async with self._status_transaction(account_id, "baseline") as connection:
