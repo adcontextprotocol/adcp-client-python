@@ -1127,15 +1127,14 @@ class SourceBatchCoverageV1(_Frozen):
         ids = [item.constituent_id for item in self.constituents]
         if len(set(ids)) != len(ids):
             raise ValueError("constituent_id must be unique within manifest coverage")
-        covered = sum(
-            1 for item in self.constituents if item.status in _AVAILABLE_STATUSES | {"not_owed"}
-        )
+        owed = [item for item in self.constituents if item.status != "not_owed"]
+        covered = sum(1 for item in owed if item.status in _AVAILABLE_STATUSES)
         partial = sum(1 for item in self.constituents if item.status == "partial")
-        all_covered = covered == len(self.constituents)
+        all_covered = covered == len(owed)
         any_evidence = covered > 0 or partial > 0
         if self.status == "full" and not all_covered:
             raise ValueError("full coverage requires every constituent settled")
-        if self.status == "none" and any_evidence:
+        if self.status == "none" and (any_evidence or (all_covered and self.constituents)):
             raise ValueError("none coverage must not contain a covered or partial constituent")
         if self.status == "partial" and (not any_evidence or all_covered):
             raise ValueError(
@@ -1612,6 +1611,8 @@ class SourceBatchManifestV1(_Frozen):
         not be dressed up as a zero -- otherwise a dead feed looks like a quiet
         campaign forever.
         """
+        if self.row_count and all(item.status == "not_owed" for item in self.coverage.constituents):
+            raise ValueError("an all-not-owed batch cannot have rows")
         if self.explicit_zero:
             if self.event_time_range is not None:
                 raise ValueError("an explicit-zero batch must not declare an event-time range")

@@ -1591,9 +1591,10 @@ def _clamp_watermark(
 
 
 def _roll_up(statuses: Collection[ReportingAvailabilityStatus]) -> str:
-    available = sum(1 for status in statuses if status in {"present", "explicit_zero", "not_owed"})
+    owed = [status for status in statuses if status != "not_owed"]
+    available = sum(1 for status in owed if status in {"present", "explicit_zero"})
     partial = sum(1 for status in statuses if status == "partial")
-    if available == len(statuses) and statuses:
+    if available == len(owed) and statuses:
         return "full"
     if available or partial:
         return "partial"

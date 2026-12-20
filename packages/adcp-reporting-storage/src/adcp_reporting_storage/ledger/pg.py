@@ -2029,7 +2029,7 @@ class PgReportingLedgerStore:
                 )
             validate_revision_currency(stored_obligation, revision, rows)
             validate_revision_data_through(stored_obligation, revision)
-            validate_revision_coverage(stored_obligation, revision)
+            validate_revision_coverage(stored_obligation, revision, rows)
             revision_history = await (
                 await connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM reporting_revisions"

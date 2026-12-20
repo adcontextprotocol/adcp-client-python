@@ -10,10 +10,19 @@ from adcp.reporting.ledger.coverage import (
     build_reporting_coverage,
     revision_reporting_coverage,
 )
-from adcp.reporting.ledger.package_roster import CompletePackageRoster, PerMediaBuyPackageRoster
+from adcp.reporting.ledger.package_roster import (
+    CompletePackageRoster,
+    MissingHistoricalPackageRoster,
+    PerMediaBuyPackageRoster,
+    UnsupportedMediaBuyRoster,
+)
 from adcp.reporting.ledger.producer import revision_content_sha256
 from adcp.reporting.ledger.status import _revision_to_wire
-from adcp.reporting.ledger.store import InMemoryReportingLedgerStore, LedgerConflictError
+from adcp.reporting.ledger.store import (
+    InMemoryReportingLedgerStore,
+    LedgerConflictError,
+    validate_revision_coverage,
+)
 from adcp.reporting.source import MediaBuyConstituentV1, PackageItemConstituentV1
 
 from ._generation_support import configuration, obligation_for, revision_for
@@ -124,16 +133,53 @@ def test_shared_package_exclusion_is_rejected() -> None:
         revision_reporting_coverage(obligation, manifest)
 
 
-def test_not_owed_plus_unknown_is_partial_coverage() -> None:
+@pytest.mark.parametrize(
+    ("remaining", "status"),
+    [
+        (MissingHistoricalPackageRoster(), "unknown"),
+        (UnsupportedMediaBuyRoster("offering_unsupported", ("p2",)), "none"),
+    ],
+)
+def test_revision_status_ignores_excluded_buy_and_package(remaining, status) -> None:
+    obligation = obligation_for(replace(configuration(), media_buy_ids=("mb_1", "mb_2")))
+    frozen = build_reporting_coverage(
+        obligation.media_buy_ids,
+        PerMediaBuyPackageRoster({"mb_1": CompletePackageRoster(("p1",)), "mb_2": remaining}),
+        obligation.scope_resolved_at,
+    )
+    obligation = replace(
+        obligation, package_ids=frozen.package_ids, coverage=frozen, coverage_status="partial"
+    )
+    manifest = _manifest(
+        _evidence(
+            PackageItemConstituentV1(constituent_id="c1", product_id="product-1", package_id="p1"),
+            "not_owed",
+        ),
+        observed_at=obligation.period.end,
+    )
+    coverage = revision_reporting_coverage(obligation, manifest)
+    assert coverage.status == status
+    assert coverage.not_owed_media_buy_ids == ("mb_1",)
+    assert coverage.not_owed_package_ids == ("p1",)
+    revision, _ = revision_for(obligation)
+    revision = replace(revision, coverage=coverage, row_count=0, control_totals=())
+    validate_revision_coverage(obligation, revision, [])
+    with pytest.raises(LedgerConflictError, match="cannot contribute"):
+        validate_revision_coverage(obligation, revision, [{"package_id": "p1"}])
+    with pytest.raises(ValueError, match="status contradicts"):
+        replace(coverage, status="partial")
+
+
+def test_exemptions_only_apply_to_revisions() -> None:
     obligation = obligation_for(configuration())
     coverage = ReportingCoverageRecord(
-        status="partial",
+        status="full",
         evaluated_at=obligation.period.end,
-        media_buy_ids=("mb_1", "mb_2"),
-        not_owed_media_buy_ids=("mb_1",),
-        unknown_media_buy_ids=("mb_2",),
+        media_buy_ids=obligation.media_buy_ids,
+        not_owed_media_buy_ids=obligation.media_buy_ids,
     )
-    assert coverage.to_wire()["status"] == "partial"
+    with pytest.raises(ValueError, match="obligation coverage"):
+        replace(obligation, coverage=coverage)
 
 
 async def test_not_owed_revision_identity_cannot_replay_as_measured() -> None:

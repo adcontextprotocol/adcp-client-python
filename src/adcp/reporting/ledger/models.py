@@ -725,6 +725,8 @@ class ReportingObligationRecord:
             coverage.evaluated_at != _utc(self.scope_resolved_at)
             or coverage.media_buy_ids != tuple(sorted(set(self.media_buy_ids)))
             or coverage.package_ids != tuple(sorted(set(self.package_ids)))
+            or coverage.not_owed_media_buy_ids
+            or coverage.not_owed_package_ids
             or coverage.status != self.coverage_status
         ):
             raise ValueError(

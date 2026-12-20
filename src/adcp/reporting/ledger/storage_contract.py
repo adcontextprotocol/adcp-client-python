@@ -20,9 +20,9 @@ bumped together whenever the shared layout changes:
 * **4** — ``data_through_precision`` on revisions. Implemented by
   adcp-reporting-storage 0.2.0b11 and 0.2.0b12.
 * **5** — materialized reporting-status walk headers and ordinal records.
-  Implemented by adcp-reporting-storage 0.2.0b13 through 0.2.0b24.
+  Implemented by adcp-reporting-storage 0.2.0b13 through 0.2.0b31.
 * **6** — per-revision reporting coverage. Implemented by
-  adcp-reporting-storage 0.2.0b25 and later.
+  adcp-reporting-storage 0.2.0b32 and later.
 
 :func:`require_storage_contract` runs at service startup and when
 ``postgres_storage`` is built, so an incompatible pair is refused once, with
@@ -52,7 +52,7 @@ REPORTING_STORAGE_CONTRACT = 6
 #: The distribution that implements the contract for PostgreSQL.
 STORAGE_DISTRIBUTION = "adcp-reporting-storage"
 #: Its first release of the current contract.
-STORAGE_RELEASE = "0.2.0b25"
+STORAGE_RELEASE = "0.2.0b32"
 
 
 def storage_contract_fingerprint() -> str:

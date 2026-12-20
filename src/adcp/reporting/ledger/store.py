@@ -1545,7 +1545,7 @@ class InMemoryReportingLedgerStore:
                 )
             validate_revision_currency(obligation, revision, rows)
             validate_revision_data_through(obligation, revision)
-            validate_revision_coverage(obligation, revision)
+            validate_revision_coverage(obligation, revision, rows)
             siblings = [
                 item
                 for item in self._revisions.values()
@@ -3054,7 +3054,9 @@ def validate_revision_currency(
 
 
 def validate_revision_coverage(
-    obligation: ReportingObligationRecord, revision: ReportingRevisionRecord
+    obligation: ReportingObligationRecord,
+    revision: ReportingRevisionRecord,
+    rows: Sequence[dict[str, Any]],
 ) -> None:
     """Keep revision classification within the period-close denominator."""
     coverage = revision.coverage
@@ -3067,10 +3069,28 @@ def validate_revision_coverage(
         frozen = ReportingCoverageRecord.from_wire(_obligation_coverage(obligation))
     else:
         frozen = obligation.coverage
+    excluded_buys = set(coverage.not_owed_media_buy_ids)
+    excluded_packages = set(coverage.not_owed_package_ids)
+    if (excluded_buys or excluded_packages) and (
+        (
+            excluded_buys == set(frozen.media_buy_ids)
+            and (revision.row_count or revision.control_totals or revision.managed_control_totals)
+        )
+        or any(
+            row.get("media_buy_id") in excluded_buys or row.get("package_id") in excluded_packages
+            for row in rows
+        )
+    ):
+        raise LedgerConflictError(
+            "REVISION_COVERAGE_INVALID", "not_owed constituents cannot contribute rows or totals"
+        )
     if (
         coverage.media_buy_ids != frozen.media_buy_ids
         or coverage.package_ids != frozen.package_ids
-        or coverage.status != frozen.status
+        or any(
+            buy in excluded_buys and package not in excluded_packages
+            for package, buy in frozen.package_media_buy_ids
+        )
         or coverage.evaluated_at < frozen.evaluated_at
         or (
             (coverage.not_owed_media_buy_ids or coverage.not_owed_package_ids)

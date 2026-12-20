@@ -204,6 +204,24 @@ async def test_measured_and_not_owed_constituents_keep_only_measured_totals() ->
     assert manifest.row_count == 1
 
 
+async def test_missing_beside_not_owed_has_no_coverage() -> None:
+    request = _request(second=True)
+    manifest = await _seal(
+        InlineFetchResult(
+            rows=[],
+            cell_availability={
+                CID: {metric: MetricEvidence.not_owed() for metric in request.requested_metrics},
+                SECOND_CID: {
+                    metric: MetricEvidence.missing("not_returned")
+                    for metric in request.requested_metrics
+                },
+            },
+        ),
+        request,
+    )
+    assert manifest.coverage.status == "none"
+
+
 async def test_explicit_zero_and_not_owed_constituents_are_settled_without_batch_zero() -> None:
     request = _request(authoritative=True, second=True)
     manifest = await _seal(

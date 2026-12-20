@@ -160,7 +160,7 @@ class ReportingCoverageRecord:
         ):
             raise ValueError("coverage limitations must name items of the denominators")
         if self.status != _status(
-            covered=bool(buys[0] or buys[1] or buys[4] or packages[0] or packages[3]),
+            covered=bool(buys[0] or buys[1] or packages[0]),
             incomplete=bool(buys[1] or buys[2] or buys[3] or packages[1] or packages[2]),
             unknown=bool(buys[3] or packages[2]),
         ):
@@ -400,18 +400,25 @@ def revision_reporting_coverage(
         )
     }
     if not_owed_buys or not_owed_packages:
+        covered_buys = tuple(
+            buy for buy in frozen.fully_covered_media_buy_ids if buy not in not_owed_buys
+        )
+        covered_packages = tuple(
+            package for package in frozen.covered_package_ids if package not in not_owed_packages
+        )
         return replace(
             frozen,
+            status=_status(
+                covered=bool(
+                    covered_buys or frozen.partially_covered_media_buy_ids or covered_packages
+                ),
+                incomplete=frozen.status != "full",
+                unknown=bool(frozen.unknown_media_buy_ids or frozen.unknown_package_ids),
+            ),
             evaluated_at=manifest.observed_at,
-            fully_covered_media_buy_ids=tuple(
-                buy for buy in frozen.fully_covered_media_buy_ids if buy not in not_owed_buys
-            ),
+            fully_covered_media_buy_ids=covered_buys,
             not_owed_media_buy_ids=tuple(not_owed_buys),
-            covered_package_ids=tuple(
-                package
-                for package in frozen.covered_package_ids
-                if package not in not_owed_packages
-            ),
+            covered_package_ids=covered_packages,
             not_owed_package_ids=tuple(not_owed_packages),
         )
     return frozen

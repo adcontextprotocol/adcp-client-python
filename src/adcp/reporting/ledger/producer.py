@@ -1384,7 +1384,8 @@ class ReportingProducer:
                 # (which publishes over it) retains its incomplete partition.
                 coverage=(
                     coverage
-                    if coverage.status != "full"
+                    if (coverage.package_media_buy_ids and len(coverage.media_buy_ids) > 1)
+                    or coverage.status != "full"
                     and (
                         all_media_buys
                         or configuration.coverage_requirement == "allow_partial"
