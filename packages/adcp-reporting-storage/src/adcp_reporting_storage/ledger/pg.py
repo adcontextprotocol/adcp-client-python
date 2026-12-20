@@ -406,17 +406,19 @@ class PgReportingLedgerStore:
             id(self._pool), asyncio.Semaphore(self._pool.max_size - 1)
         )
         deadline = monotonic() + timeout
+        acquisition = asyncio.create_task(slots.acquire())
         try:
-            await asyncio.wait_for(slots.acquire(), timeout)
-        except asyncio.TimeoutError as error:
-            raise PoolTimeout("status checkout budget exhausted") from error
-        try:
+            done, _ = await asyncio.wait({acquisition}, timeout=timeout)
             remaining = deadline - monotonic()
-            if remaining <= 0:
+            if not done or remaining <= 0:
                 raise PoolTimeout("status checkout budget exhausted")
+            acquisition.result()
             yield remaining
         finally:
-            slots.release()
+            if not acquisition.done():
+                acquisition.cancel()
+            elif not acquisition.cancelled() and acquisition.exception() is None:
+                slots.release()
 
     @asynccontextmanager
     async def _status_connection(self, *, bulk: bool = False) -> AsyncIterator[Any]:

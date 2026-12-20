@@ -528,6 +528,37 @@ async def test_exact_revision_progresses_while_full_snapshots_compete_for_two_co
             await asyncio.gather(*reads)
 
 
+async def test_bulk_status_cancellation_at_grant_returns_exactly_one_permit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from adcp_reporting_storage.ledger import pg as storage_pg
+
+    pool = psycopg_pool.AsyncConnectionPool(min_size=0, max_size=2, open=False)
+    store = PgReportingLedgerStore(pool=pool)
+    slots = asyncio.BoundedSemaphore(1)
+    monkeypatch.setitem(storage_pg._BULK_STATUS_SLOTS, id(pool), slots)
+    acquire = slots.acquire
+
+    async def cancel_at_grant() -> bool:
+        granted = await acquire()
+        asyncio.get_running_loop().call_soon(owner.cancel)
+        return granted
+
+    async def checkout() -> None:
+        async with store._status_checkout_budget(bulk=True):
+            await asyncio.sleep(0)
+            pytest.fail("cancellation was swallowed")
+
+    monkeypatch.setattr(slots, "acquire", cancel_at_grant)
+    owner = asyncio.create_task(checkout())
+    with pytest.raises(asyncio.CancelledError):
+        await owner
+    assert not slots.locked()
+    await acquire()
+    assert slots.locked()
+    slots.release()
+
+
 async def test_status_walk_save_shares_snapshot_slots_and_respects_shorter_pool_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
